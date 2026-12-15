@@ -1,0 +1,96 @@
+import os
+import shutil
+import tempfile
+import unittest
+
+from skeinlab.claims import Store, make_claim
+from skeinlab.holdout import HeldOut, HoldoutError, read_log
+from skeinlab.report import ScopeRefused, build_report, check_scope
+
+
+def ev():
+    return {"code_version": "test", "command": "test", "inputs": {}, "outputs": {}, "checker": "none"}
+
+
+def rank_claim(formal_extra=None, text=None, scope="census:x"):
+    formal = {"type": "table-rank", "applies_to": scope, "param": "p", "convention": "c", "k": 1,
+              "field": "Q", "rank": 3, "rows": 5, "table_sha256": "0" * 64,
+              "bound_on_connection_rank": "lower"}
+    formal.update(formal_extra or {})
+    return make_claim(formal, text or "The finite table has rank exactly 3; a lower bound.", scope,
+                      "computed", ev())
+
+
+class TempDir(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="skeinlab-test-")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+
+class Holdout(TempDir):
+    def test_one_look_then_raise(self):
+        log = os.path.join(self.dir, "log.jsonl")
+        store = Store(os.path.join(self.dir, "claims.jsonl"), fresh=True)
+        q = store.append(rank_claim())
+        h = HeldOut([[1, 2], [3]], log, store.ids)
+        with self.assertRaises(HoldoutError):
+            h.look(["not-a-frozen-claim"])
+        items = h.look([q])
+        self.assertEqual(items, [[1, 2], [3]])
+        with self.assertRaises(HoldoutError):
+            h.look([q])
+        # a new object for the same split, same log: still refused
+        with self.assertRaises(HoldoutError):
+            HeldOut([[1, 2], [3]], log, store.ids)
+        events = [(e["event"], e["seq"]) for e in read_log(log)]
+        self.assertEqual(events, [("created", 1), ("look", 2)])
+        # a new split is a new object, allowed one look
+        h2 = HeldOut([[4]], log, store.ids)
+        self.assertNotEqual(h2.split_id, h.split_id)
+        h2.look([q])
+        self.assertEqual(len(read_log(log)), 4)
+
+    def test_look_needs_queries(self):
+        h = HeldOut([1], os.path.join(self.dir, "log.jsonl"), set())
+        with self.assertRaises(HoldoutError):
+            h.look([])
+
+
+class Report(TempDir):
+    def test_accepts_scoped_claim(self):
+        check_scope(rank_claim())
+
+    def test_refuses_wider_scope(self):
+        with self.assertRaises(ScopeRefused):
+            check_scope(rank_claim({"applies_to": "all graphs"}))
+
+    def test_refuses_exact_connection_rank(self):
+        with self.assertRaises(ScopeRefused):
+            check_scope(rank_claim({"bound_on_connection_rank": "exact"}))
+        with self.assertRaises(ScopeRefused):
+            check_scope(rank_claim({"connection_rank": 3}))
+        with self.assertRaises(ScopeRefused):
+            check_scope(rank_claim(text="So the connection rank is 3."))
+        with self.assertRaises(ScopeRefused):
+            check_scope(rank_claim(text="The connection rank of p at k = 1 equals exactly 3."))
+
+    def test_refuses_unknown_statement_type(self):
+        c = make_claim({"type": "finding", "applies_to": "census:x"}, "a finding", "census:x", "computed", ev())
+        with self.assertRaises(ScopeRefused):
+            check_scope(c)
+
+    def test_report_refuses_whole_store_with_one_bad_claim(self):
+        path = os.path.join(self.dir, "claims.jsonl")
+        s = Store(path, fresh=True)
+        s.append(rank_claim())
+        text = build_report(path, os.path.join(self.dir, "none.jsonl"))
+        self.assertIn("Over Q", text)
+        s.append(rank_claim({"applies_to": "every graph"}))
+        with self.assertRaises(ScopeRefused):
+            build_report(path, os.path.join(self.dir, "none.jsonl"))
+
+
+if __name__ == "__main__":
+    unittest.main()

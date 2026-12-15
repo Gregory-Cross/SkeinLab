@@ -1,0 +1,195 @@
+"""Independent checker for rank certificates. Does not import skeinlab.linalg.
+
+check_certificate(T, cert) -> (ok, reason).
+
+(a) Lower bound: the r x r minor T[minor_rows][minor_cols] must be nonzero.
+    Over Q: fraction-free Bareiss elimination over the integers (exact determinant).
+    Over GF(p): Bareiss elimination carried out in GF(p) (each exact Bareiss quotient taken as
+    multiplication by a modular inverse; pivots chosen nonzero mod p), which gives
+    det(minor) mod p.
+(b) Upper bound: every row of T not in basis_rows must equal the stated combination of the
+    basis rows, checked entry by entry: over Q by clearing denominators and comparing
+    integers, over GF(p) by comparing residues. Basis rows are trivially combinations of
+    themselves. A rank-r claim passes only if (a) and (b) both hold with the same r.
+Indices must be distinct and in range; Q coefficients must be strings of the form a or a/b.
+"""
+import re
+from fractions import Fraction
+
+_QRE = re.compile(r"^-?[0-9]+(/[0-9]+)?$")
+
+
+def bareiss_det_int(A):
+    """Exact integer determinant by Bareiss's fraction-free elimination (with row swaps)."""
+    n = len(A)
+    if n == 0:
+        return 1
+    A = [list(row) for row in A]
+    sign = 1
+    prev = 1
+    for k in range(n - 1):
+        if A[k][k] == 0:
+            swap = next((r for r in range(k + 1, n) if A[r][k] != 0), None)
+            if swap is None:
+                return 0
+            A[k], A[swap] = A[swap], A[k]
+            sign = -sign
+        akk = A[k][k]
+        rowk = A[k]
+        for i in range(k + 1, n):
+            rowi = A[i]
+            aik = rowi[k]
+            for j in range(k + 1, n):
+                num = rowi[j] * akk - aik * rowk[j]
+                q, rem = divmod(num, prev)
+                if rem:
+                    raise ArithmeticError("Bareiss quotient not exact; bug")
+                rowi[j] = q
+            rowi[k] = 0
+        prev = akk
+    return sign * A[n - 1][n - 1]
+
+
+def bareiss_det_mod(A, p):
+    """det(A) mod p by Bareiss elimination in GF(p)."""
+    n = len(A)
+    if n == 0:
+        return 1 % p
+    A = [[x % p for x in row] for row in A]
+    sign = 1
+    prev_inv = 1
+    for k in range(n - 1):
+        if A[k][k] == 0:
+            swap = next((r for r in range(k + 1, n) if A[r][k] != 0), None)
+            if swap is None:
+                return 0
+            A[k], A[swap] = A[swap], A[k]
+            sign = -sign
+        akk = A[k][k]
+        rowk = A[k]
+        for i in range(k + 1, n):
+            rowi = A[i]
+            aik = rowi[k]
+            for j in range(k + 1, n):
+                rowi[j] = ((rowi[j] * akk - aik * rowk[j]) * prev_inv) % p
+            rowi[k] = 0
+        prev_inv = pow(akk, p - 2, p)
+    return (sign * A[n - 1][n - 1]) % p
+
+
+def _parse_field(cert):
+    field = cert.get("field")
+    if field == "Q":
+        if cert.get("p") is not None:
+            return None, "field Q with a prime"
+        return None, None
+    p = cert.get("p")
+    if not isinstance(p, int) or isinstance(p, bool) or field != "GF(" + str(p) + ")" or p < 2:
+        return None, "bad field/prime"
+    if not is_prime_u64(p):
+        return None, "p is not a prime below 2^64"
+    return p, None
+
+
+def is_prime_u64(n):
+    """Deterministic Miller-Rabin; exact for n < 3.3 * 10^24 with these bases."""
+    if n < 2:
+        return False
+    bases = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41)
+    for b in bases:
+        if n % b == 0:
+            return n == b
+    if n >= 1 << 64:
+        return False
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for b in bases:
+        x = pow(b, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def _valid_index_list(xs, bound, r):
+    if not isinstance(xs, list) or len(xs) != r:
+        return False
+    if any((not isinstance(x, int)) or isinstance(x, bool) or x < 0 or x >= bound for x in xs):
+        return False
+    return len(set(xs)) == r
+
+
+def check_certificate(T, cert):
+    nrows = len(T)
+    ncols = len(T[0]) if T else 0
+    p, err = _parse_field(cert)
+    if err:
+        return False, err
+    r = cert.get("rank")
+    if not isinstance(r, int) or isinstance(r, bool) or r < 0 or r > min(nrows, ncols):
+        return False, "bad rank"
+    R, C, B = cert.get("minor_rows"), cert.get("minor_cols"), cert.get("basis_rows")
+    if not _valid_index_list(R, nrows, r) or not _valid_index_list(C, ncols, r):
+        return False, "bad minor indices"
+    if not _valid_index_list(B, nrows, r):
+        return False, "bad basis indices"
+    minor = [[T[i][j] for j in C] for i in R]
+    if p is None:
+        det = bareiss_det_int(minor)
+        if det == 0:
+            return False, "minor determinant is 0 over Q"
+    else:
+        det = bareiss_det_mod(minor, p)
+        if det == 0:
+            return False, "minor determinant is 0 mod p"
+    basis_set = set(B)
+    coeffs = cert.get("coefficients")
+    if not isinstance(coeffs, list):
+        return False, "coefficients missing"
+    seen = set()
+    for entry in coeffs:
+        if not isinstance(entry, list) or len(entry) != 2:
+            return False, "bad coefficient entry"
+        i, cs = entry
+        if not isinstance(i, int) or isinstance(i, bool) or not (0 <= i < nrows) or i in basis_set or i in seen:
+            return False, "bad coefficient row index"
+        seen.add(i)
+        if not isinstance(cs, list) or len(cs) != r:
+            return False, "coefficient vector has wrong length"
+        if p is None:
+            if not all(isinstance(s, str) and _QRE.match(s) for s in cs):
+                return False, "Q coefficient not of the form a or a/b"
+            fr = [Fraction(s) for s in cs]
+            den = 1
+            for x in fr:
+                a, b = den, x.denominator
+                while b:
+                    a, b = b, a % b
+                den = den * x.denominator // a
+            ints = [x.numerator * (den // x.denominator) for x in fr]
+            for col in range(ncols):
+                lhs = 0
+                for a, b in zip(ints, B):
+                    lhs += a * T[b][col]
+                if lhs != den * T[i][col]:
+                    return False, "row " + str(i) + " does not recombine at column " + str(col)
+        else:
+            if not all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x < p for x in cs):
+                return False, "GF(p) coefficient out of range"
+            for col in range(ncols):
+                lhs = 0
+                for a, b in zip(cs, B):
+                    lhs += a * T[b][col]
+                if (lhs - T[i][col]) % p:
+                    return False, "row " + str(i) + " does not recombine at column " + str(col)
+    missing = [i for i in range(nrows) if i not in basis_set and i not in seen]
+    if missing:
+        return False, "rows without coefficients: " + str(missing[:5])
+    return True, "minor nonzero and all " + str(nrows) + " rows recombine from " + str(r) + " basis rows"
