@@ -6,7 +6,8 @@ assumptions and rests_on read r_1..r_j, in this order:
   2. otherwise some r_i is conflict: nothing, and the conflict is reported;
   3. otherwise some r_i is unknown: unknown, naming each missing one;
   4. otherwise the piece gives what it records: yes, no, or (for a run stopped at its budget)
-     unknown naming the stop.
+     unknown naming the stop. A piece of kind "estimate" always gives unknown: an estimate
+     licenses nothing (D:2281), even if it was recorded with gives = yes.
 For one statement with several pieces: yes and no from different pieces is a conflict; a yes
 with no no is yes; a no with no yes is no; otherwise unknown, with what each piece is missing.
 A statement with no evidence reads unknown, naming itself.
@@ -102,6 +103,10 @@ class StatusReader:
                     missing += d.missing
                     circular += d.circular
             return Reading("unknown", missing=missing, conflicts=conflicts, circular=circular)
+        if rec["kind"] == "estimate":
+            return Reading("unknown", missing=["estimate: licenses nothing (" +
+                                               str(rec["evidence"].get("stop") or
+                                                   rec["evidence"].get("checker_result")) + ")"])
         if rec["gives"] == "unknown":
             return Reading("unknown", missing=["stop: " + str(rec["evidence"]["stop"])])
         return Reading(rec["gives"])

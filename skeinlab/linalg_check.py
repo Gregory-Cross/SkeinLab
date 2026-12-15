@@ -148,7 +148,47 @@ def _valid_index_list(xs, bound, r):
     return len(set(xs)) == r
 
 
+def is_int_matrix(T):
+    """True iff T is a list of lists, all of one length, of Python ints (bool excluded)."""
+    if not isinstance(T, list) or not all(isinstance(row, list) for row in T):
+        return False
+    ncols = len(T[0]) if T else 0
+    return all(len(row) == ncols and all(type(x) is int for x in row) for row in T)
+
+
+def check_integer_inverse(M, d, B):
+    """(ok, reason): M B == d I exactly with d > 0, so M^-1 = B / d. Independent of linalg."""
+    r = len(M)
+    if type(d) is not int or d <= 0:
+        return False, "inverse denominator must be a positive int"
+    if not is_int_matrix(M) or not is_int_matrix(B) or len(B) != r or any(len(row) != r for row in M + B):
+        return False, "inverse has the wrong shape or non-int entries"
+    cols = [[B[t][j] for t in range(r)] for j in range(r)]
+    for i in range(r):
+        for j in range(r):
+            if sum(map(mul, M[i], cols[j])) != (d if i == j else 0):
+                return False, "M B != d I at (" + str(i) + ", " + str(j) + ")"
+    return True, "M B = d I checked exactly"
+
+
+def check_mod_inverse(M, B, p):
+    """(ok, reason): M B == I mod p (p prime). Independent of linalg."""
+    r = len(M)
+    if not is_prime_u64(p):
+        return False, "p is not a prime below 2^64"
+    if not is_int_matrix(M) or not is_int_matrix(B) or len(B) != r or any(len(row) != r for row in M + B):
+        return False, "inverse has the wrong shape or non-int entries"
+    cols = [[B[t][j] for t in range(r)] for j in range(r)]
+    for i in range(r):
+        for j in range(r):
+            if (sum(map(mul, M[i], cols[j])) - (1 if i == j else 0)) % p:
+                return False, "M B != I mod p at (" + str(i) + ", " + str(j) + ")"
+    return True, "M B = I mod p checked"
+
+
 def check_certificate(T, cert):
+    if not is_int_matrix(T):
+        return False, "table is not a rectangular matrix of ints"
     nrows = len(T)
     ncols = len(T[0]) if T else 0
     p, err = _parse_field(cert)
@@ -187,9 +227,12 @@ def check_certificate(T, cert):
         if not isinstance(cs, list) or len(cs) != r:
             return False, "coefficient vector has wrong length"
         if p is None:
-            if not all(isinstance(s, str) and _QRE.match(s) for s in cs):
+            if not all(isinstance(s, str) and _QRE.fullmatch(s) for s in cs):
                 return False, "Q coefficient not of the form a or a/b"
-            fr = [Fraction(s) for s in cs]
+            try:
+                fr = [Fraction(s) for s in cs]
+            except (ValueError, ZeroDivisionError) as exc:
+                return False, "Q coefficient does not parse: " + type(exc).__name__
             den = 1
             for x in fr:
                 a, b = den, x.denominator

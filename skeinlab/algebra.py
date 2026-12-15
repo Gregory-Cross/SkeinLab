@@ -30,6 +30,7 @@ from operator import add, mul
 
 from .graphs import glue
 from .linalg import P_LARGE, integer_inverse
+from .linalg_check import check_integer_inverse, check_mod_inverse
 from .tables import as_mgraph, product
 from .util import canonical_json, sha256_hex
 
@@ -81,18 +82,90 @@ def _inverse_mod(A, p):
     return [row[n:] for row in M]
 
 
+class InverseRefused(ArithmeticError):
+    pass
+
+
+def checked_inverse(M):
+    """(exact, d, B) with M^-1 = B / d (exact) or M B = I mod 2^61-1 (not exact).
+
+    The inverse comes from the proposer (linalg.integer_inverse or _inverse_mod) and is not
+    trusted: linalg_check.check_integer_inverse / check_mod_inverse (which do not import
+    linalg) verify M B = d I with d > 0, or M B = I mod p, exactly. InverseRefused otherwise.
+    """
+    r = len(M)
+    if r == 0:
+        return True, 1, []
+    if r <= EXACT_R_MAX:
+        d, B = integer_inverse(M)
+        ok, why = check_integer_inverse(M, d, B)
+        exact = True
+    else:
+        d, B = 1, _inverse_mod(M, P_LARGE)
+        ok, why = check_mod_inverse(M, B, P_LARGE)
+        exact = False
+    if not ok:
+        raise InverseRefused(why)
+    return exact, d, B
+
+
+def _tally(res, kind, exact, num, d, actual, witness):
+    """Compare one predicted value (num / d, or num mod p) with the actual value."""
+    if exact:
+        ok, unproved = num == d * actual, False
+    else:
+        ok = (num - actual) % P_LARGE == 0
+        unproved = ok
+    if unproved:
+        res["unproved_" + kind] += 1
+    elif not ok:
+        res["failures_" + kind] += 1
+        if res["first_failure"] is None:
+            res["first_failure"] = witness
+
+
+def fresh_prediction_check(R, M, disc, v_disc, new_rows, new_new):
+    """Genuine held-out check on new pieces.
+
+    v_disc[x] = (T[x][b])_{b in R} for discovery pieces x (from the discovery table);
+    new_rows[h][t] = f(glue(H_h, disc[t])); new_new[h][h2] = f(glue(H_h, H_h2)) for h2 >= h.
+    Coordinates of a new piece come from its values on the basis columns R only. Checked:
+    ND = new x (discovery minus R), NN = new x new (h <= h2).
+    """
+    exact, d, B = checked_inverse(M)
+    r = len(R)
+    pos = {x: t for t, x in enumerate(disc)}
+    Rset = set(R)
+    coords = [[row[pos[b]] for b in R] for row in new_rows]
+    res = {"pairs_ND": 0, "failures_ND": 0, "unproved_ND": 0, "pairs_NN": 0, "failures_NN": 0,
+           "unproved_NN": 0, "first_failure": None,
+           "method": "exact" if exact else "mod 2^61-1 (failures proved; agreements unproved)"}
+    for h, row in enumerate(new_rows):
+        w = _vec_times(coords[h], B) if r else []
+        if not exact:
+            w = [x % P_LARGE for x in w]
+        for t, x in enumerate(disc):
+            if x in Rset:
+                continue
+            res["pairs_ND"] += 1
+            num = sum(map(mul, w, v_disc[x])) if r else 0
+            _tally(res, "ND", exact, num, d, row[t], ["new", h, "disc", x])
+        for h2 in range(h, len(new_rows)):
+            res["pairs_NN"] += 1
+            num = sum(map(mul, w, coords[h2])) if r else 0
+            _tally(res, "NN", exact, num, d, new_new[h][h2], ["new", h, "new", h2])
+    return res
+
+
 def prediction_check(T, R, held, disc):
-    """Check the frozen prediction on held x held (i <= j) and held x discovery pairs."""
+    """Check the frozen prediction on held x held (i <= j) and held x discovery pairs.
+
+    Equivalent to rank(full table) = rank(discovery block) (review I3): reported as
+    "the discovery block reaches the full-table rank", not as out-of-sample evidence."""
     r = len(R)
     Rset = set(R)
     M = [[T[a][b] for b in R] for a in R]
-    exact = r <= EXACT_R_MAX
-    if r == 0:
-        d, B = 1, []
-    elif exact:
-        d, B = integer_inverse(M)
-    else:
-        d, B = 1, _inverse_mod(M, P_LARGE)
+    exact, d, B = checked_inverse(M)
     v = {}
     for x in held + disc:
         v[x] = [T[x][b] for b in R]
@@ -128,7 +201,9 @@ def structure_constants(cache, p, basis, R, T, disc, disc_graphs):
     """Integer structure constants N[i][j] (c = N / d) and the list of closure failures."""
     r = len(R)
     M = [[T[a][b] for b in R] for a in R]
-    d, B = integer_inverse(M)
+    exact, d, B = checked_inverse(M)
+    if not exact:
+        raise InverseRefused("structure constants need the exact inverse (basis above EXACT_R_MAX)")
     pos = {x: n for n, x in enumerate(disc)}
     basis_rows = [[T[b][x] for x in disc] for b in R]
     N = [[None] * r for _ in range(r)]

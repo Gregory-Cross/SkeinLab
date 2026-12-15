@@ -4,11 +4,18 @@ SkeinLab is the long-term research aim of [Loom](https://github.com/Gregory-Cros
 
 This repository is a small, standalone prototype of that idea. It does not use the Loom compiler. It tests one question on small, fully checkable cases: given tables of exact answers about small objects, can a program find structure nobody put in, and report it honestly, with its scope and evidence?
 
-**Status:** milestones A0 and A1 are built (2026-12-15).
+**Status:** milestones A0, A1 and A2 are built (2026-12-15).
 - A0 is the skeleton: the census, the claim store, the status reader, the held-out protocol and the report.
 - A1 is the gluing tables, with exact ranks. Each rank is certified twice and re-checked by separate code.
 
-`python run_all.py` rebuilds every result in about 90 seconds, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next and [handoffs/A0-A1.md](handoffs/A0-A1.md) for details.
+A2 adds three things:
+- a discovery basis for each table, with exact coordinate vectors;
+- the gluing algebras, with closure checked exactly;
+- witness pairs showing that storing only a piece's count is not enough.
+
+The **first genuinely held-out test** comes with the A2 review fixes. For each k, 150 new 6-vertex pieces are generated only after the prediction is frozen. On these new pieces, the nine structured parameters predicted every pair exactly: 0 failures in about 2.6 million exact checks. So no new rank appeared for those pieces at any k ≤ 4. The random control failed every pair. An independent review of the checkers found no blocking or important problem left.
+
+`python run_all.py` rebuilds every result in about 8 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -16,8 +23,8 @@ This repository is a small, standalone prototype of that idea. It does not use t
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 90 s; writes results/
-    python -m unittest discover -s tests       # 61 tests
+    python run_all.py                          # about 8 minutes; writes results/
+    python -m unittest discover -s tests       # 95 tests
 
 ## Two tracks
 

@@ -80,3 +80,27 @@ def census_record(k, n_max, graphs):
 
 def census_id(rec):
     return "census:k=" + str(rec["k"]) + ",n<=" + str(rec["n_max"]) + ":" + rec["sha256"]
+
+
+FRESH_RULE = ("pieces with exactly n vertices (k boundary, n - k interior), n one more than the "
+              "census allows; the edge subsets (bitmasks over the pairs of K_n in lexicographic order) "
+              "are visited in order of SHA-256 of canonical JSON [k, n, mask], each is put in "
+              "canonical form, and the first m distinct classes are kept, in that order")
+
+
+def fresh_pieces(k, n, m):
+    """The first m distinct boundaried graphs on exactly n vertices under FRESH_RULE.
+
+    Called only by holdout.HeldOut.fresh(...).look(): no value on these pieces may be computed
+    before the look."""
+    pairs = list(combinations(range(n), 2))
+    masks = sorted(range(1 << len(pairs)), key=lambda x: sha256_of_obj([k, n, x]))
+    out, seen = [], set()
+    for mask in masks:
+        g = canon_bgraph(k, n, tuple(pairs[i] for i in range(len(pairs)) if mask >> i & 1))
+        if g not in seen:
+            seen.add(g)
+            out.append(g)
+            if len(out) == m:
+                break
+    return out

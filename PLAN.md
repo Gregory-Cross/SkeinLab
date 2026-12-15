@@ -126,6 +126,10 @@ Each census split is wrapped in an object created from its hash. The object allo
 
 Queries are frozen before the look by writing them into the store as claims. A query added after the look is a new discovery and needs a fresh split.
 
+The look log is per run. Each run of `run_all.py` starts a fresh log and repeats its looks deterministically, and `clean()` prints the hash of the log it replaces. So "one look" means one look per run, on frozen queries.
+
+A check on held-out pieces that already sit inside a certified table is not independent evidence. It passes exactly when the discovery block already reaches the full table's rank, which the store already knew (review of A2, 2026-12-15). A genuine held-out set is therefore generated inside the look, from new pieces outside every certified table, so no value on it exists before the look.
+
 ## 7. Layout
 
     run_all.py                 one command: census → tables → claims → REPORT.md
