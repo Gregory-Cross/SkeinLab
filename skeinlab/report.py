@@ -6,7 +6,11 @@ Before rendering anything, every claim passes check_scope, which refuses (ScopeR
   beyond the census it was found on);
 - a table-rank statement that does not mark itself as a lower bound on the connection rank,
   or any formal field that states a connection rank;
-- readable text that states a connection rank as a number ("connection rank is 5").
+- readable text that states a connection rank as a number ("connection rank is 5");
+- (StoredAnswerRefused) a prediction summary presented as a finding when it only stores the
+  answers: its basis has as many pieces as the census it was fitted on (PLAN.md section 5,
+  Loom DESIGN.md section 20.14). The size comparison is recomputed from the claim's own
+  numbers; the claim's "stores_answers" flag is not trusted.
 A refusal stops the whole report: no partial report is written.
 """
 import re
@@ -16,7 +20,9 @@ from .holdout import read_log
 from .status import StatusReader
 from .util import file_sha256
 
-RENDERED_TYPES = ("census", "table", "table-rank", "expected-comparison", "checker-control")
+RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-comparison", "checker-control",
+                  "split", "gluing-prediction", "heldout-check", "algebra-closure", "algebra-commutative",
+                  "algebra-associative", "refutation-pair")
 _OVERCLAIM = re.compile(r"connection rank\b[^.]*?\b(is|equals|=)\s*(exactly\s*)?[0-9]", re.I)
 
 
@@ -24,11 +30,26 @@ class ScopeRefused(ValueError):
     pass
 
 
+class StoredAnswerRefused(ScopeRefused):
+    pass
+
+
+def stores_answers(formal):
+    b, d = formal.get("basis_size"), formal.get("discovery_size")
+    return isinstance(b, int) and isinstance(d, int) and b >= d
+
+
 def check_scope(rec):
     formal = rec["statement"]["formal"]
     kind = formal.get("type")
     if kind not in RENDERED_TYPES:
         raise ScopeRefused(rec["id"] + ": no renderer for statement type " + repr(kind))
+    if formal.get("presented_as") == "finding":
+        if kind not in ("gluing-prediction", "heldout-check") or "basis_size" not in formal:
+            raise ScopeRefused(rec["id"] + ": only a prediction summary with a stated basis can be a finding")
+        if stores_answers(formal):
+            raise StoredAnswerRefused(rec["id"] + ": the summary's basis is the whole census it was fitted on; "
+                                      "it stores the answers and is not a finding")
     if formal.get("applies_to") != rec["scope"]:
         raise ScopeRefused(rec["id"] + ": statement applies to " + repr(formal.get("applies_to"))
                            + " but its scope is " + repr(rec["scope"]))
@@ -128,7 +149,7 @@ def build_report(claims_path, holdout_log_path):
         w("")
 
     # Ranks
-    ranks = by_type.get("table-rank", [])
+    ranks = [r for r in by_type.get("table-rank", []) if r["statement"]["formal"].get("block") != "discovery"]
     if ranks:
         params, ks, fields = [], [], []
         cell = {}
@@ -155,6 +176,11 @@ def build_report(claims_path, holdout_log_path):
             w("|---|" + "---|" * len(ks))
             for prm in params:
                 w("| " + prm + " | " + " | ".join(cell.get((prm, k, fld), "-") for k in ks) + " |")
+        w("")
+        for rec in by_type.get("census-subset", []):
+            f = rec["statement"]["formal"]
+            w("At k = " + str(f["k"]) + " the random control's table is on " + f["rule"] + " (" +
+              str(f["count"]) + " graphs, scope `" + _short(rec["scope"]) + "`).")
         w("")
 
     # Finish check
@@ -196,15 +222,94 @@ def build_report(claims_path, holdout_log_path):
                                  {"yes": "yes", "no": "NO", "unknown": "not run"}[rec["gives"]]]) + " |")
         w("")
 
+    # A2
+    splits = by_type.get("split", [])
+    if splits:
+        w("## A2: discovery / held-out split")
+        w("")
+        w("Rule: " + splits[0]["statement"]["formal"]["rule"] + ".")
+        w("")
+        w("| k | scope | discovery | held out |")
+        w("|---|---|---|---|")
+        for rec in splits:
+            f = rec["statement"]["formal"]
+            w("| " + " | ".join([str(f["k"]), "`" + rec["scope"].split(":")[0] + ":" + _short(rec["scope"]) + "`",
+                                 str(f["discovery"]), str(f["held_out"])]) + " |")
+        w("")
+    checks = by_type.get("heldout-check", [])
+    if checks:
+        w("## A2: held-out prediction (one look per k)")
+        w("")
+        w("The prediction f(glue(G, H)) = v(G) M^-1 v(H)^t was frozen in the store as a conjecture, scoped to "
+          "the discovery census, before the look. HH = held-out x held-out pairs (unordered), HD = held-out x "
+          "discovery pairs whose discovery piece is not a basis piece; pairs with a basis piece hold trivially "
+          "and are not counted. A summary whose basis is every discovery piece stores the answers: it is "
+          "reported here as data and is never a finding.")
+        w("")
+        w("| parameter | k | basis / discovery | HH pairs | HH failures | HD pairs | HD failures | unproved | reads | stores the answers |")
+        w("|---|---|---|---|---|---|---|---|---|---|")
+        for rec in checks:
+            f = rec["statement"]["formal"]
+            w("| " + " | ".join([f["param"], str(f["k"]), str(f["basis_size"]) + " / " + str(f["discovery_size"]),
+                                 str(f["pairs_HH"]), str(f["failures_HH"]), str(f["pairs_HD_nontrivial"]),
+                                 str(f["failures_HD"]), str(f["unproved_HH"] + f["unproved_HD"]),
+                                 reader.read_statement(rec["statement_id"]).value,
+                                 "yes" if stores_answers(f) else "no"]) + " |")
+        w("")
+    alg = {}
+    for t in ("algebra-closure", "algebra-commutative", "algebra-associative"):
+        for rec in by_type.get(t, []):
+            f = rec["statement"]["formal"]
+            alg.setdefault((f["param"], f["k"]), {})[t] = (rec, f)
+    if alg:
+        w("## A2: the gluing algebra on the basis")
+        w("")
+        w("Products are gluings that keep the boundary. Closure: every basis product's row is an exact "
+          "combination of basis rows on all discovery columns (a failure refutes the basis's closure on this "
+          "census; it is a finding about the census, not an error). Scope: the discovery census.")
+        w("")
+        w("| parameter | k | basis | closure | commutative | associative |")
+        w("|---|---|---|---|---|---|")
+
+        def cellv(entry):
+            rec, f = entry
+            if rec["gives"] == "unknown":
+                return "not run (" + str(rec["evidence"].get("stop")) + ")"
+            return "yes" if f["holds"] else "NO"
+
+        for (prm, k), d in alg.items():
+            f0 = d["algebra-closure"][1]
+            w("| " + " | ".join([prm, str(k), str(f0["basis_size"]), cellv(d["algebra-closure"]),
+                                 cellv(d["algebra-commutative"]), cellv(d["algebra-associative"])]) + " |")
+        w("")
+    refs = by_type.get("refutation-pair", [])
+    if refs:
+        w("## A2: storing only the count is not enough (refutation pairs)")
+        w("")
+        w("G1, G2 are census indices with f(G1) = f(G2) (the piece itself as a graph); glued to H they differ.")
+        w("")
+        w("| parameter | k | G1 | G2 | f(G1) = f(G2) | H | f(G1 H) | f(G2 H) |")
+        w("|---|---|---|---|---|---|---|---|")
+        for rec in refs:
+            f = rec["statement"]["formal"]
+            if not f["found"]:
+                w("| " + f["param"] + " | " + str(f["k"]) + " | unknown at this census | | | | | |")
+                continue
+            w("| " + " | ".join([f["param"], str(f["k"]), str(f["G1"]), str(f["G2"]), str(f["f_G1"]), str(f["H"]),
+                                 str(f["glued_G1"]), str(f["glued_G2"])]) + " |")
+        w("")
+
     # Held-out
-    w("## Held-out looks")
+    w("## Held-out look log")
     w("")
     log = read_log(holdout_log_path)
     if not log:
-        w("No held-out split exists yet (first used in A2).")
+        w("No held-out split has been created.")
     else:
         for e in log:
-            w("- " + str(e.get("seq")) + ": " + e["event"] + " " + e["split"] +
-              (" queries " + ", ".join(e["queries"]) if e.get("queries") else ""))
+            w("- " + str(e.get("seq")) + ": " + e["event"] + " `" + e["split"] + "`" +
+              (" (" + str(e["size"]) + " items)" if "size" in e else "") +
+              ("; frozen queries (claim ids, first 12 hex): " + ", ".join(q[:12] for q in e["queries"])
+               if e.get("queries") else ""))
     w("")
     return "\n".join(out)

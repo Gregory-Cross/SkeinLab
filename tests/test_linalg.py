@@ -49,6 +49,17 @@ class Determinants(unittest.TestCase):
         self.assertFalse(is_prime_u64(2 ** 61 + 1))
         self.assertFalse(is_prime_u64(561))
 
+    def test_q_minor_mod_prime_and_fallback(self):
+        from skeinlab.linalg_check import CHECK_PRIME, det_nonzero_q
+        self.assertEqual(det_nonzero_q([[2, 1], [1, 3]]), (True, "det mod 2^31-1 nonzero"))
+        # det = CHECK_PRIME: zero residue, nonzero integer: the exact fallback must accept it
+        self.assertEqual(det_nonzero_q([[CHECK_PRIME]]), (True, "exact integer Bareiss"))
+        self.assertFalse(det_nonzero_q([[1, 2], [2, 4]])[0])
+        T = [[CHECK_PRIME, 0], [0, 1]]
+        ok, why = check_certificate(T, certify_rank(T, None))
+        self.assertTrue(ok, why)
+        self.assertIn("exact integer Bareiss", why)
+
 
 class Certificates(unittest.TestCase):
     def certify_and_check(self, T, p, expect=None):

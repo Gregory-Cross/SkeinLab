@@ -40,7 +40,8 @@ class Determinism(unittest.TestCase):
             self.assertEqual(sorted(outs[0]), sorted(outs[1]))
             for name in outs[0]:
                 self.assertEqual(outs[0][name], outs[1][name], name)
-                self.assertNotIn(b"\r", outs[0][name], name)
+                if not name.endswith(".gz"):
+                    self.assertNotIn(b"\r", outs[0][name], name)
             for need in ("claims.jsonl", "REPORT.md", "census/k1.json"):
                 self.assertIn(need, outs[0])
             recs = load(os.path.join(d, "run0", "claims.jsonl"))

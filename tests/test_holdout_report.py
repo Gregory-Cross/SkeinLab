@@ -5,11 +5,38 @@ import unittest
 
 from skeinlab.claims import Store, make_claim
 from skeinlab.holdout import HeldOut, HoldoutError, read_log
-from skeinlab.report import ScopeRefused, build_report, check_scope
+from skeinlab.report import ScopeRefused, StoredAnswerRefused, build_report, check_scope
 
 
 def ev():
     return {"code_version": "test", "command": "test", "inputs": {}, "outputs": {}, "checker": "none"}
+
+
+def prediction_claim(basis_size, discovery_size, presented_as, flag=None):
+    formal = {"type": "gluing-prediction", "applies_to": "discovery:x", "param": "random-control", "k": 2,
+              "basis": list(range(basis_size)), "basis_size": basis_size, "discovery_size": discovery_size,
+              "stores_answers": basis_size >= discovery_size if flag is None else flag,
+              "presented_as": presented_as}
+    return make_claim(formal, "prediction summary", "discovery:x", "conjecture", ev())
+
+
+class StoredAnswer(unittest.TestCase):
+    def test_refuses_whole_table_summary_as_finding(self):
+        with self.assertRaises(StoredAnswerRefused):
+            check_scope(prediction_claim(40, 40, "finding"))
+
+    def test_flag_is_not_trusted(self):
+        with self.assertRaises(StoredAnswerRefused):
+            check_scope(prediction_claim(40, 40, "finding", flag=False))
+
+    def test_compressing_summary_and_candidates_pass(self):
+        check_scope(prediction_claim(5, 40, "finding"))
+        check_scope(prediction_claim(40, 40, "candidate"))
+
+    def test_finding_needs_a_prediction_summary(self):
+        c = rank_claim({"presented_as": "finding"})
+        with self.assertRaises(ScopeRefused):
+            check_scope(c)
 
 
 def rank_claim(formal_extra=None, text=None, scope="census:x"):

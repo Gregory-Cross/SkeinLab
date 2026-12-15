@@ -244,6 +244,22 @@ def hamiltonian_cycles(g):
             return 0
     if len(components(n, adj)) > 1:
         return 0
+    # a cut vertex rules out a Hamiltonian cycle (n >= 3): removing one vertex of a
+    # Hamiltonian cycle leaves a Hamiltonian path, which is connected
+    for v in range(n):
+        rest = [w for w in range(n) if w != v]
+        idx = {w: t for t, w in enumerate(rest)}
+        sub_adj = [0] * (n - 1)
+        for w in rest:
+            x = adj[w] & ~(1 << v)
+            m = 0
+            while x:
+                lb = x & -x
+                m |= 1 << idx[lb.bit_length() - 1]
+                x ^= lb
+            sub_adj[idx[w]] = m
+        if len(components(n - 1, sub_adj)) > 1:
+            return 0
     full = (1 << n) - 1
     dp = [[0] * n for _ in range(1 << n)]
     dp[1][0] = 1

@@ -3,7 +3,11 @@
 check_certificate(T, cert) -> (ok, reason).
 
 (a) Lower bound: the r x r minor T[minor_rows][minor_cols] must be nonzero.
-    Over Q: fraction-free Bareiss elimination over the integers (exact determinant).
+    Over Q: det(minor) mod CHECK_PRIME by Bareiss in GF(CHECK_PRIME); a nonzero residue proves
+    det(minor) != 0, since the entries are integers and det(A mod p) = det(A) mod p. Only if
+    that residue is 0 does the checker fall back to fraction-free Bareiss over the integers
+    (exact determinant). CHECK_PRIME = 2^31 - 1 is the checker's own choice, distinct from the
+    proposer's 2^61 - 1 (owner-accepted method, card A02).
     Over GF(p): Bareiss elimination carried out in GF(p) (each exact Bareiss quotient taken as
     multiplication by a modular inverse; pivots chosen nonzero mod p), which gives
     det(minor) mod p.
@@ -15,8 +19,27 @@ Indices must be distinct and in range; Q coefficients must be strings of the for
 """
 import re
 from fractions import Fraction
+from itertools import repeat
+from operator import add, mul, sub
 
 _QRE = re.compile(r"^-?[0-9]+(/[0-9]+)?$")
+CHECK_PRIME = 2147483647  # 2^31 - 1
+
+
+def _combine(coefs, rows, ncols):
+    """sum_j coefs[j] * rows[j], elementwise, over the integers."""
+    acc = [0] * ncols
+    for a, row in zip(coefs, rows):
+        if a:
+            acc = list(map(add, acc, map(mul, repeat(a), row)))
+    return acc
+
+
+def det_nonzero_q(A):
+    """(nonzero?, how) for an integer matrix: residue mod CHECK_PRIME, else exact Bareiss."""
+    if bareiss_det_mod(A, CHECK_PRIME) != 0:
+        return True, "det mod 2^31-1 nonzero"
+    return bareiss_det_int(A) != 0, "exact integer Bareiss"
 
 
 def bareiss_det_int(A):
@@ -66,12 +89,11 @@ def bareiss_det_mod(A, p):
             A[k], A[swap] = A[swap], A[k]
             sign = -sign
         akk = A[k][k]
-        rowk = A[k]
+        tail_k = A[k][k + 1:]
         for i in range(k + 1, n):
             rowi = A[i]
             aik = rowi[k]
-            for j in range(k + 1, n):
-                rowi[j] = ((rowi[j] * akk - aik * rowk[j]) * prev_inv) % p
+            rowi[k + 1:] = [((x * akk - aik * y) * prev_inv) % p for x, y in zip(rowi[k + 1:], tail_k)]
             rowi[k] = 0
         prev_inv = pow(akk, p - 2, p)
     return (sign * A[n - 1][n - 1]) % p
@@ -142,10 +164,11 @@ def check_certificate(T, cert):
         return False, "bad basis indices"
     minor = [[T[i][j] for j in C] for i in R]
     if p is None:
-        det = bareiss_det_int(minor)
-        if det == 0:
+        nonzero, how = det_nonzero_q(minor)
+        if not nonzero:
             return False, "minor determinant is 0 over Q"
     else:
+        how = "Bareiss in GF(p)"
         det = bareiss_det_mod(minor, p)
         if det == 0:
             return False, "minor determinant is 0 mod p"
@@ -174,22 +197,19 @@ def check_certificate(T, cert):
                     a, b = b, a % b
                 den = den * x.denominator // a
             ints = [x.numerator * (den // x.denominator) for x in fr]
-            for col in range(ncols):
-                lhs = 0
-                for a, b in zip(ints, B):
-                    lhs += a * T[b][col]
-                if lhs != den * T[i][col]:
+            lhs = _combine(ints, [T[b] for b in B], ncols)
+            for col, (x, y) in enumerate(zip(lhs, T[i])):
+                if x != den * y:
                     return False, "row " + str(i) + " does not recombine at column " + str(col)
         else:
             if not all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x < p for x in cs):
                 return False, "GF(p) coefficient out of range"
-            for col in range(ncols):
-                lhs = 0
-                for a, b in zip(cs, B):
-                    lhs += a * T[b][col]
-                if (lhs - T[i][col]) % p:
+            lhs = _combine(cs, [T[b] for b in B], ncols)
+            for col, d in enumerate(map(sub, lhs, T[i])):
+                if d % p:
                     return False, "row " + str(i) + " does not recombine at column " + str(col)
     missing = [i for i in range(nrows) if i not in basis_set and i not in seen]
     if missing:
         return False, "rows without coefficients: " + str(missing[:5])
-    return True, "minor nonzero and all " + str(nrows) + " rows recombine from " + str(r) + " basis rows"
+    return True, ("minor nonzero (" + how + ") and all " + str(nrows) + " rows recombine from " +
+                  str(r) + " basis rows")
