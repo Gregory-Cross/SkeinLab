@@ -32,6 +32,23 @@ class ValueCache:
         return v
 
 
+class CompactValueCache(ValueCache):
+    """ValueCache with an exact compact key: the bytes [n, u1, v1, u2, v2, ...] of the canonical
+    multigraph's edge list (n <= 255). The same classes as ValueCache, in less memory (A5)."""
+
+    def values(self, g):
+        key = canon_mgraph(g)
+        kb = bytes([key.n] + [x for e in key.edges for x in e])
+        v = self.cache.get(kb)
+        if v is None:
+            v = tuple(fn(key) for fn in self.fns)
+            for x in v:
+                if type(x) is not int:
+                    raise TypeError("parameter returned a non-int")
+            self.cache[kb] = v
+        return v
+
+
 def build_value_table(cache, rows, cols):
     """Table of value tuples: out[i][j] = cache.values(glue(rows[i], cols[j]))."""
     return [[cache.values(glue(G, H)) for H in cols] for G in rows]

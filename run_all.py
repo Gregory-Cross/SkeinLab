@@ -3,12 +3,14 @@ algebra, refutation pairs) -> claims -> REPORT.md.
 
     python run_all.py                              full configuration, writes results/
     python run_all.py --config small --out DIR     small configuration (used by the tests)
+    python run_all.py --stage A5                   reuse the earlier stages after checking their
+                                                   recorded hashes, rerun A5 (see STAGES below)
 
 Deterministic: no clocks, no randomness, sorted keys, LF endings, gzip with mtime 0; two runs
 give byte-identical files. A fresh run deletes only the files this script writes
-(claims.jsonl, REPORT.md, holdout_log.jsonl, and *.json / *.json.gz in census/, tables/,
-certs/, a2/) and starts a fresh store and a fresh held-out look log; it says so when it
-replaces a previous look log. "One look" therefore means one look per run.
+(claims.jsonl, REPORT.md, holdout_log.jsonl, stages.json, and *.json / *.json.gz in census/,
+tables/, certs/, a2/, a3/, a4/, a5/) and starts a fresh store and a fresh held-out look log; it
+says so when it replaces a previous look log. "One look" therefore means one look per run.
 Exit status 1 if a coverage, symmetry, certificate, inverse or checker-control check fails.
 
 Claims state positive propositions (review I4): the outcome is only in `gives`, measured counts
@@ -24,6 +26,8 @@ predictions are frozen; their values are computed only after it, in a fresh valu
 """
 import copy
 import gzip
+import hashlib
+import json
 import os
 import sys
 import time
@@ -34,6 +38,7 @@ sys.path.insert(0, ROOT)
 
 from skeinlab import algebra as A  # noqa: E402
 from skeinlab import identities as I  # noqa: E402
+from skeinlab import scaling as S  # noqa: E402
 from skeinlab import tsp as TSP  # noqa: E402
 from skeinlab.census import FRESH_RULE, GENERATOR, piece_class, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
 from skeinlab.claims import Store, make_claim  # noqa: E402
@@ -41,10 +46,11 @@ from skeinlab.graphs import glue  # noqa: E402
 from skeinlab.holdout import HeldOut  # noqa: E402
 from skeinlab.linalg import P_LARGE, certify_rank, field_name  # noqa: E402
 from skeinlab.linalg_check import check_certificate, det_nonzero_q  # noqa: E402
-from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAMS  # noqa: E402
+from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAM_BY_NAME, PARAMS  # noqa: E402
 from skeinlab.report import build_report, rank_text  # noqa: E402
-from skeinlab.tables import ValueCache, as_mgraph, build_value_table, is_symmetric, project  # noqa: E402
-from skeinlab.util import canonical_json, code_version, file_sha256, sha256_of_obj, write_text  # noqa: E402
+from skeinlab.tables import (CompactValueCache, ValueCache, as_mgraph, build_value_table, is_symmetric,  # noqa: E402
+                             project)
+from skeinlab.util import canonical_json, code_version, file_sha256, loads_strict, sha256_of_obj, write_text  # noqa: E402
 
 CONFIGS = {
     "full": {1: 5, 2: 5, 3: 5, 4: 5},
@@ -110,7 +116,7 @@ def clean(out):
         path = os.path.join(out, name)
         if os.path.exists(path):
             os.remove(path)
-    for sub in ("census", "tables", "certs", "a2", "a3", "a4"):
+    for sub in ("census", "tables", "certs", "a2", "a3", "a4", "a5"):
         d = os.path.join(out, sub)
         if os.path.isdir(d):
             for name in os.listdir(d):
@@ -223,9 +229,106 @@ def corrupt_controls(T, cert):
         yield "perturbed-table", T2, cert, "original certificate; table entry (" + str(i) + ", " + str(j) + ") + 1"
 
 
+class Ctx:
+    """What every stage needs: configuration, output folder, the store and the look log."""
+
+    def __init__(self, config, out, store, log_path, version, command, t_start):
+        self.config, self.out, self.store, self.log_path = config, out, store, log_path
+        self.version, self.command, self.t_start = version, command, t_start
+        self.failures = []
+        self.pindex = {name: i for i, (name, _, _) in enumerate(PARAMS)}
+
+    def evidence(self, inputs, outputs, checker, result, **extra):
+        ev = {"code_version": self.version, "command": self.command, "inputs": inputs, "outputs": outputs,
+              "checker": checker, "checker_result": result}
+        ev.update(extra)
+        return ev
+
+    def add(self, formal, text, scope, kind, ev, gives="yes", rests_on=()):
+        return self.store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on))
+
+
+# ---------------------------------------------------------------------------------------------
+# Stages (card A05). A full run runs every stage in order. `--stage NAME` reuses the stages
+# before NAME after checking every hash recorded for them in results/stages.json (each output
+# file, and their segments of claims.jsonl and holdout_log.jsonl), refuses (exit 2, nothing
+# changed) on any mismatch, and otherwise reruns NAME and every stage after it. Later stages are
+# rerun rather than reused, so nothing kept can be stale relative to a rerun stage.
+
+STAGES = ("A1-A2", "A3", "A4", "A5")
+STAGE_DIRS = {"A1-A2": ("census", "tables", "certs", "a2"), "A3": ("a3",), "A4": ("a4",), "A5": ("a5",)}
+MANIFEST = "stages.json"
+
+
+class StageRefused(RuntimeError):
+    pass
+
+
+def _lines(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as fh:
+        return fh.read().splitlines(keepends=True)
+
+
+def _segment_sha(lines):
+    return hashlib.sha256(b"".join(lines)).hexdigest()
+
+
+def stage_files(out, name):
+    files = {}
+    for sub in STAGE_DIRS[name]:
+        d = os.path.join(out, sub)
+        if os.path.isdir(d):
+            for fn in sorted(os.listdir(d)):
+                if fn.endswith(".json") or fn.endswith(".json.gz"):
+                    files[sub + "/" + fn] = file_sha256(os.path.join(d, fn))
+    return files
+
+
+def check_reuse(out, config, upto):
+    """(claim lines, log lines) of the verified prefix of stages STAGES[:upto]; StageRefused if a
+    recorded hash does not match, or if anything needed is missing."""
+    mpath = os.path.join(out, MANIFEST)
+    if not os.path.exists(mpath):
+        raise StageRefused("no " + MANIFEST + " in " + out + ": run the full pipeline first")
+    with open(mpath, "r", encoding="utf-8") as fh:
+        man = loads_strict(fh.read())
+    if man.get("config") != config:
+        raise StageRefused("recorded configuration " + repr(man.get("config")) + " differs from " + repr(config))
+    recorded = man.get("stages", [])
+    if [s["name"] for s in recorded[:upto]] != list(STAGES[:upto]):
+        raise StageRefused("the manifest does not record the stages " + ", ".join(STAGES[:upto]) + " in order")
+    claims, log = _lines(os.path.join(out, "claims.jsonl")), _lines(os.path.join(out, "holdout_log.jsonl"))
+    c0 = l0 = 0
+    for s in recorded[:upto]:
+        for rel, sha in sorted(s["files"].items()):
+            path = os.path.join(out, *rel.split("/"))
+            if not os.path.exists(path):
+                raise StageRefused("stage " + s["name"] + ": missing " + rel)
+            if file_sha256(path) != sha:
+                raise StageRefused("stage " + s["name"] + ": " + rel + " does not match its recorded SHA-256")
+        extra = sorted(set(stage_files(out, s["name"])) - set(s["files"]))
+        if extra:
+            raise StageRefused("stage " + s["name"] + ": unrecorded files " + ", ".join(extra))
+        c1, l1 = c0 + s["claims"]["lines"], l0 + s["log"]["lines"]
+        if len(claims) < c1 or _segment_sha(claims[c0:c1]) != s["claims"]["sha256"]:
+            raise StageRefused("stage " + s["name"] + ": its claims.jsonl lines do not match their recorded SHA-256")
+        if len(log) < l1 or _segment_sha(log[l0:l1]) != s["log"]["sha256"]:
+            raise StageRefused("stage " + s["name"] + ": its holdout_log.jsonl lines do not match their recorded SHA-256")
+        c0, l0 = c1, l1
+    return claims[:c0], log[:l0], recorded[:upto]
+
+
+def _rewrite(path, lines):
+    with open(path, "wb") as fh:
+        fh.write(b"".join(lines))
+
+
 def main(argv):
     out = os.path.join(ROOT, "results")
     config = "full"
+    stage = None
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -233,29 +336,100 @@ def main(argv):
             out = os.path.abspath(args.pop(0))
         elif a == "--config":
             config = args.pop(0)
+        elif a == "--stage":
+            stage = args.pop(0)
+            if stage not in STAGES:
+                raise SystemExit("unknown stage " + stage + "; stages: " + ", ".join(STAGES))
         else:
             raise SystemExit("unknown argument " + a)
-    sizes = CONFIGS[config]
     command = "python run_all.py" + ("" if config == "full" else " --config " + config)
     t_start = time.perf_counter_ns()
     os.makedirs(out, exist_ok=True)
-    clean(out)
-    store = Store(os.path.join(out, "claims.jsonl"), fresh=True)
+    claims_path = os.path.join(out, "claims.jsonl")
     log_path = os.path.join(out, "holdout_log.jsonl")
-    version = code_version(ROOT)
-    failures = []
+    start = 0 if stage is None else STAGES.index(stage)
+    kept = []
+    if start == 0:
+        clean(out)
+        for name in (MANIFEST,):
+            if os.path.exists(os.path.join(out, name)):
+                os.remove(os.path.join(out, name))
+    else:
+        try:
+            claim_lines, log_lines, kept = check_reuse(out, config, start)
+        except StageRefused as exc:
+            print("REFUSED: " + str(exc), flush=True)
+            return 2
+        nfiles = sum(len(s["files"]) for s in kept)
+        print("reusing stages " + ", ".join(STAGES[:start]) + " after checking " + str(nfiles) + " file hashes and "
+              "their claim and look-log segments; rerunning " + ", ".join(STAGES[start:]), flush=True)
+        old_log = _lines(log_path)
+        if len(old_log) > len(log_lines):
+            print("replacing " + str(len(old_log) - len(log_lines)) + " look-log lines of the rerun stages; one look "
+                  "means one look per run of a stage", flush=True)
+        _rewrite(claims_path, claim_lines)
+        _rewrite(log_path, log_lines)
+        for name in STAGES[start:]:
+            for sub in STAGE_DIRS[name]:
+                d = os.path.join(out, sub)
+                if os.path.isdir(d):
+                    for fn in os.listdir(d):
+                        if fn.endswith(".json") or fn.endswith(".json.gz"):
+                            os.remove(os.path.join(d, fn))
+        for name in ("REPORT.md", MANIFEST):
+            if os.path.exists(os.path.join(out, name)):
+                os.remove(os.path.join(out, name))
+        versions = sorted({s["code_version"] for s in kept})
+        if versions != [code_version(ROOT)]:
+            print("note: the reused stages were produced by code version(s) " + ", ".join(versions) +
+                  "; this run is " + code_version(ROOT) + " (the report lists every version)", flush=True)
+    store = Store(claims_path, fresh=(start == 0))
+    ctx = Ctx(config, out, store, log_path, code_version(ROOT), command, t_start)
+    runners = {"A1-A2": stage_a1a2, "A3": stage_a3, "A4": stage_a4, "A5": stage_a5}
+    manifest = {"config": config, "stages": list(kept)}
+    for name in STAGES[start:]:
+        c0, l0 = len(_lines(claims_path)), len(_lines(log_path))
+        runners[name](ctx)
+        cl, ll = _lines(claims_path), _lines(log_path)
+        manifest["stages"].append({"name": name, "code_version": ctx.version,
+                                   "claims": {"lines": len(cl) - c0, "sha256": _segment_sha(cl[c0:])},
+                                   "log": {"lines": len(ll) - l0, "sha256": _segment_sha(ll[l0:])},
+                                   "files": stage_files(out, name)})
+
+    report = build_report(claims_path, log_path)
+    write_text(os.path.join(out, "REPORT.md"), report + "\n")
+    write_text(os.path.join(out, MANIFEST), canonical_json(manifest) + "\n")
+    print("claims: %d; report written; elapsed %s" % (len(store.records), seconds(t_start)), flush=True)
+    if ctx.failures:
+        print("FAILURES:", flush=True)
+        for f in ctx.failures:
+            print("  " + f, flush=True)
+        return 1
+    return 0
+
+
+def stage_a3(ctx):
+    n = run_a3(ctx.config, ctx.store, ctx.add, ctx.evidence, ctx.log_path, ctx.failures, ctx.out, ctx.pindex,
+               ctx.t_start)
+    print("A3 done: %d claims [%s]" % (n, seconds(ctx.t_start)), flush=True)
+
+
+def stage_a4(ctx):
+    n = run_a4(ctx.config, ctx.add, ctx.evidence, ctx.failures, ctx.out, ctx.t_start)
+    print("A4 done: %d claims [%s]" % (n, seconds(ctx.t_start)), flush=True)
+
+
+def stage_a5(ctx):
+    before = len(ctx.store.records)
+    run_a5(ctx)
+    print("A5 done: %d claims [%s]" % (len(ctx.store.records) - before, seconds(ctx.t_start)), flush=True)
+
+
+def stage_a1a2(ctx):
+    config, out, store, log_path, failures, pindex = ctx.config, ctx.out, ctx.store, ctx.log_path, ctx.failures, ctx.pindex
+    add, evidence, t_start = ctx.add, ctx.evidence, ctx.t_start
+    sizes = CONFIGS[config]
     cache = ValueCache(PARAMS)
-    pindex = {name: i for i, (name, _, _) in enumerate(PARAMS)}
-
-    def evidence(inputs, outputs, checker, result, **extra):
-        ev = {"code_version": version, "command": command, "inputs": inputs, "outputs": outputs,
-              "checker": checker, "checker_result": result}
-        ev.update(extra)
-        return ev
-
-    def add(formal, text, scope, kind, ev, gives="yes", rests_on=()):
-        return store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on))
-
     for k in sorted(sizes):
         # ---------------- census ----------------
         nmax = sizes[k]
@@ -395,21 +569,6 @@ def main(argv):
                            store, add, evidence, log_path, failures, out, t_start)
         print("  A2 done: %d claims [%s]" % (a2_claims, seconds(t_start)), flush=True)
         del vt
-
-    a3_claims = run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_start)
-    print("A3 done: %d claims [%s]" % (a3_claims, seconds(t_start)), flush=True)
-    a4_claims = run_a4(config, add, evidence, failures, out, t_start)
-    print("A4 done: %d claims [%s]" % (a4_claims, seconds(t_start)), flush=True)
-
-    report = build_report(os.path.join(out, "claims.jsonl"), log_path)
-    write_text(os.path.join(out, "REPORT.md"), report + "\n")
-    print("claims: %d; report written; elapsed %s" % (len(store.records), seconds(t_start)), flush=True)
-    if failures:
-        print("FAILURES:", flush=True)
-        for f in failures:
-            print("  " + f, flush=True)
-        return 1
-    return 0
 
 
 def fresh_values(new, gl, disc):
@@ -952,6 +1111,443 @@ def run_a4(config, add, evidence, failures, out, t_start):
             gives="yes" if ok2 else "unknown", rests_on=[mclaim])
         n_claims += 1
     return n_claims
+
+
+# ---------------------------------------------------------------------------------------------
+# A5 (card A05): rank against interior size, out-of-sample growth check, interpretable algebra,
+# the restricted (mod 2) Hamiltonian gluing table, rank-1 factorisations at k = 1.
+
+# (m_full, m_partial) per k: full layers m = 0..m_full (any boundary edges), then a partial layer
+# with m_partial interior vertices and no boundary edges (scaling.PARTIAL_REASON). Budgets.
+A5_LAYERS = {"full": {1: (4, None), 2: (3, None), 3: (2, 3), 4: (1, 2)},
+             "small": {1: (2, None), 2: (1, 2), 3: (1, None), 4: (0, 1)}}
+A5_NEW = {"full": 150, "small": 12}
+# The random control's table is on the first A5_RANDOM_LAYER pieces of each layer (its table has
+# full rank, and certifying a full-rank 1300 x 1300 table costs minutes); its levels still grow.
+A5_RANDOM_LAYER = {"full": 100, "small": 20}
+A5_RESTRICTED = {"full": {1: 3, 2: 4, 3: 3, 4: 3, 5: 2, 6: 2}, "small": {1: 2, 2: 2, 3: 1, 4: 2}}
+INTERPRETABLE = ("a (parameter, k) qualifies when (a) its certified rank over Q does not grow between the two "
+                 "largest census levels at k, and (b) the out-of-sample growth check on new pieces with one more "
+                 "interior vertex passes with 0 failures (PLAN.md section 3, as made operational by card A05)")
+A5_PREDICTION = ("f(glue(H, X)) = v(H) M^-1 v(X)^t, R = the basis rows of the Q certificate of the largest census "
+                 "level, M = T[R][R], v(Y) = (f(glue(Y, B)))_{B in R}")
+
+
+def _rank_claim(ctx, T, scope, name, conv, k, level, tclaim, trel, th, extra_formal=None):
+    """Certify the rank of T over Q; (claim id, certificate, accepted)."""
+    cert = certify_rank(T, None)
+    ok, why = check_certificate(T, cert)
+    if not ok:
+        ctx.failures.append("A5 certificate " + name + " k=" + str(k) + " " + level + ": " + why)
+    kind, gives, extra = rank_outcome(ok, why)
+    formal = {"type": "a5-rank", "applies_to": scope, "param": name, "convention": conv, "k": k, "level": level,
+              "field": "Q", "rank": cert["rank"], "rows": len(T), "table_sha256": sha256_of_obj(T),
+              "bound_on_connection_rank": "lower"}
+    formal.update(extra_formal or {})
+    cid = ctx.add(formal, rank_text("Q", len(T), name, scope, cert["rank"], k), scope, kind,
+                  ctx.evidence({trel: th}, {}, CHECKER,
+                               ("pass: " if ok else "FAIL: ") + why,
+                               proposer="skeinlab.linalg.certify_rank (" + cert["method"] + ")", **extra),
+                  gives=gives, rests_on=[tclaim])
+    return cid, cert, ok
+
+
+def run_a5(ctx):
+    cfg = A5_LAYERS[ctx.config]
+    interpretable = []
+    for k in sorted(cfg):
+        interpretable += a5_one_k(ctx, k, *cfg[k])
+    random_ok = [x for x in interpretable if x[0] == RANDOM and x[2]]
+    if random_ok:
+        ctx.failures.append("pipeline fault: the random control qualifies as an interpretable algebra at k = " +
+                            ", ".join(str(x[1]) for x in random_ok))
+    print("A5 interpretable algebra: %d of %d (parameter, k) pairs [%s]" % (
+        sum(1 for x in interpretable if x[2]), len(interpretable), seconds(ctx.t_start)), flush=True)
+    a5_restricted(ctx)
+    a5_rank1(ctx)
+
+
+def a5_one_k(ctx, k, m_full, m_partial):
+    out, t_start = ctx.out, ctx.t_start
+    pieces, layers = S.a5_census(k, m_full, m_partial)
+    forms = [[g.n, [list(e) for e in g.edges]] for g in pieces]
+    crel = "a5/census-k" + str(k) + ".json"
+    ch = write_json(out, crel, {"rule": S.A5_RULE, "partial_reason": S.PARTIAL_REASON, "k": k,
+                                "layers": [list(x) for x in layers], "pieces": forms})
+    # levels: prefix sizes, ids, census claims; random-control subsets
+    levels, N, rnd = [], 0, []
+    cap = A5_RANDOM_LAYER[ctx.config]
+    for li, (lname, m, be, count, classes, burn) in enumerate(layers):
+        start = N
+        N += count
+        rnd = rnd + list(range(start, start + min(count, cap)))
+        body = {"rule": S.A5_RULE, "k": k, "level": lname, "pieces": forms[:N]}
+        lid = "a5-census:k=" + str(k) + "," + lname + ":" + sha256_of_obj(body)
+        cov = all(x[4] == x[5] for x in layers[:li + 1])
+        if not cov:
+            ctx.failures.append("A5 census k=" + str(k) + " " + lname + ": a layer misses Burnside's count")
+        lclaim = ctx.add(
+            {"type": "a5-census", "applies_to": lid, "k": k, "level": lname, "m_max": m, "partial": not be,
+             "count": N, "rule": S.A5_RULE, "layers": [list(x[:4]) for x in layers[:li + 1]],
+             "census_sha256": sha256_of_obj(body)},
+            "The census " + lid + " lists every piece with " + str(k) + " boundary vertices and interior size at most " +
+            str(m) + (" (the top layer without edges among the boundary vertices)" if not be else "") +
+            " in which every interior component meets the boundary, one per isomorphism class fixing the boundary.",
+            lid, "enumerated-with-coverage" if cov else "observation",
+            ctx.evidence({}, {crel: ch}, "scaling.burnside_layer (Burnside's lemma) against the number of classes found "
+                         "among every edge subset of each layer, before the boundary filter",
+                         ("pass: " if cov else "FAIL: ") + "; ".join(x[0] + " " + str(x[4]) + " classes vs " + str(x[5])
+                                                                   for x in layers[:li + 1]),
+                         layer_counts=[[x[0], x[3]] for x in layers[:li + 1]]),
+            gives="yes" if cov else "no")
+        rid, rclaim = lid, lclaim
+        if len(rnd) < N:
+            rbody = {"parent": lid, "rule": "the first " + str(cap) + " pieces of each layer", "indices": rnd}
+            rid = "a5-census-subset:k=" + str(k) + "," + lname + ":" + sha256_of_obj(rbody)
+            rclaim = ctx.add(
+                {"type": "a5-census-subset", "applies_to": rid, "parent": lid, "k": k, "level": lname,
+                 "count": len(rnd), "rule": rbody["rule"]},
+                "The subset " + rid + " is the first " + str(cap) + " pieces of each layer of census " +
+                lid + " (" + str(len(rnd)) + " pieces).",
+                rid, "computed", ctx.evidence({crel: ch}, {}, "none (definition)", "n/a"), rests_on=[lclaim])
+        levels.append((lname, m, be, N, lid, lclaim, list(rnd), rid, rclaim))
+    print("A5 census k=%d: levels %s [%s]" % (k, ", ".join(l[0] + " " + str(l[3]) for l in levels), seconds(t_start)),
+          flush=True)
+
+    vt = build_value_table(CompactValueCache(PARAMS), pieces, pieces)
+    print("  A5 value table %d x %d built [%s]" % (len(pieces), len(pieces), seconds(t_start)), flush=True)
+    m_new = levels[-1][1] + 1
+    fresh_ho = HeldOut.a5_pieces(k, m_new, A5_NEW[ctx.config], ctx.log_path, ctx.store.ids)
+    frozen = {}
+    growth = {}
+    for name, _, conv in PARAMS:
+        p = ctx.pindex[name]
+        top_idx = levels[-1][6] if name == RANDOM else list(range(len(pieces)))
+        Ttop = [[vt[i][j][p] for j in top_idx] for i in top_idx]
+        sym = is_symmetric(Ttop)
+        if not sym:
+            ctx.failures.append("A5 table " + name + " k=" + str(k) + " not symmetric")
+        trel = "a5/table-" + name + "-k" + str(k) + ".json.gz"
+        th = write_json(out, trel, {"param": name, "k": k, "census": levels[-1][7 if name == RANDOM else 4],
+                                    "pieces": top_idx, "table": Ttop})
+        krel = "a5/certs-" + name + "-k" + str(k) + ".json.gz"
+        certs, rank_ids = [], []
+        for (lname, m, be, Nl, lid, lclaim, ridx, rid, rclaim) in levels:
+            n_l = len(ridx) if name == RANDOM else Nl
+            scope, scope_claim = (rid, rclaim) if name == RANDOM else (lid, lclaim)
+            T = [row[:n_l] for row in Ttop[:n_l]]
+            tsha = sha256_of_obj(T)
+            tclaim = ctx.add(
+                {"type": "a5-table", "applies_to": scope, "param": name, "convention": conv,
+                 "parallel_edges": PARALLEL_EDGE_CONVENTION, "k": k, "level": lname, "rows": n_l, "table_sha256": tsha},
+                "The table T[G][H] = " + name + "(glue(G, H)) over " + scope + " (" + str(n_l) + " x " + str(n_l) +
+                ", the leading block of the table in " + trel + ") has SHA-256 " + tsha + " and is symmetric.",
+                scope, "computed",
+                ctx.evidence({crel: ch}, {trel: th}, "every entry computed from both sides; symmetry T = T^T checked on "
+                             "the whole top-level table", "symmetric" if sym else "NOT symmetric"),
+                gives="yes" if sym else "no", rests_on=[scope_claim])
+            rid_claim, cert, ok = _rank_claim(ctx, T, scope, name, conv, k, lname, tclaim, trel, th)
+            certs.append({"level": lname, "certificate": cert})
+            rank_ids.append((lname, rid_claim, cert, ok, n_l, scope))
+        write_json(out, krel, {"param": name, "k": k, "certificates": certs})
+        # (a) growth between the two largest levels
+        g = None
+        if len(rank_ids) >= 2:
+            (l1, c1, cert1, ok1, n1, s1), (l2, c2, cert2, ok2, n2, s2) = rank_ids[-2], rank_ids[-1]
+            if ok1 and ok2:
+                gives, extra = ("yes" if cert2["rank"] == cert1["rank"] else "no"), {}
+            else:
+                gives, extra = "unknown", {"stop": "a rank certificate was refused"}
+            g = ctx.add(
+                {"type": "a5-growth", "applies_to": s2, "param": name, "k": k, "levels": [l1, l2], "sizes": [n1, n2],
+                 "smaller_census": s1},
+                "The certified rank over Q of the " + name + " gluing table at k = " + str(k) + " is the same on census " +
+                s2 + " (" + str(n2) + " pieces) as on its leading block " + s1 + " (" + str(n1) + " pieces).",
+                s2, "computed",
+                ctx.evidence({}, {}, "comparison of two certified ranks", "computed",
+                             ranks=[cert1["rank"], cert2["rank"]], **extra),
+                gives=gives, rests_on=[c1, c2])
+        growth[name] = (g, [x[1] for x in rank_ids[-2:]])
+        # freeze the basis of the top level for the out-of-sample check
+        lname, ctop, cert, ok, n_top, scope = rank_ids[-1]
+        R = [top_idx[x] for x in cert["basis_rows"]]
+        M = [[vt[a][b][p] for b in R] for a in R]
+        m_ok, m_how = det_nonzero_q(M) if R else (True, "empty")
+        if not m_ok:
+            ctx.failures.append("A5 basis block singular " + name + " k=" + str(k))
+        brel = "a5/basis-" + name + "-k" + str(k) + ".json"
+        bh = write_json(out, brel, {"param": name, "k": k, "census": scope, "basis": R, "M": M})
+        formal = {"type": "a5-fresh-prediction", "applies_to": scope, "param": name, "k": k, "basis": R,
+                  "basis_size": len(R), "discovery_size": n_top, "M_sha256": sha256_of_obj(M), "rule": A5_PREDICTION,
+                  "fresh_split": fresh_ho.split_id, "new_interior_size": m_new, "presented_as": "candidate",
+                  "holds_on": "f(glue(H, X)) for every new piece H and census piece X outside the basis, and "
+                              "f(glue(H, H')) for all new pieces H, H'; v(H) from H's values on the basis"}
+        text = ("For " + name + " at k = " + str(k) + ", the prediction frozen from the largest census " + scope + " (" +
+                str(len(R)) + " basis pieces) holds on the new pieces of " + fresh_ho.split_id + " (interior size " +
+                str(m_new) + ", outside every certified table): f(glue(H, X)) = v(H) M^-1 v(X)^t and f(glue(H, H')) = "
+                "v(H) M^-1 v(H')^t.")
+        fq = ctx.add(formal, text, scope, "conjecture",
+                     ctx.evidence({brel: bh}, {}, "none yet: frozen before the look", "not run",
+                                  stop="conjecture, frozen before the look; tested by the post-look piece"),
+                     gives="unknown", rests_on=[ctop])
+        frozen[name] = (fq, formal, text, scope, top_idx, brel, bh, ctop)
+        print("  %-22s ranks by level %s [%s]" % (name, "/".join(str(x[2]["rank"]) for x in rank_ids),
+                                                  seconds(t_start)), flush=True)
+
+    # one look: the new pieces are generated here, then evaluated in a fresh cache
+    new = fresh_ho.look([frozen[name][0] for name, _, _ in PARAMS])
+    nrel = "a5/new-k" + str(k) + ".json"
+    nh = write_json(out, nrel, {"k": k, "split": fresh_ho.split_id, "rule": S.NEW_RULE, "interior_size": m_new,
+                                "pieces": [[g.n, [list(e) for e in g.edges]] for g in new]})
+    fc = CompactValueCache(PARAMS)
+    nd = [[fc.values(glue(H, X)) for X in pieces] for H in new]
+    nn = [[None] * h + [fc.values(glue(new[h], new[h2])) for h2 in range(h, len(new))] for h in range(len(new))]
+    print("  A5 look: %d new pieces with %d interior vertices evaluated [%s]" % (len(new), m_new, seconds(t_start)),
+          flush=True)
+    results = []
+    for name, _, _ in PARAMS:
+        p = ctx.pindex[name]
+        fq, formal, text, scope, top_idx, brel, bh, ctop = frozen[name]
+        R, M = basis_block(vt, formal["basis"], p)
+        stored = store_formal(ctx.store, fq)
+        if sha256_of_obj(M) != stored["M_sha256"] or R != stored["basis"]:
+            ctx.failures.append("A5 frozen R or M differs at the check " + name + " k=" + str(k))
+            post = ctx.add(formal, text, scope, "computed",
+                           ctx.evidence({brel: bh, nrel: nh}, {}, "skeinlab.algebra.fresh_prediction_check", "not run",
+                                        stop="R or M differs from the frozen values"), gives="unknown", rests_on=[ctop])
+        else:
+            v_disc = {x: [vt[x][b][p] for b in R] for x in top_idx}
+            new_rows = [[row[x][p] for x in top_idx] for row in nd]
+            new_new = [[None if c is None else c[p] for c in row] for row in nn]
+            try:
+                res = A.fresh_prediction_check(R, M, top_idx, v_disc, new_rows, new_new)
+            except A.InverseRefused as exc:
+                ctx.failures.append("A5 inverse refused " + name + " k=" + str(k) + ": " + str(exc))
+                res = None
+            if res is None:
+                post = ctx.add(formal, text, scope, "computed",
+                               ctx.evidence({brel: bh, nrel: nh}, {}, "skeinlab.algebra.fresh_prediction_check",
+                                            "not run", stop="inverse refused"), gives="unknown", rests_on=[ctop])
+            else:
+                gives, extra = check_outcome(res["failures_ND"] + res["failures_NN"],
+                                             res["unproved_ND"] + res["unproved_NN"])
+                post = ctx.add(formal, text, scope, "computed",
+                               ctx.evidence({brel: bh, nrel: nh}, {}, "exact integer comparison (skeinlab.algebra."
+                                            "fresh_prediction_check; inverse checked by linalg_check; R and M checked "
+                                            "against the frozen values)", res["method"], new_pieces=len(new),
+                                            new_piece_classes={c: sum(1 for g in new if piece_class(g) == c)
+                                                               for c in ("one", "several")},
+                                            **dict(res, **extra)),
+                               gives=gives, rests_on=[ctop])
+        # interpretable algebra
+        # it rests on the certified ranks it compares (a growth or check claim reading no must make
+        # this read no, not nothing); the growth and check claims are named in the evidence
+        g, rank_basis = growth[name]
+        gv = _gives_of(ctx.store, g) if g else None
+        fv = _gives_of(ctx.store, post)
+        if gv is None:
+            q, extra = "unknown", {"stop": "only one census level at this k"}
+        elif gv == "no" or fv == "no":
+            q, extra = "no", {}
+        elif gv == "yes" and fv == "yes":
+            q, extra = "yes", {}
+        else:
+            q, extra = "unknown", {"stop": "growth or out-of-sample check did not read yes or no"}
+        ctx.add({"type": "a5-interpretable", "applies_to": scope, "param": name, "k": k, "definition": INTERPRETABLE},
+                name + " at k = " + str(k) + " has an interpretable algebra on census " + scope + ": " + INTERPRETABLE + ".",
+                scope, "computed",
+                ctx.evidence({}, {}, "the growth claim and the out-of-sample claim", "computed",
+                             growth=gv, out_of_sample=fv, growth_claim=g, out_of_sample_claim=post, **extra),
+                gives=q, rests_on=rank_basis)
+        results.append((name, k, q == "yes"))
+    return results
+
+
+def _gives_of(store, claim_id):
+    for rec in reversed(store.records):
+        if rec["id"] == claim_id:
+            return rec["gives"]
+    raise KeyError(claim_id)
+
+
+def a5_restricted(ctx):
+    """The restricted Hamiltonian gluing table (every boundary vertex of degree 1 in each piece)."""
+    out = ctx.out
+    fn, conv = PARAM_BY_NAME["hamiltonian-cycles"]
+    for k, m_max in sorted(A5_RESTRICTED[ctx.config].items()):
+        rp = S.restricted_census(k, m_max)
+        forms = [[g.n, [list(e) for e in g.edges]] for g in rp]
+        body = {"rule": S.RESTRICTED_RULE, "k": k, "m_max": m_max, "pieces": forms}
+        rid = "a5-restricted:k=" + str(k) + ",m<=" + str(m_max) + ":" + sha256_of_obj(body)
+        rrel = "a5/restricted-k" + str(k) + ".json"
+        rh = write_json(out, rrel, body)
+        # cross-check: the generic layer enumeration filtered by boundary degree, where it is small
+        checked, agree = [], True
+        for m in range(m_max + 1):
+            n = k + m
+            if n * (n - 1) // 2 > 15:
+                continue
+            got = sorted(g for g in S.layer(k, m, True)[0] if all(d == 1 for d in S.boundary_degrees(g)))
+            mine = sorted(g for g in rp if S.interior_size(g) == m)
+            checked.append(m)
+            agree = agree and got == mine
+        if not agree:
+            ctx.failures.append("A5 restricted census k=" + str(k) + " disagrees with the filtered layers")
+        cclaim = ctx.add(
+            {"type": "a5-restricted-census", "applies_to": rid, "k": k, "m_max": m_max, "count": len(rp),
+             "rule": S.RESTRICTED_RULE, "census_sha256": sha256_of_obj(body)},
+            "The census " + rid + " lists every piece with " + str(k) + " boundary vertices and interior size at most " +
+            str(m_max) + " in which every boundary vertex has degree exactly 1 and every interior component meets the "
+            "boundary, one per isomorphism class fixing the boundary.",
+            rid, "computed",
+            ctx.evidence({}, {rrel: rh}, "built directly (scaling.restricted_census); cross-checked against the generic "
+                         "layer enumeration filtered by boundary degree for interior sizes " + str(checked),
+                         "agree" if agree else "DISAGREE", cross_checked_interior_sizes=checked),
+            gives="yes" if agree else "no")
+        cache = CompactValueCache([("hamiltonian-cycles", fn, conv)])
+        T = [[cache.values(glue(G, H))[0] for H in rp] for G in rp]
+        sym = is_symmetric(T)
+        tsha = sha256_of_obj(T)
+        trel = "a5/restricted-table-k" + str(k) + ".json.gz"
+        th = write_json(out, trel, {"k": k, "census": rid, "table": T})
+        pname = "hamiltonian-cycles"
+        tclaim = ctx.add(
+            {"type": "a5-table", "applies_to": rid, "param": pname, "convention": conv,
+             "parallel_edges": PARALLEL_EDGE_CONVENTION, "k": k, "level": "restricted m<=" + str(m_max),
+             "rows": len(T), "table_sha256": tsha},
+            "The table T[G][H] = " + pname + "(glue(G, H)) over " + rid + " (" + str(len(T)) + " x " + str(len(T)) +
+            ") has SHA-256 " + tsha + " and is symmetric.",
+            rid, "computed", ctx.evidence({rrel: rh}, {trel: th}, "every entry computed; symmetry checked",
+                                          "symmetric" if sym else "NOT symmetric"),
+            gives="yes" if sym else "no", rests_on=[cclaim])
+        certs = {}
+        for p in (2, None):
+            cert = certify_rank(T, p)
+            ok, why = check_certificate(T, cert)
+            if not ok:
+                ctx.failures.append("A5 restricted certificate k=" + str(k) + " " + field_name(p) + ": " + why)
+            kind, gives, extra = rank_outcome(ok, why)
+            fld = field_name(p)
+            certs[fld] = (cert, ok, ctx.add(
+                {"type": "a5-rank", "applies_to": rid, "param": pname, "convention": conv, "k": k,
+                 "level": "restricted m<=" + str(m_max), "field": fld, "rank": cert["rank"], "rows": len(T),
+                 "table_sha256": tsha, "bound_on_connection_rank": "lower", "restricted": True},
+                rank_text(fld, len(T), pname, rid, cert["rank"], k), rid, kind,
+                ctx.evidence({trel: th}, {}, CHECKER, ("pass: " if ok else "FAIL: ") + why,
+                             proposer="skeinlab.linalg.certify_rank (" + cert["method"] + ")", **extra),
+                gives=gives, rests_on=[tclaim]))
+        krel = "a5/restricted-certs-k" + str(k) + ".json.gz"
+        kh = write_json(out, krel, {"k": k, "table_sha256": tsha, "certificates": [certs[f][0] for f in ("GF(2)", "Q")]})
+        # the factorisation T = A H_k A^t, checked on every entry
+        ms, H = TSP.matrix(k) if k % 2 == 0 else ([], [])
+        Amat = [S.path_covers(g, ms) for g in rp]
+        AH = [[sum(a[i] * H[i][j] for i in range(len(ms)) if a[i]) for j in range(len(ms))] for a in Amat]
+        bad = sum(1 for x in range(len(rp)) for y in range(len(rp))
+                  if T[x][y] != sum(AH[x][j] * Amat[y][j] for j in range(len(ms))))
+        if bad:
+            ctx.failures.append("A5 restricted factorisation fails on " + str(bad) + " entries at k=" + str(k))
+        arel = "a5/restricted-paths-k" + str(k) + ".json"
+        ah = write_json(out, arel, {"k": k, "matchings": [[list(q) for q in P] for P in ms], "A": Amat})
+        fclaim = ctx.add(
+            {"type": "a5-ham2-factorisation", "applies_to": rid, "k": k, "matchings": len(ms)},
+            "On census " + rid + ", hamiltonian-cycles(glue(G, H)) = sum over perfect matchings P1, P2 of the " + str(k) +
+            " boundary points of A[G][P1] H_" + str(k) + "[P1][P2] A[H][P2], with A[G][P] the number of path covers of "
+            "G realising P and H_" + str(k) + " the matchings connectivity matrix.",
+            rid, "computed",
+            ctx.evidence({trel: th}, {arel: ah}, "exact integer comparison on every entry (A by skeinlab.scaling."
+                         "path_covers, H_k by skeinlab.tsp.matrix)", "computed", entries=len(rp) ** 2, failures=bad),
+            gives="no" if bad else "yes", rests_on=[tclaim])
+        cert2, ok2, c2 = certs["GF(2)"]
+        certq, okq, cq = certs["Q"]
+        if k % 2 == 0:
+            expected2, expectedq = 2 ** (k // 2 - 1), len(ms)
+            src = (A4_SOURCE + " for GF(2); over Q, H_k has full rank (k - 1)!! (certified in A4 for k <= 10; "
+                   "for k = 2, H_2 = [1])")
+        else:
+            expected2 = expectedq = 0
+            src = "an odd number of boundary points has no perfect matching, so every path-cover count is 0"
+        agree = cert2["rank"] == expected2 and certq["rank"] == expectedq
+        ctx.add({"type": "a5-ham2-comparison", "applies_to": rid, "k": k, "expected_gf2": expected2,
+                 "expected_q": expectedq, "expected_source": src, "role": "literature comparison, not evidence"},
+                "Comparison: the certified ranks of the restricted Hamiltonian table on " + rid + " equal those of H_" +
+                str(k) + ": " + str(expected2) + " over GF(2) and " + str(expectedq) + " over Q.",
+                rid, "observation",
+                ctx.evidence({krel: kh}, {}, "none (comparison)", "agree" if agree else "differ",
+                             certified_gf2=cert2["rank"], certified_q=certq["rank"]),
+                gives="yes" if agree else "no", rests_on=[c2, cq])
+        if k % 2 == 0 and ok2:
+            vecs = [[x % 2 for x in Amat[i]] for i in cert2["basis_rows"]]
+            single = all(sum(v) == 1 for v in vecs)
+            got = sorted(ms[v.index(1)] for v in vecs) if single else None
+            two = sorted(P for P in ms if TSP.two_choice(P))
+            ctx.add({"type": "a5-ham2-basis", "applies_to": rid, "k": k,
+                     "basis": [forms[i] for i in cert2["basis_rows"]]},
+                    "The GF(2) basis pieces of the restricted Hamiltonian table on " + rid + " each realise exactly one "
+                    "perfect matching of the boundary an odd number of times, and those matchings are the two-choice "
+                    "matchings that form the GF(2) basis of H_" + str(k) + " found in A4.",
+                    rid, "computed",
+                    ctx.evidence({krel: kh, arel: ah}, {}, "path-cover vectors mod 2 of the certificate's basis rows",
+                                 "computed", every_basis_piece_single=single,
+                                 basis_matchings=[[list(q) for q in P] for P in got] if got else None,
+                                 two_choice=[[list(q) for q in P] for P in two]),
+                    gives="yes" if single and got == two else "no", rests_on=[c2, fclaim])
+        print("  A5 restricted k=%d: %d pieces, ranks GF(2)/Q = %d/%d, factorisation failures %d [%s]" % (
+            k, len(rp), cert2["rank"], certq["rank"], bad, seconds(ctx.t_start)), flush=True)
+
+
+def a5_rank1(ctx):
+    """Rank-1 factorisation certificates T = c u u^t at k = 1 for the tables whose refutation search
+    found no pair, read from the A1-A2 stage's files after checking their recorded hashes."""
+    recs = ctx.store.records
+    tables = {}
+    census = None
+    for r in recs:
+        f = r["statement"]["formal"]
+        if f["type"] == "table" and f["k"] == 1:
+            tables[f["param"]] = r
+        if f["type"] == "census" and f["k"] == 1:
+            census = r
+    targets = [r for r in recs if r["statement"]["formal"]["type"] == "refutation-pair-exists"
+               and r["statement"]["formal"]["k"] == 1 and r["gives"] == "no"]
+    if census is None or not targets:
+        return
+    (crel, csha), = census["evidence"]["outputs"].items()
+    cpath = os.path.join(ctx.out, *crel.split("/"))
+    if file_sha256(cpath) != csha:
+        ctx.failures.append("A5 rank-1: census file " + crel + " does not match its recorded SHA-256")
+        return
+    with open(cpath, "r", encoding="utf-8") as fh:
+        graphs = [S.as_bgraph(x, 1) for x in loads_strict(fh.read())["graphs"]]
+    for ref in targets:
+        name = ref["statement"]["formal"]["param"]
+        tc = tables[name]
+        (trel, tsha), = tc["evidence"]["outputs"].items()
+        tpath = os.path.join(ctx.out, *trel.split("/"))
+        if file_sha256(tpath) != tsha:
+            ctx.failures.append("A5 rank-1: " + trel + " does not match its recorded SHA-256")
+            continue
+        with open(tpath, "rb") as fh:
+            T = loads_strict(gzip.decompress(fh.read()).decode("utf-8"))["table"]
+        fn = PARAM_BY_NAME[name][0]
+        u = [fn(as_mgraph(g)) for g in graphs]
+        i0 = next((i for i, x in enumerate(u) if x), None)
+        if i0 is None:
+            continue
+        c = Fraction(T[i0][i0], u[i0] * u[i0])
+        bad = sum(1 for i in range(len(u)) for j in range(len(u)) if T[i][j] * c.denominator != c.numerator * u[i] * u[j])
+        cid = census["scope"]
+        ctx.add({"type": "a5-rank1-factorisation", "applies_to": cid, "param": name, "k": 1, "c": str(c),
+                 "u": "u(G) = " + name + " of the piece G itself as a plain graph"},
+                "The gluing table of " + name + " on census " + cid + " is T[G][H] = c u(G) u(H) with c = " + str(c) +
+                " and u(G) the " + name + " count of the piece itself, on every entry.",
+                cid, "computed",
+                ctx.evidence({trel: tsha, crel: csha}, {}, "exact integer comparison T[G][H] * den(c) = num(c) * u(G) * "
+                             "u(H) on every entry; u computed by the parameter function on the actual pieces",
+                             "computed", entries=len(u) ** 2, failures=bad, refutation_search_claim=ref["id"]),
+                gives="no" if bad else "yes", rests_on=[tc["id"]])
+        if bad:
+            ctx.failures.append("A5 rank-1 factorisation fails for " + name)
+    print("  A5 rank-1 factorisations: %d tables [%s]" % (len(targets), seconds(ctx.t_start)), flush=True)
 
 
 def basis_block(vt, R, p):

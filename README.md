@@ -4,7 +4,7 @@ SkeinLab is the long-term research aim of [Loom](https://github.com/Gregory-Cros
 
 This repository is a small, standalone prototype of that idea. It does not use the Loom compiler. It tests one question on small, fully checkable cases: given tables of exact answers about small objects, can a program find structure nobody put in, and report it honestly, with its scope and evidence?
 
-**Status:** milestones A0 to A4 are built (2026-12-15).
+**Status:** milestones A0 to A5 are built (2026-12-15).
 - A0 is the skeleton: the census, the claim store, the status reader, the held-out protocol and the report.
 - A1 is the gluing tables, with exact ranks. Each rank is certified twice and re-checked by separate code.
 
@@ -28,7 +28,18 @@ The A3 identities were later checked on every 7-vertex instance, all 24,416 of t
 
 A4 is the control closest to the travelling salesman problem. Cygan, Kratsch and Nederlof (STOC 2013) showed that the "matchings connectivity matrix" H_t, which records when two perfect matchings form one Hamiltonian cycle, has rank 2^(t/2−1) over GF(2). That small rank is what makes their Hamiltonicity algorithm fast. Here the program built H_t from its definition for t = 4, 6, 8 and 10, which gives 3, 15, 105 and 945 matchings. Its certified GF(2) ranks are 2, 4, 8 and 16, as the paper says. Over ℚ, the same matrices have full rank. The basis it found is printed in the report.
 
-`python run_all.py` rebuilds every result in about 11 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
+A5 asks which ranks stay put as the pieces grow. It built tables from pieces with up to 3 interior vertices. Between the two largest sizes, no rank grew for any of the nine structured counts, and 150 new, larger pieces per k checked after freezing gave 0 failures. The random control failed every check.
+
+Three findings stand out:
+- **Spanning trees** give ranks 1, 2, 5 and 14 for k = 1 to 4. These are the Catalan numbers, not the Bell numbers (1, 2, 5, 15).
+  - A short count of the boundary partitions that two spanning forests can join into one tree bounds the rank above by 1, 2, 5, 14, 42 and 132 for k = 1 to 6. That is the coordinator's INFERENCE, computed by separate code.
+  - So 14 is exact at k = 4. This is very likely already known, and it awaits a literature check.
+- **Hamiltonian cycles** stay at 29 for k = 4.
+- **The mod-2 Hamiltonian table** reproduces the A4 ranks, and the A4 basis appears in it.
+
+At k = 3 and 4, the largest census leaves out boundary edges on its top layer, for reasons of time. Those ranks are still lower bounds.
+
+`python run_all.py` rebuilds every result in about 30 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -36,8 +47,9 @@ A4 is the control closest to the travelling salesman problem. Cygan, Kratsch and
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 11 minutes; writes results/
-    python -m unittest discover -s tests       # 119 tests
+    python run_all.py                          # about 30 minutes; writes results/
+    python run_all.py --stage A5               # one stage, reusing hash-checked outputs
+    python -m unittest discover -s tests       # 135 tests
 
 ## Two tracks
 

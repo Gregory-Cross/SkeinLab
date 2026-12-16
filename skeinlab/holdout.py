@@ -45,7 +45,7 @@ class HeldOut:
             self.split_id = "split:" + sha256_of_obj(items)
             created = {"event": "created", "split": self.split_id, "size": len(items)}
         else:
-            prefix = "instances:" if _spec.get("kind") == "A3 instances" else "fresh:"
+            prefix = {"A3 instances": "instances:", "A5 new pieces": "a5-new:"}.get(_spec.get("kind"), "fresh:")
             self.split_id = prefix + sha256_of_obj(_spec)
             created = {"event": "created", "split": self.split_id, "spec": _spec}
         self.log_path = log_path
@@ -73,6 +73,14 @@ class HeldOut:
         from .identities import HELDOUT_RULE, fresh_instances
         spec = {"kind": "A3 instances", "n": n, "m": m, "rule": HELDOUT_RULE}
         return cls(None, log_path, store_ids, _generator=lambda: fresh_instances(n, m), _spec=spec)
+
+    @classmethod
+    def a5_pieces(cls, k, m, count, log_path, store_ids):
+        """A5 new pieces with exactly m interior vertices that do not exist until the look
+        (scaling.new_pieces(k, m, count), called only inside look())."""
+        from .scaling import NEW_RULE, new_pieces
+        spec = {"kind": "A5 new pieces", "k": k, "m": m, "count": count, "rule": NEW_RULE}
+        return cls(None, log_path, store_ids, _generator=lambda: new_pieces(k, m, count)[0], _spec=spec)
 
     def look(self, frozen_query_ids):
         if self._looked:

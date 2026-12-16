@@ -6,9 +6,9 @@ only in `gives` (read through the status reader), and measured counts are in `ev
 Before rendering anything, every claim passes check_scope, which refuses (ScopeRefused):
 - a statement type with no renderer here;
 - a statement whose formal "applies_to" differs from the claim's scope;
-- a table-rank statement that does not mark itself as a lower bound on the connection rank,
-  or any formal field that states a connection rank;
-- a table-rank statement whose text is not exactly rank_text(...) regenerated from its formal;
+- a table-rank or a5-rank statement (TABLE_RANK_TYPES) that does not mark itself as a lower
+  bound on the connection rank, or any formal field that states a connection rank;
+- such a statement whose text is not exactly rank_text(...) regenerated from its formal;
 - any readable text with a number (digits or a number word) within OVERCLAIM_WINDOW words after
   "connection rank" or "connection matrix" (whitespace, hyphen or underscore between the words)
   unless "at least" comes right before that number;
@@ -31,7 +31,12 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "algebra-closure", "algebra-commutative", "algebra-associative", "refutation-pair",
                   "refutation-pair-exists", "instance-census", "edit-matrix-rank", "identity", "identity-heldout",
                   "identity-span", "identity-comparison", "planted-control", "heldout-census", "identity-upto",
-                  "matchings-matrix", "matrix-rank", "a4-finish-check", "a4-basis")
+                  "matchings-matrix", "matrix-rank", "a4-finish-check", "a4-basis",
+                  "a5-census", "a5-census-subset", "a5-table", "a5-rank", "a5-growth", "a5-fresh-prediction",
+                  "a5-interpretable", "a5-restricted-census", "a5-ham2-factorisation", "a5-ham2-comparison",
+                  "a5-ham2-basis", "a5-rank1-factorisation")
+# statements of the rank of a finite gluing table: lower bounds, text fixed by rank_text
+TABLE_RANK_TYPES = ("table-rank", "a5-rank")
 PRESENTED = ("candidate", "finding")
 OVERCLAIM_WINDOW = 8
 _PHRASE = re.compile(r"connection[\s\-_]+(rank|matrix)", re.I)
@@ -105,9 +110,9 @@ def check_scope(rec):
     for key in formal:
         if "connection_rank" in key and key != "bound_on_connection_rank":
             raise ScopeRefused(rec["id"] + ": formal field " + key + " states a connection rank")
-    if kind == "table-rank" and formal.get("bound_on_connection_rank") != "lower":
+    if kind in TABLE_RANK_TYPES and formal.get("bound_on_connection_rank") != "lower":
         raise ScopeRefused(rec["id"] + ": a finite table gives only a lower bound on the connection rank")
-    if kind == "table-rank" and rec["statement"]["text"] != expected_rank_text(rec):
+    if kind in TABLE_RANK_TYPES and rec["statement"]["text"] != expected_rank_text(rec):
         raise ScopeRefused(rec["id"] + ": a rank text must be exactly the rank_text template for its formal")
     if overclaims(rec["statement"]["text"]):
         raise ScopeRefused(rec["id"] + ": text states a connection rank as a value")
@@ -184,6 +189,146 @@ def _a4_section(w, by_type, status):
                                  "yes" if e.get("every_basis_matching_two_choice") else "no",
                                  str(e.get("two_choice_matchings")),
                                  "yes" if e.get("basis_equals_two_choice_set") else "no", status(r)]) + " |")
+        w("")
+
+
+def _a5_section(w, by_type, status):
+    cens = by_type.get("a5-census", [])
+    if not cens:
+        return
+    w("## A5: scaling, rank against interior size")
+    w("")
+    w("Census rule: " + cens[0]["statement"]["formal"]["rule"] + ". Each level is a prefix of the next, so its table is "
+      "a leading block of the next level's table. A level named `m<=a+bnb` adds a partial layer: pieces with b interior "
+      "vertices and no edges among the boundary vertices (a subset of the full layer, chosen for the run-time budget; "
+      "its ranks are lower bounds on the full layer's). Every rank is the certified rank over Q of one finite table, a "
+      "lower bound on the connection rank, never its value.")
+    w("")
+    w("| k | level | interior size at most | pieces | layer sizes | coverage reads |")
+    w("|---|---|---|---|---|---|")
+    for r in cens:
+        f = r["statement"]["formal"]
+        w("| " + " | ".join([str(f["k"]), "`" + f["level"] + "`", str(f["m_max"]) + (" (partial)" if f["partial"] else ""),
+                             str(f["count"]), ", ".join(str(x[3]) for x in f["layers"]), status(r)]) + " |")
+    w("")
+    subs = by_type.get("a5-census-subset", [])
+    if subs:
+        w("The random control's tables are on the first " + subs[0]["statement"]["formal"]["rule"].split("first ")[1] +
+          " (sizes: " + ", ".join("k = " + str(r["statement"]["formal"]["k"]) + " `" + r["statement"]["formal"]["level"] +
+                                  "` " + str(r["statement"]["formal"]["count"]) for r in subs) + "); smaller levels "
+          "use the whole level.")
+        w("")
+    ranks, levels, params = {}, {}, []
+    for r in by_type.get("a5-rank", []):
+        f = r["statement"]["formal"]
+        if f.get("restricted"):
+            continue
+        ranks[(f["param"], f["k"], f["level"])] = (str(f["rank"]) + ("" if status(r) == "yes" else "?"), f["rows"])
+        levels.setdefault(f["k"], [])
+        if f["level"] not in levels[f["k"]]:
+            levels[f["k"]].append(f["level"])
+        if f["param"] not in params:
+            params.append(f["param"])
+    growth = {(r["statement"]["formal"]["param"], r["statement"]["formal"]["k"]): r for r in by_type.get("a5-growth", [])}
+    for k in sorted(levels):
+        w("### k = " + str(k) + ": certified rank over Q by level (table size in brackets)")
+        w("")
+        w("| parameter | " + " | ".join("`" + l + "`" for l in levels[k]) + " | same rank on the two largest levels |")
+        w("|---|" + "---|" * len(levels[k]) + "---|")
+        for prm in params:
+            cells = []
+            for l in levels[k]:
+                x = ranks.get((prm, k, l))
+                cells.append(x[0] + " (" + str(x[1]) + ")" if x else "-")
+            g = growth.get((prm, k))
+            w("| " + prm + " | " + " | ".join(cells) + " | " + (status(g) if g else "-") + " |")
+        w("")
+    fresh = [r for r in by_type.get("a5-fresh-prediction", []) if r["kind"] != "conjecture"]
+    if fresh:
+        w("### Out-of-sample growth check")
+        w("")
+        w("For each (parameter, k), the basis R of the largest level's Q certificate and M = T[R][R] were frozen in the "
+          "store before one look at new pieces with one more interior vertex, generated inside the look by a fixed hash "
+          "rule. ND = new x (census minus basis) pairs, NN = new x new pairs. A pass means the new pieces add nothing to "
+          "the rank: rank(census and new block) = r.")
+        w("")
+        w("| parameter | k | basis / census | new pieces (interior size) | ND pairs | ND failures | NN pairs | NN failures | unproved | reads |")
+        w("|---|---|---|---|---|---|---|---|---|---|")
+        for r in fresh:
+            f, e = r["statement"]["formal"], r["evidence"]
+            w("| " + " | ".join([f["param"], str(f["k"]), str(f["basis_size"]) + " / " + str(f["discovery_size"]),
+                                 str(e.get("new_pieces")) + " (" + str(f["new_interior_size"]) + ")",
+                                 str(e.get("pairs_ND")), str(e.get("failures_ND")), str(e.get("pairs_NN")),
+                                 str(e.get("failures_NN")), str(e.get("unproved_ND", 0) + e.get("unproved_NN", 0)),
+                                 status(r)]) + " |")
+        w("")
+    interp = by_type.get("a5-interpretable", [])
+    if interp:
+        yes = [r for r in interp if status(r) == "yes"]
+        w("### Interpretable algebra")
+        w("")
+        w("Definition, fixed before the run: " + interp[0]["statement"]["formal"]["definition"] + ".")
+        w("")
+        w("Count: " + str(len(yes)) + " of " + str(len(interp)) + " (parameter, k) pairs read yes: " +
+          (", ".join(r["statement"]["formal"]["param"] + " (k = " + str(r["statement"]["formal"]["k"]) + ")" for r in yes)
+           or "none") + ".")
+        rnd = [r for r in interp if r["statement"]["formal"]["param"] == "random-control"]
+        w("")
+        w("Random control: " + ", ".join("k = " + str(r["statement"]["formal"]["k"]) + " reads " + status(r) for r in rnd) +
+          " (it must not qualify).")
+        w("")
+        w("| parameter | k | rank unchanged on the two largest levels | out-of-sample check | reads |")
+        w("|---|---|---|---|---|")
+        for r in interp:
+            f, e = r["statement"]["formal"], r["evidence"]
+            w("| " + " | ".join([f["param"], str(f["k"]), str(e.get("growth")), str(e.get("out_of_sample")),
+                                 status(r)]) + " |")
+        w("")
+    rc = by_type.get("a5-restricted-census", [])
+    if rc:
+        w("### Restricted Hamiltonian gluing table (every boundary vertex of degree 1 in each piece)")
+        w("")
+        w("INFERENCE (checked entry by entry, column \"factorisation\"): a Hamiltonian cycle of glue(G, H) meets each "
+          "piece in a path cover whose paths pair the boundary points, so T = A H_k A^t, with A[G][P] the number of path "
+          "covers of G realising the perfect matching P and H_k the A4 matrix. The pieces with no interior vertex are "
+          "exactly the perfect matchings of the boundary as edge sets, so T contains H_k as a principal block and its rank "
+          "equals that of H_k over every field. Comparison with H_k is a literature comparison, not evidence.")
+        w("")
+        comp = {r["statement"]["formal"]["k"]: r for r in by_type.get("a5-ham2-comparison", [])}
+        fac = {r["statement"]["formal"]["k"]: r for r in by_type.get("a5-ham2-factorisation", [])}
+        bas = {r["statement"]["formal"]["k"]: r for r in by_type.get("a5-ham2-basis", [])}
+        rk = {}
+        for r in by_type.get("a5-rank", []):
+            f = r["statement"]["formal"]
+            if f.get("restricted"):
+                rk[(f["k"], f["field"])] = str(f["rank"]) + ("" if status(r) == "yes" else "?")
+        w("| k | interior size at most | pieces | rank over GF(2) | rank over Q | H_k: GF(2) / Q | comparison reads | factorisation failures (entries) | A4 basis appears |")
+        w("|---|---|---|---|---|---|---|---|---|")
+        for r in rc:
+            f = r["statement"]["formal"]
+            k = f["k"]
+            c, fa, b = comp.get(k), fac.get(k), bas.get(k)
+            w("| " + " | ".join([str(k), str(f["m_max"]), str(f["count"]), rk.get((k, "GF(2)"), "-"), rk.get((k, "Q"), "-"),
+                                 (str(c["statement"]["formal"]["expected_gf2"]) + " / " +
+                                  str(c["statement"]["formal"]["expected_q"])) if c else "-",
+                                 status(c) if c else "-",
+                                 (str(fa["evidence"].get("failures")) + " (" + str(fa["evidence"].get("entries")) + ")")
+                                 if fa else "-",
+                                 status(b) if b else "n/a (odd k)"]) + " |")
+        w("")
+    r1 = by_type.get("a5-rank1-factorisation", [])
+    if r1:
+        w("### Rank-1 factorisation certificates at k = 1")
+        w("")
+        w("For each k = 1 table whose refutation search found no pair: T[G][H] = c u(G) u(H), u(G) the parameter's count "
+          "of the piece itself, checked on every entry. This proves, for that table, that the count determines the "
+          "gluing row.")
+        w("")
+        w("| parameter | c | entries | failures | reads |")
+        w("|---|---|---|---|---|")
+        for r in r1:
+            f, e = r["statement"]["formal"], r["evidence"]
+            w("| " + " | ".join([f["param"], f["c"], str(e.get("entries")), str(e.get("failures")), status(r)]) + " |")
         w("")
 
 
@@ -552,6 +697,7 @@ def build_report(claims_path, holdout_log_path):
 
     _a3_section(w, by_type, status)
     _a4_section(w, by_type, status)
+    _a5_section(w, by_type, status)
 
     w("## Held-out look log")
     w("")
