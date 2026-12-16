@@ -68,35 +68,196 @@ Freedman, Lovász and Schrijver (J. Amer. Math. Soc. 20 (2007) 37-51) relate cou
 
 ## 4. Track B: fits that reveal
 
-**Census.** Small TSP instances with exact optima, n = 5 to 10. The optima come from a Held–Karp dynamic program, cross-checked by brute force for n ≤ 8. The families are:
+Track B asks what a view of a hard problem reveals when it is scored against exact answers. A view is any map from an instance to a structured object whose relation to the instance can be checked exactly. Examples are a relaxation with its bound, a tour, a fit to a geometric or tree structure, and a summary. The travelling salesman problem (TSP) is the first test bed. The machinery is written for finite choice problems with additive costs, so that it can be reused on other problems. The owner accepted the order B1 to B5 on 2026-12-16, and the same day added a second test bed after B3 (DECISIONS.md).
 
-- random metric and non-metric instances;
-- points on a circle or curve, with perturbation;
-- clustered points;
-- the design's four-city family, with its penalty λ.
+**Words.**
+- An **instance** is a number n and an integer matrix c on the cities V = {0, ..., n−1}, with c(v, v) = 0.
+  - It is **symmetric** if c(u, v) = c(v, u) for all u and v.
+  - It is **metric** if it is symmetric and c(u, w) ≤ c(u, v) + c(v, w) for all u, v and w.
+  - Coordinates and other generator data are provenance only. Every claim is about the matrix.
+- A **tour** visits every city once and returns to its start. **OPT** is the least cost of a tour.
+- A **lower bound** is a rational number L ≤ OPT that comes with a **certificate**: a finite object that a small exact checker accepts, together with a lemma saying that acceptance implies L ≤ OPT.
+- An **upper bound** U is the cost of a tour, checked on the matrix.
+- The **gap** is U − ⌈L⌉. When the costs are integers, a gap of 0 proves that the tour is optimal.
+- **Edge labels.** For an edge e, a_e is the least cost of a tour that uses e, and b_e is the least cost of a tour that avoids it.
+  - Adding x to c(e) alone changes the optimum to min(a_e + x, b_e).
+  - So among optimal tours, e is **required** if a_e < b_e, **optional** if a_e = b_e, and **excluded** if a_e > b_e.
+  - The **breakpoint** b_e − a_e is the change to c(e) at which this status changes.
+- A **signal** is a statistic read off a view that might predict an exact answer, such as an edge's status.
 
-**Fits.** A fit maps an instance into a structured target: a low-dimensional Euclidean embedding, a tree metric, a cyclic order, or a piecewise-linear curve. Fitting code may use floating point. Each fit is then rounded to rational coordinates, and its distortion against the instance is computed exactly. Claims are about the rational fit only.
+**Ground rules, from B1 on.**
+- **Every claim is checked on the original problem.** The tour checker and every bound checker read the original matrix, never a fit or a rounded copy (CRI-022, CRI-050).
+- **Test cases stay hidden.** Each milestone that scores a prediction gets its own held-out split, generated inside the look (section 6). A changed question needs a fresh split. Relabelled or rotated copies of an instance are controls, never independent cases (CRI-003, CRI-035).
+- **Each view has a question sheet** (D:2321). It lists the questions: the route, the cost, a bound, the set of optimal tours, an edge's status, and the next move. For each one it says whether the answer is exact, within a width, one-sided or not given, and it gives the claim and its cost (CRI-014, CRI-070).
+- **The whole method is priced.** Work counters cover building a view, keeping it current, recovering a tour and checking it, both cold and repeated (D:2342; CRI-012, CRI-019). Wall time is recorded as an observation only.
+- **Running out of budget leaves a question open.** U and L stay claimed, and optimality reads unknown, naming the stop (D:1602; CRI-002, CRI-030).
 
-**Signals.** A signal is something read off a fit that might predict something about the exact optimum. Examples:
+**Census.** `handoffs/B1-DESIGN.md` section 3 gives the detail.
+- **Families:**
+  - Euclidean points, with distances rounded up (metric);
+  - points near a circle;
+  - clustered points;
+  - uniform symmetric weights (not metric);
+  - weights in [a, 2a] (metric);
+  - weights in {1, 2} (metric, with many ties);
+  - small-range weights (many ties);
+  - asymmetric weights.
+- **Controls:**
+  - the four-city family of D:2373-2383;
+  - a family that is hard for the LP: two triangles joined by paths. Its six-city member has a ratio of OPT to the subtour-LP bound of 10/9, the published maximum for six cities (Benoit and Boyd 2008). At 9, 12 and 15 cities the family also reaches the published maximum (Cook, Hougardy and Petrich 2026, Table 4);
+  - relabelled copies of instances.
+- **Tiers:**
+  - T1, n = 4 to 10, solved by brute force and by a dynamic program;
+  - T2, n = 11 to 14, solved by the dynamic program, with a checked certificate;
+  - T3, n = 20 to 60, with no exact optimum. Here the gap is the score.
+- **Generation.** A census is generated from a hash rule and recorded with its generator, parameters and hash. Held-out splits are generated only inside their look.
 
-- edges whose residual against the fit is large;
-- the fit's own optimal tour;
-- where the optimum switches as one weight moves, found exactly because the optimum is piecewise linear in a single weight.
+**Claims added by Track B.** They use the same store and status reader as Track A (section 5).
+- `computed`:
+  - an instance's properties;
+  - a tour and its cost;
+  - a lower bound, with its certificate and checker;
+  - OPT;
+  - an LP value, with primal and dual certificates;
+  - a_e and b_e;
+  - a fit's exact distortion;
+  - a signal's value on an instance.
+- `enumerated-with-coverage`: OPT and the set of all optimal tours, found by enumeration, with the count check (n−1)!/2.
+- `observation`: exact counts on a named census, for example how many instances a bound closes the gap on.
+- `conjecture`: a prediction frozen before a look, or a discovered rule.
+- `estimate`: any floating-point output of a fit. An estimate licenses nothing.
 
-**Milestones**
+OPT gets several pieces of evidence for one statement: the dynamic program, brute force, and a tight LP bound. If they disagree, the status reader reports a conflict.
 
-- **B0, the census and an exact solver.**
-  - Held–Karp is cross-checked against brute force on every instance with n ≤ 8.
-  - The four-city family reproduces the design's figures exactly: tour costs 14 + λ, 16 and 18 + λ; the tie at λ = 2; cost 17 under a one-tour budget at λ = 3; and the moved-penalty control giving 17, 19 and 18.
-- **B1, fits with exact distortion.**
-  - Every fit is a claim of kind "computed": this rational fit has this exact distortion on this instance.
-  - Control: an isometry of an embedding changes no claim. A signal that depends on raw coordinates is refused, as in the design's quarter-turn control.
-- **B2, signal search on the discovery census.** Each candidate signal is a defined statistic, measured exactly as counts on the discovery split.
-- **B3, one held-out look.**
-  - Surviving signals are frozen and written as claims before the look.
-  - The held-out census is looked at once, through the protocol.
-  - The report gives exact counts on both splits, together with the controls: moving the penalty, random relabelling and isometries.
-- **B4, a write-up.** It states what was observed, on which instances, and what supports it. Nothing about TSP in general is claimed without a proof.
+**Milestones.** Each milestone ends with a short write-up of what was observed, on which instances, and what supports it. Nothing about TSP in general is claimed without a proof.
+
+- **B1, exact answers and proved limits.** For every instance: the exact optimum and the exact labels, and beside them the best checked tour, the best certified lower bound and the gap between them (CRI-191).
+  - **Build:**
+    - the census of the three tiers, and the held-out spec;
+    - **exact solvers:** brute force (T1), and the Held–Karp dynamic program with a potential certificate (T1, T2);
+    - **exact labels:** every optimal tour (T1), and a_e and b_e for every edge (n ≤ 12);
+    - **lower bounds,** each with a certificate checked in exact arithmetic:
+      - the two-neighbour bound;
+      - the degree LP;
+      - the Held–Karp 1-tree bound with integer potentials;
+      - the subtour LP, solved exactly in rationals with minimum-cut separation (n ≤ 20);
+      - for asymmetric instances, the assignment bound and the asymmetric subtour LP;
+    - **tours** from simple constructors and 2-opt, as untrusted proposers;
+    - **the gap record:** for every instance and every pair of methods, it holds U, L, the gap, OPT where known and the work spent. For T3 it also holds a trace of how U and L improved.
+  - **Claims:** `computed` and `enumerated-with-coverage` as above, plus observations of gap counts for each family and size.
+  - **Finish check:**
+    - every T1 and T2 instance has OPT, and the store has no conflict. OPT has at least two agreeing pieces at T1 and wherever the subtour LP closes the gap (⌈LP⌉ = OPT). Elsewhere at T2 it has one, the dynamic program; the report lists those instances, and B3's proof trees give their second, independent piece (card B1-R1, finding B1-I1);
+    - every bound certificate is accepted by its checker, and every exact LP value has primal and dual certificates;
+    - the four-city figures hold:
+      - tour costs 14 + λ, 16 and 18 + λ;
+      - the tie at λ = 2;
+      - cost 17 under a one-tour budget at λ = 3, against OPT 16;
+      - the moved penalty giving 17, 19 and 18;
+    - the six-city control has OPT 10 and subtour-LP value 9;
+    - every T3 record whose gap is not 0 leaves optimality unknown, with its stop named (a gap of 0 proves the tour optimal by lemma L3a, at any tier).
+  - **Controls:**
+    - mutated certificates are refused: a raised entry in a dynamic-program certificate, a negative multiplier, and a "cut" that contains every city;
+    - relabelling changes no claim;
+    - no metric instance has an OPT/LP ratio above the published maximum for its n;
+    - at n ≤ 5, the subtour LP equals OPT.
+  - **Held-out look:** one look tests the frozen pipeline on fresh instances.
+  - **Not claimed:** anything about TSP beyond the census, or any speed.
+- **B2, several views at once, scored against known optima.** Fit each instance with several views, read signals off them, and score the signals against B1's exact labels.
+  - **Build:**
+    - **views:** B1's relaxations and their optimal solutions. Also fits to a low-dimensional Euclidean embedding, a tree metric, a cyclic order and a piecewise-linear curve. Each fit is made in floating point, rounded to rationals, and its distortion is computed exactly (D:2293).
+    - a question sheet for each view;
+    - **signals,** each a defined statistic, scored against the labels: edge status, breakpoints, OPT and the optimal tours. Examples: edges whose residual against a fit is large, the fit's own optimal tour, and an LP's reduced costs;
+    - **where a signal stops working** (CRI-170, CRI-192). Nudge one cost of an instance in integer steps. B1's lemma gives the true breakpoint b_e − a_e exactly. The record shows where the signal's prediction changes and where the truth changes.
+    - **the smallest example that defeats each guess** (CRI-020, CRI-363). Each example is shrunk while the failure persists and the instance stays in its family.
+    - **joint views:** pairs of instances that one view treats alike and another separates, found with the kernel comparison of D:2364 (CRI-041, CRI-183).
+  - **Claims:**
+    - `computed`: fits, distortions and signal values;
+    - `observation`: exact counts on the discovery split;
+    - `conjecture`: signals frozen before the look; then the counts on the held-out split.
+  - **Finish check:**
+    - on the discovery split, each signal's exact counts against each label, for each family and size;
+    - at least one frozen signal looked at once on a fresh split, with both splits reported;
+    - the smallest failing example of every frozen guess.
+  - **Controls:**
+    - the moved penalty, and the quarter-turn of D:2383: an isometry of an embedding changes no claim, and a signal that reads raw coordinates is refused;
+    - random relabelling;
+    - a signal copied twice, to stand for a shared source (D:2371);
+    - a random signal;
+    - a planted rule that holds on the discovery split and fails on the held-out split.
+  - **Stretch, finding questions nobody supplied** (D:2357; CRI-014, CRI-020, CRI-065). From the separating pairs, propose the statistic that tells them apart as a new question, and test it like any other signal. The separating-pair machinery above is B2's core; only this step is a stretch, and it is promoted if B2 finds promising pairs (owner, 2026-12-16).
+  - **Not claimed:** that any signal helps a solver, without a workload and a cost comparison (D:2342, D:2358).
+- **B3, build up versus rule out.** Compare constructing tours with ruling choices out, and find what every optimal tour shares (CRI-078, CRI-095, CRI-361).
+  - **Build:**
+    - **elimination certificates.** Take any certified dual, and let r_e be edge e's reduced cost.
+      - Every tour that uses e costs at least L + max(0, r_e).
+      - Every tour that avoids e costs at least L + max(0, −r_e).
+      - Against a checked tour, this fixes edges out or in (`handoffs/B1-LEMMAS.md`, lemma L3c). The tie rule is stated with each fixing.
+    - **branch-and-bound proof trees.** Each leaf carries a checked bound of at least U, or holds the incumbent. The tree is checked to cover every tour (D:2398). This gives a second certificate of optimality, independent of the dynamic program.
+    - **what every optimum shares** (CRI-370):
+      - required, optional and excluded edges;
+      - for each city, the positions it can take in an optimal tour under a fixed start and direction, and which positions can occur together.
+    - **a search for conditions that rule an edge out.** Each condition is kept with its proof obligation, and each failed rule with the smallest example that breaks it (CRI-095, CRI-361).
+  - **Claims:**
+    - `computed`: eliminations and proof trees;
+    - `enumerated-with-coverage`: what all optimal tours share;
+    - `conjecture`: discovered elimination rules, frozen and looked at once.
+  - **Finish check:**
+    - every elimination agrees with B1's labels: under the stated tie rule it never removes a required or optional edge;
+    - every proof tree checks, and agrees with B1's OPT;
+    - a table shows how much each bound eliminates, for each family.
+  - **Controls:**
+    - a planted wrong elimination is refused by the checker;
+    - a proof tree with one leaf removed fails the coverage check;
+    - three tied sets of optimal tours that meet in pairs but share no tour (Logi's control).
+  - **Not claimed:** that a discovered rule holds beyond its census, without a proof.
+- **Second test bed, after B3** (owner, 2026-12-16). One short card replays B1 to B3 on a second finite choice problem, vertex cover or set cover, before B4 and B5 are built, so that they are not fitted to TSP only.
+- **B4, several candidates that bound each other.** Run several methods on one instance, sharing checked prices, and switch between them by the gap (CRI-025, CRI-174, CRI-191).
+  - **Build:**
+    - **candidates:** the tour methods and bound methods of B1 to B3, each with a work counter;
+    - **a shared record** holding the best checked U and the best certified L for the same instance. A candidate may prune only with a checked price (CRI-191).
+    - **switching rules** driven by the gap and its rate of change. Unfinished work is handed over as the residual itself, checked to be disjoint from the settled part and, with it, to cover the job (D:2433; CRI-025).
+    - **baselines** under the same total budget: the best single method, fixed alternation, and restarts.
+  - **Claims:**
+    - `computed`: the final U, L and gap of each run, with its work;
+    - `observation`: comparisons on the census;
+    - `conjecture`: that a switching rule helps on a family, looked at once on fresh T3 instances.
+  - **Finish check:**
+    - on T3, every run ends with a checked U, a certified L and its work;
+    - each switching rule is compared with every baseline under equal budgets;
+    - every switch has its residual handover checked.
+  - **Controls:**
+    - a candidate that reports a price without a valid tour or certificate is refused, and the shared record is unchanged;
+    - a duplicated candidate;
+    - reversing the order of candidates, and keeping every candidate (D:2371, D:2380).
+  - **Not claimed:** any speedup outside the census and its workload.
+- **B5, a control layer.** Control the lab with written rules and recorded settings. Use it to test the lab itself, and to ask which missing fact would help most.
+  - **Build:**
+    - **a controller of written rules:** what to measure, when to switch, what to pass on and how to break ties. Its inner settings are recorded with every run: weights, thresholds, the tie rule, and which measurement to buy next. There is no machine learning. The cost of switching is counted and compared with never switching (CRI-025, CRI-165, CRI-175).
+    - **experiments on the lab** (CRI-164, CRI-166, CRI-168). Hold the solver still and change one setting at a time, then two together: neither, each alone, and both. The instance mix stays frozen.
+    - **which missing fact would help most** (D:2357; CRI-180, CRI-196). Rank unknown claims by how many open decisions each would settle and by what it costs to get. Test the ranking against buying facts in a fixed order.
+  - **Claims:**
+    - `observation`: the effects of settings, with their work;
+    - `conjecture`: that a rule or a ranking helps, looked at once on fresh instances.
+  - **Finish check:**
+    - each setting's effect is reported with its work, including wasted work;
+    - the ranking of missing facts is compared with a fixed order on a fresh split.
+  - **Controls:**
+    - a placebo setting that changes nothing must show no effect;
+    - an apparent improvement is retested on instances matched for difficulty by B1's gaps, to rule out easier examples.
+  - **Not claimed:** that a rule found here transfers to another problem, without a test there.
+
+**Parked ideas.** Logi's lab-ideas review (2026-12-16; `LAB-IDEAS.md` and `DETAIL.md` in its package) lists ideas that no milestone above builds. They keep their CRI pointers:
+
+| Idea | CRI | Nearest milestone |
+|---|---|---|
+| Study the distance between checking a tour, finding a better one and proving none is better; repeat on other problems | CRI-155, CRI-227 | B1 prices the three on TSP; the study across problems is parked |
+| Let another solver mark answers without showing its moves; separate seeing the winning cost from seeing the winning route | CRI-251 | B2 |
+| Two kinds of credit: whether a move made the problem easier, or a later test spotted the opportunity | CRI-026, CRI-366 | B5 |
+| Compare starting places, and ways of dividing the outward and return journeys | CRI-097 | B4 |
+| Let a search ask for a new model when the current view hides a distinction | CRI-229, CRI-360 | B2 stretch |
+| Keep alternatives that fail differently | CRI-066, CRI-077 | B4 |
+| Ask which rules a result really needs: drop symmetry or the triangle inequality, and seek where the result breaks | CRI-333, CRI-362 | The census holds the families for it; no milestone tests it yet |
+| Recover old ideas: keep the question beside the mistake that obscured it | CRI-095, CRI-097, CRI-207 | A way of working, not a milestone |
 
 ## 5. Claims and the status reader
 
@@ -120,6 +281,8 @@ A budget stop reads unknown. A conflict blocks every claim that rests on it.
 
 The report is generated only from the store. It refuses to call a stored-answer summary a finding, and it refuses to widen a claim's scope.
 
+Each run also writes `results/UNKNOWNS.json.gz` from the store: every open statement (one that reads unknown or conflict), with what it misses or the stop that left it open (card B1-build, O5). A statement that reads no is settled and is only counted there. B5 ranks the open ones; until then they are only listed.
+
 ## 6. The held-out protocol
 
 Each census split is wrapped in an object created from its hash. The object allows one `look(frozen_queries)` call, and appends a log line when that happens. A second call raises an error. A new split is a new object, and it is recorded. Python cannot enforce use-once the way Loom's checker would, so the object and its log stand in, and the report prints the look log.
@@ -140,7 +303,11 @@ A check on held-out pieces that already sit inside a certified table is not inde
       claims.py  status.py  report.py      store, status reading, report
       holdout.py                           the one-look protocol
       identities.py                        Track A identity search
-      tsp.py  fits.py  signals.py          Track B
+      tsp.py                               A4's matchings matrix
+      tspinst.py  tspexact.py  lp.py       Track B: instances, exact solvers, exact LP
+      tspbounds.py  tspcheck.py            Track B: proposers; checkers (import no proposer)
+      trackb.py                            Track B: the B1 pipeline
+      fits.py  signals.py                  Track B from B2 (planned)
     tests/                                 unit tests and the controls of sections 3-4
     results/                               generated output, committed at each milestone
     handoffs/                              one short note per milestone

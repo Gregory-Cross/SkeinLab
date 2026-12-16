@@ -37,7 +37,13 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "a5-ham2-basis", "a5-rank1-factorisation",
                   "a6-state-matrix-rank", "a6-factorisation", "a6-factorisation-control", "a6-realisability",
                   "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank",
-                  "a6-realisability-proof")
+                  "a6-realisability-proof",
+                  "b1-lemma", "b1-census", "b1-f6-census", "b1-instance", "b1-metric", "b1-tour", "b1-bound",
+                  "b1-opt", "b1-optimal", "b1-optimal-set", "b1-labels", "b1-lp-value", "b1-fixings", "b1-control",
+                  "b1-observation", "b1-conjecture")
+# B1 statements are many (one set per census instance): the status section counts them by type and reading
+# instead of listing each, and UNKNOWNS.json.gz lists every open one, reading unknown or conflict (card B1-build, O5)
+GROUPED_MILESTONES = ("B1",)
 # A6: the only statement that may give a connection rank as a value. It must name a certified lower
 # bound (a finite table) and a certified upper bound (a state matrix) and rest on both, and it must
 # assume the factorisation lemma it depends on (card A06-R1, A6-I1).
@@ -597,6 +603,168 @@ def _a3_section(w, by_type, status, title="## A3: identities among local edits")
         w("")
 
 
+def unknown_statements(claims_path):
+    """Card B1-build (O5): every open statement in the store, that is, every one that reads unknown or conflict,
+    with its type, milestone, scope, reading, what it misses (statement ids, claim ids or a named stop), the
+    conflicts it meets, and the first claim id. A statement that reads no is settled, not open, and is only counted.
+    B5 ranks the open ones; B1 only lists them. Names of the B1 lemma statements are given beside the list."""
+    records = load(claims_path)
+    reader = StatusReader(records)
+    seen, rows, names, settled_no = set(), [], {}, 0
+    for rec in records:
+        f = rec["statement"]["formal"]
+        if f.get("type") == "b1-lemma":
+            names[rec["statement_id"]] = "B1 lemma " + f["lemma"] + " (" + f["title"] + ")"
+        if rec["statement_id"] in seen:
+            continue
+        seen.add(rec["statement_id"])
+        rd = reader.read_statement(rec["statement_id"])
+        if rd.value == "yes":
+            continue
+        if rd.value == "no":
+            settled_no += 1
+            continue
+        rows.append({"statement_id": rec["statement_id"], "type": f.get("type"), "milestone": f.get("milestone"),
+                     "scope": rec["scope"], "reading": rd.value, "missing": rd.missing, "conflicts": rd.conflicts,
+                     "circular": rd.circular, "first_claim": rec["id"]})
+    return {"claims_sha256": file_sha256(claims_path), "statements_open": len(rows), "statements_no": settled_no,
+            "names": names, "statements": rows}
+
+
+def _b1_opt_pieces(w, bt):
+    """Card B1-R1 (finding B1-I1): how many pieces each OPT statement has, by tier, and the instances whose OPT
+    rests on the dynamic program alone (brute force runs at T1 only, and the LP piece exists only where
+    ceil(LP) = OPT)."""
+    insts = {r["scope"]: r["statement"]["formal"] for r in bt.get("b1-instance", [])}
+    pieces = {}
+    for r in bt.get("b1-opt", []):
+        pieces.setdefault(r["statement_id"], []).append(r)
+    if not pieces:
+        return
+    by_tier, single = {}, []
+    for rs in pieces.values():
+        f = insts.get(rs[0]["scope"], {})
+        key = (f.get("tier", "?"), len(rs))
+        by_tier[key] = by_tier.get(key, 0) + 1
+        if len(rs) < 2:
+            single.append(f.get("key", rs[0]["scope"]))
+    parts = []
+    for t, k in sorted(by_tier):
+        cnt = by_tier[(t, k)]
+        parts.append(t + ": " + str(cnt) + " statement" + ("" if cnt == 1 else "s") + " with " + str(k) + " piece" +
+                     ("" if k == 1 else "s"))
+    w("OPT pieces: " + "; ".join(parts) + ". An OPT with one piece rests on the dynamic program alone: brute force "
+      "runs at T1 only, and the LP gives a piece only where ceil(LP) = OPT. Its second, independent piece is "
+      "B3's branch-and-bound proof tree (PLAN.md section 4)." +
+      (" One piece: " + ", ".join(sorted(single)) + "." if single else ""))
+    w("")
+
+
+def _b1_section(w, bt, status, reader):
+    """Track B, milestone B1: lemmas, census, per family and tier counts, T3 gaps, controls and the held-out look."""
+    w("## B1: exact answers and proved limits (Track B, TSP)")
+    w("")
+    w("Every bound below comes with a certificate that an exact checker in `skeinlab/tspcheck.py` accepted, and "
+      "each bound claim assumes the lemma that makes its checker sound (`handoffs/B1-LEMMAS.md`). A lemma "
+      "statement is a `proof` claim that reads yes only while the lemma file and the checkers' exact source match "
+      "what its independent review read (REVIEW-B1); otherwise it reads unknown, and so does every claim that "
+      "assumes it. The counts below are exact counts on this census, read off the claims, and say nothing about "
+      "TSP beyond it.")
+    w("")
+    lemmas = bt.get("b1-lemma", [])
+    if lemmas:
+        w("| lemma | title | reads |")
+        w("|---|---|---|")
+        seen = set()
+        for r in lemmas:
+            if r["statement_id"] in seen:
+                continue
+            seen.add(r["statement_id"])
+            f = r["statement"]["formal"]
+            w("| " + f["lemma"] + " | " + f["title"] + " | " + status(r) + " |")
+        w("")
+    for r in bt.get("b1-census", []):
+        f = r["statement"]["formal"]
+        w("Census `" + r["scope"][:27] + "`: " + str(f["count"]) + " instances, one per class up to relabelling (" +
+          str(f["dropped_as_relabellings"]) + " repeats dropped); generator `" + f["generator_version"] + "`.")
+        w("")
+    for r in bt.get("b1-f6-census", []):
+        f = r["statement"]["formal"]
+        w("- F6 at n = " + str(f["n"]) + ": all " + str(f["count"]) + " graphs (Burnside count check): reads " +
+          status(r))
+    if bt.get("b1-f6-census"):
+        w("")
+    obs = bt.get("b1-observation", [])
+    if obs:
+        w("| tier | family | n | instances | OPT known | ceil(LP) = OPT | largest OPT/LP | ceil(1-tree) = ceil(LP) | "
+          "best gap 0 | required / optional / excluded | reads |")
+        w("|---|---|---|---|---|---|---|---|---|---|---|")
+        for r in sorted(obs, key=lambda r: (r["statement"]["formal"]["tier"], r["statement"]["formal"]["family"])):
+            f = r["statement"]["formal"]
+            c = f["counts"]
+            w("| " + " | ".join([f["tier"], f["family"], ",".join(str(n) for n in f["ns"]), str(c["instances"]),
+                                 str(c["with_opt"]), str(c["ceil_lp_equals_opt"]) + " of " + str(c["lp_known"]),
+                                 str(c["largest_opt_over_lp"]),
+                                 str(c["ceil_one_tree_equals_ceil_lp"]) + " of " + str(c["one_tree_with_lp"]),
+                                 str(c["best_gap_counts"].get("0", 0)),
+                                 (str(c["required"]) + " / " + str(c["optional"]) + " / " + str(c["excluded"]))
+                                 if c["labelled"] else "-", status(r)]) + " |")
+        w("")
+        t3 = [r for r in obs if r["statement"]["formal"]["tier"] == "T3"]
+        if t3:
+            w("T3 (OPT unknown): number of instances with each best gap U - ceil(L):")
+            w("")
+            for r in sorted(t3, key=lambda r: r["statement"]["formal"]["family"]):
+                f = r["statement"]["formal"]
+                gc = f["counts"]["best_gap_counts"]
+                w("- " + f["family"] + ": " + ", ".join("gap " + k + ": " + str(gc[k])
+                                                        for k in sorted(gc, key=lambda x: int(x))))
+            w("")
+    _b1_opt_pieces(w, bt)
+    ctl = bt.get("b1-control", [])
+    if ctl:
+        w("Controls:")
+        w("")
+        for r in ctl:
+            w("- " + r["statement"]["formal"]["control"] + ": " + r["statement"]["text"] + " Reads " + status(r) + ".")
+        w("")
+    conj = bt.get("b1-conjecture", [])
+    if conj:
+        w("Held-out look: the conjectures were frozen as claims before the look, and the split's instances were made "
+          "inside it.")
+        w("")
+        # the frozen piece (kind conjecture) and the post-look piece (kind computed) share one statement
+        tested = {r["statement_id"]: r for r in conj if r["kind"] != "conjecture"}
+        for r in conj:
+            if r["kind"] != "conjecture":
+                continue
+            h = tested.get(r["statement_id"])
+            w("- " + r["statement"]["formal"]["conjecture"] + ": " + r["statement"]["formal"]["prediction"] +
+              " After the look, the statement reads " + status(r) +
+              (" (gives " + h["gives"] + "; " + json_short(h["evidence"].get("detail")) + ")" if h else
+               " (not tested)") + ".")
+        w("")
+    counts = {}
+    seen = set()
+    for typ, rs in bt.items():
+        for r in rs:
+            if r["statement_id"] in seen:
+                continue
+            seen.add(r["statement_id"])
+            v = reader.read_statement(r["statement_id"]).value
+            counts[v] = counts.get(v, 0) + 1
+    w("B1 statements read " + ", ".join(v + " " + str(counts[v]) for v in sorted(counts)) + "; every one that reads "
+      "unknown or conflict is listed in `UNKNOWNS.json.gz` with what it misses. A statement that reads no is "
+      "settled: for example, a `b1-metric` statement reads no on a matrix that breaks the triangle inequality.")
+    w("")
+
+
+def json_short(obj):
+    from .util import canonical_json
+    s = canonical_json(obj)
+    return s if len(s) <= 200 else s[:197] + "..."
+
+
 def build_report(claims_path, holdout_log_path):
     records = load(claims_path)
     for rec in records:
@@ -651,6 +819,17 @@ def build_report(claims_path, holdout_log_path):
       " statements; the statements read " + ", ".join(v + " " + str(counts[v]) for v in sorted(counts)) +
       ". The other " + str(len(records) - len(seen_sids)) + " claims are further claims on statements already "
       "counted. Statements that do not read yes (first claim id shown):")
+    grouped = {}
+    for rec, rd in problems:
+        if rec["statement"]["formal"].get("milestone") in GROUPED_MILESTONES:
+            key = (rec["statement"]["formal"]["milestone"], rec["statement"]["formal"]["type"], rd.value)
+            grouped[key] = grouped.get(key, 0) + 1
+    problems = [(rec, rd) for rec, rd in problems
+                if rec["statement"]["formal"].get("milestone") not in GROUPED_MILESTONES]
+    for (ms, typ, value), cnt in sorted(grouped.items()):
+        w("- " + ms + ": " + str(cnt) + " " + typ + " statement" + ("" if cnt == 1 else "s") + " read " + value +
+          (" (settled; see the " + ms + " section)" if value == "no" else
+           " (each listed, with what it misses, in UNKNOWNS.json.gz)"))
     for rec, rd in problems:
         f = rec["statement"]["formal"]
         w("- `" + rec["id"][:16] + "` " + f["type"] + (" " + f["param"] if "param" in f else "") +
@@ -872,6 +1051,8 @@ def build_report(claims_path, holdout_log_path):
         bt = by_milestone.get(ms)
         if bt:
             _a6_section(w, bt, status, ms, target)
+    if by_milestone.get("B1"):
+        _b1_section(w, by_milestone["B1"], status, reader)
 
     w("## Held-out look log")
     w("")

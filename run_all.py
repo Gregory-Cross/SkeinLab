@@ -8,8 +8,9 @@ algebra, refutation pairs) -> claims -> REPORT.md.
 
 Deterministic: no clocks, no randomness, sorted keys, LF endings, gzip with mtime 0; two runs
 give byte-identical files. A fresh run deletes only the files this script writes
-(claims.jsonl, REPORT.md, holdout_log.jsonl, stages.json, and *.json / *.json.gz in census/,
-tables/, certs/, a2/, a3/, a4/, a5/) and starts a fresh store and a fresh held-out look log; it
+(claims.jsonl, REPORT.md, UNKNOWNS.json.gz, holdout_log.jsonl, stages.json, and *.json / *.json.gz in
+census/, tables/, certs/, a2/, a3/, a4/, a5/, a6a/, a6b/, a6c/, b1/) and starts a fresh store and a fresh
+held-out look log; it
 says so when it replaces a previous look log. "One look" therefore means one look per run.
 Exit status 1 if a coverage, symmetry, certificate, inverse or checker-control check fails.
 
@@ -53,7 +54,8 @@ from skeinlab.holdout import HeldOut  # noqa: E402
 from skeinlab.linalg import P_LARGE, certify_rank, field_name  # noqa: E402
 from skeinlab.linalg_check import check_certificate, det_nonzero_q  # noqa: E402
 from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAM_BY_NAME, PARAMS, PARAMS_A6B, PARAMS_A6C  # noqa: E402
-from skeinlab.report import BLOCK_WHAT, build_report, rank_text  # noqa: E402
+from skeinlab import trackb as TRACKB  # noqa: E402
+from skeinlab.report import BLOCK_WHAT, build_report, rank_text, unknown_statements  # noqa: E402
 from skeinlab.tables import (CompactValueCache, ValueCache, as_mgraph, build_value_table, is_symmetric,  # noqa: E402
                              project)
 from skeinlab.util import canonical_json, code_version, file_sha256, loads_strict, sha256_of_obj, write_text  # noqa: E402
@@ -118,11 +120,11 @@ def clean(out):
     if os.path.exists(log):
         print("replacing the previous run's held-out look log (SHA-256 " + file_sha256(log) +
               "); one look means one look per run", flush=True)
-    for name in ("claims.jsonl", "REPORT.md", "holdout_log.jsonl"):
+    for name in ("claims.jsonl", "REPORT.md", "holdout_log.jsonl", "UNKNOWNS.json.gz"):
         path = os.path.join(out, name)
         if os.path.exists(path):
             os.remove(path)
-    for sub in ("census", "tables", "certs", "a2", "a3", "a4", "a5", "a6a", "a6b", "a6c"):
+    for sub in ("census", "tables", "certs", "a2", "a3", "a4", "a5", "a6a", "a6b", "a6c", "b1"):
         d = os.path.join(out, sub)
         if os.path.isdir(d):
             for name in os.listdir(d):
@@ -262,10 +264,13 @@ class Ctx:
 # changed) on any mismatch, and otherwise reruns NAME and every stage after it. Later stages are
 # rerun rather than reused, so nothing kept can be stale relative to a rerun stage.
 
-STAGES = ("A1-A2", "A3", "A4", "A5", "A6a", "A6b", "A6c")
+STAGES = ("A1-A2", "A3", "A4", "A5", "A6a", "A6b", "A6c", "B1")
 STAGE_DIRS = {"A1-A2": ("census", "tables", "certs", "a2"), "A3": ("a3",), "A4": ("a4",), "A5": ("a5",),
-              "A6a": ("a6a",), "A6b": ("a6b",), "A6c": ("a6c",)}
+              "A6a": ("a6a",), "A6b": ("a6b",), "A6c": ("a6c",), "B1": ("b1",)}
 MANIFEST = "stages.json"
+# card B1-build (O5): every open statement (unknown or conflict), with what it misses or the stop that left it
+# open, read from the store after every stage, like REPORT.md
+UNKNOWNS = "UNKNOWNS.json.gz"
 
 
 class StageRefused(RuntimeError):
@@ -384,7 +389,7 @@ def main(argv):
                     for fn in os.listdir(d):
                         if fn.endswith(".json") or fn.endswith(".json.gz"):
                             os.remove(os.path.join(d, fn))
-        for name in ("REPORT.md", MANIFEST):
+        for name in ("REPORT.md", MANIFEST, UNKNOWNS):
             if os.path.exists(os.path.join(out, name)):
                 os.remove(os.path.join(out, name))
         versions = sorted({s["code_version"] for s in kept})
@@ -394,7 +399,7 @@ def main(argv):
     store = Store(claims_path, fresh=(start == 0))
     ctx = Ctx(config, out, store, log_path, code_version(ROOT), command, t_start)
     runners = {"A1-A2": stage_a1a2, "A3": stage_a3, "A4": stage_a4, "A5": stage_a5, "A6a": stage_a6a,
-               "A6b": stage_a6b, "A6c": stage_a6c}
+               "A6b": stage_a6b, "A6c": stage_a6c, "B1": stage_b1}
     manifest = {"config": config, "stages": list(kept)}
     for name in STAGES[start:]:
         c0, l0 = len(_lines(claims_path)), len(_lines(log_path))
@@ -407,6 +412,7 @@ def main(argv):
 
     report = build_report(claims_path, log_path)
     write_text(os.path.join(out, "REPORT.md"), report + "\n")
+    write_json(out, UNKNOWNS, unknown_statements(claims_path))
     write_text(os.path.join(out, MANIFEST), canonical_json(manifest) + "\n")
     print("claims: %d; report written; elapsed %s" % (len(store.records), seconds(t_start)), flush=True)
     if ctx.failures:
@@ -2386,6 +2392,26 @@ class _Row:
 
     def __ne__(self, other):
         return not self.__eq__(other)
+
+
+# ---------------------------------------------------------------------------------------------
+# B1 (card B1-build): Track B's first milestone, exact answers and proved limits for small TSP instances. The
+# pipeline is skeinlab/trackb.py; this stage hands it the binding helpers above (source_digest and
+# proof_evidence, card A6-R3) so that its lemma statements are bound the way A6's are.
+
+class _B1Helpers:
+    ROOT = ROOT
+    MISSING_FILE_SHA256 = MISSING_FILE_SHA256
+    write_json = staticmethod(write_json)
+    source_digest = staticmethod(lambda roots: source_digest(roots))
+    proof_evidence = staticmethod(lambda *a: proof_evidence(*a))
+    seconds = staticmethod(seconds)
+
+
+def stage_b1(ctx):
+    before = len(ctx.store.records)
+    TRACKB.run_b1(ctx, _B1Helpers)
+    print("B1 done: %d claims [%s]" % (len(ctx.store.records) - before, seconds(ctx.t_start)), flush=True)
 
 
 if __name__ == "__main__":

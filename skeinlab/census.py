@@ -22,8 +22,16 @@ GENERATOR = ("all simple graphs on n vertices, n = k..n_max; vertices 0..k-1 are
 
 
 def enumerate_census(k, n_max):
-    if k < 1 or n_max < k:
-        raise ValueError("need 1 <= k <= n_max")
+    """k = 0 (card B1-build) gives plain graphs: no boundary, isomorphism over all vertices. It visits each
+    class once by marking orbits (_classes_by_orbit), since running canon_bgraph on every edge subset would
+    cost n! permutations per subset; the canonical forms are canon_bgraph's, so the result is the same set."""
+    if k < 0 or n_max < k:
+        raise ValueError("need 0 <= k <= n_max")
+    if k == 0:
+        found = set()
+        for n in range(0, n_max + 1):
+            found.update(_classes_by_orbit(0, n))
+        return sorted(found, key=lambda g: (g.n, len(g.edges), g.edges))
     found = set()
     for n in range(k, n_max + 1):
         pairs = list(combinations(range(n), 2))
@@ -31,6 +39,31 @@ def enumerate_census(k, n_max):
             edges = tuple(pairs[i] for i in range(len(pairs)) if mask >> i & 1)
             found.add(canon_bgraph(k, n, edges))
     return sorted(found, key=lambda g: (g.n, len(g.edges), g.edges))
+
+
+def _classes_by_orbit(k, n):
+    """One canonical form (canon_bgraph) per isomorphism class of graphs on exactly n vertices whose vertices
+    0..k-1 are fixed: edge subsets (bitmasks over the pairs of K_n) are visited in increasing order; one not yet
+    marked starts a new class, and its whole orbit under the permutations of the interior vertices is marked."""
+    pairs = list(combinations(range(n), 2))
+    index = {p: i for i, p in enumerate(pairs)}
+    maps = []
+    for perm in permutations(range(k, n)):
+        img = list(range(k)) + list(perm)
+        maps.append([index[(img[a], img[b]) if img[a] < img[b] else (img[b], img[a])] for a, b in pairs])
+    seen = bytearray(1 << len(pairs))
+    out = []
+    for mask in range(1 << len(pairs)):
+        if seen[mask]:
+            continue
+        bits = [i for i in range(len(pairs)) if mask >> i & 1]
+        for pm in maps:
+            im = 0
+            for i in bits:
+                im |= 1 << pm[i]
+            seen[im] = 1
+        out.append(canon_bgraph(k, n, tuple(pairs[i] for i in bits)))
+    return out
 
 
 def burnside_count(k, n_max):

@@ -27,6 +27,14 @@ def read_log(log_path):
         return [loads_strict(line) for line in fh if line.strip()]
 
 
+def _graph_items(items):
+    return [[g.k, g.n, [list(e) for e in g.edges]] for g in items]
+
+
+def _instance_items(items):
+    return [[key, inst.n, inst.symmetric, [list(r) for r in inst.c]] for key, inst in items]
+
+
 def _append(log_path, entry):
     parent = os.path.dirname(log_path)
     if parent:
@@ -38,14 +46,17 @@ def _append(log_path, entry):
 
 
 class HeldOut:
-    def __init__(self, items, log_path, store_ids, _generator=None, _spec=None):
+    def __init__(self, items, log_path, store_ids, _generator=None, _spec=None, _encoder=None):
         self._items = items
         self._generator = _generator
+        # card B1-build: how the look hashes the items it made; the default is the boundaried-graph form
+        self._encoder = _encoder if _encoder is not None else _graph_items
         if _generator is None:
             self.split_id = "split:" + sha256_of_obj(items)
             created = {"event": "created", "split": self.split_id, "size": len(items)}
         else:
-            prefix = {"A3 instances": "instances:", "A5 new pieces": "a5-new:"}.get(_spec.get("kind"), "fresh:")
+            prefix = {"A3 instances": "instances:", "A5 new pieces": "a5-new:",
+                      "B1 instances": "b1-tsp:"}.get(_spec.get("kind"), "fresh:")
             if "milestone" in _spec:    # A6 reuses the A3/A5 protocols under its own split names
                 prefix = _spec["milestone"].lower() + ("-new:" if _spec["kind"] == "A5 new pieces" else "-instances:")
             self.split_id = prefix + sha256_of_obj(_spec)
@@ -93,6 +104,15 @@ class HeldOut:
             spec["salt"] = salt
         return cls(None, log_path, store_ids, _generator=lambda: new_pieces(k, m, count, salt)[0], _spec=spec)
 
+    @classmethod
+    def b1_instances(cls, spec, generate, log_path, store_ids):
+        """Track B instances that do not exist until the look (card B1-build): spec is the frozen
+        description (families, sizes, counts, generator version, salt), generate() makes the items, a list of
+        (key, instance) pairs, and is called only inside look(). The look log hashes each item as
+        [key, n, symmetric, matrix]."""
+        spec = dict(spec, kind="B1 instances")
+        return cls(None, log_path, store_ids, _generator=generate, _spec=spec, _encoder=_instance_items)
+
     def look(self, frozen_query_ids):
         if self._looked:
             raise HoldoutError("second look at " + self.split_id)
@@ -111,8 +131,7 @@ class HeldOut:
             self._generator = None
             _append(self.log_path, {"event": "look", "split": self.split_id, "queries": sorted(queries),
                                     "size": len(self._items),
-                                    "items_sha256": sha256_of_obj([[g.k, g.n, [list(e) for e in g.edges]]
-                                                                   for g in self._items])})
+                                    "items_sha256": sha256_of_obj(self._encoder(self._items))})
         else:
             _append(self.log_path, {"event": "look", "split": self.split_id, "queries": sorted(queries)})
         return self._items

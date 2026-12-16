@@ -50,7 +50,15 @@ Every exact rank below rests on a "factorisation lemma" for its count: a hand pr
 
 The identity search found no new identities for these counts. On 100 new, larger pieces per k, checked after freezing, there were 0 failures. The random control fails the check of W at every k.
 
-`python run_all.py` rebuilds every result in about 75 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
+**Track B, first milestone (B1).** B1 gives a baseline of exact answers for 945 small travelling-salesman instances. They come in eight families plus hard and tie-rich cases, at n = 4 to 60, and none repeats another up to relabelling.
+- Up to n = 15 every optimum is exact, and the optimal tours are listed: all of them, except on a few tie-rich instances where the list stops at 10,000 tours and says so.
+- Up to n = 12 every edge gets two costs: the best tour that uses it, and the best tour that avoids it.
+- Every bound carries a certificate, re-checked in exact rational arithmetic (dynamic-program potentials, subtour-LP duals, 1-trees).
+- Larger instances report the gap between their best tour and their best bound.
+
+The lemmas that make those checkers sound are in [handoffs/B1-LEMMAS.md](handoffs/B1-LEMMAS.md). An independent review cleared them, and each lemma claim is bound to the exact text and checker source that review read: if either changes, the lemma and every bound that rests on it read unknown again. `results/UNKNOWNS.json.gz` lists every open statement.
+
+`python run_all.py` rebuilds every result in about 80 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -58,14 +66,14 @@ The identity search found no new identities for these counts. On 100 new, larger
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 75 minutes; writes results/
-    python run_all.py --stage A5               # one stage, reusing hash-checked outputs
-    python -m unittest discover -s tests       # 169 tests
+    python run_all.py                          # about 80 minutes; writes results/
+    python run_all.py --stage B1               # one stage and the ones after it, reusing hash-checked outputs
+    python -m unittest discover -s tests       # 203 tests
 
 ## Two tracks
 
 - **Track A: gluing algebras.** Small graphs with marked boundary vertices are glued in pairs. For each gluing the program tabulates a count, such as proper colourings, matchings or Hamiltonian cycles. It then finds each table's exact rank, a basis, and identities, all with checkable certificates. First it must rediscover known results from the tables alone; only then is it pointed at cases whose algebra is not in the literature. This is Loom's proposed "counting demonstration".
-- **Track B: fits that reveal.** Small travelling-salesman instances are solved exactly and fitted to richer structures: embeddings, tree metrics and curves. The program then looks for signals in where a fit and the problem disagree. A fit need not be cheaper, or even exact, to be worth finding.
+- **Track B: fits that reveal.** Small travelling-salesman instances are solved exactly (B1) and then fitted to richer structures: embeddings, tree metrics and curves (B2 onward). The program then looks for signals in where a fit and the problem disagree. A fit need not be cheaper, or even exact, to be worth finding.
 
 ## Ground rules
 
