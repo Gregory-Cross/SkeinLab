@@ -326,3 +326,84 @@ PARAMS = [
 ]
 
 PARAM_BY_NAME = {name: (fn, conv) for name, fn, conv in PARAMS}
+
+
+# ---------------------------------------------------------------------------------------------
+# A6 targets (card A06), each run with the random control alongside. They are not in PARAMS, so
+# milestones A1-A5 are unchanged.
+
+def maximal_independent_sets(g):
+    """Number of maximal independent sets of the underlying simple graph (parallel edges count
+    once): vertex sets S with no edge inside S and every vertex outside S adjacent to a vertex of
+    S. Product over connected components; within a component every independent set is
+    enumerated and kept if it dominates the component."""
+    adj = adjacency_masks(g)
+    total = 1
+    for comp in components(g.n, adj):
+        cm = sum(1 << v for v in comp)
+        count = 0
+        stack = [(cm, 0)]
+        while stack:
+            free, chosen = stack.pop()
+            if not free:
+                dom = chosen
+                x = chosen
+                while x:
+                    lb = x & -x
+                    dom |= adj[lb.bit_length() - 1]
+                    x ^= lb
+                if dom & cm == cm:
+                    count += 1
+                continue
+            lb = free & -free
+            v = lb.bit_length() - 1
+            stack.append((free & ~lb, chosen))
+            stack.append((free & ~lb & ~adj[v], chosen | lb))
+        total *= count
+        if not total:
+            return 0
+    return total
+
+
+def perfect_codes(g):
+    """Number of perfect codes (efficient dominating sets) of the underlying simple graph: vertex
+    sets S with exactly one element of S in every closed neighbourhood N[v]. Product over
+    connected components; within a component, a depth-first search over its vertices in order,
+    pruning when a closed neighbourhood holds two elements of S, or is fully decided with none."""
+    adj = adjacency_masks(g)
+    n = g.n
+    closed = [adj[v] | 1 << v for v in range(n)]
+    total = 1
+    for comp in components(n, adj):
+        pos = {v: i for i, v in enumerate(comp)}
+        due = {}
+        for v in comp:
+            last = max(pos[w] for w in comp if closed[v] >> w & 1)
+            due.setdefault(last, []).append(v)
+        count = 0
+        stack = [(0, 0)]
+        while stack:
+            i, chosen = stack.pop()
+            if i == len(comp):
+                count += 1
+                continue
+            v = comp[i]
+            for c in (chosen, chosen | 1 << v):
+                if c != chosen and any(bin(closed[w] & c).count("1") > 1 for w in comp if closed[v] >> w & 1):
+                    continue
+                if all(bin(closed[w] & c).count("1") == 1 for w in due.get(i, ())):
+                    stack.append((i + 1, c))
+        total *= count
+        if not total:
+            return 0
+    return total
+
+
+MIS_CONVENTION = ("maximal independent sets of the underlying simple graph (parallel edges count once): no edge "
+                  "inside S, every vertex outside S has a neighbour in S")
+PC_CONVENTION = ("perfect codes (efficient dominating sets) of the underlying simple graph (parallel edges count "
+                 "once): every closed neighbourhood N[v] contains exactly one element of S")
+PARAMS_A6B = [("maximal-independent-sets", maximal_independent_sets, MIS_CONVENTION), PARAMS[-1]]
+PARAMS_A6C = [("perfect-codes", perfect_codes, PC_CONVENTION), PARAMS[-1]]
+PARAM_BY_NAME["maximal-independent-sets"] = (maximal_independent_sets, MIS_CONVENTION)
+PARAM_BY_NAME["perfect-codes"] = (perfect_codes, PC_CONVENTION)

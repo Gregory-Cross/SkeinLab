@@ -115,15 +115,16 @@ def a5_census(k, m_full, m_partial):
     return pieces, layers
 
 
-def new_pieces(k, m, count):
-    """(pieces, tries) under NEW_RULE. Called only by holdout.HeldOut.a5_pieces(...).look(): no
-    value on these pieces may be computed before the look."""
+def new_pieces(k, m, count, salt="A5 new piece"):
+    """(pieces, tries) under NEW_RULE (A6 passes its own salt in place of "A5 new piece"). Called
+    only by holdout.HeldOut.a5_pieces(...).look(): no value on these pieces may be computed before
+    the look."""
     n = k + m
     pairs = list(combinations(range(n), 2))
     out, seen = [], set()
     tries = 0
     while len(out) < count and tries < 400 * count:
-        mask = int(sha256_of_obj(["A5 new piece", k, n, tries]), 16) % (1 << len(pairs))
+        mask = int(sha256_of_obj([salt, k, n, tries]), 16) % (1 << len(pairs))
         tries += 1
         g = canon_bgraph(k, n, tuple(pairs[i] for i in range(len(pairs)) if mask >> i & 1))
         if g not in seen and piece_class(g) != "floating":

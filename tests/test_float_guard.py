@@ -70,7 +70,10 @@ class FloatGuard(unittest.TestCase):
             shutil.rmtree(d)
 
     def test_no_float_code(self):
-        files = [p for p in python_files() if os.path.relpath(p, ROOT).replace("\\", "/") != "skeinlab/fits.py"]
+        # notes/ holds the coordinator's side scripts, not pipeline code (notes/spanning_tree_upper_bound.py
+        # divides Fractions, exact, which this token-level guard cannot tell from float division)
+        files = [p for p in python_files() if os.path.relpath(p, ROOT).replace("\\", "/") != "skeinlab/fits.py"
+                 and not os.path.relpath(p, ROOT).replace("\\", "/").startswith("notes/")]
         self.assertGreater(len(files), 10)
         bad = []
         for p in files:

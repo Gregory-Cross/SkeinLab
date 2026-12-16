@@ -237,7 +237,8 @@ class SmallRunA3(TempDir):
         self.assertEqual(quiet_main(["--config", "small", "--out", self.dir]), 0)
         recs = load(os.path.join(self.dir, "claims.jsonl"))
         reader = StatusReader(recs)
-        held = [r for r in recs if r["statement"]["formal"]["type"] == "identity-heldout"]
+        held = [r for r in recs if r["statement"]["formal"]["type"] == "identity-heldout"
+                and "milestone" not in r["statement"]["formal"]]     # A6 reuses the search under its own tag
         frozen = [r for r in held if r["kind"] == "conjecture"]
         tested = [r for r in held if r["kind"] != "conjecture"]
         self.assertEqual(len(frozen), len(tested))

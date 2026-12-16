@@ -46,6 +46,8 @@ class HeldOut:
             created = {"event": "created", "split": self.split_id, "size": len(items)}
         else:
             prefix = {"A3 instances": "instances:", "A5 new pieces": "a5-new:"}.get(_spec.get("kind"), "fresh:")
+            if "milestone" in _spec:    # A6 reuses the A3/A5 protocols under its own split names
+                prefix = _spec["milestone"].lower() + ("-new:" if _spec["kind"] == "A5 new pieces" else "-instances:")
             self.split_id = prefix + sha256_of_obj(_spec)
             created = {"event": "created", "split": self.split_id, "spec": _spec}
         self.log_path = log_path
@@ -67,20 +69,29 @@ class HeldOut:
         return cls(None, log_path, store_ids, _generator=lambda: fresh_pieces(k, n, m), _spec=spec)
 
     @classmethod
-    def instances(cls, n, m, log_path, store_ids):
+    def instances(cls, n, m, log_path, store_ids, tag=None):
         """A held-out set of A3 instances on exactly n vertices that does not exist until the look
-        (identities.fresh_instances(n, m), called only inside look())."""
+        (identities.fresh_instances(n, m), called only inside look()). A tag (A6) makes it a
+        separate split, with its own single look."""
         from .identities import HELDOUT_RULE, fresh_instances
         spec = {"kind": "A3 instances", "n": n, "m": m, "rule": HELDOUT_RULE}
+        if tag is not None:
+            spec["milestone"] = tag
         return cls(None, log_path, store_ids, _generator=lambda: fresh_instances(n, m), _spec=spec)
 
     @classmethod
-    def a5_pieces(cls, k, m, count, log_path, store_ids):
+    def a5_pieces(cls, k, m, count, log_path, store_ids, tag=None):
         """A5 new pieces with exactly m interior vertices that do not exist until the look
-        (scaling.new_pieces(k, m, count), called only inside look())."""
+        (scaling.new_pieces(k, m, count, salt), called only inside look()). A tag (A6) changes the
+        hash salt, so the new pieces differ from A5's, and makes the split separate."""
         from .scaling import NEW_RULE, new_pieces
         spec = {"kind": "A5 new pieces", "k": k, "m": m, "count": count, "rule": NEW_RULE}
-        return cls(None, log_path, store_ids, _generator=lambda: new_pieces(k, m, count)[0], _spec=spec)
+        salt = "A5 new piece"
+        if tag is not None:
+            spec["milestone"] = tag
+            salt = tag + " new piece"
+            spec["salt"] = salt
+        return cls(None, log_path, store_ids, _generator=lambda: new_pieces(k, m, count, salt)[0], _spec=spec)
 
     def look(self, frozen_query_ids):
         if self._looked:

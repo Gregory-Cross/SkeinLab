@@ -4,7 +4,7 @@ SkeinLab is the long-term research aim of [Loom](https://github.com/Gregory-Cros
 
 This repository is a small, standalone prototype of that idea. It does not use the Loom compiler. It tests one question on small, fully checkable cases: given tables of exact answers about small objects, can a program find structure nobody put in, and report it honestly, with its scope and evidence?
 
-**Status:** milestones A0 to A5 are built (2026-12-15).
+**Status:** milestones A0 to A6 are built (2026-12-15).
 - A0 is the skeleton: the census, the claim store, the status reader, the held-out protocol and the report.
 - A1 is the gluing tables, with exact ranks. Each rank is certified twice and re-checked by separate code.
 
@@ -39,7 +39,16 @@ Three findings stand out:
 
 At k = 3 and 4, the largest census leaves out boundary edges on its top layer, for reasons of time. Those ranks are still lower bounds.
 
-`python run_all.py` rebuilds every result in about 30 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
+A6 is the first step aimed at results that may be new. Its three targets were chosen by the owner after a short literature check. For each count, the program builds a finite "state matrix" W. W describes how a partial structure can cross the boundary, and its rank bounds the connection rank from above. Realisable pieces then bound the rank from below. Where the two bounds meet, the rank is exact.
+
+**Candidates.** The literature check so far covers abstracts only, and nothing here has been independently reviewed:
+- **Hamiltonian cycles:** exact ranks over ℚ of 2, 3, 8, 29, 112 and 437 for k = 1 to 6. Over GF(2) they are 2, 3, 8, 28, 102 and 366.
+- **Maximal independent sets:** exactly 3^k for k = 1 to 5.
+- **Perfect codes:** exactly 3, 11, 48 and 241 for k = 1 to 4, and at most 1358 at k = 5.
+
+The identity search found no new identities for these counts. On 100 new, larger pieces per k, checked after freezing, there were 0 failures. The random control fails the check of W at every k.
+
+`python run_all.py` rebuilds every result in about 55 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -47,9 +56,9 @@ At k = 3 and 4, the largest census leaves out boundary edges on its top layer, f
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 30 minutes; writes results/
+    python run_all.py                          # about 55 minutes; writes results/
     python run_all.py --stage A5               # one stage, reusing hash-checked outputs
-    python -m unittest discover -s tests       # 135 tests
+    python -m unittest discover -s tests       # 153 tests
 
 ## Two tracks
 
