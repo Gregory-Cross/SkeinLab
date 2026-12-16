@@ -17,6 +17,8 @@ from skeinlab.params import PARAM_BY_NAME, maximal_independent_sets, perfect_cod
 from skeinlab.report import ScopeRefused, check_scope, overclaims
 from skeinlab.status import StatusReader
 
+H1, H2 = "1" * 64, "ab" * 32      # well-formed SHA-256 strings for the proof-kind rules
+
 
 def quiet_main(argv):
     with contextlib.redirect_stdout(io.StringIO()):
@@ -259,7 +261,60 @@ class ExactClaims(unittest.TestCase):
             check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"]))
         with self.assertRaises(ScopeRefused):   # the other A6 types may not state a value
             check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", self.EV,
-                                   rests_on=["L", "U"]))
+                                   rests_on=["L", "U"], assumptions=["stmt:lemma"]))
+
+    def test_bounds_must_assume_the_lemma(self):
+        # A6-R2 (A6R1-N3): the state-matrix and bounds claims too
+        for t in ("a6-state-matrix-rank", "a6-rank-bounds", "a6-realisability-proof"):
+            formal = {"type": t, "applies_to": "s", "target": "perfect-codes", "lemma_statement": "stmt:lemma"}
+            text = "the connection rank is at most 3"
+            check_scope(make_claim(formal, text, "s", "computed", self.EV, assumptions=["stmt:lemma"]))
+            with self.assertRaises(ScopeRefused):
+                check_scope(make_claim(formal, text, "s", "computed", self.EV))
+            with self.assertRaises(ScopeRefused):
+                check_scope(make_claim({k: v for k, v in formal.items() if k != "lemma_statement"}, text, "s",
+                                       "computed", self.EV, assumptions=["stmt:lemma"]))
+
+    def test_lemma_must_be_the_targets_own(self):
+        from skeinlab.report import check_lemma_targets
+        ev = dict(self.EV, review="R", review_sha256={"R": H1}, bound={"p": H1}, reviewed={"p": H1})
+        lemma = make_claim({"type": "a6-factorisation-lemma", "applies_to": "lemma:x", "target": "hamiltonian-cycles"},
+                           "lemma", "lemma:x", "proof", ev)
+        bound = {"type": "a6-rank-bounds", "applies_to": "s", "lemma_statement": lemma["statement_id"]}
+        ok = make_claim(dict(bound, target="hamiltonian-cycles"), "t", "s", "computed", self.EV,
+                        assumptions=[lemma["statement_id"]])
+        check_lemma_targets([lemma, ok])
+        bad = make_claim(dict(bound, target="perfect-codes"), "t", "s", "computed", self.EV,
+                         assumptions=[lemma["statement_id"]])
+        with self.assertRaises(ScopeRefused):
+            check_lemma_targets([lemma, bad])
+
+    def test_proof_kind_rules(self):
+        from skeinlab.claims import ClaimError
+        f = {"type": "a6-factorisation-lemma", "applies_to": "lemma:x", "target": "t"}
+        rv = {"review": "R", "review_sha256": {"R": H1}}
+        make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}, **rv))
+        with self.assertRaises(ClaimError):     # yes while the bound bytes differ
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2}, reviewed={"p": H1}, **rv))
+        make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2}, reviewed={"p": H1}, stop="differs", **rv),
+                   gives="unknown")
+        with self.assertRaises(ClaimError):     # no named review
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}))
+        with self.assertRaises(ClaimError):     # never "no"
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}, **rv), gives="no")
+        # A6-R3 (nit A6R2-N1): the review file's SHA-256 is required, every hash is 64 lowercase hex, and
+        # bound and reviewed name the same objects
+        with self.assertRaises(ClaimError):
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, review="R", bound={"p": H1}, reviewed={"p": H1}))
+        for bad in (None, "a", H2.upper(), H2[:63], H2 + "0", "g" * 64):
+            with self.assertRaises(ClaimError):
+                make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": bad}, reviewed={"p": bad}, **rv))
+            with self.assertRaises(ClaimError):
+                make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1},
+                                                           review="R", review_sha256={"R": bad}))
+        with self.assertRaises(ClaimError):
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2, "q": H1}, reviewed={"p": H1},
+                                                       stop="differs", **rv), gives="unknown")
 
 
 class Stages(unittest.TestCase):
@@ -321,24 +376,125 @@ class Stages(unittest.TestCase):
             self.assertTrue(ev == "witness table only" or set(ev.split(" + ")) <=
                             {"census pairs", "sample pairs", "basis table", "witness table"}, ev)
 
+    def gate_reads(self, name):
+        d = os.path.join(self.dir, name)
+        shutil.copytree(self.out, d)
+        self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
+        recs = load(os.path.join(d, "claims.jsonl"))
+        reader = StatusReader(recs)
+        pc = [r for r in recs if r["statement"]["formal"].get("milestone") == "A6c"]
+        lemma = [r for r in pc if r["statement"]["formal"]["type"] == "a6-factorisation-lemma"]
+        self.assertEqual([reader.read_statement(r["statement_id"]).value for r in lemma], ["unknown"])
+        for t in ("a6-exact-rank", "a6-state-matrix-rank", "a6-realisability-proof"):
+            rs = [r for r in pc if r["statement"]["formal"]["type"] == t]
+            self.assertTrue(rs)
+            self.assertNotIn("yes", {reader.read_statement(r["statement_id"]).value for r in rs}, t)
+        rb = [r for r in pc if r["statement"]["formal"]["type"] == "a6-rank-bounds"]     # present only where not exact
+        self.assertNotIn("yes", {reader.read_statement(r["statement_id"]).value for r in rb})
+
     def test_lemma_gate_on_the_proof_bytes(self):
-        # a proof file that differs from the reviewed bytes turns the lemma, and every exact rank, to unknown
+        # a proof file that differs from the reviewed bytes turns the lemma, and every bound it supports, to unknown
         saved = run_all.A6_REVIEWED_PROOF_SHA256
         try:
             run_all.A6_REVIEWED_PROOF_SHA256 = "0" * 64
-            d = os.path.join(self.dir, "gate")
-            shutil.copytree(self.out, d)
-            self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
-            recs = load(os.path.join(d, "claims.jsonl"))
-            reader = StatusReader(recs)
-            pc = [r for r in recs if r["statement"]["formal"].get("milestone") == "A6c"]
-            lemma = [r for r in pc if r["statement"]["formal"]["type"] == "a6-factorisation-lemma"]
-            self.assertEqual([reader.read_statement(r["statement_id"]).value for r in lemma], ["unknown"])
-            exact = [r for r in pc if r["statement"]["formal"]["type"] == "a6-exact-rank"]
-            self.assertTrue(exact)
-            self.assertNotIn("yes", {reader.read_statement(r["statement_id"]).value for r in exact})
+            self.gate_reads("gate-proof")
         finally:
             run_all.A6_REVIEWED_PROOF_SHA256 = saved
+
+    def test_lemma_gate_on_the_definitions(self):
+        # A6-R2 (A6R1-N1): so do definitions that differ from what the review read
+        saved = dict(run_all.A6_REVIEWED_DEFINITIONS)
+        try:
+            run_all.A6_REVIEWED_DEFINITIONS["perfect-codes"] = "0" * 64
+            self.gate_reads("gate-defs")
+        finally:
+            run_all.A6_REVIEWED_DEFINITIONS.clear()
+            run_all.A6_REVIEWED_DEFINITIONS.update(saved)
+
+    def test_lemma_gate_on_a_real_definition(self):
+        # A6-R3 (finding A6R2-I1): the reviewer's smallest escape from the by-value probe. The changed
+        # perfect-code rule also accepts an interior vertex outside S with 3 S-neighbours, all interior.
+        # It changes the a-vector of a 5-vertex piece at k = 1 but no probe value, so only the source
+        # binding sees it; the lemma, its exact ranks, its upper bounds and the realisability statement
+        # must leave yes.
+        import inspect
+        src = inspect.getsource(ST.pc_avector_dfs)
+        old = "            return cnt == 1\n"
+        self.assertEqual(src.count(old), 1)
+        ns = dict(vars(ST))
+        exec(src.replace(old, "            return cnt == 1 or (cnt == 3 and all(w >= k for w in adj[v] if inS[w]))\n"),
+             ns)
+        mutated, saved = ns["pc_avector_dfs"], ST.pc_avector_dfs
+        piece = BGraph(1, 5, ((1, 2), (1, 3), (1, 4)))
+        index = {s: i for i, s in enumerate(ST.pc_states(1))}
+        self.assertNotEqual(mutated(piece, index), saved(piece, index))
+        try:
+            ST.pc_avector_dfs = mutated
+            self.assertEqual(run_all.definitions_digest("perfect-codes"),
+                             run_all.A6_REVIEWED_DEFINITIONS["perfect-codes"])      # the probe misses it
+            self.assertNotEqual(run_all.definition_sources("perfect-codes")[0],
+                                run_all.A6_REVIEWED_SOURCES["perfect-codes"])
+            self.gate_reads("gate-real-definition")
+        finally:
+            ST.pc_avector_dfs = saved
+
+    def test_source_digest_follows_the_helpers(self):
+        # A6-R3: the source binding reaches the helpers and constants the definitions use, and is stable
+        digest, parts = run_all.definition_sources("perfect-codes")
+        self.assertEqual(run_all.definition_sources("perfect-codes"), (digest, parts))
+        for p in ("skeinlab.states.pc_states", "skeinlab.states.pc_w", "skeinlab.states.pc_avector_dfs",
+                  "skeinlab.states._pc_pair_ok", "value:skeinlab.states.PC_IN", "outside:itertools.product"):
+            self.assertIn(p, parts)
+        self.assertIn("skeinlab.graphs.BGraph", run_all.gadget_sources()[1])
+        self.assertIn("value:skeinlab.states.PC_GADGETS", run_all.gadget_sources()[1])
+        self.assertIn("skeinlab.tsp.perfect_matchings", run_all.definition_sources("hamiltonian-cycles")[1])
+        saved = ST.pc_gadget_piece
+        try:
+            ST.pc_gadget_piece = lambda k, s: saved(k, s)      # same values, different code
+            self.assertNotEqual(run_all.gadget_sources()[0], run_all.A6_REVIEWED_GADGET_SOURCES)
+        finally:
+            ST.pc_gadget_piece = saved
+        self.assertEqual(run_all.gadget_sources()[0], run_all.A6_REVIEWED_GADGET_SOURCES)
+
+    def test_lemmas_are_proofs_bound_to_definitions(self):
+        for r in self.of("a6-factorisation-lemma"):
+            self.assertEqual(r["kind"], "proof")
+            name = r["statement"]["formal"]["target"]
+            self.assertEqual(r["evidence"]["bound"], r["evidence"]["reviewed"])
+            self.assertIn(run_all.definitions_digest(name), r["evidence"]["bound"].values())
+
+    def test_realisability_proof(self):
+        # A6-R2 (coordinator, new idea 1): the every-k perfect-code sentence rests on a proof statement
+        rs = self.of("a6-realisability-proof")
+        self.assertEqual(len(rs), 1)
+        r = rs[0]
+        self.assertEqual((r["kind"], r["statement"]["formal"]["milestone"], self.read(r)), ("proof", "A6c", "yes"))
+        self.assertEqual(r["evidence"]["bound"], r["evidence"]["reviewed"])
+        bound = r["evidence"]["bound"]
+        self.assertEqual(bound["handoffs/A6-R1.md"], run_all.A6_REVIEWED_REALISABILITY_SHA256)
+        self.assertIn(run_all.gadgets_digest(), bound.values())
+        lemma = [x for x in self.of("a6-factorisation-lemma") if x["statement"]["formal"]["target"] == "perfect-codes"]
+        self.assertEqual(r["assumptions"], [lemma[0]["statement_id"]])
+        with open(os.path.join(self.out, "REPORT.md"), encoding="utf-8") as fh:
+            self.assertIn("Realisability statement for perfect-codes, every k (kind proof): reads yes", fh.read())
+
+    def test_realisability_gate_on_the_gadgets(self):
+        # gadget definitions that differ from what REVIEW-A6-R1 read turn the realisability statement to
+        # unknown, while the factorisation lemma still reads yes
+        saved = run_all.A6_REVIEWED_GADGETS
+        d = os.path.join(self.dir, "gate-gadgets")
+        shutil.copytree(self.out, d)
+        try:
+            run_all.A6_REVIEWED_GADGETS = "0" * 64
+            self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
+        finally:
+            run_all.A6_REVIEWED_GADGETS = saved
+        recs = load(os.path.join(d, "claims.jsonl"))
+        reader = StatusReader(recs)
+        pc = [x for x in recs if x["statement"]["formal"].get("milestone") == "A6c"]
+        got = {x["statement"]["formal"]["type"]: reader.read_statement(x["statement_id"]).value for x in pc
+               if x["statement"]["formal"]["type"] in ("a6-factorisation-lemma", "a6-realisability-proof")}
+        self.assertEqual(got, {"a6-factorisation-lemma": "yes", "a6-realisability-proof": "unknown"})
 
     def test_milestones_keep_a3_a5_apart(self):
         from skeinlab.holdout import read_log

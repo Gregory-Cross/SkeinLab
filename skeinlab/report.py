@@ -36,11 +36,17 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "a5-interpretable", "a5-restricted-census", "a5-ham2-factorisation", "a5-ham2-comparison",
                   "a5-ham2-basis", "a5-rank1-factorisation",
                   "a6-state-matrix-rank", "a6-factorisation", "a6-factorisation-control", "a6-realisability",
-                  "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank")
+                  "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank",
+                  "a6-realisability-proof")
 # A6: the only statement that may give a connection rank as a value. It must name a certified lower
 # bound (a finite table) and a certified upper bound (a state matrix) and rest on both, and it must
 # assume the factorisation lemma it depends on (card A06-R1, A6-I1).
 EXACT_TYPES = ("a6-exact-rank",)
+# statements whose bound holds only given a factorisation lemma (A6-R2, finding A6R1-N3): each must name
+# its lemma's statement id in formal "lemma_statement" and in its assumptions, and build_report checks
+# that the id is an a6-factorisation-lemma statement for the same target; the every-k realisability
+# proof (A6-R2) concludes an every-k equality and so assumes the lemma too
+LEMMA_TYPES = ("a6-state-matrix-rank", "a6-rank-bounds", "a6-exact-rank", "a6-realisability-proof")
 A6_MILESTONES = (("A6a", "hamiltonian-cycles"), ("A6b", "maximal-independent-sets"), ("A6c", "perfect-codes"))
 # statements of the rank of a finite gluing table: lower bounds, text fixed by rank_text
 TABLE_RANK_TYPES = ("table-rank", "a5-rank", "a6-basis-rank")
@@ -125,16 +131,29 @@ def check_scope(rec):
         raise ScopeRefused(rec["id"] + ": a finite table gives only a lower bound on the connection rank")
     if kind in TABLE_RANK_TYPES and rec["statement"]["text"] != expected_rank_text(rec):
         raise ScopeRefused(rec["id"] + ": a rank text must be exactly the rank_text template for its formal")
+    if kind in LEMMA_TYPES:
+        lemma = formal.get("lemma_statement")
+        if not lemma or lemma not in rec["assumptions"]:
+            raise ScopeRefused(rec["id"] + ": a statement that holds only given the factorisation lemma must "
+                               "assume it")
     if kind in EXACT_TYPES:
         need = [formal.get("lower_bound_claim"), formal.get("upper_bound_claim")]
         if not all(need) or not all(x in rec["rests_on"] for x in need):
             raise ScopeRefused(rec["id"] + ": an exact rank must rest on a certified lower and upper bound")
-        lemma = formal.get("lemma_statement")
-        if not lemma or lemma not in rec["assumptions"]:
-            raise ScopeRefused(rec["id"] + ": an exact rank must assume the factorisation lemma it depends on")
         return
     if overclaims(rec["statement"]["text"]):
         raise ScopeRefused(rec["id"] + ": text states a connection rank as a value")
+
+
+def check_lemma_targets(records):
+    """Every LEMMA_TYPES statement names, as its lemma, an a6-factorisation-lemma statement of the
+    same target (A6-R2, finding A6R1-N3); ScopeRefused otherwise."""
+    lemma_target = {r["statement_id"]: r["statement"]["formal"].get("target") for r in records
+                    if r["statement"]["formal"].get("type") == "a6-factorisation-lemma"}
+    for rec in records:
+        f = rec["statement"]["formal"]
+        if f.get("type") in LEMMA_TYPES and lemma_target.get(f.get("lemma_statement")) != f.get("target"):
+            raise ScopeRefused(rec["id"] + ": its lemma is not the factorisation lemma of " + repr(f.get("target")))
 
 
 def _short(h):
@@ -374,8 +393,10 @@ A6_NOTES = {
     "perfect-codes": (
         "Reading (card A06-R1, A6-I2): the upper bound |S_k| = sum_p C(k, p) (p + 2)^(k - p) (e.g.f. exp(x(2 + e^x)), "
         "OEIS A367874, a count of states) grows faster than any c^k. Equality with the connection rank is certified "
-        "where a row reads \"exactly\"; for every k it follows from the gadget witnesses, whose a-vectors are unit "
-        "vectors (INFERENCE, handoffs/A6-R1.md; checked directly at each k run)."),
+        "where a row reads \"exactly\"; for every k, given the factorisation lemma, equality follows from the gadget "
+        "witnesses, whose a-vectors are unit vectors: the realisability statement above, of kind proof (hand proof, "
+        "handoffs/A6-R1.md, independently reviewed in REVIEW-A6-R1), whose reading is the reading of this sentence; "
+        "the unit vectors are also checked directly at each k run."),
 }
 
 
@@ -385,7 +406,10 @@ def _a6_section(w, bt, status, ms, target):
     w("Method (cards A06, A06-R1): a finite state space S_k and an integer matrix W with f(G1 o G2) = a(G1)^t W a(G2) "
       "for every pair of k-boundaried pieces, a(G) counting the partial structures of G by their boundary state. "
       "This factorisation lemma is a hand proof, independently reviewed (REVIEW-A6), and is recorded as its own "
-      "statement, assumed by every upper bound and every exact rank. Then the connection matrix is A W A^t, so its "
+      "statement of kind proof, assumed by every upper bound and every exact rank. As of the run that wrote it, it "
+      "reads yes only while three things match what the reviews read: the bytes of the proof file; the exact source "
+      "of the state, W and a-vector functions and of everything in skeinlab they use; and the values of S_k, W_k and "
+      "the a-vectors of all pieces with at most 4 vertices, for k <= 4. Then the connection matrix is A W A^t, so its "
       "rank is at most rank(W) (upper bound, certified block by block), and equals the rank of W restricted to the "
       "span of the realisable a-vectors. A gluing table of pieces whose a-vectors are a basis of the realised span "
       "has exactly that rank (lower bound, certified, no lemma needed). The factorisation is also checked exactly on "
@@ -394,13 +418,25 @@ def _a6_section(w, bt, status, ms, target):
     w("")
     w("Every row is for this convention and this class of pieces: k-boundaried simple graphs, glued keeping the "
       "edges of both sides (a shared boundary edge becomes two parallel edges), with the parameter's stated "
-      "multigraph convention. Exact ranks are candidates: independently reviewed (REVIEW-A6); literature check "
-      "beyond abstracts done (LIT-A6-R1); novelty not established.")
+      "multigraph convention. Exact ranks are candidates: independently reviewed (REVIEW-A6; the perfect-code gadget "
+      "realisability, which gives k = 5 and every k, in REVIEW-A6-R1); literature check beyond abstracts done "
+      "(LIT-A6-R1); novelty not established.")
     w("")
+    def hashes(d):
+        return ", ".join("`" + x + "` `" + str(v)[:16] + "`" for x, v in sorted(d.items()))
+
     for r in bt.get("a6-factorisation-lemma", []):
-        f = r["statement"]["formal"]
-        w("Factorisation lemma statement for " + f["target"] + ": reads " + status(r) + " (proof " + f["proof"] +
-          ", SHA-256 `" + str(f["proof_sha256"])[:16] + "`; review " + f["review"] + ").")
+        f, e = r["statement"]["formal"], r["evidence"]
+        w("Factorisation lemma statement for " + f["target"] + " (kind " + r["kind"] + "): reads " + status(r) +
+          " (proof " + f["proof"] + "; bound objects " + hashes(e.get("bound", {})) + "; review " +
+          str(e.get("review")) + "; review files " + hashes(e.get("review_sha256", {})) + ").")
+        w("")
+    for r in bt.get("a6-realisability-proof", []):
+        f, e = r["statement"]["formal"], r["evidence"]
+        w("Realisability statement for " + f["target"] + ", every k (kind " + r["kind"] + "): reads " + status(r) +
+          ", given the factorisation lemma, which it assumes (proof " + f["proof"] + "; bound objects " +
+          hashes(e.get("bound", {})) + "; review " + str(e.get("review")) + "; review files " +
+          hashes(e.get("review_sha256", {})) + "). " + r["statement"]["text"])
         w("")
     w(A6_NOTES[target])
     w("")
@@ -565,6 +601,7 @@ def build_report(claims_path, holdout_log_path):
     records = load(claims_path)
     for rec in records:
         check_scope(rec)
+    check_lemma_targets(records)
     reader = StatusReader(records)
     store_hash = file_sha256(claims_path)
     versions = sorted({r["evidence"]["code_version"] for r in records})
@@ -610,9 +647,10 @@ def build_report(claims_path, holdout_log_path):
             problems.append((rec, rd))
     w("## Status readings")
     w("")
-    w("Read now from the store (PLAN.md section 5), " + str(len(records)) + " claims on " + str(len(seen_sids)) +
-      " statements: " + ", ".join(v + " " + str(counts[v]) for v in sorted(counts)) +
-      ". Statements that do not read yes (first claim id shown):")
+    w("Read now from the store (PLAN.md section 5): " + str(len(records)) + " claims on " + str(len(seen_sids)) +
+      " statements; the statements read " + ", ".join(v + " " + str(counts[v]) for v in sorted(counts)) +
+      ". The other " + str(len(records) - len(seen_sids)) + " claims are further claims on statements already "
+      "counted. Statements that do not read yes (first claim id shown):")
     for rec, rd in problems:
         f = rec["statement"]["formal"]
         w("- `" + rec["id"][:16] + "` " + f["type"] + (" " + f["param"] if "param" in f else "") +

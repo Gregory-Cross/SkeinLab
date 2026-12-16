@@ -20,13 +20,20 @@ import os
 
 from .util import canonical_json, check_no_floats, loads_strict, sha256_of_obj
 
-KINDS = ("computed", "enumerated-with-coverage", "conjecture", "observation", "estimate")
+KINDS = ("computed", "enumerated-with-coverage", "conjecture", "observation", "estimate", "proof")
+# kind "proof" (A6-R2): a hand proof. Its evidence names the review ("review"), the SHA-256 of each review
+# file ("review_sha256", A6-R3), and the SHA-256 of each bound object at the run that wrote it ("bound") and
+# as the review read it ("reviewed"), all 64 lowercase hex digits; it may give yes only when the two agree.
 GIVES = ("yes", "no", "unknown")
 EVIDENCE_KEYS = ("code_version", "command", "inputs", "outputs", "checker")
 
 
 class ClaimError(ValueError):
     pass
+
+
+def is_sha256(v):
+    return isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)
 
 
 def statement_id(formal, scope):
@@ -69,6 +76,20 @@ def validate_claim(rec, require_id=True):
         raise ClaimError("evidence must name " + ", ".join(EVIDENCE_KEYS))
     if rec["gives"] == "unknown" and not ev.get("stop"):
         raise ClaimError("an unknown result must name its stop")
+    if rec["kind"] == "proof":
+        bound, reviewed, reviews = ev.get("bound"), ev.get("reviewed"), ev.get("review_sha256")
+        if (not ev.get("review") or not isinstance(bound, dict) or not isinstance(reviewed, dict) or not reviewed
+                or not isinstance(reviews, dict) or not reviews):
+            raise ClaimError("a proof must name its review, the SHA-256 of each review file, and the bound and "
+                             "reviewed SHA-256 of each object")
+        if set(bound) != set(reviewed):
+            raise ClaimError("a proof must bind the same objects as its review read")
+        if not all(is_sha256(v) for d in (bound, reviewed, reviews) for v in d.values()):
+            raise ClaimError("every SHA-256 of a proof must be 64 lowercase hexadecimal digits")
+        if rec["gives"] == "yes" and bound != reviewed:
+            raise ClaimError("a proof gives yes only while its review binds the exact bytes it names")
+        if rec["gives"] == "no":
+            raise ClaimError("a proof gives yes or unknown, never no")
     if not isinstance(rec["scope"], str) or not rec["scope"]:
         raise ClaimError("scope must be a non-empty string")
     if rec["statement_id"] != statement_id(st["formal"], rec["scope"]):

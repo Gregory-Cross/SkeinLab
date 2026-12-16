@@ -27,10 +27,13 @@ predictions are frozen; their values are computed only after it, in a fresh valu
 import copy
 import gzip
 import hashlib
+import inspect
 import json
+import marshal
 import os
 import sys
 import time
+import types
 from fractions import Fraction
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -1598,8 +1601,9 @@ A6_BASIS_TABLE_MAX_K = {"full": {"hamiltonian-cycles": 6, "maximal-independent-s
 # the k = 5 factorisation sample: no-boundary-edge pieces with m <= 1, and boundary-only pieces with at most
 # A6_SAMPLE_EDGES edges
 A6_SAMPLE_EDGES = {"full": 3, "small": 1}
-CANDIDATE_NOTE = ("candidate; independently reviewed (REVIEW-A6); literature check beyond abstracts done (LIT-A6-R1); "
-                  "novelty not established")
+CANDIDATE_NOTE = ("candidate; independently reviewed (REVIEW-A6; the perfect-code gadget realisability, which gives "
+                  "k = 5 and every k, in REVIEW-A6-R1); literature check beyond abstracts done (LIT-A6-R1); novelty not "
+                  "established")
 GLUE_NOTE = ("pieces are k-boundaried simple graphs; gluing keeps the edges of both, so a boundary edge present in "
              "both becomes two parallel edges, evaluated with the parameter's stated multigraph convention")
 # card A06-R1 (finding A6-I1): the factorisation lemmas are hand proofs (handoffs/A6.md, one section per
@@ -1610,6 +1614,41 @@ A6_REVIEW = "REVIEW-A6 (verdict CLEAR WITH NITS, 0 blocking; the reviewer's own 
             "exhaustive and 3,000 random pairs per target)"
 A6_REVIEWED_PROOF_SHA256 = "1d82279cce4b35d4808804b9c370a13aa3461449e2bbc7a820ace38d49439010"
 A6_LEMMA_SECTION = {"hamiltonian-cycles": "A6a", "maximal-independent-sets": "A6b", "perfect-codes": "A6c"}
+# card A6-R2 (finding A6R1-N1): the lemma also binds the definitions it is about, by value: the digest
+# (definitions_digest) of the state list, W_k, and the a-vectors of every census piece with n <= 4, for
+# k = 1..4. The reviewed digests were computed from skeinlab/states.py at the bytes REVIEW-A6-R1 bound
+# (SHA-256 9a230ce3...), whose definitions that review checked against its own derivation.
+A6_DEFINITIONS_REVIEW = "REVIEW-A6-R1 (definitions unchanged since REVIEW-A6, checked entry for entry for k <= 4)"
+A6_DEFINITIONS_KMAX = 4
+A6_REVIEWED_DEFINITIONS = {"hamiltonian-cycles": "ec3806183e0a5be332b99cbb36541fe1b25b76ee2c63a9841e0d1a2f92ff7137",
+                           "maximal-independent-sets": "037fb8e0fdb7ce7f724e67db58dd17bdc1afe2fa7a8849acacd071b8ed754deb",
+                           "perfect-codes": "e4cfa2244b84719902a6af7a6d618ca064f2e0751b87a5fcd20e2d7e141fa46e"}
+# card A6-R2 (coordinator, new idea 1): the perfect-code realisability for every k is a second statement
+# of kind proof. It binds the hand proof handoffs/A6-R1.md at the bytes REVIEW-A6-R1 read, and the gadget
+# definitions it is about by value (gadgets_digest), computed from skeinlab/states.py at the bytes that
+# review bound (SHA-256 9a230ce3...).
+A6_REALISABILITY_PROOF_FILE = "handoffs/A6-R1.md"
+A6_REALISABILITY_REVIEW = "REVIEW-A6-R1 (verdict CLEAR WITH NITS; the gadget argument for every k is sound)"
+A6_REVIEWED_REALISABILITY_SHA256 = "e0070b7b7b9f8bf373a2c5992a2362909d1b3030a874e23ad0bf92c68aef5253"
+A6_REVIEWED_GADGETS = "4ab1eee3818cdeb8704e720e9d2155ba18589ad013675ea8f3a798ff0e170053"
+# card A6-R3 (finding A6R2-I1): the values above are taken on a finite probe (k <= 4, pieces with at most 4
+# vertices), so a change seen only on larger pieces or at k >= 5 would leave them equal. Each proof therefore
+# also binds the exact source of the definitions (source_digest): the functions the statement is about and
+# everything in skeinlab they use, found by following global names. The reviewed source digests were
+# computed by script while skeinlab/states.py had the bytes REVIEW-A6-R1 and REVIEW-A6-R2 bound
+# (SHA-256 9a230ce3...); the parts from graphs.py and tsp.py (BGraph, perfect_matchings) are bound as they
+# were then, but no review bound those two files.
+# The roots are the three functions states.target(name) returns (the state list, W and the a-vector
+# the run uses), and for the realisability proof the gadget functions below, looked up at run time.
+A6_GADGET_ROOTS = ("pc_gadget_piece", "pc_witnesses")
+A6_REVIEWED_SOURCES = {"hamiltonian-cycles": "ae4986269f4f37cc52774d8a5462a9235f49825fd245bfd98284be013377aea6",
+                       "maximal-independent-sets": "26573c24f53a7bb1276985662c994f15b863d25bb3171734925dc6706e107d6b",
+                       "perfect-codes": "f848375c6339183fde51b1a637c6f8eae0ece15ea1e375269d0f56865851a0b9"}
+A6_REVIEWED_GADGET_SOURCES = "03b015304c0d55839423bacd8e4889e329c3634aaf35b5b7ac91a36ac481c986"
+# card A6-R3 (nit A6R2-N1): each proof claim records the SHA-256 of the review files it relies on
+# (review_sha256), copied by script from the files in the coordinator's review folder.
+A6_REVIEW_FILES = {"REVIEW-A6": "b1e7f207398f10957f6538ee1dd964e6d3f39ce4e1d4029d2b273ab91d63d458", "REVIEW-A6-R1": "0d8c1e5703193cd442cfbb7f68fb50b55915306f360d159e521f50ee35c0b70b"}
+MISSING_FILE_SHA256 = "0" * 64     # recorded as the bound SHA-256 of a proof file that does not exist
 
 
 def _read_json_checked(ctx, rel, sha):
@@ -1746,30 +1785,172 @@ def is_unit(v):
     return sum(1 for x in v if x) == 1 and max(v) == 1
 
 
+def definitions_digest(name, kmax=A6_DEFINITIONS_KMAX):
+    """SHA-256 of the definitions a factorisation lemma is about, by value: for k = 1..kmax, the state
+    list (readable form), W_k, and the a-vector of every census piece with at most 4 vertices."""
+    states_f, w_f, a_f = ST.target(name)
+    body = []
+    for k in range(1, kmax + 1):
+        states = states_f(k)
+        index = {s: i for i, s in enumerate(states)}
+        body.append({"k": k, "states": [ST.state_text(name, s) for s in states], "W": w_f(k, states),
+                     "avectors": [a_f(g, index) for g in enumerate_census(k, max(k, 4))]})
+    return sha256_of_obj(body)
+
+
+def _code_names(code):
+    names = set(code.co_names)
+    for c in code.co_consts:
+        if isinstance(c, types.CodeType):
+            names |= _code_names(c)
+    return names
+
+
+def source_digest(roots):
+    """SHA-256 of the exact source of the functions `roots` and of everything in skeinlab they use
+    (card A6-R3): starting from the roots, every global name a function's code (or a nested function's)
+    reads is followed. A skeinlab function or class contributes its source text (inspect.getsource)
+    and its default arguments; a function with no source file (made at run time) contributes its
+    marshalled code; a namedtuple its fields; any other skeinlab-level value its repr; an object from
+    outside skeinlab its module and name. Returns (digest, sorted part names)."""
+    parts, todo = {}, list(roots)
+    while todo:
+        obj = todo.pop()
+        key = obj.__module__ + "." + obj.__qualname__
+        if key in parts:
+            continue
+        if isinstance(obj, type):
+            fields = getattr(obj, "_fields", None)
+            try:
+                parts[key] = inspect.getsource(obj)
+            except (OSError, TypeError):
+                if fields is None:
+                    raise StageRefused("no source for class " + key)
+                parts[key] = "namedtuple " + obj.__name__ + " " + repr(fields)
+            codes = [v.__code__ for v in vars(obj).values() if isinstance(v, types.FunctionType)]
+            glob = sys.modules[obj.__module__].__dict__
+        else:
+            try:
+                text = inspect.getsource(obj)
+            except (OSError, TypeError):
+                text = "no source file; code " + marshal.dumps(obj.__code__).hex()
+            parts[key] = text + "\ndefaults " + repr(obj.__defaults__)
+            codes, glob = [obj.__code__], obj.__globals__
+        mod = obj.__module__
+        for name in sorted(set().union(*[_code_names(c) for c in codes])):
+            if name not in glob:
+                continue
+            v = glob[name]
+            if isinstance(v, (types.FunctionType, type)):
+                if v.__module__.startswith("skeinlab"):
+                    todo.append(v)
+                else:
+                    parts["outside:" + v.__module__ + "." + v.__qualname__] = "outside skeinlab"
+            elif isinstance(v, types.ModuleType):
+                raise StageRefused(key + " reads module " + name + "; its attributes cannot be followed")
+            elif isinstance(v, (types.BuiltinFunctionType,)):
+                parts["outside:" + name] = "builtin"
+            else:
+                text = repr(v)
+                if " at 0x" in text:
+                    raise StageRefused(key + " reads " + name + ", whose repr is not a value: " + text)
+                parts["value:" + mod + "." + name] = text
+    return sha256_of_obj(parts), sorted(parts)
+
+
+def definition_sources(name):
+    return source_digest(ST.target(name))
+
+
+def gadget_sources():
+    return source_digest([getattr(ST, n) for n in A6_GADGET_ROOTS])
+
+
+def proof_evidence(ctx, method, review, bound, reviewed, reviews, extra):
+    """Evidence of a kind-proof claim: (evidence, same). A bound object that differs from what the review
+    read gives unknown with a stop naming it."""
+    same = bound == reviewed
+    differ = [x for x in sorted(bound) if bound[x] != reviewed.get(x)]
+    ev = ctx.evidence({}, {}, method, "every bound object matches the reviewed SHA-256" if same else
+                      "differs from the reviewed SHA-256: " + ", ".join(differ),
+                      review=review, review_sha256=dict(reviews), bound=bound, reviewed=reviewed, **extra,
+                      **({} if same else {"stop": "bound objects differ from what the review read: " + ", ".join(differ)}))
+    return ev, same
+
+
 def a6_lemma(ctx, tag, name):
-    """The factorisation lemma for one target as a statement (card A06-R1, A6-I1): a hand proof
-    with an independent review, not a computation. Gives yes only while the proof file has the
-    reviewed bytes."""
+    """The factorisation lemma for one target as a statement of kind "proof" (cards A06-R1, A6-R2):
+    a hand proof with an independent review, not a computation. Gives yes only while the proof file
+    and the definitions it is about (their exact source, source_digest, and their values on the probe,
+    definitions_digest; card A6-R3) match what the reviews read; else unknown."""
     add = tagged(ctx.add, tag)
     path = os.path.join(ROOT, *A6_PROOF_FILE.split("/"))
-    sha = file_sha256(path) if os.path.exists(path) else None
-    same = sha == A6_REVIEWED_PROOF_SHA256
+    sha = file_sha256(path) if os.path.exists(path) else MISSING_FILE_SHA256
+    dkey = "definitions:" + name + ":k<=" + str(A6_DEFINITIONS_KMAX)
+    skey = "source:" + name
+    src, src_parts = definition_sources(name)
+    bound = {A6_PROOF_FILE: sha, dkey: definitions_digest(name), skey: src}
+    reviewed = {A6_PROOF_FILE: A6_REVIEWED_PROOF_SHA256, dkey: A6_REVIEWED_DEFINITIONS[name],
+                skey: A6_REVIEWED_SOURCES.get(name, "")}
     conv = PARAM_BY_NAME[name][1]
     scope = "lemma:factorisation:" + name
+    ev, same = proof_evidence(ctx, "hand proof in " + A6_PROOF_FILE + " (section " + A6_LEMMA_SECTION[name] + ")",
+                              A6_REVIEW + "; definitions: " + A6_DEFINITIONS_REVIEW, bound, reviewed,
+                              {r: A6_REVIEW_FILES.get(r, "") for r in ("REVIEW-A6", "REVIEW-A6-R1")},
+                              {"source_parts": src_parts})
     return add(
         {"type": "a6-factorisation-lemma", "applies_to": scope, "target": name, "convention": conv,
-         "pieces": GLUE_NOTE, "definitions": "skeinlab/states.py (states, W and a-vectors of " + name + ")",
-         "proof": A6_PROOF_FILE + ", section " + A6_LEMMA_SECTION[name], "proof_sha256": sha,
-         "review": A6_REVIEW, "reviewed_proof_sha256": A6_REVIEWED_PROOF_SHA256},
+         "pieces": GLUE_NOTE, "definitions": "skeinlab/states.py (states, W and a-vectors of " + name + "), bound by "
+         "their exact source as " + skey + " and by their values for k <= " + str(A6_DEFINITIONS_KMAX) +
+         " on pieces with at most 4 vertices as " + dkey, "proof": A6_PROOF_FILE + ", section " + A6_LEMMA_SECTION[name]},
         "Factorisation lemma for " + name + ", all k-boundaried simple pieces: for every k and all pieces G1, G2, " +
         name + "(G1 o G2) = a(G1)^t W_k a(G2), with the states S_k, the a-vectors and W_k of skeinlab/states.py "
         "(hand proof, independently reviewed in REVIEW-A6).",
-        scope, "observation",
-        ctx.evidence({}, {}, "hand proof in " + A6_PROOF_FILE + " (section " + A6_LEMMA_SECTION[name] + "), independent "
-                     "review " + A6_REVIEW, "proof file matches the reviewed bytes" if same else
-                     "proof file differs from the reviewed bytes",
-                     **({} if same else {"stop": "the proof file differs from the bytes REVIEW-A6 read"})),
-        gives="yes" if same else "unknown")
+        scope, "proof", ev, gives="yes" if same else "unknown")
+
+
+def gadgets_digest(kmax=A6_DEFINITIONS_KMAX):
+    """SHA-256 of the perfect-code gadget definitions, by value: the three gadgets and, for k = 1..kmax,
+    each state (readable form) with the piece pc_gadget_piece builds for it."""
+    body = {"gadgets": ST.PC_GADGETS, "sizes": ST.PC_GADGET_SIZE, "pieces": []}
+    for k in range(1, kmax + 1):
+        states = ST.pc_states(k)
+        body["pieces"].append({"k": k, "states": [ST.state_text("perfect-codes", s) for s in states],
+                               "pieces": [[g.n, list(g.edges)] for g in ST.pc_witnesses(k, states)]})
+    return sha256_of_obj(body)
+
+
+def a6_realisability_proof(ctx, tag, lemma):
+    """The perfect-code realisability for every k as a statement of kind proof (card A6-R2): every state
+    is realised alone by its gadget piece, so, given the factorisation lemma (an assumption), the
+    connection rank equals rank W_k for every k. Gives yes only while handoffs/A6-R1.md and the gadget
+    definitions match what REVIEW-A6-R1 read; else unknown."""
+    add = tagged(ctx.add, tag)
+    name = "perfect-codes"
+    lemma_sid = next(r["statement_id"] for r in ctx.store.records if r["id"] == lemma)
+    path = os.path.join(ROOT, *A6_REALISABILITY_PROOF_FILE.split("/"))
+    sha = file_sha256(path) if os.path.exists(path) else MISSING_FILE_SHA256
+    dkey = "definitions:perfect-code-gadgets:k<=" + str(A6_DEFINITIONS_KMAX)
+    skey = "source:perfect-code-gadgets"
+    src, src_parts = gadget_sources()
+    bound = {A6_REALISABILITY_PROOF_FILE: sha, dkey: gadgets_digest(), skey: src}
+    reviewed = {A6_REALISABILITY_PROOF_FILE: A6_REVIEWED_REALISABILITY_SHA256, dkey: A6_REVIEWED_GADGETS,
+                skey: A6_REVIEWED_GADGET_SOURCES}
+    ev, same = proof_evidence(ctx, "hand proof in " + A6_REALISABILITY_PROOF_FILE, A6_REALISABILITY_REVIEW, bound,
+                              reviewed, {"REVIEW-A6-R1": A6_REVIEW_FILES.get("REVIEW-A6-R1", "")},
+                              {"source_parts": src_parts})
+    scope = "proof:realisability:" + name + ":every-k"
+    return add(
+        {"type": "a6-realisability-proof", "applies_to": scope, "target": name, "lemma_statement": lemma_sid,
+         "pieces": GLUE_NOTE, "definitions": "skeinlab/states.py (PC_GADGETS, pc_gadget_piece), bound by their exact "
+         "source as " + skey + " and by their values for k <= " + str(A6_DEFINITIONS_KMAX) + " as " + dkey +
+         "; the a-vector definition through the lemma it assumes",
+         "proof": A6_REALISABILITY_PROOF_FILE + ", the every-k argument"},
+        "For every k >= 1 and every perfect-code state s in S_k, the piece pc_gadget_piece(k, s) of skeinlab/states.py "
+        "(S, int and 0 gadgets on the boundary vertices) has a-vector e_s, the unit vector of s. So the realisable "
+        "a-vectors span the whole state space and, given the factorisation lemma for perfect codes, the connection "
+        "rank equals rank W_k for every k (hand proof, independently reviewed in REVIEW-A6-R1).",
+        scope, "proof", ev, gives="yes" if same else "unknown", assumptions=[lemma_sid])
 
 
 def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=None):
@@ -1794,7 +1975,8 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
             ctx.failures.append("A6 state-matrix certificate " + name + " k=" + str(k) + " " + fld)
         upper[fld] = (total, add(
             {"type": "a6-state-matrix-rank", "applies_to": sid, "target": name, "k": k, "field": fld,
-             "states": len(states), "blocks": nblocks, "rank": total, "matrix_sha256": wsha},
+             "states": len(states), "blocks": nblocks, "rank": total, "matrix_sha256": wsha,
+             "lemma_statement": lemma_sid},
             "Over " + fld + ", the " + str(len(states)) + " x " + str(len(states)) + " state matrix W of " + name +
             " at k = " + str(k) + " (" + str(nblocks) + " diagonal blocks) has rank exactly " + str(total) +
             "; so, over " + fld + " and given the factorisation lemma (hand proof, independently reviewed in "
@@ -2099,6 +2281,8 @@ def a6_target(ctx, tag, params, outdir):
     run_a3(ctx.config, ctx.store, ctx.add, ctx.evidence, ctx.log_path, ctx.failures, ctx.out, None, ctx.t_start,
            params=params, tag=tag, outdir=outdir)
     lemma = a6_lemma(ctx, tag, name)
+    if name == "perfect-codes":
+        a6_realisability_proof(ctx, tag, lemma)
     for k in sorted(CONFIGS[ctx.config]):
         sets = census_sets(ctx, name, k, tag=tag)
         rnd = census_sets(ctx, RANDOM, k, tag=tag)

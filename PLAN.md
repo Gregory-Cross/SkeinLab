@@ -104,7 +104,7 @@ The claim store is `results/claims.jsonl`, and it is append-only. A record's id 
 
 - `statement`, structured, plus a readable form;
 - `scope`, a census id or an instance id;
-- `kind`, one of `computed`, `enumerated-with-coverage`, `conjecture`, `observation` or `estimate`;
+- `kind`, one of `computed`, `enumerated-with-coverage`, `conjecture`, `observation`, `estimate` or `proof` (a hand proof, added in A6-R2: as of the run that wrote it, it gives yes only while every object it binds matches what a named independent review read, and unknown otherwise; it records the SHA-256 of the review file, of the proof file, of the exact source of the definitions it is about and of everything in the code they use, and of those definitions' values on a finite probe, which the claim names; A6-R3);
 - `evidence`: the code version, the command, the input and output hashes, and the checker used;
 - `assumptions`, by name;
 - `rests_on`, the ids of the claims it depends on.
