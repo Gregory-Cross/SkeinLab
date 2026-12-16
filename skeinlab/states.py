@@ -368,6 +368,80 @@ def pc_avector(g, index):
     return a
 
 
+# one-boundary-vertex gadgets with unit a-vectors (found by search over k = 1, m <= 3; card A06-R1):
+#   "S":   two pendant vertices on v              forces v in S
+#   "int": v-x, v-w, x-y                           forces v out of S, dominated by exactly one interior vertex (x)
+#   "0":   a 4-cycle v-a-c-b-v                     forces v out of S, no interior S-neighbour (c in S)
+PC_GADGETS = {"S": ((0, 1), (0, 2)), "int": ((0, 1), (0, 3), (1, 2)), "0": ((0, 2), (0, 3), (1, 2), (1, 3))}
+PC_GADGET_SIZE = {"S": 2, "int": 3, "0": 3}
+
+
+def pc_gadget_piece(k, s):
+    """The piece realising state s = (P, sigma) alone (INFERENCE, handoffs/A6-R1.md): the S gadget on
+    every v in P, the int gadget on every v with sigma(v) = int, the 0 gadget on every other v, and
+    the edge v-u for every v with sigma(v) = u. Its a-vector is the unit vector of s."""
+    edges, n = [], k
+    for v, x in enumerate(s):
+        g = "S" if x == PC_IN else ("int" if x == PC_INT else "0")
+        ren = {0: v}
+        for i in range(1, PC_GADGET_SIZE[g] + 1):
+            ren[i] = n + i - 1
+        n += PC_GADGET_SIZE[g]
+        edges += [tuple(sorted((ren[a], ren[b]))) for a, b in PC_GADGETS[g]]
+        if x >= 0:
+            edges.append(tuple(sorted((v, x))))
+    return BGraph(k, n, tuple(sorted(edges)))
+
+
+def pc_witnesses(k, states):
+    return [pc_gadget_piece(k, s) for s in states]
+
+
+def pc_avector_dfs(g, index):
+    """The same counts as pc_avector by a depth-first search over the vertices in order, pruning
+    as soon as a vertex's closed neighbourhood is fully decided (for pieces too large for 2^n)."""
+    k, n = g.k, g.n
+    adj = [[] for _ in range(n)]
+    for a, b in g.edges:
+        if a != b and b not in adj[a]:
+            adj[a].append(b)
+            adj[b].append(a)
+    last = [max([v] + adj[v]) for v in range(n)]      # closed neighbourhood decided once this is assigned
+    due = [[] for _ in range(n)]
+    for v in range(n):
+        due[last[v]].append(v)
+    inS = [0] * n
+    a = [0] * len(index)
+
+    def ok(v):
+        cnt = sum(inS[w] for w in adj[v])
+        if inS[v]:
+            return cnt == 0
+        if v >= k:
+            return cnt == 1
+        return cnt <= 1
+
+    def rec(i):
+        if i == n:
+            state = []
+            for v in range(k):
+                if inS[v]:
+                    state.append(PC_IN)
+                    continue
+                nb = [w for w in adj[v] if inS[w]]
+                state.append(PC_NONE if not nb else (PC_INT if nb[0] >= k else nb[0]))
+            a[index[tuple(state)]] += 1
+            return
+        for b in (0, 1):
+            inS[i] = b
+            if all(ok(v) for v in due[i]):
+                rec(i + 1)
+        inS[i] = 0
+
+    rec(0)
+    return a
+
+
 def pc_family(k, m):
     """Every labelled simple graph with k boundary and m interior vertices (every edge subset of
     K_{k+m}), in mask order. Isomorphic pieces have equal a-vectors, so this spans the same space
@@ -387,7 +461,7 @@ def target(name):
     if name == "maximal-independent-sets":
         return mis_states, mis_w, mis_avector
     if name == "perfect-codes":
-        return pc_states, pc_w, pc_avector
+        return pc_states, pc_w, pc_avector_dfs     # equal to pc_avector (tests), fast on witness pieces
     raise KeyError(name)
 
 

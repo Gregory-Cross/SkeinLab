@@ -50,7 +50,7 @@ from skeinlab.holdout import HeldOut  # noqa: E402
 from skeinlab.linalg import P_LARGE, certify_rank, field_name  # noqa: E402
 from skeinlab.linalg_check import check_certificate, det_nonzero_q  # noqa: E402
 from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAM_BY_NAME, PARAMS, PARAMS_A6B, PARAMS_A6C  # noqa: E402
-from skeinlab.report import build_report, rank_text  # noqa: E402
+from skeinlab.report import BLOCK_WHAT, build_report, rank_text  # noqa: E402
 from skeinlab.tables import (CompactValueCache, ValueCache, as_mgraph, build_value_table, is_symmetric,  # noqa: E402
                              project)
 from skeinlab.util import canonical_json, code_version, file_sha256, loads_strict, sha256_of_obj, write_text  # noqa: E402
@@ -247,8 +247,9 @@ class Ctx:
         ev.update(extra)
         return ev
 
-    def add(self, formal, text, scope, kind, ev, gives="yes", rests_on=()):
-        return self.store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on))
+    def add(self, formal, text, scope, kind, ev, gives="yes", rests_on=(), assumptions=()):
+        return self.store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on,
+                                            assumptions=assumptions))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1589,20 +1590,26 @@ A6_NEW = {"full": 100, "small": 12}        # new pieces per k for the A6b/A6c gr
 # k beyond the census tables, from the state matrix (perfect codes at k = 6 would need about 8000 states)
 A6_EXTRA_K = {"full": {"hamiltonian-cycles": (5, 6), "maximal-independent-sets": (5, 6), "perfect-codes": (5,)},
               "small": {"hamiltonian-cycles": (5,), "maximal-independent-sets": (5,), "perfect-codes": ()}}
-# realisability: perfect codes use every labelled piece with this many interior vertices or fewer
-# (budgets: the span is already full at m = 2 for k <= 3; at k = 5 one interior vertex gives 2^15 pieces
-# against 1358 states, too slow for the pure-Python elimination, so only m = 0 there)
-A6_PC_FAMILY_M = {"full": {1: 2, 2: 2, 3: 2, 4: 2, 5: 0}, "small": {1: 2, 2: 2, 3: 2, 4: 1, 5: 0}}
 # largest k at which the gluing table of the realised basis pieces is computed by the parameter itself
-# (budgets: Hamiltonian k = 6 is about 90 s, maximal independent sets k = 5 about 15 s)
-A6_BASIS_TABLE_MAX_K = {"full": {"hamiltonian-cycles": 6, "maximal-independent-sets": 5, "perfect-codes": 4},
+# (budgets: Hamiltonian k = 6 about 60 s, maximal independent sets k = 5 about 15 s, perfect codes k = 5
+# about 4 minutes)
+A6_BASIS_TABLE_MAX_K = {"full": {"hamiltonian-cycles": 6, "maximal-independent-sets": 5, "perfect-codes": 5},
                         "small": {"hamiltonian-cycles": 5, "maximal-independent-sets": 4, "perfect-codes": 4}}
 # the k = 5 factorisation sample: no-boundary-edge pieces with m <= 1, and boundary-only pieces with at most
 # A6_SAMPLE_EDGES edges
 A6_SAMPLE_EDGES = {"full": 3, "small": 1}
-CANDIDATE_NOTE = "candidate; literature check: abstracts only; not yet independently reviewed"
+CANDIDATE_NOTE = ("candidate; independently reviewed (REVIEW-A6); literature check beyond abstracts done (LIT-A6-R1); "
+                  "novelty not established")
 GLUE_NOTE = ("pieces are k-boundaried simple graphs; gluing keeps the edges of both, so a boundary edge present in "
              "both becomes two parallel edges, evaluated with the parameter's stated multigraph convention")
+# card A06-R1 (finding A6-I1): the factorisation lemmas are hand proofs (handoffs/A6.md, one section per
+# target), independently reviewed in REVIEW-A6. A lemma statement gives yes only while handoffs/A6.md has
+# the bytes that review read.
+A6_PROOF_FILE = "handoffs/A6.md"
+A6_REVIEW = "REVIEW-A6 (verdict CLEAR WITH NITS, 0 blocking; the reviewer's own code found 0 failures on 20,381 " \
+            "exhaustive and 3,000 random pairs per target)"
+A6_REVIEWED_PROOF_SHA256 = "1d82279cce4b35d4808804b9c370a13aa3461449e2bbc7a820ace38d49439010"
+A6_LEMMA_SECTION = {"hamiltonian-cycles": "A6a", "maximal-independent-sets": "A6b", "perfect-codes": "A6c"}
 
 
 def _read_json_checked(ctx, rel, sha):
@@ -1712,10 +1719,65 @@ def _independent_rows(rows, p):
     return chosen
 
 
-def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
-    """The exactness method at one k (card A06, steps 1-4). sets: census_sets(...); family: list of
-    pieces for realisability (witnesses or labelled pieces), or None."""
+def certify_blocks(M, p):
+    """Rank of a symmetric matrix certified on each diagonal block (connected components of its
+    nonzero pattern), every entry off the blocks checked to be 0: (rank, ok, reasons, blocks)."""
+    blocks = ST.blocks(M)
+    total, ok_all, whys = 0, True, []
+    for b in blocks:
+        Mb = [[M[i][j] for j in b] for i in b]
+        cert = certify_rank(Mb, p)
+        ok, why = check_certificate(Mb, cert)
+        ok_all = ok_all and ok
+        if not ok:
+            whys.append(why)
+        total += cert["rank"]
+    where = {}
+    for bi, b in enumerate(blocks):
+        for i in b:
+            where[i] = bi
+    off = all(M[i][j] == 0 for i in range(len(M)) for j in range(len(M)) if where[i] != where[j])
+    if not off:
+        whys.append("an entry off the diagonal blocks is not 0")
+    return total, ok_all and off, whys, len(blocks)
+
+
+def is_unit(v):
+    return sum(1 for x in v if x) == 1 and max(v) == 1
+
+
+def a6_lemma(ctx, tag, name):
+    """The factorisation lemma for one target as a statement (card A06-R1, A6-I1): a hand proof
+    with an independent review, not a computation. Gives yes only while the proof file has the
+    reviewed bytes."""
     add = tagged(ctx.add, tag)
+    path = os.path.join(ROOT, *A6_PROOF_FILE.split("/"))
+    sha = file_sha256(path) if os.path.exists(path) else None
+    same = sha == A6_REVIEWED_PROOF_SHA256
+    conv = PARAM_BY_NAME[name][1]
+    scope = "lemma:factorisation:" + name
+    return add(
+        {"type": "a6-factorisation-lemma", "applies_to": scope, "target": name, "convention": conv,
+         "pieces": GLUE_NOTE, "definitions": "skeinlab/states.py (states, W and a-vectors of " + name + ")",
+         "proof": A6_PROOF_FILE + ", section " + A6_LEMMA_SECTION[name], "proof_sha256": sha,
+         "review": A6_REVIEW, "reviewed_proof_sha256": A6_REVIEWED_PROOF_SHA256},
+        "Factorisation lemma for " + name + ", all k-boundaried simple pieces: for every k and all pieces G1, G2, " +
+        name + "(G1 o G2) = a(G1)^t W_k a(G2), with the states S_k, the a-vectors and W_k of skeinlab/states.py "
+        "(hand proof, independently reviewed in REVIEW-A6).",
+        scope, "observation",
+        ctx.evidence({}, {}, "hand proof in " + A6_PROOF_FILE + " (section " + A6_LEMMA_SECTION[name] + "), independent "
+                     "review " + A6_REVIEW, "proof file matches the reviewed bytes" if same else
+                     "proof file differs from the reviewed bytes",
+                     **({} if same else {"stop": "the proof file differs from the bytes REVIEW-A6 read"})),
+        gives="yes" if same else "unknown")
+
+
+def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=None):
+    """The exactness method at one k (cards A06 and A06-R1). sets: census_sets(...); lemma: the
+    statement id of the target's factorisation lemma (an assumption of every upper bound); family:
+    (pieces, label) for realisability (witnesses), or None."""
+    add = tagged(ctx.add, tag)
+    lemma_sid = next(r["statement_id"] for r in ctx.store.records if r["id"] == lemma)
     states_f, w_f, a_f = ST.target(name)
     states = states_f(k)
     index = {s: i for i, s in enumerate(states)}
@@ -1724,38 +1786,29 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
     sid = "state-matrix:" + name + ":k=" + str(k) + ":" + wsha
     wrel = outdir + "/W-k" + str(k) + ".json.gz"
     wh = write_json(ctx.out, wrel, {"target": name, "k": k, "states": [ST.state_text(name, s) for s in states], "W": W})
-    blocks = ST.blocks(W)
     upper = {}
     for p in (None, 2):
         fld = field_name(p)
-        total, ok_all, whys = 0, True, []
-        for b in blocks:
-            Wb = [[W[i][j] for j in b] for i in b]
-            cert = certify_rank(Wb, p)
-            ok, why = check_certificate(Wb, cert)
-            ok_all = ok_all and ok
-            if not ok:
-                whys.append(why)
-            total += cert["rank"]
-        off = all(W[i][j] == 0 for bi, b in enumerate(blocks) for c in blocks[bi + 1:] for i in b for j in c)
-        if not (ok_all and off):
+        total, ok, whys, nblocks = certify_blocks(W, p)
+        if not ok:
             ctx.failures.append("A6 state-matrix certificate " + name + " k=" + str(k) + " " + fld)
         upper[fld] = (total, add(
             {"type": "a6-state-matrix-rank", "applies_to": sid, "target": name, "k": k, "field": fld,
-             "states": len(states), "blocks": len(blocks), "rank": total, "matrix_sha256": wsha},
+             "states": len(states), "blocks": nblocks, "rank": total, "matrix_sha256": wsha},
             "Over " + fld + ", the " + str(len(states)) + " x " + str(len(states)) + " state matrix W of " + name +
-            " at k = " + str(k) + " (" + str(len(blocks)) + " diagonal blocks) has rank exactly " + str(total) +
-            "; so, over " + fld + " and if f(G1 o G2) = a(G1)^t W a(G2) for all pieces, the connection rank is at most " +
-            str(total) + ".",
-            sid, "computed" if ok_all and off else "estimate",
+            " at k = " + str(k) + " (" + str(nblocks) + " diagonal blocks) has rank exactly " + str(total) +
+            "; so, over " + fld + " and given the factorisation lemma (hand proof, independently reviewed in "
+            "REVIEW-A6), the connection rank is at most " + str(total) + ".",
+            sid, "computed" if ok else "estimate",
             ctx.evidence({}, {wrel: wh}, CHECKER + "; applied to each diagonal block (connected components of the "
                          "nonzero pattern; every entry outside the blocks checked to be 0)",
-                         "pass" if ok_all and off else "FAIL: " + "; ".join(whys),
-                         **({} if ok_all and off else {"stop": "checker refused a block"}))))
+                         "pass" if ok else "FAIL: " + "; ".join(whys),
+                         **({} if ok else {"stop": "checker refused a block"})),
+            assumptions=[lemma_sid]))
     Wnz = [[j for j in range(len(states)) if W[i][j]] for i in range(len(states))]
 
     # step 2: the factorisation on every census gluing; the random control as a negative control
-    fact_ids, real = [], []
+    fact_ids, fact_kinds, real = [], [], []
     for label, scope, pieces, T, tclaim, ranks in sets:
         A = [a_f(g, index) for g in pieces]
         bad = factor_failures(A, Wnz, T)
@@ -1772,6 +1825,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
                          "(a by skeinlab.states, the table by the parameter function)", "computed",
                          entries=len(pieces) ** 2, failures=bad),
             gives="no" if bad else "yes", rests_on=[tclaim, upper["Q"][1]]))
+        fact_kinds.append("sample pairs" if label == "sample" else "census pairs")
         real.append((label, scope, pieces, A, tclaim))
         if random_tables and label in random_tables:
             rpieces, Tr, rclaim, rscope = random_tables[label]
@@ -1796,8 +1850,8 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
         fbody = [[g.n, [list(e) for e in g.edges]] for g in fpieces]
         fscope = "a6-family:" + name + ":k=" + str(k) + ":" + sha256_of_obj({"label": flabel, "pieces": fbody})
         frel = outdir + "/family-k" + str(k) + ".json.gz"
-        write_json(ctx.out, frel, {"target": name, "k": k, "label": flabel, "pieces": fbody if len(fbody) <= 5000 else None,
-                                   "count": len(fbody), "A": [a for a in fA] if len(fA) <= 5000 else None})
+        write_json(ctx.out, frel, {"target": name, "k": k, "label": flabel, "pieces": fbody, "count": len(fbody),
+                                   "A": fA})
         sources.append((flabel, fscope, fpieces, fA, None))
     if not sources:
         raise ValueError("A6 " + name + " k=" + str(k) + ": no census, sample or family of pieces to realise states")
@@ -1812,9 +1866,19 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
                 best = (label, sel, scope, pieces, A, tclaim)
         label, sel, scope, pieces, A, tclaim = best
         rows = [A[i] for i in sel]
-        cert = certify_rank(rows, p) if rows else None
-        ok, why = check_certificate(rows, cert) if rows else (True, "empty")
-        dim = cert["rank"] if rows else 0
+        units = bool(rows) and all(is_unit(r) for r in rows)
+        if units:
+            # distinct unit vectors: a permutation of rows of the identity, rank = their number, checked directly
+            cols = [r.index(1) for r in rows]
+            ok = len(set(cols)) == len(cols)
+            why = "every selected a-vector is a unit vector, all distinct" if ok else "repeated unit vector"
+            dim = len(set(cols))
+            checker = "direct check: distinct unit vectors (rows of the identity matrix)"
+        else:
+            cert = certify_rank(rows, p) if rows else None
+            ok, why = check_certificate(rows, cert) if rows else (True, "empty")
+            dim = cert["rank"] if rows else 0
+            checker = CHECKER + " (rank of the selected a-vectors)"
         full = dim == len(states)
         bpieces = [pieces[i] for i in sel]
         bforms = [[g.n, [list(e) for e in g.edges]] for g in bpieces]
@@ -1825,20 +1889,19 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
             " of the " + str(len(states)) + "-dimensional state space of " + name + " at k = " + str(k) +
             (" (all of it)." if full else "."),
             scope, "computed" if ok else "estimate",
-            ctx.evidence({}, {}, CHECKER + " (rank of the selected a-vectors)", ("pass: " if ok else "FAIL: ") + why,
+            ctx.evidence({}, {}, checker, ("pass: " if ok else "FAIL: ") + why,
                          basis_pieces=bforms, **({} if ok else {"stop": "checker refused"})))
         lower = None
         if bpieces and k <= A6_BASIS_TABLE_MAX_K[ctx.config][name]:
             fn, conv = PARAM_BY_NAME[name]
             if bforms != basis_memo.get("forms"):
-                cache = CompactValueCache([(name, fn, conv)])
                 basis_memo["forms"] = bforms
-                basis_memo["table"] = [[cache.values(glue(G, H))[0] for H in bpieces] for G in bpieces]
+                basis_memo["table"] = [[fn(glue(G, H)) for H in bpieces] for G in bpieces]
             Tb = basis_memo["table"]
             bscope = "a6-basis:" + name + ":k=" + str(k) + ":" + fld + ":" + sha256_of_obj(bforms)
             brel = outdir + "/basis-table-k" + str(k) + "-" + ("Q" if p is None else "GF2") + ".json.gz"
             bh = write_json(ctx.out, brel, {"target": name, "k": k, "field": fld, "pieces": bforms, "table": Tb})
-            sym = is_symmetric(Tb)
+            sym = is_symmetric(Tb) and all(type(x) is int for row in Tb for x in row)
             btc = add({"type": "a6-basis-table", "applies_to": bscope, "target": name, "k": k, "field": fld,
                        "rows": len(Tb), "table_sha256": sha256_of_obj(Tb)},
                       "The gluing table of " + name + " on the " + str(len(Tb)) + " pieces " + bscope + " (a basis over " +
@@ -1859,11 +1922,14 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
                 ctx.evidence({wrel: wh}, {brel: bh}, "exact integer comparison on every entry of the basis table",
                              "computed", entries=len(Tb) ** 2, failures=bbad),
                 gives="no" if bbad else "yes", rests_on=[btc, upper["Q"][1]]))
-            bc, bcert, bok = _rank_claim(ctx, Tb, bscope, name, conv, k, "basis " + fld, btc, brel, bh, add=add, p=p)
-            lower = (bcert["rank"], bc, "gluing table of the realised basis pieces")
+            fact_kinds.append("witness table" if units else "basis table")
+            bc, brank = _block_rank_claim(ctx, add, Tb, bscope, name, conv, k, "basis " + fld, btc, brel, bh, p)
+            lower = (brank, bc, "gluing table of the realised basis pieces")
         span[fld] = (dim, full, rid, lower)
 
     # step 4: exact rank, or bounds
+    kinds = sorted(set(fact_kinds))
+    evidence_text = (" + ".join(kinds) if kinds != ["witness table"] else "witness table only") if kinds else "none"
     result = {}
     for p in (None, 2):
         fld = field_name(p)
@@ -1876,18 +1942,20 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
         L = max(cands, key=lambda x: x[0]) if cands else None
         fact_ok = bool(fact_ids)
         base = {"target": name, "k": k, "field": fld, "upper_bound_claim": uclaim, "realisability_claim": rid,
-                "factorisation_claims": fact_ids, "note": CANDIDATE_NOTE, "pieces": GLUE_NOTE}
+                "factorisation_claims": fact_ids, "factorisation_evidence": evidence_text, "lemma_statement": lemma_sid,
+                "note": CANDIDATE_NOTE, "pieces": GLUE_NOTE}
         if L is not None and L[0] == U:
             add(dict(base, type="a6-exact-rank", applies_to=sid, rank=U, lower_bound_claim=L[1]),
-                "Candidate (" + CANDIDATE_NOTE + "): for k = " + str(k) + ", the connection rank of " + name + " over " +
-                fld + " is exactly " + str(U) + ": the certified rank of a " + L[2] + " gives at least " + str(U) +
-                ", and the certified rank of the state matrix gives at most " + str(U) + " (the factorisation is proved, "
-                "INFERENCE, and checked exactly on every gluing of the " + str(len(fact_ids)) + " census, sample or "
-                "basis tables at this k).",
+                "Candidate (" + CANDIDATE_NOTE + "): for k = " + str(k) + ", over " + fld + ", and for this convention "
+                "and class of pieces, the connection rank of " + name + " is exactly " + str(U) + ", given the "
+                "factorisation lemma (hand proof, independently reviewed in REVIEW-A6): the certified rank of a " +
+                L[2] + " gives at least " + str(U) + ", and the certified rank of the state matrix gives at most " +
+                str(U) + ". Finite factorisation checks at this k: " + evidence_text + ".",
                 sid, "computed" if fact_ok else "estimate",
-                ctx.evidence({}, {}, "the claims it rests on", "computed", lower_source=L[2],
+                ctx.evidence({}, {}, "the claims it rests on and the lemma it assumes", "computed", lower_source=L[2],
                              **({} if fact_ok else {"stop": "no factorisation check at this k"})),
-                gives="yes" if fact_ok else "unknown", rests_on=[L[1], uclaim, rid] + fact_ids)
+                gives="yes" if fact_ok else "unknown", rests_on=[L[1], uclaim, rid] + fact_ids,
+                assumptions=[lemma_sid])
             result[fld] = ("exact", U, U)
         else:
             lo = L[0] if L else None
@@ -1895,18 +1963,37 @@ def a6_exact(ctx, tag, name, k, sets, outdir, random_tables=None, family=None):
             add(dict(base, type="a6-rank-bounds", applies_to=sid, lower=lo, upper=U,
                      lower_bound_claim=L[1] if L else None, realised_span_full=full),
                 "For k = " + str(k) + " and over " + fld + ", the connection rank of " + name + " is " + txt +
-                (" (lower: " + L[2] + "; upper: the state matrix)" if L else " (upper bound from the state matrix)") +
-                ("; INFERENCE, not certified here: the realised a-vectors span the whole state space, so if the "
-                 "factorisation holds for all pieces it equals the upper bound" if full else "") + ".",
+                (" (lower: " + L[2] + "; upper: the state matrix, given the factorisation lemma)" if L else
+                 " (upper bound from the state matrix, given the factorisation lemma)") +
+                ("; INFERENCE, not certified here: the realised a-vectors span the whole state space, so given the "
+                 "lemma it equals the upper bound" if full else "") + ".",
                 sid, "computed",
-                ctx.evidence({}, {}, "the claims it rests on", "computed", realised_dimension=dim, states=len(states),
-                             lower_source=L[2] if L else None),
-                rests_on=[x for x in ([L[1]] if L else []) + [uclaim, rid] + fact_ids])
+                ctx.evidence({}, {}, "the claims it rests on and the lemma it assumes", "computed",
+                             realised_dimension=dim, states=len(states), lower_source=L[2] if L else None),
+                rests_on=[x for x in ([L[1]] if L else []) + [uclaim, rid] + fact_ids], assumptions=[lemma_sid])
             result[fld] = ("bounds", lo, U)
-    print("  %s %s k=%d: states %d, W rank Q/GF(2) %d/%d, realised span %d/%d, result %s [%s]" % (
+    print("  %s %s k=%d: states %d, W rank Q/GF(2) %d/%d, realised span %d/%d, result %s, evidence %s [%s]" % (
         tag, name, k, len(states), upper["Q"][0], upper["GF(2)"][0], span["Q"][0], span["GF(2)"][0],
-        {f: r for f, r in result.items()}, seconds(ctx.t_start)), flush=True)
+        {f: r for f, r in result.items()}, evidence_text, seconds(ctx.t_start)), flush=True)
     return result
+
+
+def _block_rank_claim(ctx, add, T, scope, name, conv, k, level, tclaim, trel, th, p):
+    """The rank of a basis table, certified block by block; (claim id, rank)."""
+    total, ok, whys, nblocks = certify_blocks(T, p)
+    fld = field_name(p)
+    if not ok:
+        ctx.failures.append("A6 basis-table certificate " + name + " k=" + str(k) + " " + fld + ": " + "; ".join(whys))
+    formal = {"type": "a6-basis-rank", "applies_to": scope, "param": name, "convention": conv, "k": k, "level": level,
+              "field": fld, "rank": total, "rows": len(T), "blocks": nblocks, "table_sha256": sha256_of_obj(T),
+              "bound_on_connection_rank": "lower"}
+    cid = add(formal, rank_text(fld, len(T), name, scope, total, k, what=BLOCK_WHAT), scope,
+              "computed" if ok else "estimate",
+              ctx.evidence({trel: th}, {}, CHECKER + "; applied to each diagonal block",
+                           "pass" if ok else "FAIL: " + "; ".join(whys),
+                           **({} if ok else {"stop": "checker refused a block"})),
+              gives="yes" if ok else "unknown", rests_on=[tclaim])
+    return cid, total
 
 
 def a6_sample(k, edges_max):
@@ -1947,18 +2034,15 @@ def a6_sample_set(ctx, tag, name, k, outdir):
 def stage_a6a(ctx):
     name = "hamiltonian-cycles"
     out = "a6a"
+    lemma = a6_lemma(ctx, "A6a", name)
     for k in sorted(CONFIGS[ctx.config]):
         sets = census_sets(ctx, name, k)
         rnd = census_sets(ctx, RANDOM, k)
         rtables = {lab: (pcs, T, tc, sc) for lab, sc, pcs, T, tc, rk in rnd}
-        states = ST.ham_states(k)
-        a6_exact(ctx, "A6a", name, k, sets, out, random_tables=rtables,
-                 family=(ST.ham_witnesses(k, states), "unit-vector witnesses (every edge subdivided)"))
+        a6_exact(ctx, "A6a", name, k, sets, out, lemma, random_tables=rtables, family=a6_family(ctx, name, k))
     for k in A6_EXTRA_K[ctx.config][name]:
-        states = ST.ham_states(k)
         sets = [a6_sample_set(ctx, "A6a", name, k, out)] if k == 5 else []
-        a6_exact(ctx, "A6a", name, k, sets, out,
-                 family=(ST.ham_witnesses(k, states), "unit-vector witnesses (every edge subdivided)"))
+        a6_exact(ctx, "A6a", name, k, sets, out, lemma, family=a6_family(ctx, name, k))
 
 
 def a6_census_tables(ctx, tag, params, k, outdir):
@@ -2014,24 +2098,26 @@ def a6_target(ctx, tag, params, outdir):
         ctx.failures.append("pipeline fault: the random control qualifies as an interpretable algebra (" + tag + ")")
     run_a3(ctx.config, ctx.store, ctx.add, ctx.evidence, ctx.log_path, ctx.failures, ctx.out, None, ctx.t_start,
            params=params, tag=tag, outdir=outdir)
+    lemma = a6_lemma(ctx, tag, name)
     for k in sorted(CONFIGS[ctx.config]):
         sets = census_sets(ctx, name, k, tag=tag)
         rnd = census_sets(ctx, RANDOM, k, tag=tag)
         rtables = {lab: (pcs, T, tc, sc) for lab, sc, pcs, T, tc, rk in rnd}
-        a6_exact(ctx, tag, name, k, sets, outdir, random_tables=rtables, family=a6_family(ctx, name, k))
+        a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=rtables, family=a6_family(ctx, name, k))
     for k in A6_EXTRA_K[ctx.config][name]:
         sets = [a6_sample_set(ctx, tag, name, k, outdir)] if k == 5 else []
-        a6_exact(ctx, tag, name, k, sets, outdir, family=a6_family(ctx, name, k))
+        a6_exact(ctx, tag, name, k, sets, outdir, lemma, family=a6_family(ctx, name, k))
 
 
 def a6_family(ctx, name, k):
+    """Witness pieces for realisability: one per state with a unit a-vector (Hamiltonian cycles,
+    perfect codes), or the gadget products (maximal independent sets)."""
+    if name == "hamiltonian-cycles":
+        return ST.ham_witnesses(k, ST.ham_states(k)), "unit-vector witnesses (every edge subdivided)"
     if name == "maximal-independent-sets":
         return ST.mis_witnesses(k), "products of one gadget per boundary vertex (none, pendant, path)"
-    m = A6_PC_FAMILY_M[ctx.config].get(k)
-    if m is None:
-        return None
-    pieces = [g for mm in range(m + 1) for g in ST.pc_family(k, mm)]
-    return pieces, "every labelled piece with at most " + str(m) + " interior vertices"
+    return (ST.pc_witnesses(k, ST.pc_states(k)),
+            "unit-vector witnesses (S, int and 0 gadgets on the boundary vertices, card A06-R1)")
 
 
 def stage_a6b(ctx):

@@ -36,13 +36,15 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "a5-interpretable", "a5-restricted-census", "a5-ham2-factorisation", "a5-ham2-comparison",
                   "a5-ham2-basis", "a5-rank1-factorisation",
                   "a6-state-matrix-rank", "a6-factorisation", "a6-factorisation-control", "a6-realisability",
-                  "a6-basis-table", "a6-exact-rank", "a6-rank-bounds")
+                  "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank")
 # A6: the only statement that may give a connection rank as a value. It must name a certified lower
-# bound (a finite table) and a certified upper bound (a state matrix), and rest on both.
+# bound (a finite table) and a certified upper bound (a state matrix) and rest on both, and it must
+# assume the factorisation lemma it depends on (card A06-R1, A6-I1).
 EXACT_TYPES = ("a6-exact-rank",)
 A6_MILESTONES = (("A6a", "hamiltonian-cycles"), ("A6b", "maximal-independent-sets"), ("A6c", "perfect-codes"))
 # statements of the rank of a finite gluing table: lower bounds, text fixed by rank_text
-TABLE_RANK_TYPES = ("table-rank", "a5-rank")
+TABLE_RANK_TYPES = ("table-rank", "a5-rank", "a6-basis-rank")
+BLOCK_WHAT = "gluing table (rank certified on each diagonal block, every entry off the blocks checked to be 0)"
 PRESENTED = ("candidate", "finding")
 OVERCLAIM_WINDOW = 8
 _PHRASE = re.compile(r"connection[\s\-_]+(rank|matrix)", re.I)
@@ -86,6 +88,8 @@ def overclaims(text):
 def expected_rank_text(rec):
     f = rec["statement"]["formal"]
     what = "discovery block of the gluing table" if f.get("block") == "discovery" else "gluing table"
+    if f.get("type") == "a6-basis-rank":
+        what = BLOCK_WHAT
     return rank_text(f.get("field"), f.get("rows"), f.get("param"), rec["scope"], f.get("rank"), f.get("k"), what)
 
 
@@ -125,6 +129,9 @@ def check_scope(rec):
         need = [formal.get("lower_bound_claim"), formal.get("upper_bound_claim")]
         if not all(need) or not all(x in rec["rests_on"] for x in need):
             raise ScopeRefused(rec["id"] + ": an exact rank must rest on a certified lower and upper bound")
+        lemma = formal.get("lemma_statement")
+        if not lemma or lemma not in rec["assumptions"]:
+            raise ScopeRefused(rec["id"] + ": an exact rank must assume the factorisation lemma it depends on")
         return
     if overclaims(rec["statement"]["text"]):
         raise ScopeRefused(rec["id"] + ": text states a connection rank as a value")
@@ -354,17 +361,48 @@ def _a5_section(w, by_type, status, title="## A5: scaling, rank against interior
         w("")
 
 
+A6_NOTES = {
+    "hamiltonian-cycles": (
+        "Reading (card A06-R1, A6-N2): the GF(2) row follows from Cygan, Kratsch and Nederlof's rank of the matchings "
+        "matrix H_t over GF(2) together with the block decomposition of the degree/matching states (a literature "
+        "comparison, not a new result). The Q row equals |S_k|, the number of standard states: it says the standard "
+        "state space is already minimal over Q for k <= 6. That may be known (Curticapean, Lindzey and Nederlof, "
+        "SODA 2018) or folklore; their full text was not checked."),
+    "maximal-independent-sets": (
+        "Reading (card A06-R1, A6-N1): 3^k for every k by hand proof (the factorisation lemma plus the gadget "
+        "products, whose k = 1 a-vectors have determinant 1); certified here for k <= 5."),
+    "perfect-codes": (
+        "Reading (card A06-R1, A6-I2): the upper bound |S_k| = sum_p C(k, p) (p + 2)^(k - p) (e.g.f. exp(x(2 + e^x)), "
+        "OEIS A367874, a count of states) grows faster than any c^k. Equality with the connection rank is certified "
+        "where a row reads \"exactly\"; for every k it follows from the gadget witnesses, whose a-vectors are unit "
+        "vectors (INFERENCE, handoffs/A6-R1.md; checked directly at each k run)."),
+}
+
+
 def _a6_section(w, bt, status, ms, target):
     w("## " + ms + ": " + target + ", exact connection ranks by a state matrix")
     w("")
-    w("Method (card A06): a finite state space S_k and an integer matrix W with f(G1 o G2) = a(G1)^t W a(G2) for "
-      "every pair of k-boundaried pieces, a(G) counting the partial structures of G by their boundary state "
-      "(INFERENCE, proof in handoffs/A6.md). Then the connection matrix is A W A^t, so its rank is at most rank(W) "
-      "(upper bound, certified block by block), and equals the rank of W restricted to the span of the realisable "
-      "a-vectors. A gluing table of pieces whose a-vectors are a basis of the realised span has exactly that rank "
-      "(lower bound, certified). The factorisation itself is checked exactly on every gluing of every census table; "
-      "the same check against the random control's table must fail. Exact ranks are candidates: literature check: "
-      "abstracts only; not yet independently reviewed.")
+    w("Method (cards A06, A06-R1): a finite state space S_k and an integer matrix W with f(G1 o G2) = a(G1)^t W a(G2) "
+      "for every pair of k-boundaried pieces, a(G) counting the partial structures of G by their boundary state. "
+      "This factorisation lemma is a hand proof, independently reviewed (REVIEW-A6), and is recorded as its own "
+      "statement, assumed by every upper bound and every exact rank. Then the connection matrix is A W A^t, so its "
+      "rank is at most rank(W) (upper bound, certified block by block), and equals the rank of W restricted to the "
+      "span of the realisable a-vectors. A gluing table of pieces whose a-vectors are a basis of the realised span "
+      "has exactly that rank (lower bound, certified, no lemma needed). The factorisation is also checked exactly on "
+      "every gluing of the census, sample and basis tables (column \"factorisation evidence\"); the same check "
+      "against the random control's table must fail.")
+    w("")
+    w("Every row is for this convention and this class of pieces: k-boundaried simple graphs, glued keeping the "
+      "edges of both sides (a shared boundary edge becomes two parallel edges), with the parameter's stated "
+      "multigraph convention. Exact ranks are candidates: independently reviewed (REVIEW-A6); literature check "
+      "beyond abstracts done (LIT-A6-R1); novelty not established.")
+    w("")
+    for r in bt.get("a6-factorisation-lemma", []):
+        f = r["statement"]["formal"]
+        w("Factorisation lemma statement for " + f["target"] + ": reads " + status(r) + " (proof " + f["proof"] +
+          ", SHA-256 `" + str(f["proof_sha256"])[:16] + "`; review " + f["review"] + ").")
+        w("")
+    w(A6_NOTES[target])
     w("")
     sm = {(r["statement"]["formal"]["k"], r["statement"]["formal"]["field"]): r for r in bt.get("a6-state-matrix-rank", [])}
     rl = {(r["statement"]["formal"]["k"], r["statement"]["formal"]["field"]): r for r in bt.get("a6-realisability", [])}
@@ -376,8 +414,8 @@ def _a6_section(w, bt, status, ms, target):
     for fld in ("Q", "GF(2)"):
         w("### Over " + fld)
         w("")
-        w("| k | states | rank of W (upper) | realised span | lower bound (source) | connection rank | reads |")
-        w("|---|---|---|---|---|---|---|")
+        w("| k | states | rank of W (upper, given the lemma) | realised span | lower bound (source) | connection rank | factorisation evidence | reads |")
+        w("|---|---|---|---|---|---|---|---|")
         for k in ks:
             s, rr, x = sm.get((k, fld)), rl.get((k, fld)), res.get((k, fld))
             if s is None:
@@ -386,7 +424,7 @@ def _a6_section(w, bt, status, ms, target):
             if x is None:
                 cell, low = "-", "-"
             elif x["statement"]["formal"]["type"] == "a6-exact-rank":
-                cell = "exactly " + str(x["statement"]["formal"]["rank"])
+                cell = "exactly " + str(x["statement"]["formal"]["rank"]) + ", given the lemma"
                 low = str(x["statement"]["formal"]["rank"]) + " (" + str(x["evidence"].get("lower_source")) + ")"
             else:
                 g = x["statement"]["formal"]
@@ -394,7 +432,9 @@ def _a6_section(w, bt, status, ms, target):
                 low = (str(g["lower"]) + " (" + str(x["evidence"].get("lower_source")) + ")") if g["lower"] is not None else "none"
             w("| " + " | ".join([str(k), str(f["states"]), str(f["rank"]) + ("" if status(s) == "yes" else "?"),
                                  (str(rr["statement"]["formal"]["dimension"]) + " (" + rr["statement"]["formal"]["source"] + ")")
-                                 if rr else "-", low, cell, status(x) if x else "-"]) + " |")
+                                 if rr else "-", low, cell,
+                                 str(x["statement"]["formal"].get("factorisation_evidence")) if x else "-",
+                                 status(x) if x else "-"]) + " |")
         w("")
     fac = bt.get("a6-factorisation", [])
     if fac:
@@ -550,7 +590,9 @@ def build_report(claims_path, holdout_log_path):
     w("- Every rank below is the exact rank of one finite gluing table, certified by a nonzero "
       "minor and an exact recombination of every row, both re-checked by `skeinlab/linalg_check.py`. "
       "A finite table is a submatrix of the parameter's infinite connection matrix, so each rank is "
-      "a lower bound on the connection rank, never its value.")
+      "a lower bound on the connection rank, never its value. The one exception is the A6 sections: an exact "
+      "connection rank there is a certified lower bound equal to a certified state-matrix upper bound, given a "
+      "reviewed factorisation lemma.")
     w("- Each claim states a positive proposition; its outcome is its status reading (yes, no, unknown, "
       "conflict), and measured counts are its evidence.")
     w("")

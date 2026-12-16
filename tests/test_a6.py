@@ -165,6 +165,72 @@ class StateMatrices(unittest.TestCase):
         want[idx[(ST.PC_INT,)]] = 1
         self.assertEqual(a, want)
 
+    def test_perfect_code_dfs_equals_enumeration(self):
+        for k in (1, 2, 3):
+            idx = {s: i for i, s in enumerate(ST.pc_states(k))}
+            for g in enumerate_census(k, 5)[::5]:
+                self.assertEqual(ST.pc_avector_dfs(g, idx), ST.pc_avector(g, idx), (k, g))
+
+    def test_perfect_code_gadget_witnesses_are_unit_vectors(self):
+        # card A06-R1 (optional item): one piece per state with that state's unit vector
+        for k in (1, 2, 3, 4):
+            states = ST.pc_states(k)
+            idx = {s: i for i, s in enumerate(states)}
+            for i, g in enumerate(ST.pc_witnesses(k, states)):
+                unit = [1 if j == i else 0 for j in range(len(states))]
+                self.assertEqual(ST.pc_avector_dfs(g, idx), unit, (k, i))
+                if k <= 2:
+                    self.assertEqual(ST.pc_avector(g, idx), unit, (k, i))
+
+    def test_perfect_code_gadgets_alone(self):
+        idx = {s: i for i, s in enumerate(ST.pc_states(1))}
+        for name, x in (("S", ST.PC_IN), ("int", ST.PC_INT), ("0", ST.PC_NONE)):
+            g = BGraph(1, 1 + ST.PC_GADGET_SIZE[name], ST.PC_GADGETS[name])
+            want = [0, 0, 0]
+            want[idx[(x,)]] = 1
+            self.assertEqual(ST.pc_avector(g, idx), want, name)
+
+    def test_perfect_code_state_count_egf(self):
+        # |S_k| = sum_p C(k, p) (p + 2)^(k - p) has e.g.f. F = exp(G), G = x (2 + e^x) (OEIS A367874).
+        # In e.g.f. coefficients (n! [x^n]), G has g_1 = 3 and g_m = m for m >= 2, and F' = G' F gives
+        # f_0 = 1, f_{n+1} = sum_i C(n, i) g_{i+1} f_{n-i}: integers only.
+        N = 8
+        C = [[1]]
+        for n in range(1, N + 1):
+            C.append([1] + [C[n - 1][i - 1] + C[n - 1][i] for i in range(1, n)] + [1])
+        g = [0, 3] + [m for m in range(2, N + 1)]
+        coeffs = [1]
+        for n in range(N - 1):
+            coeffs.append(sum(C[n][i] * g[i + 1] * coeffs[n - i] for i in range(n + 1)))
+        formula = [sum(C[k][p] * (p + 2) ** (k - p) for p in range(k + 1)) for k in range(N)]
+        self.assertEqual(coeffs, formula)
+        self.assertEqual(formula[1:7], [3, 11, 48, 241, 1358, 8445])
+        self.assertEqual([len(ST.pc_states(k)) for k in (1, 2, 3, 4, 5)], formula[1:6])
+
+    def test_mutation_controls(self):
+        # review REVIEW-A6 idea: each wrong rule must fail the census factorisation check
+        def fails(name, k, Wmod):
+            sf, wf, af = ST.target(name)
+            fn = PARAM_BY_NAME[name][0]
+            states = sf(k)
+            idx = {s: i for i, s in enumerate(states)}
+            W = Wmod(wf(k, states), states)
+            C = enumerate_census(k, 4)
+            A = [af(g, idx) for g in C]
+            n = len(states)
+            return sum(1 for i in range(len(C)) for j in range(len(C))
+                       if sum(A[i][x] * W[x][y] * A[j][y] for x in range(n) if A[i][x] for y in range(n) if A[j][y])
+                       != fn(glue(C[i], C[j])))
+
+        def drop(pred):
+            def f(W, states):
+                return [[0 if pred(s, t) else W[a][b] for b, t in enumerate(states)] for a, s in enumerate(states)]
+            return f
+        self.assertGreater(fails("hamiltonian-cycles", 2, drop(lambda s, t: s[0] == "P" and t[0] == "P")), 0)
+        self.assertGreater(fails("hamiltonian-cycles", 1, drop(lambda s, t: {s[0], t[0]} == {"E", "C"})), 0)
+        self.assertGreater(fails("perfect-codes", 2, drop(lambda s, t: any(a == b and a >= 0 for a, b in zip(s, t)))), 0)
+        self.assertGreater(fails("maximal-independent-sets", 1, drop(lambda s, t: {s[0], t[0]} == {"D", "N"})), 0)
+
     def test_state_counts(self):
         # sum over p of C(k, p) (p + 2)^(k - p), Hamiltonian 2 + sum_j C(k, 2j) 2^(k - 2j) (2j - 1)!!
         self.assertEqual([len(ST.pc_states(k)) for k in (1, 2, 3, 4)], [3, 11, 48, 241])
@@ -181,13 +247,16 @@ class ExactClaims(unittest.TestCase):
 
     def test_exact_claim_must_rest_on_both_bounds(self):
         formal = {"type": "a6-exact-rank", "applies_to": "s", "lower_bound_claim": "L", "upper_bound_claim": "U",
-                  "rank": 3}
+                  "rank": 3, "lemma_statement": "stmt:lemma"}
         text = "the connection rank is exactly 3"
-        good = make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"])
+        good = make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"], assumptions=["stmt:lemma"])
         check_scope(good)
         for rests in (["L"], ["U"], []):
             with self.assertRaises(ScopeRefused):
-                check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=rests))
+                check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=rests,
+                                       assumptions=["stmt:lemma"]))
+        with self.assertRaises(ScopeRefused):   # A6-I1: the lemma must be an assumption
+            check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"]))
         with self.assertRaises(ScopeRefused):   # the other A6 types may not state a value
             check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", self.EV,
                                    rests_on=["L", "U"]))
@@ -233,8 +302,43 @@ class Stages(unittest.TestCase):
         for k in (1, 2, 3, 4):
             self.assertEqual(got[("maximal-independent-sets", "Q", k)], 3 ** k)
             self.assertEqual(got[("maximal-independent-sets", "GF(2)", k)], 3 ** k)
-        for k, r in ((1, 3), (2, 11), (3, 48)):
+        for k, r in ((1, 3), (2, 11), (3, 48), (4, 241)):
             self.assertEqual(got[("perfect-codes", "Q", k)], r)
+            self.assertEqual(got[("perfect-codes", "GF(2)", k)], r)
+
+    def test_lemmas_are_assumed(self):
+        lemmas = {r["statement"]["formal"]["target"]: r for r in self.of("a6-factorisation-lemma")}
+        self.assertEqual(sorted(lemmas), sorted(ST.TARGETS))
+        self.assertEqual({self.read(r) for r in lemmas.values()}, {"yes"})
+        sids = {r["statement_id"] for r in lemmas.values()}
+        for t in ("a6-exact-rank", "a6-rank-bounds", "a6-state-matrix-rank"):
+            for r in self.of(t):
+                self.assertEqual(len(r["assumptions"]), 1, t)
+                self.assertIn(r["assumptions"][0], sids, t)
+        for r in self.of("a6-exact-rank"):
+            self.assertIn("given the factorisation lemma", r["statement"]["text"])
+            ev = r["statement"]["formal"]["factorisation_evidence"]
+            self.assertTrue(ev == "witness table only" or set(ev.split(" + ")) <=
+                            {"census pairs", "sample pairs", "basis table", "witness table"}, ev)
+
+    def test_lemma_gate_on_the_proof_bytes(self):
+        # a proof file that differs from the reviewed bytes turns the lemma, and every exact rank, to unknown
+        saved = run_all.A6_REVIEWED_PROOF_SHA256
+        try:
+            run_all.A6_REVIEWED_PROOF_SHA256 = "0" * 64
+            d = os.path.join(self.dir, "gate")
+            shutil.copytree(self.out, d)
+            self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
+            recs = load(os.path.join(d, "claims.jsonl"))
+            reader = StatusReader(recs)
+            pc = [r for r in recs if r["statement"]["formal"].get("milestone") == "A6c"]
+            lemma = [r for r in pc if r["statement"]["formal"]["type"] == "a6-factorisation-lemma"]
+            self.assertEqual([reader.read_statement(r["statement_id"]).value for r in lemma], ["unknown"])
+            exact = [r for r in pc if r["statement"]["formal"]["type"] == "a6-exact-rank"]
+            self.assertTrue(exact)
+            self.assertNotIn("yes", {reader.read_statement(r["statement_id"]).value for r in exact})
+        finally:
+            run_all.A6_REVIEWED_PROOF_SHA256 = saved
 
     def test_milestones_keep_a3_a5_apart(self):
         from skeinlab.holdout import read_log

@@ -41,14 +41,16 @@ At k = 3 and 4, the largest census leaves out boundary edges on its top layer, f
 
 A6 is the first step aimed at results that may be new. Its three targets were chosen by the owner after a short literature check. For each count, the program builds a finite "state matrix" W. W describes how a partial structure can cross the boundary, and its rank bounds the connection rank from above. Realisable pieces then bound the rank from below. Where the two bounds meet, the rank is exact.
 
-**Candidates.** The literature check so far covers abstracts only, and nothing here has been independently reviewed:
-- **Hamiltonian cycles:** exact ranks over ℚ of 2, 3, 8, 29, 112 and 437 for k = 1 to 6. Over GF(2) they are 2, 3, 8, 28, 102 and 366.
-- **Maximal independent sets:** exactly 3^k for k = 1 to 5.
-- **Perfect codes:** exactly 3, 11, 48 and 241 for k = 1 to 4, and at most 1358 at k = 5.
+Every exact rank below rests on a "factorisation lemma" for its count: a hand proof that the count of a glued graph factors through W. The lemmas, and the A6 results, have been independently reviewed (REVIEW-A6, then REVIEW-A6-R1 for the later perfect-code result). A literature check beyond abstracts found none of the sequences below published as connection ranks, but novelty is not established. All values hold for this convention: simple pieces, with parallel edges counted as distinct.
+
+**Candidates:**
+- **Hamiltonian cycles:** exact ranks over ℚ of 2, 3, 8, 29, 112 and 437 for k = 1 to 6. This says the standard boundary-state space is already minimal over ℚ, which may be known. Over GF(2) the ranks are 2, 3, 8, 28, 102 and 366, which follows from Cygan, Kratsch and Nederlof's rank of H_t. That row is a literature comparison, not a new result.
+- **Maximal independent sets:** 3^k for every k, by hand proof. Certified for k = 1 to 5.
+- **Perfect codes:** 3, 11, 48, 241 and 1358 for k = 1 to 5, certified over ℚ and GF(2). Small "gadget" pieces realise every boundary state, so the rank equals the number of states for every k (hand proof, reviewed). That number is OEIS A367874, with exponential generating function exp(x(2+e^x)). It grows faster than c^k for every c.
 
 The identity search found no new identities for these counts. On 100 new, larger pieces per k, checked after freezing, there were 0 failures. The random control fails the check of W at every k.
 
-`python run_all.py` rebuilds every result in about 55 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
+`python run_all.py` rebuilds every result in about 75 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -56,9 +58,9 @@ The identity search found no new identities for these counts. On 100 new, larger
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 55 minutes; writes results/
+    python run_all.py                          # about 75 minutes; writes results/
     python run_all.py --stage A5               # one stage, reusing hash-checked outputs
-    python -m unittest discover -s tests       # 153 tests
+    python -m unittest discover -s tests       # 160 tests
 
 ## Two tracks
 
