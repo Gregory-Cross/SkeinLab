@@ -19,13 +19,11 @@ The search is exhaustive over all 127 nonempty column supports (a 7-column matri
 budget is the whole space, not a sample: every circuit is found. Nothing here names any known
 identity; the search sees only the value matrix.
 """
-from itertools import combinations
+from itertools import combinations, permutations
 
 from .census import enumerate_census
-from .canon import canon_bgraph
-from .graphs import MGraph, make_mgraph
+from .graphs import BGraph, MGraph, make_mgraph
 from .linalg_check import bareiss_det_int
-from .util import sha256_hex, canonical_json
 
 EDIT_NAMES = {
     "edge": ("G", "G-e", "G/e kept", "G/e merged", "G-u-v", "G-u", "G-v"),
@@ -41,10 +39,12 @@ EDIT_CONVENTIONS = (
 INSTANCE_RULE = ("every simple graph on n vertices, 3 <= n <= n_max, with the ordered marked pair (u, v) = (0, 1), "
                  "one per isomorphism class fixing u and v (census.enumerate_census(2, n_max) without n = 2, so "
                  "every edit has at least one vertex)")
-HELDOUT_RULE = ("instances on exactly n vertices: for i = 0, 1, 2, ..., the edge set is the bitmask "
-                "int(SHA-256(canonical JSON [2, n, i]), base 16) mod 2^(n(n-1)/2) over the pairs of K_n in "
-                "lexicographic order; each is put in canonical form fixing (u, v) = (0, 1), and the first m "
-                "distinct classes are kept, in that order")
+HELDOUT_RULE = ("every instance on exactly n vertices, one per isomorphism class fixing (u, v) = (0, 1): each "
+                "instance on n - 1 vertices (census.enumerate_census) is extended by one new interior vertex "
+                "joined to every subset of the old vertices, and the results are deduplicated by the canonical "
+                "form identities.canon_fixed2; every instance on n vertices arises this way (delete its last "
+                "interior vertex), and the count is checked against Burnside's lemma. Sorted by (edge count, "
+                "edges). With m given (a sample, used by the tests), the first m in that order")
 
 
 def instance_class(g):
@@ -55,21 +55,55 @@ def instance_census(n_max):
     return [g for g in enumerate_census(2, n_max) if g.n >= 3]
 
 
-def fresh_instances(n, m):
-    """The held-out instances under HELDOUT_RULE. Called only by holdout.HeldOut.instances(...)
-    inside look(): no value on them may be computed before the look."""
-    pairs = list(combinations(range(n), 2))
-    out, seen, i = [], set(), 0
-    while len(out) < m:
-        mask = int(sha256_hex(canonical_json([2, n, i])), 16) % (1 << len(pairs))
-        i += 1
-        g = canon_bgraph(2, n, tuple(pairs[j] for j in range(len(pairs)) if mask >> j & 1))
-        if g not in seen:
-            seen.add(g)
-            out.append(g)
-        if i > 1000 * m:
-            break
-    return out
+def canon_fixed2(n, edges):
+    """Canonical form of a simple graph on 0..n-1 under isomorphisms fixing 0 and 1 pointwise.
+
+    Interior vertices are first sorted by an isomorphism invariant (adjacent to 0, adjacent to 1,
+    degree, sorted neighbour degrees); the form is the lexicographically least sorted edge list
+    over all orderings of the interior that respect that sorting. The set of orderings is
+    determined by the isomorphism class, so the least edge list is a canonical form."""
+    adj = [set() for _ in range(n)]
+    for a, b in edges:
+        adj[a].add(b)
+        adj[b].add(a)
+    key = {x: (0 in adj[x], 1 in adj[x], len(adj[x]), tuple(sorted(len(adj[y]) for y in adj[x])))
+           for x in range(2, n)}
+    cells = {}
+    for x in range(2, n):
+        cells.setdefault(key[x], []).append(x)
+    groups = [cells[c] for c in sorted(cells)]
+    best = None
+
+    def orders(i):
+        if i == len(groups):
+            yield []
+            return
+        for p in permutations(groups[i]):
+            for rest in orders(i + 1):
+                yield list(p) + rest
+
+    for order in orders(0):
+        lab = {0: 0, 1: 1}
+        for t, x in enumerate(order):
+            lab[x] = t + 2
+        form = tuple(sorted((min(lab[a], lab[b]), max(lab[a], lab[b])) for a, b in edges))
+        if best is None or form < best:
+            best = form
+    return BGraph(2, n, best)
+
+
+def fresh_instances(n, m=None):
+    """The held-out instances under HELDOUT_RULE: every instance on exactly n vertices (or the
+    first m). Called only by holdout.HeldOut.instances(...) inside look(): no value on them may be
+    computed before the look."""
+    base = [g for g in enumerate_census(2, n - 1) if g.n == n - 1]
+    seen = set()
+    for g in base:
+        for mask in range(1 << (n - 1)):
+            edges = list(g.edges) + [(x, n - 1) for x in range(n - 1) if mask >> x & 1]
+            seen.add(canon_fixed2(n, edges))
+    out = sorted(seen, key=lambda g: (len(g.edges), g.edges))
+    return out if m is None else out[:m]
 
 
 def edits(g):

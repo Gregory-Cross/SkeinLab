@@ -4,7 +4,7 @@ SkeinLab is the long-term research aim of [Loom](https://github.com/Gregory-Cros
 
 This repository is a small, standalone prototype of that idea. It does not use the Loom compiler. It tests one question on small, fully checkable cases: given tables of exact answers about small objects, can a program find structure nobody put in, and report it honestly, with its scope and evidence?
 
-**Status:** milestones A0 to A3 are built (2026-12-15).
+**Status:** milestones A0 to A4 are built (2026-12-15).
 - A0 is the skeleton: the census, the claim store, the status reader, the held-out protocol and the report.
 - A1 is the gluing tables, with exact ranks. Each rank is certified twice and re-checked by separate code.
 
@@ -24,7 +24,11 @@ A3 searches for exact linear identities among local edits of a graph: deleting a
 
 Every identity was frozen as a conjecture, then held on 300 new 7-vertex instances generated only after freezing. A planted false identity held on every graph up to 6 vertices and was refused by the held-out check. All of these are known or elementary facts, rediscovered from tables alone. None is claimed as new.
 
-`python run_all.py` rebuilds every result in about 8 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
+The A3 identities were later checked on every 7-vertex instance, all 24,416 of them, with no failures.
+
+A4 is the control closest to the travelling salesman problem. Cygan, Kratsch and Nederlof (STOC 2013) showed that the "matchings connectivity matrix" H_t, which records when two perfect matchings form one Hamiltonian cycle, has rank 2^(t/2−1) over GF(2). That small rank is what makes their Hamiltonicity algorithm fast. Here the program built H_t from its definition for t = 4, 6, 8 and 10, which gives 3, 15, 105 and 945 matchings. Its certified GF(2) ranks are 2, 4, 8 and 16, as the paper says. Over ℚ, the same matrices have full rank. The basis it found is printed in the report.
+
+`python run_all.py` rebuilds every result in about 11 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
 
 **First finish check: passed.** The certified ranks of the q-colouring tables equal the number of partitions of the k boundary vertices into at most q blocks, for q = 2, 3, 4 and k = 1 to 4. That is the value theory predicts. Each rank is exact for its finite table. A finite table only bounds the true connection rank from below.
 
@@ -32,8 +36,8 @@ Every identity was frozen as a conjecture, then held on 300 new 7-vertex instanc
 
 Python 3 with the standard library only (tested on Python 3.14):
 
-    python run_all.py                          # about 8 minutes; writes results/
-    python -m unittest discover -s tests       # 110 tests
+    python run_all.py                          # about 11 minutes; writes results/
+    python -m unittest discover -s tests       # 119 tests
 
 ## Two tracks
 

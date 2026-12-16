@@ -34,6 +34,7 @@ sys.path.insert(0, ROOT)
 
 from skeinlab import algebra as A  # noqa: E402
 from skeinlab import identities as I  # noqa: E402
+from skeinlab import tsp as TSP  # noqa: E402
 from skeinlab.census import FRESH_RULE, GENERATOR, piece_class, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
 from skeinlab.claims import Store, make_claim  # noqa: E402
 from skeinlab.graphs import glue  # noqa: E402
@@ -55,7 +56,7 @@ FRESH_M = {"full": 150, "small": 12}
 # A3 (card A03): discovery instances with 3 <= n <= A3_NMAX, held-out instances on A3_NMAX + 1
 # vertices, A3_M of them. Budgets, not derived numbers.
 A3_NMAX = {"full": 6, "small": 4}
-A3_M = {"full": 300, "small": 40}
+A3_M = {"full": None, "small": None}   # None: every instance on A3_NMAX + 1 vertices (card A04)
 # Literature comparisons for A3 (card A03). Used only after the search and the look, to label
 # what was found; the search (skeinlab/identities.py) never sees these.
 LITERATURE = (
@@ -69,6 +70,13 @@ LITERATURE = (
     ("acyclic-orientations", "edge", {"G": 1, "G-e": -1, "G/e merged": -1}, "deletion-contraction, merged contraction"),
     ("matchings", "edge", {"G": 1, "G-e": -1, "G-u-v": -1}, "matchings recurrence on an edge"),
 )
+# A4 (card A04): the matchings connectivity matrix H_t for these t, ranks over these fields.
+A4_T = {"full": (4, 6, 8, 10), "small": (4, 6)}
+A4_FIELDS = (2, None, P_LARGE)
+A4_DEFINITION = ("rows and columns are the perfect matchings of t labelled points, in lexicographic order; "
+                 "H_t[M1][M2] = 1 if M1 + M2 is one cycle through all t points, else 0")
+A4_SOURCE = ("Cygan, Kratsch and Nederlof, Fast Hamiltonicity checking via bases of perfect matchings, "
+             "STOC 2013 / J. ACM 2018, arXiv 1211.1506")
 RANDOM_CAP = 300
 RANDOM = "random-control"
 FIELDS = (None, 2, P_LARGE)
@@ -102,7 +110,7 @@ def clean(out):
         path = os.path.join(out, name)
         if os.path.exists(path):
             os.remove(path)
-    for sub in ("census", "tables", "certs", "a2", "a3"):
+    for sub in ("census", "tables", "certs", "a2", "a3", "a4"):
         d = os.path.join(out, sub)
         if os.path.isdir(d):
             for name in os.listdir(d):
@@ -390,6 +398,8 @@ def main(argv):
 
     a3_claims = run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_start)
     print("A3 done: %d claims [%s]" % (a3_claims, seconds(t_start)), flush=True)
+    a4_claims = run_a4(config, add, evidence, failures, out, t_start)
+    print("A4 done: %d claims [%s]" % (a4_claims, seconds(t_start)), flush=True)
 
     report = build_report(os.path.join(out, "claims.jsonl"), log_path)
     write_text(os.path.join(out, "REPORT.md"), report + "\n")
@@ -532,8 +542,9 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
     for name, _, _ in PARAMS:
         conj, R, disc, scope, fresh_formal, fresh_text, fq, brel, bh = frozen[name]
         p_i = pindex[name]
-        M = [[vt[a][b][p_i] for b in R] for a in R]
-        if sha256_of_obj(M) != fresh_formal["M_sha256"] or R != fresh_formal["basis"]:
+        R, M = basis_block(vt, R, p_i)
+        stored = store_formal(store, fq)
+        if sha256_of_obj(M) != stored["M_sha256"] or R != stored["basis"]:
             # review R1-N4: the check must use exactly the frozen R and M
             failures.append("frozen R or M differs at the fresh check " + name + " k=" + str(k))
             add(fresh_formal, fresh_text, disc_id_of(pieces, scope), "computed",
@@ -797,6 +808,24 @@ def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_star
     hclass = {c: [i for i, g in enumerate(new) if I.instance_class(g) == c] for c in ("edge", "non-edge")}
     print("A3 look: %d held-out instances (edge %d, non-edge %d) evaluated [%s]" % (
         len(new), len(hclass["edge"]), len(hclass["non-edge"]), seconds(t_start)), flush=True)
+    # coverage of the held-out set (card A04 item 1): every instance on nmax + 1 vertices
+    hbody = {"rule": I.HELDOUT_RULE, "n": nmax + 1, "instances": [[g.n, [list(e) for e in g.edges]] for g in new]}
+    hid = "instances:n=" + str(nmax + 1) + ":" + sha256_of_obj(hbody)
+    hburn = burnside_count(2, nmax + 1) - burnside_count(2, nmax)
+    cov_ok = m is None and len(new) == hburn and len(set(new)) == len(new)
+    if m is None and not cov_ok:
+        failures.append("A3 held-out set does not cover every instance on " + str(nmax + 1) + " vertices")
+    cov_claim = add(
+        {"type": "heldout-census", "applies_to": hid, "n": nmax + 1, "count": len(new), "rule": I.HELDOUT_RULE,
+         "split": ho.split_id},
+        "The held-out set " + ho.split_id + " lists every simple graph on exactly " + str(nmax + 1) + " vertices with "
+        "a marked ordered pair (u, v), one per isomorphism class fixing u and v.",
+        hid, "enumerated-with-coverage" if cov_ok else "observation",
+        evidence({hrel: hh}, {}, "census.burnside_count(2, n) - burnside_count(2, n - 1) (Burnside's lemma)",
+                 ("pass: " if cov_ok else "FAIL: ") + str(hburn) + " orbits vs " + str(len(new)) + " instances",
+                 burnside_count=hburn),
+        gives="yes" if cov_ok else "no")
+    uid = "instances:n<=" + str(nmax + 1) + ":" + sha256_of_obj({"census": iid, "heldout": hid})
     for hq, cls, p, vec, hformal, htext, icl in frozen:
         if p is None:
             rows = [[hvals[i][5][pindex["matchings"]], hplanted[i]] for i in hclass[cls]]
@@ -811,10 +840,21 @@ def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_star
         if fails:
             g = new[hclass[cls][fails[0]]]
             first = [g.n, [list(e) for e in g.edges]]
-        add(hformal, htext, iid, "computed",
+        add(hformal, htext, iid, "enumerated-with-coverage" if cov_ok else "computed",
             evidence({irel: ih, hrel: hh}, {}, "direct exact evaluation on every held-out instance of the class",
                      "computed", instances=len(rows), failures=len(fails), first_failure=first, **extra),
             gives=gives, rests_on=[icl])
+        uformal = {k_: v_ for k_, v_ in hformal.items() if k_ not in ("heldout", "applies_to")}
+        uformal.update(type="identity-upto", applies_to=uid, n_max=nmax + 1, census=iid, heldout_census=hid)
+        add(uformal,
+            ("PLANTED CONTROL. " if p is None else "") + "With f = " + hformal["param"] + ", the identity " +
+            I.identity_text("f" if p is not None else "m", hformal["columns"], vec) + " holds on every " + cls +
+            " instance with 3 <= n <= " + str(nmax + 1) + " (a conjecture about all graphs; this is its enumerated "
+            "scope).",
+            uid, "enumerated-with-coverage" if cov_ok else "computed",
+            evidence({irel: ih, hrel: hh}, {}, "the census identity claim and the held-out check on every instance on " +
+                     str(nmax + 1) + " vertices", "computed", heldout_failures=len(fails), **extra),
+            gives=gives, rests_on=[icl, cov_claim])
         if p is None:
             refused = bool(fails)
             if not refused:
@@ -842,6 +882,90 @@ def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_star
             gives="yes" if inside else "no", rests_on=[span_claim])
     write_json(out, "a3/identities.json", {"census": iid, "heldout": ho.split_id, "identities": table})
     return len(store.records) - before
+
+
+def run_a4(config, add, evidence, failures, out, t_start):
+    """A4: the matchings connectivity matrix H_t, its certified ranks, a GF(2) basis."""
+    n_claims = 0
+    for t in A4_T[config]:
+        ms, H = TSP.matrix(t)
+        size = len(ms)
+        hsha = sha256_of_obj(H)
+        mid = "matchings-matrix:t=" + str(t) + ":" + hsha
+        hrel = "a4/H-t" + str(t) + ".json.gz"
+        hh = write_json(out, hrel, {"t": t, "matchings": [[list(p) for p in m] for m in ms], "H": H})
+        sym = is_symmetric(H)
+        if not sym:
+            failures.append("H_t not symmetric t=" + str(t))
+        mclaim = add(
+            {"type": "matchings-matrix", "applies_to": mid, "t": t, "size": size, "matrix_sha256": hsha,
+             "definition": A4_DEFINITION},
+            "The matrix H_" + str(t) + " built from the definition (" + A4_DEFINITION + ") has " + str(size) +
+            " rows, SHA-256 " + hsha + ", and is symmetric.",
+            mid, "computed", evidence({}, {hrel: hh}, "symmetry checked; skeinlab.tsp builds it from the definition",
+                                      "symmetric" if sym else "NOT symmetric"),
+            gives="yes" if sym else "no")
+        n_claims += 1
+        certs, ranks = [], {}
+        for p in A4_FIELDS:
+            cert = certify_rank(H, p)
+            ok, why = check_certificate(H, cert)
+            certs.append(cert)
+            fld = field_name(p)
+            if not ok:
+                failures.append("A4 certificate t=" + str(t) + " " + fld + ": " + why)
+            kind, gives, extra = rank_outcome(ok, why)
+            ranks[fld] = (cert, ok, add(
+                {"type": "matrix-rank", "applies_to": mid, "t": t, "field": fld, "rank": cert["rank"], "size": size,
+                 "matrix_sha256": hsha},
+                "Over " + fld + ", the " + str(size) + " x " + str(size) + " matrix H_" + str(t) + " has rank exactly " +
+                str(cert["rank"]) + " (the whole matrix, so this is its rank, not a bound).",
+                mid, kind, evidence({hrel: hh}, {}, CHECKER, ("pass: " if ok else "FAIL: ") + why,
+                                    proposer="skeinlab.linalg.certify_rank (" + cert["method"] + ")", **extra),
+                gives=gives, rests_on=[mclaim]))
+            n_claims += 1
+            print("  A4 t=%d size %d over %s: rank %d [%s]" % (t, size, fld, cert["rank"], seconds(t_start)), flush=True)
+        krel = "a4/certs-t" + str(t) + ".json.gz"
+        kh = write_json(out, krel, {"t": t, "matrix_sha256": hsha, "certificates": certs})
+        cert2, ok2, rid2 = ranks["GF(2)"]
+        expected = 2 ** (t // 2 - 1)
+        add({"type": "a4-finish-check", "applies_to": mid, "t": t, "field": "GF(2)", "expected_value": expected,
+             "expected_source": A4_SOURCE, "role": "literature comparison, not evidence"},
+            "Comparison: the certified GF(2) rank of H_" + str(t) + " equals 2^(t/2 - 1) = " + str(expected) +
+            ", the value in " + A4_SOURCE + ".",
+            mid, "observation", evidence({krel: kh}, {}, "none (comparison)", "agree" if cert2["rank"] == expected else "differ",
+                                         certified_rank=cert2["rank"]),
+            gives="yes" if cert2["rank"] == expected else "no", rests_on=[rid2])
+        n_claims += 1
+        basis = [ms[i] for i in cert2["basis_rows"]]
+        greedy = [m for m in ms if TSP.two_choice(m)]
+        add({"type": "a4-basis", "applies_to": mid, "t": t, "field": "GF(2)",
+             "basis": [[list(p) for p in m] for m in basis]},
+            "The rows of these " + str(len(basis)) + " perfect matchings span H_" + str(t) + " over GF(2).",
+            mid, "computed" if ok2 else "estimate",
+            evidence({hrel: hh}, {}, CHECKER + "; the GF(2) certificate's basis rows and recombination of every row",
+                     "pass" if ok2 else "FAIL", basis_size=len(basis), paper_size=expected,
+                     common_pairs=[list(p) for p in TSP.common_pairs(basis)],
+                     every_basis_matching_two_choice=all(TSP.two_choice(m) for m in basis),
+                     two_choice_matchings=len(greedy), basis_equals_two_choice_set=sorted(basis) == sorted(greedy),
+                     **({} if ok2 else {"stop": "checker refused the GF(2) certificate"})),
+            gives="yes" if ok2 else "unknown", rests_on=[mclaim])
+        n_claims += 1
+    return n_claims
+
+
+def basis_block(vt, R, p):
+    """(R, M) as the new-piece check uses them, recomputed after the look from the discovery values.
+    Review R1-N4: the caller compares them with the frozen claim read back from the store."""
+    R = list(R)
+    return R, [[vt[a][b][p] for b in R] for a in R]
+
+
+def store_formal(store, claim_id):
+    for rec in reversed(store.records):
+        if rec["id"] == claim_id:
+            return rec["statement"]["formal"]
+    raise KeyError(claim_id)
 
 
 def direct_refutation_search(fn, graphs):

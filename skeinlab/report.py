@@ -30,7 +30,8 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "split", "gluing-prediction", "discovery-reaches-rank", "fresh-prediction",
                   "algebra-closure", "algebra-commutative", "algebra-associative", "refutation-pair",
                   "refutation-pair-exists", "instance-census", "edit-matrix-rank", "identity", "identity-heldout",
-                  "identity-span", "identity-comparison", "planted-control")
+                  "identity-span", "identity-comparison", "planted-control", "heldout-census", "identity-upto",
+                  "matchings-matrix", "matrix-rank", "a4-finish-check", "a4-basis")
 PRESENTED = ("candidate", "finding")
 OVERCLAIM_WINDOW = 8
 _PHRASE = re.compile(r"connection[\s\-_]+(rank|matrix)", re.I)
@@ -130,6 +131,62 @@ def _readable(f, symbol="f"):
     return out + " = 0"
 
 
+def _a4_section(w, by_type, status):
+    mats = by_type.get("matchings-matrix", [])
+    if not mats:
+        return
+    w("## A4: the matchings connectivity matrix H_t")
+    w("")
+    w("Definition: " + mats[0]["statement"]["formal"]["definition"] + ". Each rank is the exact rank of the whole "
+      "matrix, certified by a nonzero minor and an exact recombination of every row, re-checked by "
+      "`skeinlab/linalg_check.py`.")
+    w("")
+    ranks = {}
+    fields = []
+    for r in by_type.get("matrix-rank", []):
+        g = r["statement"]["formal"]
+        ranks[(g["t"], g["field"])] = str(g["rank"]) + ("" if status(r) == "yes" else "?")
+        if g["field"] not in fields:
+            fields.append(g["field"])
+    w("| t | size | " + " | ".join("rank over " + f for f in fields) + " | matrix reads |")
+    w("|---|---|" + "---|" * len(fields) + "---|")
+    for m in mats:
+        g = m["statement"]["formal"]
+        w("| " + " | ".join([str(g["t"]), str(g["size"])] + [ranks.get((g["t"], f), "-") for f in fields] +
+                            [status(m)]) + " |")
+    w("")
+    fin = by_type.get("a4-finish-check", [])
+    if fin:
+        w("Finish check (literature comparison, not evidence): the certified GF(2) rank against 2^(t/2 - 1), from " +
+          fin[0]["statement"]["formal"]["expected_source"] + ".")
+        w("")
+        w("| t | certified GF(2) rank | 2^(t/2 - 1) | reads |")
+        w("|---|---|---|---|")
+        for r in fin:
+            g = r["statement"]["formal"]
+            w("| " + " | ".join([str(g["t"]), str(r["evidence"].get("certified_rank")), str(g["expected_value"]),
+                                 status(r)]) + " |")
+        w("")
+    bases = by_type.get("a4-basis", [])
+    if bases:
+        w("GF(2) bases (the basis rows of the certificate; every row of H_t recombines from them). Observation "
+          "columns are computed facts about the basis found, not claims about any basis in the literature.")
+        w("")
+        w("\"Two-choice\": the matching arises by repeatedly pairing the smallest unmatched point with one of the "
+          "two smallest other unmatched points.")
+        w("")
+        w("| t | basis size | size 2^(t/2 - 1) | pairs common to all basis matchings | every basis matching is two-choice | two-choice matchings | basis = the two-choice matchings | reads |")
+        w("|---|---|---|---|---|---|---|---|")
+        for r in bases:
+            g, e = r["statement"]["formal"], r["evidence"]
+            w("| " + " | ".join([str(g["t"]), str(e.get("basis_size")), str(e.get("paper_size")),
+                                 str(e.get("common_pairs")) if e.get("common_pairs") else "none",
+                                 "yes" if e.get("every_basis_matching_two_choice") else "no",
+                                 str(e.get("two_choice_matchings")),
+                                 "yes" if e.get("basis_equals_two_choice_set") else "no", status(r)]) + " |")
+        w("")
+
+
 def _a3_section(w, by_type, status):
     census = by_type.get("instance-census", [])
     if not census:
@@ -161,20 +218,33 @@ def _a3_section(w, by_type, status):
              for r in by_type.get("edit-matrix-rank", [])}
     spans = {(r["statement"]["formal"]["param"], r["statement"]["formal"]["class"]): r
              for r in by_type.get("identity-span", [])}
-    w("| parameter | class | rank of edit matrix | identity (f = the parameter) | census | held-out instances | held-out failures | held-out reads |")
-    w("|---|---|---|---|---|---|---|---|")
+    upto = {}
+    for r in by_type.get("identity-upto", []):
+        g = r["statement"]["formal"]
+        upto[(g["param"], g["class"], tuple(g["coefficients"]), g["planted"])] = r
+    for r in by_type.get("heldout-census", []):
+        g = r["statement"]["formal"]
+        w("Held-out set: every instance on exactly " + str(g["n"]) + " vertices, " + str(g["count"]) +
+          " instances (Burnside count " + str(r["evidence"].get("burnside_count")) + "; reads " + status(r) + ").")
+        w("")
+    w("| parameter | class | rank of edit matrix | identity (f = the parameter) | census | held-out instances | held-out failures | held-out reads | holds for every n <= " +
+      str(max([r["statement"]["formal"]["n_max"] for r in upto.values()] or [0])) + " |")
+    w("|---|---|---|---|---|---|---|---|---|")
     found = set()
     for rec in by_type.get("identity", []):
         g = rec["statement"]["formal"]
         if g["planted"]:
             continue
         found.add((g["param"], g["class"]))
-        h = heldout_of.get((g["param"], g["class"], tuple(g["coefficients"]), False))
+        key = (g["param"], g["class"], tuple(g["coefficients"]), False)
+        h = heldout_of.get(key)
+        u = upto.get(key)
         rk = ranks.get((g["param"], g["class"]))
         w("| " + " | ".join([g["param"], g["class"], str(rk["statement"]["formal"]["rank"]) if rk else "?",
                              _readable(g) + ("" if rec["evidence"].get("in_reduced_basis") else " (dependent)"),
                              status(rec), str(h["evidence"].get("instances")) if h else "-",
-                             str(h["evidence"].get("failures")) if h else "-", status(h) if h else "-"]) + " |")
+                             str(h["evidence"].get("failures")) if h else "-", status(h) if h else "-",
+                             status(u) if u else "-"]) + " |")
     w("")
     none = [k for k in ranks if k not in found]
     if none:
@@ -481,6 +551,7 @@ def build_report(claims_path, holdout_log_path):
         w("")
 
     _a3_section(w, by_type, status)
+    _a4_section(w, by_type, status)
 
     w("## Held-out look log")
     w("")

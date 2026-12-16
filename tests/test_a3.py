@@ -182,16 +182,15 @@ class Search(unittest.TestCase):
 
 class Planted(unittest.TestCase):
     def test_planted_holds_up_to_n_max_and_fails_one_vertex_later(self):
-        for nmax in (4, 6):
-            t = (nmax - 1) // 2
-            p = [n for n, _, _ in PARAMS].index("matchings")
-            fn = PARAMS[p][1]
-            if nmax == 4:
-                for g in I.instance_census(nmax):
-                    du = I.edits(g)[5]
-                    self.assertEqual(fn(du), I.matchings_up_to(du, t))
-            new = I.fresh_instances(nmax + 1, 60)
-            self.assertTrue(any(fn(I.edits(g)[5]) != I.matchings_up_to(I.edits(g)[5], t) for g in new))
+        # the full configuration's case (n_max = 6, n = 7) is checked by every full run_all
+        nmax = 4
+        t = (nmax - 1) // 2
+        fn = PARAMS[[n for n, _, _ in PARAMS].index("matchings")][1]
+        for g in I.instance_census(nmax):
+            du = I.edits(g)[5]
+            self.assertEqual(fn(du), I.matchings_up_to(du, t))
+        new = I.fresh_instances(nmax + 1)
+        self.assertTrue(any(fn(I.edits(g)[5]) != I.matchings_up_to(I.edits(g)[5], t) for g in new))
 
 
 class InstancesProtocol(TempDir):
@@ -240,8 +239,9 @@ class SmallRunA3(TempDir):
         reader = StatusReader(recs)
         held = [r for r in recs if r["statement"]["formal"]["type"] == "identity-heldout"]
         frozen = [r for r in held if r["kind"] == "conjecture"]
-        tested = [r for r in held if r["kind"] == "computed"]
+        tested = [r for r in held if r["kind"] != "conjecture"]
         self.assertEqual(len(frozen), len(tested))
+        self.assertEqual({r["kind"] for r in tested}, {"enumerated-with-coverage"})
         pos = {r["id"]: n for n, r in enumerate(recs)}
         self.assertLess(max(pos[r["id"]] for r in frozen), min(pos[r["id"]] for r in tested))
         look = [e for e in read_log(os.path.join(self.dir, "holdout_log.jsonl"))
