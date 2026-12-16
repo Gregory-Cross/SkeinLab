@@ -5,7 +5,7 @@ import unittest
 
 from skeinlab.claims import Store, make_claim
 from skeinlab.holdout import HeldOut, HoldoutError, read_log
-from skeinlab.report import ScopeRefused, StoredAnswerRefused, build_report, check_scope
+from skeinlab.report import ScopeRefused, StoredAnswerRefused, build_report, check_scope, rank_text
 
 
 def ev():
@@ -44,8 +44,7 @@ def rank_claim(formal_extra=None, text=None, scope="census:x"):
               "field": "Q", "rank": 3, "rows": 5, "table_sha256": "0" * 64,
               "bound_on_connection_rank": "lower"}
     formal.update(formal_extra or {})
-    return make_claim(formal, text or "The finite table has rank exactly 3; a lower bound.", scope,
-                      "computed", ev())
+    return make_claim(formal, text or rank_text("Q", 5, "p", scope, 3, 1), scope, "computed", ev())
 
 
 class TempDir(unittest.TestCase):

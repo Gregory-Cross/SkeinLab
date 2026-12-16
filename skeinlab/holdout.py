@@ -45,7 +45,8 @@ class HeldOut:
             self.split_id = "split:" + sha256_of_obj(items)
             created = {"event": "created", "split": self.split_id, "size": len(items)}
         else:
-            self.split_id = "fresh:" + sha256_of_obj(_spec)
+            prefix = "instances:" if _spec.get("kind") == "A3 instances" else "fresh:"
+            self.split_id = prefix + sha256_of_obj(_spec)
             created = {"event": "created", "split": self.split_id, "spec": _spec}
         self.log_path = log_path
         self._store_ids = store_ids
@@ -64,6 +65,14 @@ class HeldOut:
         from .census import FRESH_RULE, fresh_pieces
         spec = {"k": k, "n": n, "m": m, "rule": FRESH_RULE}
         return cls(None, log_path, store_ids, _generator=lambda: fresh_pieces(k, n, m), _spec=spec)
+
+    @classmethod
+    def instances(cls, n, m, log_path, store_ids):
+        """A held-out set of A3 instances on exactly n vertices that does not exist until the look
+        (identities.fresh_instances(n, m), called only inside look())."""
+        from .identities import HELDOUT_RULE, fresh_instances
+        spec = {"kind": "A3 instances", "n": n, "m": m, "rule": HELDOUT_RULE}
+        return cls(None, log_path, store_ids, _generator=lambda: fresh_instances(n, m), _spec=spec)
 
     def look(self, frozen_query_ids):
         if self._looked:

@@ -162,7 +162,7 @@ class FreshProtocol(TempDir):
             if any(part in base for part in ("results", ".git", "__pycache__")):
                 continue
             for f in files:
-                if f.endswith(".py") and f != "test_r1.py":
+                if f.endswith(".py") and not f.startswith("test_"):
                     path = os.path.join(base, f)
                     with open(path, encoding="utf-8") as fh:
                         if "fresh_pieces(" in fh.read():

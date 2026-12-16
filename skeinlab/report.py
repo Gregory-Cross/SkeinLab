@@ -8,9 +8,10 @@ Before rendering anything, every claim passes check_scope, which refuses (ScopeR
 - a statement whose formal "applies_to" differs from the claim's scope;
 - a table-rank statement that does not mark itself as a lower bound on the connection rank,
   or any formal field that states a connection rank;
-- readable text with a number within OVERCLAIM_WINDOW words after "connection rank" or
-  "connection matrix" that is not preceded there by "at least" (rank texts come from
-  rank_text, one template);
+- a table-rank statement whose text is not exactly rank_text(...) regenerated from its formal;
+- any readable text with a number (digits or a number word) within OVERCLAIM_WINDOW words after
+  "connection rank" or "connection matrix" (whitespace, hyphen or underscore between the words)
+  unless "at least" comes right before that number;
 - (StoredAnswerRefused) presented_as other than "candidate" or "finding"; a "finding"
   without integer basis_size and discovery_size, or not a prediction summary; a finding whose
   basis has at least as many pieces as the census it was fitted on. That threshold
@@ -28,11 +29,15 @@ from .util import file_sha256
 RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-comparison", "checker-control",
                   "split", "gluing-prediction", "discovery-reaches-rank", "fresh-prediction",
                   "algebra-closure", "algebra-commutative", "algebra-associative", "refutation-pair",
-                  "refutation-pair-exists")
+                  "refutation-pair-exists", "instance-census", "edit-matrix-rank", "identity", "identity-heldout",
+                  "identity-span", "identity-comparison", "planted-control")
 PRESENTED = ("candidate", "finding")
 OVERCLAIM_WINDOW = 8
-_PHRASE = re.compile(r"connection (rank|matrix)", re.I)
-_NUMBER = re.compile(r"(?<![\w.])[0-9]+(?![\w])")
+_PHRASE = re.compile(r"connection[\s\-_]+(rank|matrix)", re.I)
+_WORD = re.compile(r"[a-z]+|[0-9]+", re.I)
+NUMBER_WORDS = frozenset(("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                          "fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy "
+                          "eighty ninety hundred thousand million").split())
 
 
 class ScopeRefused(ValueError):
@@ -44,21 +49,31 @@ class StoredAnswerRefused(ScopeRefused):
 
 
 def rank_text(field, rows, param, scope, rank, k, what="gluing table"):
-    """The one template for every rank statement (review N3)."""
-    return ("Over " + field + ", the " + str(rows) + " x " + str(rows) + " " + what + " of " + param + " on " +
-            scope + " has rank exactly " + str(rank) + ". Scope: this finite table only. It is a submatrix of "
-            "the connection matrix, so the lower bound it gives is: connection rank at least " + str(rank) +
-            ", for k = " + str(k) + " boundary vertices over " + field + ". It does not give that rank's value.")
+    """The one template for every rank statement (reviews N3, R1-N2). check_scope regenerates
+    it from the formal and refuses a table-rank claim whose text differs."""
+    return ("For k = " + str(k) + " boundary vertices, over " + str(field) + ": the " + str(rows) + " x " + str(rows) +
+            " " + what + " of " + str(param) + " on " + str(scope) + " has rank exactly " + str(rank) + ". This finite "
+            "table is a submatrix of the connection matrix; the only bound it gives is connection rank at least " +
+            str(rank) + ", never its value.")
 
 
 def overclaims(text):
-    """True if a number follows "connection rank/matrix" within the window without "at least"."""
+    """True if a number (digits or a number word) appears within OVERCLAIM_WINDOW words after
+    "connection rank" or "connection matrix" (any whitespace, hyphen or underscore between the
+    words), unless the two words right before that number are "at least"."""
     for m in _PHRASE.finditer(text):
-        window = " ".join(text[m.end():].split()[:OVERCLAIM_WINDOW])
-        for num in _NUMBER.finditer(window):
-            if "at least" not in window[:num.start()].lower():
-                return True
+        words = [w.lower() for w in _WORD.findall(text[m.end():])[:OVERCLAIM_WINDOW]]
+        for i, w in enumerate(words):
+            if w.isdigit() or w in NUMBER_WORDS:
+                if words[max(0, i - 2):i] != ["at", "least"]:
+                    return True
     return False
+
+
+def expected_rank_text(rec):
+    f = rec["statement"]["formal"]
+    what = "discovery block of the gluing table" if f.get("block") == "discovery" else "gluing table"
+    return rank_text(f.get("field"), f.get("rows"), f.get("param"), rec["scope"], f.get("rank"), f.get("k"), what)
 
 
 def stores_answers(formal):
@@ -91,12 +106,117 @@ def check_scope(rec):
             raise ScopeRefused(rec["id"] + ": formal field " + key + " states a connection rank")
     if kind == "table-rank" and formal.get("bound_on_connection_rank") != "lower":
         raise ScopeRefused(rec["id"] + ": a finite table gives only a lower bound on the connection rank")
+    if kind == "table-rank" and rec["statement"]["text"] != expected_rank_text(rec):
+        raise ScopeRefused(rec["id"] + ": a rank text must be exactly the rank_text template for its formal")
     if overclaims(rec["statement"]["text"]):
         raise ScopeRefused(rec["id"] + ": text states a connection rank as a value")
 
 
 def _short(h):
     return h.split(":")[-1][:16]
+
+
+def _readable(f, symbol="f"):
+    terms = []
+    for c, name in zip(f["coefficients"], f["columns"]):
+        if c:
+            mag = "" if abs(c) == 1 else str(abs(c)) + " "
+            terms.append(("-" if c < 0 else "+", mag + symbol + "(" + name + ")"))
+    if not terms:
+        return "0 = 0"
+    out = ("-" if terms[0][0] == "-" else "") + terms[0][1]
+    for s, t in terms[1:]:
+        out += " " + s + " " + t
+    return out + " = 0"
+
+
+def _a3_section(w, by_type, status):
+    census = by_type.get("instance-census", [])
+    if not census:
+        return
+    c = census[0]
+    f = c["statement"]["formal"]
+    w("## A3: identities among local edits")
+    w("")
+    w("Scope: identities are conjectures about all graphs; they hold on the discovery census and the held-out "
+      "instances where the columns below read yes, and nowhere else is claimed.")
+    w("")
+    w("- Discovery census `" + _short(c["scope"]) + "`: " + str(f["count"]) + " instances, " + f["rule"] + ". Burnside "
+      "count " + str(c["evidence"].get("burnside_count")) + "; reads " + status(c) + ".")
+    w("- Edits: " + f["edits"])
+    w("- Search: for each parameter and each class (edge or non-edge instances), the exact rational nullspace of the "
+      "matrix of the seven edit values, as all its minimal-support integer identities (circuits), exhaustive over "
+      "all 127 column supports. Each identity is checked directly on every instance, then frozen as a conjecture "
+      "before one look at held-out instances with one more vertex, generated inside the look.")
+    w("")
+    post = {}
+    for rec in by_type.get("identity-heldout", []):
+        if rec["kind"] != "conjecture":
+            post[rec["statement_id"]] = rec
+    heldout_of = {}
+    for rec in by_type.get("identity-heldout", []):
+        g = rec["statement"]["formal"]
+        heldout_of[(g["param"], g["class"], tuple(g["coefficients"]), g["planted"])] = post.get(rec["statement_id"])
+    ranks = {(r["statement"]["formal"]["param"], r["statement"]["formal"]["class"]): r
+             for r in by_type.get("edit-matrix-rank", [])}
+    spans = {(r["statement"]["formal"]["param"], r["statement"]["formal"]["class"]): r
+             for r in by_type.get("identity-span", [])}
+    w("| parameter | class | rank of edit matrix | identity (f = the parameter) | census | held-out instances | held-out failures | held-out reads |")
+    w("|---|---|---|---|---|---|---|---|")
+    found = set()
+    for rec in by_type.get("identity", []):
+        g = rec["statement"]["formal"]
+        if g["planted"]:
+            continue
+        found.add((g["param"], g["class"]))
+        h = heldout_of.get((g["param"], g["class"], tuple(g["coefficients"]), False))
+        rk = ranks.get((g["param"], g["class"]))
+        w("| " + " | ".join([g["param"], g["class"], str(rk["statement"]["formal"]["rank"]) if rk else "?",
+                             _readable(g) + ("" if rec["evidence"].get("in_reduced_basis") else " (dependent)"),
+                             status(rec), str(h["evidence"].get("instances")) if h else "-",
+                             str(h["evidence"].get("failures")) if h else "-", status(h) if h else "-"]) + " |")
+    w("")
+    none = [k for k in ranks if k not in found]
+    if none:
+        w("No identity on the discovery census (edit matrix of full rank 7): " +
+          ", ".join(p + " (" + cl + ")" for p, cl in none) + ".")
+        w("")
+    w("\"(dependent)\": a minimal identity that is a combination of the sparser ones listed before it; the others "
+      "form a basis. Span check (the listed identities span every identity on the census): " +
+      str(sum(1 for r in spans.values() if status(r) == "yes")) + " of " + str(len(spans)) + " read yes.")
+    w("")
+    planted = [r for r in by_type.get("identity", []) if r["statement"]["formal"]["planted"]]
+    controls = by_type.get("planted-control", [])
+    if planted:
+        w("### Planted false identity (control)")
+        w("")
+        for rec in planted:
+            g = rec["statement"]["formal"]
+            h = heldout_of.get((g["param"], g["class"], tuple(g["coefficients"]), True))
+            w("- " + g["param"] + ", " + g["class"] + " instances: " + _readable(g, "m") + ". Why: " +
+              g["planted_reason"] + ".")
+            w("- On the discovery census: reads " + status(rec) + " (" + str(rec["evidence"].get("instances")) +
+              " instances, " + str(rec["evidence"].get("failures")) + " failures).")
+            if h:
+                w("- On the held-out instances: reads " + status(h) + " (" + str(h["evidence"].get("instances")) +
+                  " instances, " + str(h["evidence"].get("failures")) + " failures).")
+        for rec in controls:
+            w("- Statement \"the held-out check refuses the planted identity\": reads " + status(rec) + ".")
+        w("")
+    comps = by_type.get("identity-comparison", [])
+    if comps:
+        w("### Literature comparisons (comparisons, not evidence)")
+        w("")
+        w("| parameter | class | known identity | source | in the span of the found identities | found as a minimal identity |")
+        w("|---|---|---|---|---|---|")
+        for rec in comps:
+            g = rec["statement"]["formal"]
+            w("| " + " | ".join([g["param"], g["class"], _readable(g), g["source"], status(rec),
+                                 "yes" if rec["evidence"].get("found_as_minimal_identity") else "no"]) + " |")
+        w("")
+        w("Where the colouring rows read yes, the search matches the known deletion-contraction recurrence "
+          "(literature comparison, not evidence).")
+        w("")
 
 
 def build_report(claims_path, holdout_log_path):
@@ -274,14 +394,19 @@ def build_report(claims_path, holdout_log_path):
           "census, was frozen in the store before the look. The new pieces have one more vertex than any "
           "census piece; they are generated inside the look and no value on them exists before it. ND = new x "
           "(discovery minus basis) pairs, NN = new x new pairs. A new piece's coordinates come from its values "
-          "on the basis pieces only. Statement: the frozen prediction holds on all these pairs.")
+          "on the basis pieces only. Statement: the frozen prediction holds on all these pairs; a pass means "
+          "rank(discovery and new block) = r, with r the discovery basis size. Every interior component of a new "
+          "piece meets the boundary (no floating components); \"one / several\" counts new pieces with one "
+          "interior component and with several (a product of smaller pieces).")
         w("")
-        w("| parameter | k | basis / discovery | new pieces | ND pairs | ND failures | NN pairs | NN failures | unproved | reads | stores the answers |")
+        w("| parameter | k | basis / discovery | new pieces (one / several) | ND pairs | ND failures | NN pairs | NN failures | unproved | reads | stores the answers |")
         w("|---|---|---|---|---|---|---|---|---|---|---|")
         for rec in fresh:
             f, e = rec["statement"]["formal"], rec["evidence"]
+            cl = e.get("new_piece_classes") or {}
             w("| " + " | ".join([f["param"], str(f["k"]), str(f["basis_size"]) + " / " + str(f["discovery_size"]),
-                                 str(e.get("new_pieces")), str(e.get("pairs_ND")), str(e.get("failures_ND")),
+                                 str(e.get("new_pieces")) + " (" + str(cl.get("one")) + " / " + str(cl.get("several")) + ")",
+                                 str(e.get("pairs_ND")), str(e.get("failures_ND")),
                                  str(e.get("pairs_NN")), str(e.get("failures_NN")),
                                  str(e.get("unproved_ND", 0) + e.get("unproved_NN", 0)), status(rec),
                                  "yes" if stores_answers(f) else "no"]) + " |")
@@ -354,6 +479,8 @@ def build_report(claims_path, holdout_log_path):
             w("| " + " | ".join([f["param"], str(f["k"]), str(f["G1"]), str(f["G2"]), str(e.get("f_G1")), str(f["H"]),
                                  str(e.get("glued_G1")), str(e.get("glued_G2")), status(rec)]) + " |")
         w("")
+
+    _a3_section(w, by_type, status)
 
     w("## Held-out look log")
     w("")

@@ -33,7 +33,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 from skeinlab import algebra as A  # noqa: E402
-from skeinlab.census import FRESH_RULE, GENERATOR, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
+from skeinlab import identities as I  # noqa: E402
+from skeinlab.census import FRESH_RULE, GENERATOR, piece_class, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
 from skeinlab.claims import Store, make_claim  # noqa: E402
 from skeinlab.graphs import glue  # noqa: E402
 from skeinlab.holdout import HeldOut  # noqa: E402
@@ -51,6 +52,23 @@ CONFIGS = {
 # Number of new pieces per k for the genuine held-out test. A run-time budget (card A02-R1:
 # about 10 minutes in all), not a derived number.
 FRESH_M = {"full": 150, "small": 12}
+# A3 (card A03): discovery instances with 3 <= n <= A3_NMAX, held-out instances on A3_NMAX + 1
+# vertices, A3_M of them. Budgets, not derived numbers.
+A3_NMAX = {"full": 6, "small": 4}
+A3_M = {"full": 300, "small": 40}
+# Literature comparisons for A3 (card A03). Used only after the search and the look, to label
+# what was found; the search (skeinlab/identities.py) never sees these.
+LITERATURE = (
+    ("proper-colourings-q2", "edge", {"G": 1, "G-e": -1, "G/e kept": 1}, "deletion-contraction recurrence"),
+    ("proper-colourings-q3", "edge", {"G": 1, "G-e": -1, "G/e kept": 1}, "deletion-contraction recurrence"),
+    ("proper-colourings-q4", "edge", {"G": 1, "G-e": -1, "G/e kept": 1}, "deletion-contraction recurrence"),
+    ("proper-colourings-q2", "non-edge", {"G": 1, "G+e": -1, "G/e kept": -1}, "addition-contraction recurrence"),
+    ("proper-colourings-q3", "non-edge", {"G": 1, "G+e": -1, "G/e kept": -1}, "addition-contraction recurrence"),
+    ("proper-colourings-q4", "non-edge", {"G": 1, "G+e": -1, "G/e kept": -1}, "addition-contraction recurrence"),
+    ("spanning-trees", "edge", {"G": 1, "G-e": -1, "G/e kept": -1}, "deletion-contraction, parallel edges kept"),
+    ("acyclic-orientations", "edge", {"G": 1, "G-e": -1, "G/e merged": -1}, "deletion-contraction, merged contraction"),
+    ("matchings", "edge", {"G": 1, "G-e": -1, "G-u-v": -1}, "matchings recurrence on an edge"),
+)
 RANDOM_CAP = 300
 RANDOM = "random-control"
 FIELDS = (None, 2, P_LARGE)
@@ -84,7 +102,7 @@ def clean(out):
         path = os.path.join(out, name)
         if os.path.exists(path):
             os.remove(path)
-    for sub in ("census", "tables", "certs", "a2"):
+    for sub in ("census", "tables", "certs", "a2", "a3"):
         d = os.path.join(out, sub)
         if os.path.isdir(d):
             for name in os.listdir(d):
@@ -360,7 +378,7 @@ def main(argv):
                         add(formal, text, scope, "computed",
                             evidence({trel: th}, {}, CHECKER, "ACCEPTED" if acc else "refused", reason=why),
                             gives=control_outcome(acc))
-            info[name] = (scope, tsha, trel, th, rank_ids["Q"])
+            info[name] = (scope, tsha, trel, th, rank_ids["Q"], tclaim, scope_claim)
             print("  %-22s N=%-4d ranks Q/GF(2)/GF(p) = %s  [%s]" % (
                 name, len(T), "/".join(str(c["rank"]) for c in certs), seconds(t_start)), flush=True)
 
@@ -369,6 +387,9 @@ def main(argv):
                            store, add, evidence, log_path, failures, out, t_start)
         print("  A2 done: %d claims [%s]" % (a2_claims, seconds(t_start)), flush=True)
         del vt
+
+    a3_claims = run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_start)
+    print("A3 done: %d claims [%s]" % (a3_claims, seconds(t_start)), flush=True)
 
     report = build_report(os.path.join(out, "claims.jsonl"), log_path)
     write_text(os.path.join(out, "REPORT.md"), report + "\n")
@@ -415,7 +436,7 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
     # basis, frozen prediction (discovery block only), frozen new-piece conjecture
     frozen = {}
     for name, _, conv in PARAMS:
-        scope, tsha, trel, th, _ = info[name]
+        scope, tsha, trel, th = info[name][:4]
         gl, disc, held, disc_id, split_claim = pieces[scope]
         p_i = pindex[name]
         D = [[vt[i][j][p_i] for j in disc] for i in disc]
@@ -505,12 +526,20 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
                                 "pieces": [[g.n, [list(e) for e in g.edges]] for g in new]})
     full_disc = pieces[cid][1]
     nd, nn = fresh_values(new, graphs, full_disc)
+    classes = {c: sum(1 for g in new if piece_class(g) == c) for c in ("floating", "one", "several")}
     print("  fresh look: %d new pieces evaluated [%s]" % (len(new), seconds(t_start)), flush=True)
     col = {x: t for t, x in enumerate(full_disc)}
     for name, _, _ in PARAMS:
         conj, R, disc, scope, fresh_formal, fresh_text, fq, brel, bh = frozen[name]
         p_i = pindex[name]
         M = [[vt[a][b][p_i] for b in R] for a in R]
+        if sha256_of_obj(M) != fresh_formal["M_sha256"] or R != fresh_formal["basis"]:
+            # review R1-N4: the check must use exactly the frozen R and M
+            failures.append("frozen R or M differs at the fresh check " + name + " k=" + str(k))
+            add(fresh_formal, fresh_text, disc_id_of(pieces, scope), "computed",
+                evidence({brel: bh, frel: fh}, {}, "skeinlab.algebra.fresh_prediction_check", "not run",
+                         stop="R or M differs from the frozen values"), gives="unknown", rests_on=[conj])
+            continue
         v_disc = {x: [vt[x][b][p_i] for b in R] for x in disc}
         new_rows = [[row[col[x]][p_i] for x in disc] for row in nd]
         new_new = [[None if c is None else c[p_i] for c in row] for row in nn]
@@ -525,7 +554,9 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
         gives, extra = check_outcome(res["failures_ND"] + res["failures_NN"], res["unproved_ND"] + res["unproved_NN"])
         add(fresh_formal, fresh_text, disc_id_of(pieces, scope), "computed",
             evidence({brel: bh, frel: fh}, {}, "exact integer comparison (skeinlab.algebra.fresh_prediction_check; "
-                     "inverse checked by linalg_check)", res["method"], new_pieces=len(new), **dict(res, **extra)),
+                     "inverse checked by linalg_check; R and M checked against the frozen values)", res["method"],
+                     new_pieces=len(new), new_piece_classes=classes,
+                     reading="a pass means rank(discovery and new block) = r", **dict(res, **extra)),
             gives=gives, rests_on=[conj])
 
     # algebra and refutation pairs, structured parameters only, discovery data only
@@ -569,19 +600,16 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
                                     "closure_failures": closure_fail})
         chk = ("exact integer recombination on every discovery column; exact tensor identities; inverse checked by "
                "linalg_check.check_integer_inverse")
-        add(dict(base, type="algebra-closure", products=len(R) ** 2, columns=len(disc)), texts["closure"], did,
-            "computed", evidence({}, {arel: ah}, chk, "computed", failures=len(closure_fail)),
-            gives="no" if closure_fail else "yes", rests_on=[conj])
-        if closure_fail:
-            stop = "closure fails on this census: the constants do not define a product on the basis"
-            for prop in ("commutative", "associative"):
-                add(dict(base, type="algebra-" + prop), texts[prop], did, "computed",
-                    evidence({}, {arel: ah}, chk, "not run", stop=stop), gives="unknown", rests_on=[conj])
-            continue
-        add(dict(base, type="algebra-commutative"), texts["commutative"], did, "computed",
-            evidence({}, {arel: ah}, chk, "computed", denominator=d), gives="yes" if comm else "no", rests_on=[conj])
-        add(dict(base, type="algebra-associative"), texts["associative"], did, "computed",
-            evidence({}, {arel: ah}, chk, "computed", witness=wit), gives="yes" if assoc else "no", rests_on=[conj])
+        outcomes = algebra_outcomes(closure_fail, comm, assoc)
+        measured = {"closure": {"failures": len(closure_fail)}, "commutative": {"denominator": d},
+                    "associative": {"witness": wit}}
+        extra_formal = {"closure": {"products": len(R) ** 2, "columns": len(disc)}}
+        for prop in ("closure", "commutative", "associative"):
+            gives, extra = outcomes[prop]
+            add(dict(base, type="algebra-" + prop, **extra_formal.get(prop, {})), texts[prop], did, "computed",
+                evidence({}, {arel: ah}, chk, "not run" if gives == "unknown" else "computed",
+                         **dict(measured[prop], **extra)),
+                gives=gives, rests_on=[conj])
 
     for name, fn, _ in PARAMS:
         if name == RANDOM:
@@ -589,13 +617,22 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
         p_i = pindex[name]
         T = _Rows(vt, p_i)
         wit = A.refutation_pair(cache, p_i, graphs, T)
+        tclaim, census_claim = info[name][5], info[name][6]
         if wit is None:
+            # review R1-N1: recheck the negative directly, without the value cache or canonical forms
+            direct = direct_refutation_search(fn, graphs)
+            if direct is not None:
+                failures.append("refutation negative recheck " + name + " k=" + str(k))
+            gives, extra = ("no", {}) if direct is None else (
+                "unknown", {"stop": "direct recheck found a pair the cached search missed: " + str(list(direct))})
             add({"type": "refutation-pair-exists", "applies_to": cid, "param": name, "k": k},
                 "The census " + cid + " contains two pieces with the same " + name + " value whose gluing rows differ.",
                 cid, "computed",
                 evidence({crel: ch}, {}, "exhaustive search over every pair of census pieces with equal value "
-                         "(skeinlab.algebra.refutation_pair)", "none found"),
-                gives="no")
+                         "(skeinlab.algebra.refutation_pair), rechecked by run_all.direct_refutation_search (the "
+                         "parameter function on every piece and every gluing, no cache, no canonical form)",
+                         "none found" if direct is None else "searches disagree", **extra),
+                gives=gives, rests_on=[census_claim, tclaim])
             continue
         g1, g2, h, val = wit
         # independent recomputation: the parameter function on the actual graphs, no cache or canon
@@ -615,8 +652,223 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
             evidence({crel: ch}, {}, "recomputed by the parameter function directly on the three graphs and two gluings "
                      "(no value cache, no canonical form)", "pass" if good else "FAIL",
                      f_G1=f1, f_G2=f2, glued_G1=t1, glued_G2=t2, **extra),
-            gives=gives)
+            gives=gives, rests_on=[census_claim, tclaim])
     return len(store.records) - before
+
+
+def a3_values(graphs, t):
+    """Edit values (seven tuples of all parameters) and the planted column for each instance."""
+    vc = ValueCache(PARAMS)
+    vals, planted = [], []
+    for g in graphs:
+        ed = I.edits(g)
+        vals.append([vc.values(x) for x in ed])
+        planted.append(I.matchings_up_to(ed[5], t))
+    return vals, planted
+
+
+def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_start):
+    before = len(store.records)
+    nmax, m = A3_NMAX[config], A3_M[config]
+    t = (nmax - 1) // 2
+    graphs = I.instance_census(nmax)
+    forms = [[g.n, [list(e) for e in g.edges]] for g in graphs]
+    body = {"rule": I.INSTANCE_RULE, "n_max": nmax, "instances": forms}
+    iid = "instances:n<=" + str(nmax) + ":" + sha256_of_obj(body)
+    irel = "a3/instances.json"
+    ih = write_json(out, irel, body)
+    burn = burnside_count(2, nmax) - burnside_count(2, 2)
+    ok = burn == len(graphs)
+    if not ok:
+        failures.append("A3 instance census Burnside mismatch")
+    census_claim = add(
+        {"type": "instance-census", "applies_to": iid, "n_max": nmax, "count": len(graphs), "rule": I.INSTANCE_RULE,
+         "edits": I.EDIT_CONVENTIONS},
+        "The census " + iid + " lists every simple graph with 3 <= n <= " + str(nmax) + " vertices and a marked ordered "
+        "pair (u, v), one per isomorphism class fixing u and v.",
+        iid, "enumerated-with-coverage" if ok else "observation",
+        evidence({}, {irel: ih}, "census.burnside_count(2, n_max) - burnside_count(2, 2) (Burnside's lemma)",
+                 ("pass: " if ok else "FAIL: ") + str(burn) + " orbits vs " + str(len(graphs)) + " instances",
+                 burnside_count=burn),
+        gives="yes" if ok else "no")
+    vals, planted_vals = a3_values(graphs, t)
+    by_class = {c: [i for i, g in enumerate(graphs) if I.instance_class(g) == c] for c in ("edge", "non-edge")}
+    print("A3 census: %d instances (edge %d, non-edge %d), edit values computed [%s]" % (
+        len(graphs), len(by_class["edge"]), len(by_class["non-edge"]), seconds(t_start)), flush=True)
+
+    ho = HeldOut.instances(nmax + 1, m, log_path, store.ids)
+    frozen = []   # (frozen claim id, class, parameter index or None for planted, vector, formal, text, census claim)
+    spans = {}
+    table = []
+    for name, _, conv in PARAMS:
+        p = pindex[name]
+        for cls in ("edge", "non-edge"):
+            names = list(I.EDIT_NAMES[cls])
+            rows = [[vals[i][c][p] for c in range(7)] for i in by_class[cls]]
+            cert = certify_rank(rows, None)
+            okc, why = check_certificate(rows, cert)
+            if not okc:
+                failures.append("A3 edit-matrix certificate " + name + " " + cls + ": " + why)
+            kind, gives, extra = rank_outcome(okc, why)
+            rank_claim = add(
+                {"type": "edit-matrix-rank", "applies_to": iid, "param": name, "class": cls, "columns": names,
+                 "field": "Q", "rank": cert["rank"], "rows": len(rows), "matrix_sha256": sha256_of_obj(rows),
+                 "convention": conv},
+                "Over Q, the " + str(len(rows)) + " x 7 matrix of " + name + " values of the seven edits on the " + cls +
+                " instances of " + iid + " has rank exactly " + str(cert["rank"]) + "; its linear identities form a "
+                "space of dimension " + str(7 - cert["rank"]) + ".",
+                iid, kind, evidence({irel: ih}, {}, CHECKER, ("pass: " if okc else "FAIL: ") + why, **extra),
+                gives=gives, rests_on=[census_claim])
+            rank, circuits, chosen = I.search(rows)
+            if rank != cert["rank"]:
+                failures.append("A3 search rank differs from the certified rank " + name + " " + cls)
+            vectors = []
+            for ci, (S, v) in enumerate(circuits):
+                vec = I.full_vector(S, v, 7)
+                fails = I.failures_of(rows, vec)
+                if fails:
+                    failures.append("A3 identity fails on its own census " + name + " " + cls)
+                txt = I.identity_text("f", names, vec)
+                formal = {"type": "identity", "applies_to": iid, "param": name, "class": cls, "columns": names,
+                          "coefficients": vec, "support": len(S), "planted": False, "convention": conv}
+                icl = add(formal, "On every " + cls + " instance of " + iid + ", with f = " + name + ": " + txt + ".",
+                          iid, "computed",
+                          evidence({irel: ih}, {}, "direct exact evaluation on every instance "
+                                   "(skeinlab.identities.failures_of)", "computed", instances=len(rows),
+                                   failures=len(fails), in_reduced_basis=ci in chosen),
+                          gives="no" if fails else "yes", rests_on=[census_claim])
+                vectors.append(vec)
+                hformal = dict(formal, type="identity-heldout", heldout=ho.split_id)
+                htext = ("With f = " + name + ", the identity " + txt + " holds on every " + cls + " instance of the "
+                         "held-out set " + ho.split_id + " (instances on " + str(nmax + 1) + " vertices).")
+                hq = add(hformal, htext, iid, "conjecture",
+                         evidence({irel: ih}, {}, "none yet: frozen before the look", "not run",
+                                  stop="conjecture, frozen before the look; tested by the post-look piece"),
+                         gives="unknown", rests_on=[icl])
+                frozen.append((hq, cls, p, vec, hformal, htext, icl))
+                table.append({"param": name, "class": cls, "coefficients": vec, "text": txt, "basis": ci in chosen})
+            span_ok = okc and len(chosen) == 7 - cert["rank"]
+            spans[(name, cls)] = (vectors, add(
+                {"type": "identity-span", "applies_to": iid, "param": name, "class": cls, "columns": names,
+                 "identities": vectors},
+                "The " + str(len(vectors)) + " listed minimal-support identities of " + name + " on the " + cls +
+                " instances of " + iid + " span every linear identity among the seven edit values there.",
+                iid, "computed",
+                evidence({irel: ih}, {}, "exhaustive search over all 127 column supports (skeinlab.identities.search); "
+                         "span rank compared with 7 minus the certified rank", "computed",
+                         span_rank=len(chosen), certified_nullity=7 - cert["rank"]),
+                gives="yes" if span_ok else "no", rests_on=[rank_claim]))
+            if not span_ok and okc:
+                failures.append("A3 identities do not span the nullspace " + name + " " + cls)
+
+    # planted false identity (control): every matching of G - u has at most t edges
+    p = pindex["matchings"]
+    cls = "edge"
+    pnames = ["G-u", "G-u, counting only matchings with at most " + str(t) + " edges"]
+    prow = [[vals[i][5][p], planted_vals[i]] for i in by_class[cls]]
+    pvec = [1, -1]
+    pfails = I.failures_of(prow, pvec)
+    if pfails:
+        failures.append("planted identity does not hold on the discovery census")
+    ptxt = "m(G-u) - m_{<=" + str(t) + "}(G-u) = 0"
+    reason = ("every matching of G - u has at most " + str(t) + " edges: true for n <= " + str(nmax) + " because G - u "
+              "has at most " + str(nmax - 1) + " vertices; false on an instance with n = " + str(nmax + 1) +
+              " whenever G - u (" + str(nmax) + " vertices) has a matching with " + str(t + 1) + " edges")
+    pformal = {"type": "identity", "applies_to": iid, "param": "matchings", "class": cls, "columns": pnames,
+               "coefficients": pvec, "support": 2, "planted": True, "planted_reason": reason}
+    picl = add(pformal, "PLANTED CONTROL. On every " + cls + " instance of " + iid + ": " + ptxt + " (" + reason + ").",
+               iid, "computed", evidence({irel: ih}, {}, "direct exact evaluation on every instance", "computed",
+                                         instances=len(prow), failures=len(pfails)),
+               gives="no" if pfails else "yes", rests_on=[census_claim])
+    phformal = dict(pformal, type="identity-heldout", heldout=ho.split_id)
+    phtext = ("PLANTED CONTROL. The identity " + ptxt + " holds on every " + cls + " instance of the held-out set " +
+              ho.split_id + ".")
+    phq = add(phformal, phtext, iid, "conjecture",
+              evidence({irel: ih}, {}, "none yet: frozen before the look", "not run",
+                       stop="planted control, frozen before the look"), gives="unknown", rests_on=[picl])
+    frozen.append((phq, cls, None, pvec, phformal, phtext, picl))
+
+    # one look: the held-out instances are generated here, then evaluated
+    new = ho.look([f[0] for f in frozen])
+    hrel = "a3/heldout.json"
+    hh = write_json(out, hrel, {"split": ho.split_id, "rule": I.HELDOUT_RULE, "n": nmax + 1,
+                                "instances": [[g.n, [list(e) for e in g.edges]] for g in new]})
+    hvals, hplanted = a3_values(new, t)
+    hclass = {c: [i for i, g in enumerate(new) if I.instance_class(g) == c] for c in ("edge", "non-edge")}
+    print("A3 look: %d held-out instances (edge %d, non-edge %d) evaluated [%s]" % (
+        len(new), len(hclass["edge"]), len(hclass["non-edge"]), seconds(t_start)), flush=True)
+    for hq, cls, p, vec, hformal, htext, icl in frozen:
+        if p is None:
+            rows = [[hvals[i][5][pindex["matchings"]], hplanted[i]] for i in hclass[cls]]
+        else:
+            rows = [[hvals[i][c][p] for c in range(7)] for i in hclass[cls]]
+        fails = I.failures_of(rows, vec)
+        if not rows:
+            gives, extra = "unknown", {"stop": "no held-out instance of this class"}
+        else:
+            gives, extra = ("no" if fails else "yes"), {}
+        first = None
+        if fails:
+            g = new[hclass[cls][fails[0]]]
+            first = [g.n, [list(e) for e in g.edges]]
+        add(hformal, htext, iid, "computed",
+            evidence({irel: ih, hrel: hh}, {}, "direct exact evaluation on every held-out instance of the class",
+                     "computed", instances=len(rows), failures=len(fails), first_failure=first, **extra),
+            gives=gives, rests_on=[icl])
+        if p is None:
+            refused = bool(fails)
+            if not refused:
+                failures.append("planted control not refused on the held-out set")
+            add({"type": "planted-control", "applies_to": iid, "identity": hq, "heldout": ho.split_id},
+                "The held-out check refuses the planted false identity " + ptxt + " (it fails on at least one "
+                "held-out instance).",
+                iid, "computed", evidence({hrel: hh}, {}, "direct exact evaluation", "computed",
+                                          instances=len(rows), failures=len(fails)),
+                gives="yes" if refused else "no", rests_on=[picl])
+
+    # literature comparisons (after the search and the look; comparisons, not evidence)
+    for name, cls, cmap, label in LITERATURE:
+        names = list(I.EDIT_NAMES[cls])
+        vec = [cmap.get(c, 0) for c in names]
+        vectors, span_claim = spans[(name, cls)]
+        inside = I.in_span(vectors, vec)
+        circuit = any(v == vec or v == [-x for x in vec] for v in vectors)
+        add({"type": "identity-comparison", "applies_to": iid, "param": name, "class": cls, "columns": names,
+             "coefficients": vec, "source": label, "role": "literature comparison, not evidence"},
+            "Comparison: the known identity " + I.identity_text("f", names, vec) + " (" + label + "), with f = " + name +
+            ", lies in the span of the identities found on the " + cls + " instances of " + iid + ".",
+            iid, "observation", evidence({}, {}, "none (comparison)", "in span" if inside else "not in span",
+                                         found_as_minimal_identity=circuit),
+            gives="yes" if inside else "no", rests_on=[span_claim])
+    write_json(out, "a3/identities.json", {"census": iid, "heldout": ho.split_id, "identities": table})
+    return len(store.records) - before
+
+
+def direct_refutation_search(fn, graphs):
+    """(G1, G2, H) for a pair of pieces with equal f whose gluing rows differ, or None. Every
+    value comes from fn itself on the actual graphs (no value cache, no canonical form)."""
+    groups = {}
+    for i, g in enumerate(graphs):
+        groups.setdefault(fn(as_mgraph(g)), []).append(i)
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        first = [fn(glue(graphs[members[0]], h)) for h in graphs]
+        for i in members[1:]:
+            row = [fn(glue(graphs[i], h)) for h in graphs]
+            if row != first:
+                return members[0], i, next(c for c in range(len(graphs)) if row[c] != first[c])
+    return None
+
+
+def algebra_outcomes(closure_failures, comm, assoc):
+    """{prop: (gives, evidence extras)} for closure, commutative, associative (review R1-N3).
+    A failed closure reads no; commutativity and associativity then read unknown with a stop."""
+    if closure_failures:
+        stop = {"stop": "closure fails on this census: the constants do not define a product on the basis"}
+        return {"closure": ("no", {}), "commutative": ("unknown", stop), "associative": ("unknown", stop)}
+    return {"closure": ("yes", {}), "commutative": ("yes" if comm else "no", {}),
+            "associative": ("yes" if assoc else "no", {})}
 
 
 def disc_id_of(pieces, scope):

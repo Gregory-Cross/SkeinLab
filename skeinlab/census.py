@@ -83,9 +83,50 @@ def census_id(rec):
 
 
 FRESH_RULE = ("pieces with exactly n vertices (k boundary, n - k interior), n one more than the "
-              "census allows; the edge subsets (bitmasks over the pairs of K_n in lexicographic order) "
-              "are visited in order of SHA-256 of canonical JSON [k, n, mask], each is put in "
-              "canonical form, and the first m distinct classes are kept, in that order")
+              "census allows, in which every connected component of the interior (the graph induced on "
+              "the interior vertices) has an edge to the boundary; the edge subsets (bitmasks over the "
+              "pairs of K_n in lexicographic order) are visited in order of SHA-256 of canonical JSON "
+              "[k, n, mask], each is put in canonical form, and the first m distinct classes that "
+              "qualify are kept, in that order")
+
+
+def interior_components(g):
+    """Components of the interior of g, each as (vertex list, meets the boundary)."""
+    k, n = g.k, g.n
+    adj = {v: set() for v in range(k, n)}
+    touches = set()
+    for a, b in g.edges:
+        if a >= k and b >= k:
+            adj[a].add(b)
+            adj[b].add(a)
+        elif a >= k:
+            touches.add(a)
+        elif b >= k:
+            touches.add(b)
+    seen, out = set(), []
+    for s in range(k, n):
+        if s in seen:
+            continue
+        comp, stack = [], [s]
+        seen.add(s)
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for y in adj[x]:
+                if y not in seen:
+                    seen.add(y)
+                    stack.append(y)
+        out.append((sorted(comp), any(x in touches for x in comp)))
+    return out
+
+
+def piece_class(g):
+    """"floating" (an interior component misses the boundary), "one" (one interior component,
+    attached) or "several" (several attached interior components: a product of smaller pieces)."""
+    comps = interior_components(g)
+    if not all(t for _, t in comps):
+        return "floating"
+    return "one" if len(comps) == 1 else "several"
 
 
 def fresh_pieces(k, n, m):
@@ -98,7 +139,7 @@ def fresh_pieces(k, n, m):
     out, seen = [], set()
     for mask in masks:
         g = canon_bgraph(k, n, tuple(pairs[i] for i in range(len(pairs)) if mask >> i & 1))
-        if g not in seen:
+        if g not in seen and piece_class(g) != "floating":
             seen.add(g)
             out.append(g)
             if len(out) == m:
