@@ -34,7 +34,7 @@ def quiet_main(argv, gate=None):
         return run_all.main(argv)
 
 
-A6_PROOFS = ("a6-factorisation-lemma", "a6-realisability-proof")
+A6_PROOFS = ("a6-factorisation-lemma", "a6-realisability-proof", "a6-krylov-rank-lemma")      # card A6-R4: Lemma KR
 
 
 def proof_gate(recs):
@@ -266,19 +266,26 @@ class ExactClaims(unittest.TestCase):
         self.assertTrue(overclaims("the connection rank is 12"))
 
     def test_exact_claim_must_rest_on_both_bounds(self):
-        formal = {"type": "a6-exact-rank", "applies_to": "s", "lower_bound_claim": "L", "upper_bound_claim": "U",
-                  "rank": 3, "lemma_statement": "stmt:lemma"}
+        # card A6-R4: the bounds are named in the evidence, and the statement names no claim
+        formal = {"type": "a6-exact-rank", "applies_to": "s", "rank": 3, "lemma_statement": "stmt:lemma"}
+        ev = dict(self.EV, lower_bound_claim="L", upper_bound_claim="U")
         text = "the connection rank is exactly 3"
-        good = make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"], assumptions=["stmt:lemma"])
+        good = make_claim(formal, text, "s", "computed", ev, rests_on=["L", "U"], assumptions=["stmt:lemma"])
         check_scope(good)
         for rests in (["L"], ["U"], []):
             with self.assertRaises(ScopeRefused):
-                check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=rests,
+                check_scope(make_claim(formal, text, "s", "computed", ev, rests_on=rests,
                                        assumptions=["stmt:lemma"]))
         with self.assertRaises(ScopeRefused):   # A6-I1: the lemma must be an assumption
-            check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"]))
+            check_scope(make_claim(formal, text, "s", "computed", ev, rests_on=["L", "U"]))
         with self.assertRaises(ScopeRefused):   # the other A6 types may not state a value
-            check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", self.EV,
+            check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", ev,
+                                   rests_on=["L", "U"], assumptions=["stmt:lemma"]))
+        with self.assertRaises(ScopeRefused):   # without the bounds named in its evidence
+            check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"],
+                                   assumptions=["stmt:lemma"]))
+        with self.assertRaises(ScopeRefused):   # card A6-R4: a statement that names a claim
+            check_scope(make_claim(dict(formal, lower_bound_claim="L"), text, "s", "computed", ev,
                                    rests_on=["L", "U"], assumptions=["stmt:lemma"]))
 
     def test_bounds_must_assume_the_lemma(self):
@@ -371,11 +378,17 @@ class Stages(unittest.TestCase):
         proofs = [r for r in self.first_recs if r["statement"]["formal"]["type"] in A6_PROOFS]
         self.assertEqual(len(proofs), len(self.gate))
         self.assertEqual(sorted(self.gate), sorted(["A6:" + r["scope"] for r in self.of("a6-factorisation-lemma")] +
-                                                   ["A6:proof:realisability:perfect-codes:every-k"]))
+                                                   ["A6:proof:realisability:perfect-codes:every-k",
+                                                    "A6:" + run_all.A6R4_SCOPE]))
         for r in proofs:
-            self.assertEqual((r["kind"], r["gives"]), ("proof", "unknown"))
-            self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version and inputs differ"),
-                            r["evidence"]["stop"])
+            if r["statement"]["formal"]["type"] == "a6-krylov-rank-lemma":
+                # card A6-R4: never reviewed, so a conjecture until a review is entered in the gate file
+                self.assertEqual((r["kind"], r["gives"]), ("conjecture", "unknown"))
+                self.assertIn("awaits its independent review", r["evidence"]["stop"])
+            else:
+                self.assertEqual((r["kind"], r["gives"]), ("proof", "unknown"))
+                self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version and inputs "
+                                                                 "differ"), r["evidence"]["stop"])
             self.assertEqual(r["evidence"]["bound"]["code_version"], run_all.stage_version("A6a"))
         for t in ("a6-exact-rank", "a6-state-matrix-rank"):
             rs = [r for r in self.first_recs if r["statement"]["formal"]["type"] == t]

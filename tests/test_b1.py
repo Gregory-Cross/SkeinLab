@@ -538,16 +538,19 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(r["evidence"]["bound"][TRACKB.LEMMA_UNDONE_KEY], TRACKB.LEMMA_FILE_REVIEWED_SHA256)
 
     def test_until_a_review_reads_the_gate_the_lemmas_read_re_review(self):
-        """Card S1-R4: the shipped state. REVIEW-B1 read neither the stage's code version nor its inputs, and no gate
-        file names them, so each lemma is a proof that gives unknown and asks for a new review; nothing reads no."""
+        """Card S1-R4: the shipped state. REVIEW-B1 read neither the stage's code version nor its inputs. Card A6-R4:
+        reviews/gate.json now names them as REVIEW-B1-R2 read them, at B1's stage version; the lemmas here run in this
+        process, whose code version is the whole repository's, so each is a proof that gives unknown and asks for a new
+        review of its code version (its inputs match); nothing reads no."""
         d = os.path.join(self.dir, "ungated")
         os.makedirs(d)
         recs, bindings = lemmas_alone(d)
         self.assertEqual(sorted(r["statement"]["formal"]["lemma"] for r in recs), sorted(TRACKB.REVIEWED))
         for r in recs:
             self.assertEqual((r["kind"], r["gives"]), ("proof", "unknown"))
-            self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version and inputs differ"),
-                            r["evidence"]["stop"])
+            # card A6-R4-R1 (REVIEW-A6-R2's N3): exactly the code version differs, not the inputs too
+            self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version differ from what "
+                                                             "the review read"), r["evidence"]["stop"])
             name = r["statement"]["formal"]["lemma"]
             self.assertEqual(r["evidence"]["bound"], bindings[name]["bound"])
             self.assertEqual(r["evidence"]["bound"][gate_stand_in.stagekit.CODE_KEY], code_version(ROOT))

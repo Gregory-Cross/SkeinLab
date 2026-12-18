@@ -79,6 +79,9 @@ from itertools import combinations  # noqa: E402
 from skeinlab import scaling as S  # noqa: E402
 from skeinlab import states as ST  # noqa: E402
 from skeinlab import tsp as TSP  # noqa: E402
+from skeinlab import krylov as KR  # noqa: E402
+from skeinlab import krylov_check as KC  # noqa: E402
+from skeinlab import stagekit as SK  # noqa: E402
 from skeinlab.census import FRESH_RULE, GENERATOR, piece_class, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
 from skeinlab.claims import Store, make_claim  # noqa: E402
 from skeinlab.graphs import BGraph, glue  # noqa: E402
@@ -2392,9 +2395,20 @@ A6_BASIS_TABLE_MAX_K = {"full": {"hamiltonian-cycles": 6, "maximal-independent-s
 # the k = 5 factorisation sample: no-boundary-edge pieces with m <= 1, and boundary-only pieces with at most
 # A6_SAMPLE_EDGES edges
 A6_SAMPLE_EDGES = {"full": 3, "small": 1}
-CANDIDATE_NOTE = ("candidate; independently reviewed (REVIEW-A6; the perfect-code gadget realisability, which gives "
-                  "k = 5 and every k, in REVIEW-A6-R1); literature check beyond abstracts done (LIT-A6-R1); novelty not "
-                  "established")
+# card A6-R4: the literature status of each target after two outside checks (2026-12-16; their citations were
+# checked separately). It replaces the single A06-R1 note ("candidate ... novelty not established") for all three.
+A6_LIT_LABEL = {"hamiltonian-cycles": "Related", "maximal-independent-sets": "Related", "perfect-codes": "Candidate"}
+A6_LIT_NOTE = {
+    "hamiltonian-cycles": ("related to published work: over Q the rank follows from Curticapean, Lindzey and Nederlof "
+                           "(SODA 2018, Theorem 4.4) with the zero-endpoint correction, and over GF(2) from Cygan, "
+                           "Kratsch and Nederlof (card A6-R4); independently reviewed (REVIEW-A6)"),
+    "maximal-independent-sets": ("related to published work: over Q, 3^k is a specialisation of Cai and Govorov "
+                                 "(arXiv 1909.03693, Theorem 9.2) (card A6-R4); our proof independently reviewed "
+                                 "(REVIEW-A6)"),
+    "perfect-codes": ("candidate; independently reviewed (REVIEW-A6; the gadget realisability, which gives k = 5 and "
+                      "every k, in REVIEW-A6-R1); no earlier statement of this rank was found in the checked sources (two "
+                      "outside literature checks, a prior-art search and a full-text search of Lovasz's book draft "
+                      "and Kotek's thesis, card A6-R4), which is not a proof of novelty")}
 GLUE_NOTE = ("pieces are k-boundaried simple graphs; gluing keeps the edges of both, so a boundary edge present in "
              "both becomes two parallel edges, evaluated with the parameter's stated multigraph convention")
 # card A06-R1 (finding A6-I1): the factorisation lemmas are hand proofs (handoffs/A6.md, one section per
@@ -2440,6 +2454,26 @@ A6_REVIEWED_GADGET_SOURCES = "03b015304c0d55839423bacd8e4889e329c3634aaf35b5b7ac
 # (review_sha256), copied by script from the files in the coordinator's review folder.
 A6_REVIEW_FILES = {"REVIEW-A6": "b1e7f207398f10957f6538ee1dd964e6d3f39ce4e1d4029d2b273ab91d63d458", "REVIEW-A6-R1": "0d8c1e5703193cd442cfbb7f68fb50b55915306f360d159e521f50ee35c0b70b"}
 # MISSING_FILE_SHA256 ("0" * 64, the bound SHA-256 of a proof file that does not exist) is in skeinlab/stagekit.py
+
+# card A6-R4: the k = 12 test. Over Q, Curticapean, Lindzey and Nederlof's Theorem 4.4 gives rank H_t as the sum of
+# f^(2 lambda) over the partitions lambda of t/2 that do not cover (2, 2, 2). At t = 12 that is 10,395 - 462 = 9,933,
+# the first t at which H_t is singular, so k = 12 is the first k at which A6a's standard state space is not minimal
+# over Q. The prediction is frozen as a conjecture before one look; the look runs the proposer (skeinlab.krylov), and
+# the checker (skeinlab.krylov_check, which imports no proposer) certifies the rank through Lemma KR, a hand proof in
+# A6R4_LEMMA_FILE. The lemma's bound objects are the gate's alone (card S1-R4): the code version of stage A6a, which
+# hashes the checker's exact source with the rest of Track A's code, and the inputs the stage has read, the lemma file
+# among them. A review is entered in reviews/gate.json under "A6:" + A6R4_SCOPE, so no reviewed value is kept in this
+# file; from then on the lemma is a statement of kind proof. Until then it is a conjecture that reads unknown, and so
+# does the computed statement, which assumes it. The checker's source digest and its values on a finite probe are recorded beside the bound objects as
+# hints for the reviewer. The same route at A4's t (controls) must give A4's certified ranks.
+A6R4_T = {"full": 12, "small": 8}
+A6R4_LEMMA_FILE = "handoffs/A6-R4-LEMMAS.md"
+A6R4_SCOPE = "lemma:krylov-rank"
+A6R4_REVIEW = "the review that reviews/gate.json names under A6:" + A6R4_SCOPE + " (card A6-R4)"
+CLN_SOURCE = ("Curticapean, Lindzey and Nederlof, A tight lower bound for counting Hamiltonian cycles via matrix "
+              "rank, SODA 2018 (arXiv 1709.02311), Theorem 4.4")
+KRYLOV_CHECKER = ("skeinlab.krylov_check.check_krylov_rank (M and C1-C3: the matchings and rows are exactly H_t's; "
+                  "K: H q(H) e_0 = 0 on every entry, q(0) != 0; the rank by Lemma KR)")
 
 
 def _read_json_checked(ctx, rel, sha):
@@ -2672,6 +2706,170 @@ def a6_realisability_proof(ctx, tag, lemma):
         scope, "proof", ev, gives="yes" if same else "unknown", assumptions=[lemma_sid])
 
 
+def partitions(n, most=None):
+    """The partitions of n as non-increasing tuples with parts at most `most` (default n)."""
+    most = n if most is None else most
+    if n == 0:
+        yield ()
+        return
+    for first in range(min(n, most), 0, -1):
+        for rest in partitions(n - first, first):
+            yield (first,) + rest
+
+
+def hook_dimension(shape):
+    """f^shape, the number of standard Young tableaux of the shape: |shape|! over the product of its hook lengths."""
+    if not shape:
+        return 1
+    cols = [sum(1 for r in shape if r > j) for j in range(shape[0])]
+    num = 1
+    for x in range(2, sum(shape) + 1):
+        num *= x
+    den = 1
+    for i, r in enumerate(shape):
+        for j in range(r):
+            den *= (r - j - 1) + (cols[j] - i - 1) + 1
+    return num // den
+
+
+def cln_rank(t):
+    """The rank over Q of H_t by Theorem 4.4 of CLN_SOURCE, t = 2n: the sum of f^(2 lambda) over the partitions lambda
+    of n that do not cover (2, 2, 2), that is, have fewer than three parts of size at least 2. Returns (rank,
+    [[lambda, f^(2 lambda)] for each omitted lambda])."""
+    keep, omitted = 0, []
+    for lam in partitions(t // 2):
+        f = hook_dimension(tuple(2 * x for x in lam))
+        if sum(1 for x in lam if x >= 2) >= 3:
+            omitted.append([list(lam), f])
+        else:
+            keep += f
+    return keep, omitted
+
+
+def krylov_probe():
+    """The checker's values on a finite probe (A6-R3's form of binding): its results at t = 2, 4 and 6 on the
+    proposer's rows, handed over as lists through stagekit.probe_call (values of standard sorts only, card S1-R3)."""
+    out = []
+    for t in (2, 4, 6):
+        p = KR.propose(t)
+        out.append(probe_call(KC.check_krylov_rank, t, [list(m) for m in p["matchings"]], list(p["starts"]),
+                              list(p["adj"]), list(p["q"])))
+    return sha256_of_obj(out)
+
+
+def krylov_lemma(ctx, add):
+    """Lemma KR (card A6-R4). Its bound objects are the gate's alone (stagekit.gate_bound, card S1-R4): the stage's
+    code version, which hashes the checker's exact source, and the inputs read so far, which include A6R4_LEMMA_FILE
+    (read first, through util). Once reviews/gate.json has an entry under "A6:" + A6R4_SCOPE, it is a statement of kind
+    proof that gives yes only while that entry's review read exactly these values. Before any entry, it is a
+    conjecture that gives unknown and records the values a review would quote, since a proof must name a review
+    (claims.validate_claim). The checker's source digest and its values on a finite probe are recorded as hints,
+    outside the bound objects. Rebased on S1 to S1-R13: the lemma file is its proof file, bound by its SHA-256 (card
+    S1-R5: a proof's read record must show its proof file), and what the review read of it is that same SHA-256, since
+    the gate's inputs value, which a review quotes, holds the lemma file's; and the gate is read only by
+    stagekit.proof_evidence (card S1-R6: stage code may not read it), whose record names the review its gate entry
+    gave: none means no entry, or one that does not count, and the lemma is then a conjecture."""
+    path = os.path.join(ROOT, *A6R4_LEMMA_FILE.split("/"))
+    sha = file_sha256(path) if exists(path) else MISSING_FILE_SHA256          # card S1-R4: absence recorded
+    skey, pkey = "source:krylov-rank-checker", "probe:krylov-rank-checker"
+    src, parts = source_digest([KC.check_krylov_rank])
+    hints = {skey: src, pkey: krylov_probe()}
+    bound = gate_bound(ctx, {A6R4_LEMMA_FILE: sha})
+    scope = A6R4_SCOPE
+    formal = {"type": "a6-krylov-rank-lemma", "applies_to": scope, "proof": A6R4_LEMMA_FILE,
+              "checker": "skeinlab.krylov_check.check_krylov_rank, bound through the code version of the stage that "
+                         "runs it (card S1-R4)"}
+    text = ("Lemma KR: let H be a square matrix over Q on an index set of N elements whose entries are unchanged "
+            "by a group of permutations of the index set that is transitive on it, i0 an index, and q a "
+            "polynomial over Q with q(0) != 0. If u = q(H) e_i0 satisfies H u = 0, then dim ker H = N u[i0] / "
+            "q(0). The relabellings of the t points are such a group for the matchings connectivity matrix H_t; "
+            "so when skeinlab.krylov_check.check_krylov_rank passes, the rows it checked are those of H_t and the "
+            "rank it returns is the rank of H_t over Q (hand proof in " + A6R4_LEMMA_FILE + ").")
+    ev, same = proof_evidence(ctx, "hand proof in " + A6R4_LEMMA_FILE + " (Lemma KR and its corollary for H_t)",
+                              A6R4_REVIEW, bound, {A6R4_LEMMA_FILE: sha}, {}, {"hints": hints, "source_parts": parts},
+                              "A6:" + scope, files=[A6R4_LEMMA_FILE])
+    if ev["gate_review"]:
+        return add(formal, text, scope, "proof", ev, gives="yes" if same else "unknown")
+    stop = ("the hand proof in " + A6R4_LEMMA_FILE + " awaits its independent review, entered in " + SK.GATE_FILE +
+            " under A6:" + scope + " (card A6-R4; the gate's reading: " + ev["stop"] + ")")
+    return add(formal, text, scope, "conjecture", dict(ev, stop=stop), gives="unknown")
+
+
+def _krylov_items(items):
+    """How the look log hashes a proposal: t, N, q and the SHA-256 of its rows (the rows themselves are large)."""
+    return [[p["t"], len(p["matchings"]), [str(x) for x in p["q"]], p["rows_sha256"]] for p in items]
+
+
+def a6_matchings_rank_test(ctx):
+    """Card A6-R4: Lemma KR, the controls at A4's t, then the frozen prediction rank H_t = cln_rank(t) over Q
+    (t = A6R4_T: 12 at config full), one look, and the certified result."""
+    add = tagged(ctx.add, "A6a")
+    lemma = krylov_lemma(ctx, add)
+    lemma_sid = next(r["statement_id"] for r in ctx.store.records if r["id"] == lemma)
+    for t in A4_T[ctx.config]:
+        a4 = next(r for r in ctx.store.records if r["statement"]["formal"].get("type") == "matrix-rank"
+                  and r["statement"]["formal"]["t"] == t and r["statement"]["formal"]["field"] == "Q")
+        expected = a4["statement"]["formal"]["rank"]
+        p = KR.propose(t)
+        try:
+            res = KC.check_krylov_rank(t, p["matchings"], p["starts"], p["adj"], p["q"])
+        except KC.KrylovRefused as exc:
+            ctx.failures.append("A6-R4 control t=" + str(t) + " refused: " + str(exc))
+            res = None
+        agree = res is not None and res["rank"] == expected
+        if res is not None and not agree:
+            ctx.failures.append("A6-R4 control t=" + str(t) + ": rank " + str(res["rank"]) + ", A4 " + str(expected))
+        add({"type": "a6-krylov-control", "applies_to": a4["scope"], "t": t, "field": "Q", "expected": expected},
+            "Control: at t = " + str(t) + ", the rank over Q of H_" + str(t) + " given by the Krylov certificate "
+            "equals A4's certified rank, " + str(expected) + ".",
+            a4["scope"], "computed",
+            ctx.evidence({}, {}, KRYLOV_CHECKER, ("rank " + str(res["rank"])) if res else "refused",
+                         expected_claim=a4["id"], **(res if res else {"stop": "certificate refused"})),
+            gives="yes" if agree else ("no" if res else "unknown"), rests_on=[a4["id"]], assumptions=[lemma_sid])
+    t = A6R4_T[ctx.config]
+    N = KC.odd_double_factorial(t)
+    pred, omitted = cln_rank(t)
+    scope = "matchings-matrix:t=" + str(t) + ":definition"
+    formal = {"type": "a6-matchings-rank-prediction", "applies_to": scope, "t": t, "field": "Q", "rank": pred,
+              "size": N, "definition": A4_DEFINITION, "source": CLN_SOURCE, "omitted_shapes": omitted,
+              "derivation": "the sum of f^(2 lambda) over the partitions lambda of " + str(t // 2) + " with fewer "
+                            "than three parts of size at least 2 (hook-length formula; run_all.cln_rank)"}
+    text = ("Over Q, the matchings connectivity matrix H_" + str(t) + " (" + str(N) + " x " + str(N) + ") has rank " +
+            str(pred) + ".")
+    conj = add(formal, text, scope, "conjecture",
+               ctx.evidence({}, {}, "none yet: frozen before the look", "not run",
+                            stop="conjecture from " + CLN_SOURCE + ", frozen before the look; tested by the look"),
+               gives="unknown")
+    spec = {"kind": "A6a matchings rank", "t": t, "field": "Q", "proposer": "skeinlab.krylov.propose",
+            "checker": KRYLOV_CHECKER, "lemma": A6R4_LEMMA_FILE}
+    # the proposal is made only inside the look (HeldOut's generator form, as for fresh pieces)
+    ho = HeldOut(None, ctx.log_path, ctx.store.ids, _generator=lambda: [KR.propose(t)], _spec=spec,
+                 _encoder=_krylov_items)
+    p = ho.look([conj])[0]
+    try:
+        res, why = KC.check_krylov_rank(t, p["matchings"], p["starts"], p["adj"], p["q"]), None
+    except KC.KrylovRefused as exc:
+        res, why = None, str(exc)
+        ctx.failures.append("A6-R4 H_" + str(t) + " certificate refused: " + why)
+    crel = "a6a/matchings-rank-t" + str(t) + ".json"
+    ch = write_json(ctx.out, crel, {"t": t, "split": ho.split_id, "rows_sha256": p["rows_sha256"],
+                                    "degree": p["degree"], "types": p["types"], "q": [str(x) for x in p["q"]],
+                                    "check": res, "refused": why})
+    del p
+    if res is None:
+        gives, extra = "unknown", {"stop": "certificate refused: " + why}
+    else:
+        gives, extra = ("yes" if res["rank"] == pred else "no"), dict(res)
+    # A2-R1's pattern, as in B1's held-out test: the post-look piece has the frozen conjecture's statement (formal and
+    # scope), so that statement reads the test's outcome; it does not rest on the conjecture (that would be circular)
+    add(formal, text, scope, "computed",
+        ctx.evidence({}, {crel: ch}, KRYLOV_CHECKER, ("rank " + str(res["rank"])) if res else "refused",
+                     split=ho.split_id, **extra),
+        gives=gives, assumptions=[lemma_sid])
+    print("  A6a H_%d over Q: predicted %d, certificate %s [%s]" % (
+        t, pred, str(res["rank"]) if res else "refused", seconds(ctx.t_start)), flush=True)
+
+
 def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=None):
     """The exactness method at one k (cards A06 and A06-R1). sets: census_sets(...); lemma: the
     statement id of the target's factorisation lemma (an assumption of every upper bound); family:
@@ -2842,18 +3040,21 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
                 cands.append((ranks[fld][0], ranks[fld][1], "census table " + label))
         L = max(cands, key=lambda x: x[0]) if cands else None
         fact_ok = bool(fact_ids)
-        base = {"target": name, "k": k, "field": fld, "upper_bound_claim": uclaim, "realisability_claim": rid,
-                "factorisation_claims": fact_ids, "factorisation_evidence": evidence_text, "lemma_statement": lemma_sid,
-                "note": CANDIDATE_NOTE, "pieces": GLUE_NOTE}
+        base = {"target": name, "k": k, "field": fld, "factorisation_evidence": evidence_text,
+                "lemma_statement": lemma_sid, "note": A6_LIT_NOTE[name], "pieces": GLUE_NOTE}
+        # card A6-R4: the claims the statement rests on are named in its evidence, not in the statement, so that the
+        # statement's identity does not change with its evidence (each claim id hashes its claim's code version)
+        links = {"upper_bound_claim": uclaim, "realisability_claim": rid, "factorisation_claims": fact_ids}
         if L is not None and L[0] == U:
-            add(dict(base, type="a6-exact-rank", applies_to=sid, rank=U, lower_bound_claim=L[1]),
-                "Candidate (" + CANDIDATE_NOTE + "): for k = " + str(k) + ", over " + fld + ", and for this convention "
+            add(dict(base, type="a6-exact-rank", applies_to=sid, rank=U),
+                A6_LIT_LABEL[name] + " (" + A6_LIT_NOTE[name] + "): for k = " + str(k) + ", over " + fld + ", and for this convention "
                 "and class of pieces, the connection rank of " + name + " is exactly " + str(U) + ", given the "
                 "factorisation lemma (hand proof, independently reviewed in REVIEW-A6): the certified rank of a " +
                 L[2] + " gives at least " + str(U) + ", and the certified rank of the state matrix gives at most " +
                 str(U) + ". Finite factorisation checks at this k: " + evidence_text + ".",
                 sid, "computed" if fact_ok else "estimate",
                 ctx.evidence({}, {}, "the claims it rests on and the lemma it assumes", "computed", lower_source=L[2],
+                             lower_bound_claim=L[1], **links,
                              **({} if fact_ok else {"stop": "no factorisation check at this k"})),
                 gives="yes" if fact_ok else "unknown", rests_on=[L[1], uclaim, rid] + fact_ids,
                 assumptions=[lemma_sid])
@@ -2861,8 +3062,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
         else:
             lo = L[0] if L else None
             txt = ("at least " + str(lo) + " and " if lo is not None else "") + "at most " + str(U)
-            add(dict(base, type="a6-rank-bounds", applies_to=sid, lower=lo, upper=U,
-                     lower_bound_claim=L[1] if L else None, realised_span_full=full),
+            add(dict(base, type="a6-rank-bounds", applies_to=sid, lower=lo, upper=U, realised_span_full=full),
                 "For k = " + str(k) + " and over " + fld + ", the connection rank of " + name + " is " + txt +
                 (" (lower: " + L[2] + "; upper: the state matrix, given the factorisation lemma)" if L else
                  " (upper bound from the state matrix, given the factorisation lemma)") +
@@ -2870,7 +3070,8 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
                  "lemma it equals the upper bound" if full else "") + ".",
                 sid, "computed",
                 ctx.evidence({}, {}, "the claims it rests on and the lemma it assumes", "computed",
-                             realised_dimension=dim, states=len(states), lower_source=L[2] if L else None),
+                             realised_dimension=dim, states=len(states), lower_source=L[2] if L else None,
+                             lower_bound_claim=L[1] if L else None, **links),
                 rests_on=[x for x in ([L[1]] if L else []) + [uclaim, rid] + fact_ids], assumptions=[lemma_sid])
             result[fld] = ("bounds", lo, U)
     print("  %s %s k=%d: states %d, W rank Q/GF(2) %d/%d, realised span %d/%d, result %s, evidence %s [%s]" % (
@@ -2944,6 +3145,7 @@ def stage_a6a(ctx):
     for k in A6_EXTRA_K[ctx.config][name]:
         sets = [a6_sample_set(ctx, "A6a", name, k, out)] if k == 5 else []
         a6_exact(ctx, "A6a", name, k, sets, out, lemma, family=a6_family(ctx, name, k))
+    a6_matchings_rank_test(ctx)
 
 
 def a6_census_tables(ctx, tag, params, k, outdir):

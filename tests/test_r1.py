@@ -338,8 +338,10 @@ class EndToEnd(TempDir):
         for k in {r["statement"]["formal"]["k"] for r in fresh}:
             self.assertLess(max(pos[r["id"]] for r in frozen if r["statement"]["formal"]["k"] == k),
                             min(pos[r["id"]] for r in tested if r["statement"]["formal"]["k"] == k))
+        # card A6-R4: its one look at H_t also uses HeldOut's generator form ("fresh:"), and is not a fresh-piece look
+        a6r4 = {r["id"] for r in recs if r["statement"]["formal"]["type"] == "a6-matchings-rank-prediction"}
         looks = [e for e in read_log(os.path.join(self.dir, "holdout_log.jsonl")) if e["event"] == "look"
-                 and e["split"].startswith("fresh:")]
+                 and e["split"].startswith("fresh:") and not a6r4 & set(e["queries"])]
         self.assertEqual(len(looks), 4)
         self.assertTrue(all(q in {r["id"] for r in frozen} for e in looks for q in e["queries"]))
         rand = [r for r in tested if r["statement"]["formal"]["param"] == "random-control"]

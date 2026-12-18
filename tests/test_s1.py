@@ -512,9 +512,16 @@ class SplitRun(unittest.TestCase):
         entries = {s["name"]: s for s in man["stages"]}
         from skeinlab import stagekit, trackb
         lemma = trackb.LEMMA_FILE
-        self.assertEqual(entries["B1"]["inputs"],                     # card S1-R4: and the gate file, found absent
-                         {lemma: run_all.file_sha256(os.path.join(run_all.ROOT, *lemma.split("/"))),
-                          stagekit.GATE_FILE: run_all.ABSENT})
+        # card S1-R4: and the gate file (absent until card A6-R4); card A6-R4: and the review it names for B1's lemmas
+        gate_path = os.path.join(run_all.ROOT, *stagekit.GATE_FILE.split("/"))
+        want = {lemma: run_all.file_sha256(os.path.join(run_all.ROOT, *lemma.split("/"))),
+                stagekit.GATE_FILE: run_all.file_sha256(gate_path) if os.path.exists(gate_path) else run_all.ABSENT}
+        if os.path.exists(gate_path):
+            gate = loads_strict(read_bytes(gate_path).decode("utf-8"))
+            for pid, e in gate["proofs"].items():
+                if pid.startswith(trackb.MS + ":"):
+                    want[e["review"]] = run_all.file_sha256(os.path.join(run_all.ROOT, *e["review"].split("/")))
+        self.assertEqual(entries["B1"]["inputs"], want)
         self.assertIn(run_all.A6_PROOF_FILE, entries["A6c"]["inputs"])
         self.assertIsNone(run_all.manifest_refusal(man))
         d = self.copy("inputs")

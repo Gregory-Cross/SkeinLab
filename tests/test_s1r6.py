@@ -69,6 +69,18 @@ def put_bytes(path, data):
         fh.write(data)
 
 
+def pinned_versions():
+    """Card A6-R4-R1: {stage: code version} as a run computes it, from an interpreter started in the repository with
+    every PYTHON variable dropped and the hash seed 0, as the launcher pins it (Track A's code version names the
+    interpreter it runs in, and this test process's hash seed is not pinned)."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PYTHON")}
+    env["PYTHONHASHSEED"] = "0"
+    code = "import json, run_all; print(json.dumps({n: run_all.stage_version(n) for n in run_all.STAGES}))"
+    p = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, capture_output=True, timeout=TIMEOUT, env=env)
+    assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
+    return json.loads(p.stdout.decode("utf-8"))
+
+
 def cli(root, *args):
     """The unmodified command in the scratch repository root: {rc, proofs, yes, stale, out, err} (proof lines counted
     as Q's live.py counts them). Every PYTHON variable is dropped and the hash seed set to 2: the launcher pins it."""
@@ -97,12 +109,16 @@ class LiveCLI(unittest.TestCase):
                             ignore=shutil.ignore_patterns("__pycache__"))
         for name in COPIED_FILES:
             shutil.copyfile(os.path.join(ROOT, name), os.path.join(cls.root, name))
+        # card A6-R4: and reviews/ as the repository has it (the real gate, once one exists), so that the first run's
+        # inputs are the repository's own files, as test_the_last_check_reads_the_tree_whole reads them in this process
+        if os.path.isdir(os.path.join(ROOT, "reviews")):
+            shutil.copytree(os.path.join(ROOT, "reviews"), os.path.join(cls.root, "reviews"))
         cls.ext = os.path.join(cls.dir, "external")             # outside the repository copy
         os.makedirs(cls.ext)
         cls.out = os.path.join(cls.root, "small")
         first = cli(cls.root, "--config", "small", "--out", cls.out)
         assert first["rc"] == 0, first["out"][-2000:] + first["err"][-2000:]
-        cls.unreviewed = os.path.join(cls.dir, "unreviewed")    # the first run's tree, nothing approved
+        cls.unreviewed = os.path.join(cls.dir, "unreviewed")    # the first run's tree, nothing of the fixture approved
         shutil.copytree(cls.out, cls.unreviewed)
         cls.keys = {}
         for line in read(os.path.join(cls.out, "claims", "B1.jsonl")).splitlines():
@@ -112,7 +128,7 @@ class LiveCLI(unittest.TestCase):
                 cls.keys[ev["proof_id"]] = {k: ev["bound"][k] for k in (stagekit.CODE_KEY, stagekit.INPUTS_KEY)}
                 cls.b1_inputs = sorted(ev["reads"]["inputs"])
         assert len(cls.keys) == 9, cls.keys
-        os.makedirs(os.path.join(cls.root, "reviews"))
+        os.makedirs(os.path.join(cls.root, "reviews"), exist_ok=True)
         cls.approve()
         second = cli(cls.root, "--config", "small", "--out", cls.out)
         assert second["rc"] == 0, second["out"][-2000:] + second["err"][-2000:]
@@ -293,25 +309,32 @@ class LiveCLI(unittest.TestCase):
     def test_the_last_check_reads_the_tree_whole(self):
         """run_all.final_check, in this process on a copy of the first run's tree (its inputs are the repository's
         own files, unchanged): the intact tree passes; a line after the last segment, and the last stage dropped, are
-        refused."""
+        refused. Card A6-R4-R1: with the code versions a pinned run computes (pinned_versions), since the first run's
+        proofs that read yes (B1's, and A6's once REVIEW-A6-R2 is in the real gate) are checked against them."""
         work = os.path.join(self.dir, "final")
         shutil.rmtree(work, True)
         shutil.copytree(self.unreviewed, work)
-        run_all.final_check(work)                                   # the control
-        path = os.path.join(work, "claims", "B1.jsonl")
-        intact = read(path)
-        put_bytes(path, intact + b'{"unclaimed":1}\n')
-        with self.assertRaises(run_all.StageRefused) as cm:
-            run_all.final_check(work)
-        self.assertIn("after the last segment", str(cm.exception))
-        put_bytes(path, intact)
-        mpath = os.path.join(work, run_all.MANIFEST)
-        man = json.loads(read(mpath))
-        man["stages"].pop()
-        put_bytes(mpath, canonical_json(man).encode("utf-8") + b"\n")
-        with self.assertRaises(run_all.StageRefused) as cm:
-            run_all.final_check(work)
-        self.assertIn("the tree is incomplete", str(cm.exception))
+        versions = pinned_versions()
+        real = run_all.stage_version
+        run_all.stage_version = lambda name: versions[name]
+        try:
+            run_all.final_check(work)                               # the control
+            path = os.path.join(work, "claims", "B1.jsonl")
+            intact = read(path)
+            put_bytes(path, intact + b'{"unclaimed":1}\n')
+            with self.assertRaises(run_all.StageRefused) as cm:
+                run_all.final_check(work)
+            self.assertIn("after the last segment", str(cm.exception))
+            put_bytes(path, intact)
+            mpath = os.path.join(work, run_all.MANIFEST)
+            man = json.loads(read(mpath))
+            man["stages"].pop()
+            put_bytes(mpath, canonical_json(man).encode("utf-8") + b"\n")
+            with self.assertRaises(run_all.StageRefused) as cm:
+                run_all.final_check(work)
+            self.assertIn("the tree is incomplete", str(cm.exception))
+        finally:
+            run_all.stage_version = real
 
 
 class DispatcherAliases(unittest.TestCase):

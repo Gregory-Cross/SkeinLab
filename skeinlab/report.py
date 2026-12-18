@@ -37,7 +37,8 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "a5-ham2-basis", "a5-rank1-factorisation",
                   "a6-state-matrix-rank", "a6-factorisation", "a6-factorisation-control", "a6-realisability",
                   "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank",
-                  "a6-realisability-proof",
+                  "a6-realisability-proof", "a6-krylov-rank-lemma", "a6-matchings-rank-prediction",
+                  "a6-krylov-control",
                   "b1-lemma", "b1-census", "b1-f6-census", "b1-instance", "b1-metric", "b1-tour", "b1-bound",
                   "b1-opt", "b1-optimal", "b1-optimal-set", "b1-labels", "b1-lp-value", "b1-fixings", "b1-control",
                   "b1-observation", "b1-conjecture")
@@ -142,8 +143,12 @@ def check_scope(rec):
         if not lemma or lemma not in rec["assumptions"]:
             raise ScopeRefused(rec["id"] + ": a statement that holds only given the factorisation lemma must "
                                "assume it")
+    named = sorted(key for key in formal if key.endswith(("_claim", "_claims")))
+    if named:                       # card A6-R4: a statement's identity must not change with its evidence
+        raise ScopeRefused(rec["id"] + ": the statement names claims (" + ", ".join(named) + "); the claims it rests "
+                           "on belong in its evidence and rests_on")
     if kind in EXACT_TYPES:
-        need = [formal.get("lower_bound_claim"), formal.get("upper_bound_claim")]
+        need = [rec["evidence"].get("lower_bound_claim"), rec["evidence"].get("upper_bound_claim")]
         if not all(need) or not all(x in rec["rests_on"] for x in need):
             raise ScopeRefused(rec["id"] + ": an exact rank must rest on a certified lower and upper bound")
         return
@@ -388,21 +393,46 @@ def _a5_section(w, by_type, status, title="## A5: scaling, rank against interior
 
 A6_NOTES = {
     "hamiltonian-cycles": (
-        "Reading (card A06-R1, A6-N2): the GF(2) row follows from Cygan, Kratsch and Nederlof's rank of the matchings "
-        "matrix H_t over GF(2) together with the block decomposition of the degree/matching states (a literature "
-        "comparison, not a new result). The Q row equals |S_k|, the number of standard states: it says the standard "
-        "state space is already minimal over Q for k <= 6. That may be known (Curticapean, Lindzey and Nederlof, "
-        "SODA 2018) or folklore; their full text was not checked."),
+        "Reading (cards A06-R1, A6-R4): related to published work. The rank of W is 2 + sum over even t <= k of "
+        "C(k, t) 2^(k - t) r_t, with r_t = rank H_t (the block formula, handoffs/A6.md): for t < k the degree vectors "
+        "d and 2 - d pair off, and for t = k (every boundary vertex an endpoint) the block is H_k alone, where "
+        "2^(k - t) = 1. The leading 2 is the endpoint-free pair of states E and C. At k = 1 the gluing of two "
+        "one-vertex pieces is one vertex, which A6 counts as having no Hamiltonian cycle (W[E][E] = 0); any other "
+        "value h makes that block [[h, 1], [1, 0]], still of rank 2. Over Q, Curticapean, Lindzey and Nederlof (SODA "
+        "2018, Theorem 4.4) give r_t exactly: their matchings connectivity matrix M_k on k points is our H_t with "
+        "k = t (they do not state the t = 2 entry, but the theorem gives r_2 = 1, our H_2 = [1]). Only that theorem "
+        "is imported: their Fact 2.3 fingerprint matrix differs from W in its endpoint-free block (2^k states in "
+        "place of E and C), and with E and C (the zero-endpoint correction) the block formula gives the Q row. "
+        "r_t = (t - 1)!! (full rank) for t <= 10, certified in A4, so the standard state space is minimal over Q "
+        "through k = 11 (INFERENCE from the block formula and the subdivision witnesses of handoffs/A6.md; certified "
+        "here for k <= 6). At t = 12 the theorem gives r_12 = 9,933 < 10,395, tested below; so at k = 12 the block "
+        "formula gives rank W_12 = 2,425,799 against |S_12| = 2,426,261 states (a consequence of the theorem, not "
+        "computed here), and minimality fails for every k >= 12. The GF(2) row follows "
+        "from Cygan, Kratsch and Nederlof's rank of H_t over GF(2) (a literature comparison, not a new result)."),
     "maximal-independent-sets": (
-        "Reading (card A06-R1, A6-N1): 3^k for every k by hand proof (the factorisation lemma plus the gadget "
-        "products, whose k = 1 a-vectors have determinant 1); certified here for k <= 5."),
+        "Reading (cards A06-R1, A6-R4): related to published work. 3^k for every k by hand proof (the factorisation "
+        "lemma plus the gadget products, whose k = 1 a-vectors have determinant 1); certified here for k <= 5. Over Q, "
+        "3^k is also a specialisation of Cai and Govorov (arXiv 1909.03693), Theorem 9.2, for a rigid twin-free "
+        "weighted target with three vertices."),
     "perfect-codes": (
-        "Reading (card A06-R1, A6-I2): the upper bound |S_k| = sum_p C(k, p) (p + 2)^(k - p) (e.g.f. exp(x(2 + e^x)), "
-        "OEIS A367874, a count of states) grows faster than any c^k. Equality with the connection rank is certified "
-        "where a row reads \"exactly\"; for every k, given the factorisation lemma, equality follows from the gadget "
-        "witnesses, whose a-vectors are unit vectors: the realisability statement above, of kind proof (hand proof, "
-        "handoffs/A6-R1.md, independently reviewed in REVIEW-A6-R1), whose reading is the reading of this sentence; "
-        "the unit vectors are also checked directly at each k run."),
+        "Reading (cards A06-R1, A6-I2, A6-R4): the strongest candidate; novelty not established. The upper bound "
+        "|S_k| = sum_p C(k, p) (p + 2)^(k - p) (e.g.f. exp(x(2 + e^x)), OEIS A367874; also the entry T(k + 1, k + 1) "
+        "of OEIS A258579, AlNadabi 2015) is a count of states, and grows faster than any c^k. Equality with the "
+        "connection rank is certified where a row reads \"exactly\"; for every k, given the factorisation lemma, "
+        "equality follows from the gadget witnesses, whose a-vectors are unit vectors: the realisability statement "
+        "above, of kind proof (hand proof, handoffs/A6-R1.md, independently reviewed in REVIEW-A6-R1), whose reading "
+        "is the reading of this sentence; the unit vectors are also checked directly at each k run. Three outside "
+        "checks found no earlier statement of this rank (the third could not open the exercises of Lovasz's book or "
+        "Kotek's thesis), and nor did a later prior-art search and a full-text search of the whole of both (card "
+        "A6-R4): not found in the checked sources, which is not a proof of novelty; the candidate new part is the "
+        "exact identification of the rank with the count of states. Schrijver's 2013 rank-growth theorem allows "
+        "repeated marks, so it does not bound this distinct-label rank; related work: Cutler and Radcliffe's existence "
+        "homomorphisms (arXiv 1503.00998). "
+        "Remarks proved in handoffs/A6-R4.md (INFERENCE, not claims of this run): |S_k| = sum_j C(k, j) 2^(k - j) "
+        "i(j), with i(j) the idempotent maps of a j-set (OEIS A000248); on pieces with no edge between boundary "
+        "vertices the rank is exactly 3^k, so the growth comes from those edges; and perfect-code counting is not the "
+        "partition function of any finite weighted target over any field (stars K_(1,m) give 1, 2, 1, 1, ...), "
+        "which the rank alone shows only for edge weights that multiply over parallel edges or are 0 and 1."),
 }
 
 
@@ -425,9 +455,10 @@ def _a6_section(w, bt, status, ms, target):
     w("")
     w("Every row is for this convention and this class of pieces: k-boundaried simple graphs, glued keeping the "
       "edges of both sides (a shared boundary edge becomes two parallel edges), with the parameter's stated "
-      "multigraph convention. Exact ranks are candidates: independently reviewed (REVIEW-A6; the perfect-code gadget "
-      "realisability, which gives k = 5 and every k, in REVIEW-A6-R1); literature check beyond abstracts done "
-      "(LIT-A6-R1); novelty not established.")
+      "multigraph convention. Exact ranks are independently reviewed (REVIEW-A6; the perfect-code gadget "
+      "realisability, which gives k = 5 and every k, in REVIEW-A6-R1). Literature status after two outside checks "
+      "(card A6-R4): Hamiltonian cycles and maximal independent sets are related to published work; perfect codes "
+      "are the strongest candidate, novelty not established.")
     w("")
     def hashes(d):
         return ", ".join("`" + x + "` `" + str(v)[:16] + "`" for x, v in sorted(d.items()))
@@ -444,6 +475,28 @@ def _a6_section(w, bt, status, ms, target):
           ", given the factorisation lemma, which it assumes (proof " + f["proof"] + "; bound objects " +
           hashes(e.get("bound", {})) + "; review " + str(e.get("review")) + "; review files " +
           hashes(e.get("review_sha256", {})) + "). " + r["statement"]["text"])
+        w("")
+    for r in bt.get("a6-krylov-rank-lemma", []):
+        f, e = r["statement"]["formal"], r["evidence"]
+        w("Lemma KR statement (kind " + r["kind"] + ", card A6-R4): reads " + status(r) + " (proof " + f["proof"] +
+          "; bound objects " + hashes(e.get("bound", {})) + "; review " + str(e.get("review") or "none yet") +
+          "). " + r["statement"]["text"])
+        w("")
+    for r in bt.get("a6-matchings-rank-prediction", []):
+        if r["kind"] != "computed":
+            continue
+        f, e = r["statement"]["formal"], r["evidence"]
+        w("Held-out test (card A6-R4): \"" + r["statement"]["text"] + "\" Frozen as a conjecture before one look "
+          "(split `" + _short(str(e.get("split"))) + "`), from " + f["source"] + " (" + f["derivation"] + "). The "
+          "certificate gives rank " + str(e.get("rank")) + " and kernel dimension " + str(e.get("kernel_dimension")) +
+          " (" + str(e.get("entries_checked")) + " row entries checked). It assumes Lemma KR; the statement reads " +
+          status(r) + ".")
+        w("")
+    kctl = bt.get("a6-krylov-control", [])
+    if kctl:
+        w("Controls (card A6-R4): the same route gives A4's certified ranks over Q at " +
+          ", ".join("t = " + str(r["statement"]["formal"]["t"]) + " (" + str(r["evidence"].get("rank")) + " against " +
+                    str(r["statement"]["formal"]["expected"]) + "; reads " + status(r) + ")" for r in kctl) + ".")
         w("")
     w(A6_NOTES[target])
     w("")
