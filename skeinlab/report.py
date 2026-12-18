@@ -19,12 +19,12 @@ Before rendering anything, every claim passes check_scope, which refuses (ScopeR
   the plainest case of a summary that stores the answers (PLAN.md section 5, DESIGN.md 20.14).
 A refusal stops the whole report: no partial report is written.
 """
+import os
 import re
 
-from .claims import load
-from .holdout import read_log
+from .claims import load, load_lines
 from .status import StatusReader
-from .util import file_sha256
+from .util import exists, file_sha256, loads_strict, read_bytes, sha256_hex, text_lines
 
 RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-comparison", "checker-control",
                   "split", "gluing-prediction", "discovery-reaches-rank", "fresh-prediction",
@@ -414,8 +414,9 @@ def _a6_section(w, bt, status, ms, target):
       "This factorisation lemma is a hand proof, independently reviewed (REVIEW-A6), and is recorded as its own "
       "statement of kind proof, assumed by every upper bound and every exact rank. As of the run that wrote it, it "
       "reads yes only while three things match what the reviews read: the bytes of the proof file; the exact source "
-      "of the state, W and a-vector functions and of everything in skeinlab they use; and the values of S_k, W_k and "
-      "the a-vectors of all pieces with at most 4 vertices, for k <= 4. Then the connection matrix is A W A^t, so its "
+      "of the state, W and a-vector functions and of everything they reach by name; and the values of S_k, W_k and "
+      "the a-vectors of all pieces with at most 4 vertices, for k <= 4 (only these values bind a method the functions "
+      "reach through an object they are handed, and only on these inputs). Then the connection matrix is A W A^t, so its "
       "rank is at most rank(W) (upper bound, certified block by block), and equals the rank of W restricted to the "
       "span of the realisable a-vectors. A gluing table of pieces whose a-vectors are a basis of the realised span "
       "has exactly that rank (lower bound, certified, no lemma needed). The factorisation is also checked exactly on "
@@ -603,12 +604,13 @@ def _a3_section(w, by_type, status, title="## A3: identities among local edits")
         w("")
 
 
-def unknown_statements(claims_path):
+def unknown_statements(claims_paths):
     """Card B1-build (O5): every open statement in the store, that is, every one that reads unknown or conflict,
     with its type, milestone, scope, reading, what it misses (statement ids, claim ids or a named stop), the
     conflicts it meets, and the first claim id. A statement that reads no is settled, not open, and is only counted.
     B5 ranks the open ones; B1 only lists them. Names of the B1 lemma statements are given beside the list."""
-    records = load(claims_path)
+    paths = store_paths(claims_paths)
+    records = load_store(paths)
     reader = StatusReader(records)
     seen, rows, names, settled_no = set(), [], {}, 0
     for rec in records:
@@ -627,7 +629,8 @@ def unknown_statements(claims_path):
         rows.append({"statement_id": rec["statement_id"], "type": f.get("type"), "milestone": f.get("milestone"),
                      "scope": rec["scope"], "reading": rd.value, "missing": rd.missing, "conflicts": rd.conflicts,
                      "circular": rd.circular, "first_claim": rec["id"]})
-    return {"claims_sha256": file_sha256(claims_path), "statements_open": len(rows), "statements_no": settled_no,
+    return {"claims_sha256": {name: file_sha256(p) for name, p in zip(_store_names(paths), paths)},
+            "statements_open": len(rows), "statements_no": settled_no,
             "names": names, "statements": rows}
 
 
@@ -666,8 +669,10 @@ def _b1_section(w, bt, status, reader):
     w("")
     w("Every bound below comes with a certificate that an exact checker in `skeinlab/tspcheck.py` accepted, and "
       "each bound claim assumes the lemma that makes its checker sound (`handoffs/B1-LEMMAS.md`). A lemma "
-      "statement is a `proof` claim that reads yes only while the lemma file and the checkers' exact source match "
-      "what its independent review read (REVIEW-B1); otherwise it reads unknown, and so does every claim that "
+      "statement is a `proof` claim that reads yes only while the lemma file, the exact source of its checkers and "
+      "of everything they reach by name, and the checkers' values on a finite probe match what its independent "
+      "review read (REVIEW-B1; a method a checker reaches only through an object it is handed is bound by the probe "
+      "alone, on the probe's inputs); otherwise it reads unknown, and so does every claim that "
       "assumes it. The counts below are exact counts on this census, read off the claims, and say nothing about "
       "TSP beyond it.")
     w("")
@@ -765,13 +770,48 @@ def json_short(obj):
     return s if len(s) <= 200 else s[:197] + "..."
 
 
-def build_report(claims_path, holdout_log_path):
-    records = load(claims_path)
+def store_paths(claims_paths):
+    """Card S1: the claim store is one file (a path) or several read in order as one store (a list of paths)."""
+    return [claims_paths] if isinstance(claims_paths, str) else list(claims_paths)
+
+
+def load_store(claims_paths):
+    """The records of every store file, in order (card S1)."""
+    records = []
+    for path in store_paths(claims_paths):
+        records.extend(load(path))
+    return records
+
+
+def _store_names(paths):
+    base = os.path.dirname(paths[0])
+    return [os.path.relpath(p, base).replace("\\", "/") for p in paths]
+
+
+def build_report(claims_paths, holdout_log_path, stale=None):
+    """REPORT.md's text from the store files and the look log on disk (build_report_from their bytes). Card S1-R5:
+    with `stale` (run_all.live_stale), the live reading (status.py); without it, the readings as of the run that wrote
+    the store."""
+    paths = store_paths(claims_paths)
+    files = [(name, read_bytes(p)) for name, p in zip(_store_names(paths), paths)]
+    return build_report_from(files, read_bytes(holdout_log_path) if exists(holdout_log_path) else b"", stale)
+
+
+def build_report_from(files, log_data, stale=None):
+    """Card S1-R6 (Codex Q's S1-R5 finding 1): REPORT.md's text from bytes already read: files, [(store file name
+    relative to the output folder, its bytes)] in store order, and log_data, the look log's bytes (empty when there is
+    none). The live reading passes the lines it verified (run_all.live_reading), so its report and its readings come
+    from one record set and nothing is read again."""
+    per_file, records = [], []
+    for name, data in files:
+        recs = load_lines(text_lines(data))
+        per_file.append((name, len(recs), sha256_hex(data)))
+        records.extend(recs)
+    log = [loads_strict(line) for line in text_lines(log_data) if line.strip()]
     for rec in records:
         check_scope(rec)
     check_lemma_targets(records)
-    reader = StatusReader(records)
-    store_hash = file_sha256(claims_path)
+    reader = StatusReader(records, stale)
     versions = sorted({r["evidence"]["code_version"] for r in records})
 
     def status(rec):
@@ -788,9 +828,21 @@ def build_report(claims_path, holdout_log_path):
     w = out.append
     w("# SkeinLab report")
     w("")
-    w("Generated by `python run_all.py` from `results/claims.jsonl` only. Do not edit by hand.")
+    w("Generated by `python run_all.py` from the claim store only (`results/claims.jsonl`, then "
+      "`results/claims/<stage>.jsonl` for each later stage, read in stage order as one store). Do not edit by "
+      "hand.")
     w("")
-    w("- Claim store: " + str(len(records)) + " claims, SHA-256 `" + store_hash + "`")
+    if stale is None:
+        w("Readings are as of the run that wrote the store. `python run_all.py --check` reads every proof again now, "
+          "against its stage's code, the files it read and `reviews/gate.json`, and `--check --report FILE` writes "
+          "this report with those live readings (card S1-R5).")
+    else:
+        w("Live reading (card S1-R5): every proof was read again when this report was written; " + str(len(stale)) +
+          " no longer read as stored, and they and what rests on them read unknown here (\"live: ...\").")
+    w("")
+    files = "" if len(per_file) == 1 else " in " + str(len(per_file)) + " files"
+    w("- Claim store: " + str(len(records)) + " claims" + files + "; " +
+      "; ".join("`" + name + "` " + str(n) + " claims, SHA-256 `" + sha + "`" for name, n, sha in per_file))
     w("- Code version(s): " + ", ".join("`" + v + "`" for v in versions))
     w("- Every rank below is the exact rank of one finite gluing table, certified by a nonzero "
       "minor and an exact recombination of every row, both re-checked by `skeinlab/linalg_check.py`. "
@@ -1059,7 +1111,6 @@ def build_report(claims_path, holdout_log_path):
     w("One look means one look per run of `run_all.py`: each run starts a fresh store and a fresh look log, and "
       "because a rerun is deterministic it repeats the same look on the same frozen queries.")
     w("")
-    log = read_log(holdout_log_path)
     if not log:
         w("No held-out set has been created.")
     else:

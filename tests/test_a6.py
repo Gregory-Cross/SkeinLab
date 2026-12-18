@@ -8,6 +8,7 @@ import unittest
 from itertools import combinations
 
 import run_all
+from tests import gate_stand_in
 from skeinlab import states as ST
 from skeinlab.census import enumerate_census
 from skeinlab.claims import load, make_claim
@@ -18,11 +19,28 @@ from skeinlab.report import ScopeRefused, check_scope, overclaims
 from skeinlab.status import StatusReader
 
 H1, H2 = "1" * 64, "ab" * 32      # well-formed SHA-256 strings for the proof-kind rules
+_SAVED_GADGET_PIECE = ST.pc_gadget_piece
 
 
-def quiet_main(argv):
-    with contextlib.redirect_stdout(io.StringIO()):
+def _same_gadget_piece(k, s):
+    """pc_gadget_piece's values from other code (test_source_digest_follows_the_helpers)."""
+    return _SAVED_GADGET_PIECE(k, s)
+
+
+def quiet_main(argv, gate=None):
+    """run_all.main without its output; card S1-R4: with `gate` (from proof_gate), A6's proofs read as reviewed at
+    those gate values (tests/gate_stand_in.py)."""
+    with contextlib.redirect_stdout(io.StringIO()), gate_stand_in.reviewed(gate or {}):
         return run_all.main(argv)
+
+
+A6_PROOFS = ("a6-factorisation-lemma", "a6-realisability-proof")
+
+
+def proof_gate(recs):
+    """Card S1-R4: {proof id: gate values} of A6's proofs in recs (a proof's id is "A6:" and its scope)."""
+    return gate_stand_in.harvest(("A6:" + r["scope"], r["evidence"]["bound"]) for r in recs
+                                 if r["statement"]["formal"]["type"] in A6_PROOFS)
 
 
 def tree_bytes(d):
@@ -321,8 +339,15 @@ class Stages(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dir = tempfile.mkdtemp(prefix="skeinlab-a6-")
+        # card S1-R4: a first run as shipped, whose A6 proofs read "re-review"; then A6 again with the gate values
+        # that run bound given back, as if a review had read those bytes
+        cls.first = os.path.join(cls.dir, "first")
+        cls.code_first = quiet_main(["--config", "small", "--out", cls.first])
+        cls.first_recs = load(os.path.join(cls.first, "claims.jsonl"))
+        cls.gate = proof_gate(cls.first_recs)
         cls.out = os.path.join(cls.dir, "run")
-        cls.code = quiet_main(["--config", "small", "--out", cls.out])
+        shutil.copytree(cls.first, cls.out)
+        cls.code = quiet_main(["--config", "small", "--out", cls.out, "--stage", "A6a"], cls.gate)
         cls.full = tree_bytes(cls.out)
         cls.recs = load(os.path.join(cls.out, "claims.jsonl"))
         cls.reader = StatusReader(cls.recs)
@@ -337,6 +362,25 @@ class Stages(unittest.TestCase):
 
     def read(self, r):
         return self.reader.read_statement(r["statement_id"]).value
+
+    def test_until_a_review_reads_the_gate_the_proofs_read_re_review(self):
+        """Card S1-R4: the shipped state. No review read A6's code version and inputs, so each A6 proof gives unknown
+        and asks for a new review, and every claim resting on one reads unknown, never no."""
+        self.assertEqual(self.code_first, 0)
+        reader = StatusReader(self.first_recs)
+        proofs = [r for r in self.first_recs if r["statement"]["formal"]["type"] in A6_PROOFS]
+        self.assertEqual(len(proofs), len(self.gate))
+        self.assertEqual(sorted(self.gate), sorted(["A6:" + r["scope"] for r in self.of("a6-factorisation-lemma")] +
+                                                   ["A6:proof:realisability:perfect-codes:every-k"]))
+        for r in proofs:
+            self.assertEqual((r["kind"], r["gives"]), ("proof", "unknown"))
+            self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version and inputs differ"),
+                            r["evidence"]["stop"])
+            self.assertEqual(r["evidence"]["bound"]["code_version"], run_all.stage_version("A6a"))
+        for t in ("a6-exact-rank", "a6-state-matrix-rank"):
+            rs = [r for r in self.first_recs if r["statement"]["formal"]["type"] == t]
+            self.assertTrue(rs, t)
+            self.assertEqual({reader.read_statement(r["statement_id"]).value for r in rs}, {"unknown"}, t)
 
     def test_run_and_readings(self):
         self.assertEqual(self.code, 0)
@@ -379,7 +423,7 @@ class Stages(unittest.TestCase):
     def gate_reads(self, name):
         d = os.path.join(self.dir, name)
         shutil.copytree(self.out, d)
-        self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
+        self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"], self.gate), 0)
         recs = load(os.path.join(d, "claims.jsonl"))
         reader = StatusReader(recs)
         pc = [r for r in recs if r["statement"]["formal"].get("milestone") == "A6c"]
@@ -422,8 +466,12 @@ class Stages(unittest.TestCase):
         old = "            return cnt == 1\n"
         self.assertEqual(src.count(old), 1)
         ns = dict(vars(ST))
-        exec(src.replace(old, "            return cnt == 1 or (cnt == 3 and all(w >= k for w in adj[v] if inS[w]))\n"),
-             ns)
+        # card S1-R2: source_digest refuses a function with no source file, so the mutation is compiled from a file
+        text = src.replace(old, "            return cnt == 1 or (cnt == 3 and all(w >= k for w in adj[v] if inS[w]))\n")
+        path = os.path.join(self.dir, "mutated_pc_avector_dfs.py")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        exec(compile(text, path, "exec"), ns)
         mutated, saved = ns["pc_avector_dfs"], ST.pc_avector_dfs
         piece = BGraph(1, 5, ((1, 2), (1, 3), (1, 4)))
         index = {s: i for i, s in enumerate(ST.pc_states(1))}
@@ -450,8 +498,11 @@ class Stages(unittest.TestCase):
         self.assertIn("skeinlab.tsp.perfect_matchings", run_all.definition_sources("hamiltonian-cycles")[1])
         saved = ST.pc_gadget_piece
         try:
-            ST.pc_gadget_piece = lambda k, s: saved(k, s)      # same values, different code
+            ST.pc_gadget_piece = _same_gadget_piece           # same values, different code
             self.assertNotEqual(run_all.gadget_sources()[0], run_all.A6_REVIEWED_GADGET_SOURCES)
+            ST.pc_gadget_piece = lambda k, s: saved(k, s)      # card S1-R1: a closure is refused outright
+            with self.assertRaises(run_all.StageRefused):
+                run_all.gadget_sources()
         finally:
             ST.pc_gadget_piece = saved
         self.assertEqual(run_all.gadget_sources()[0], run_all.A6_REVIEWED_GADGET_SOURCES)
@@ -486,7 +537,7 @@ class Stages(unittest.TestCase):
         shutil.copytree(self.out, d)
         try:
             run_all.A6_REVIEWED_GADGETS = "0" * 64
-            self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"]), 0)
+            self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6c"], self.gate), 0)
         finally:
             run_all.A6_REVIEWED_GADGETS = saved
         recs = load(os.path.join(d, "claims.jsonl"))
@@ -513,7 +564,7 @@ class Stages(unittest.TestCase):
     def test_stage_rerun_is_byte_identical(self):
         d = os.path.join(self.dir, "stage")
         shutil.copytree(self.out, d)
-        self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6b"]), 0)
+        self.assertEqual(quiet_main(["--config", "small", "--out", d, "--stage", "A6b"], self.gate), 0)
         self.assertEqual(tree_bytes(d), self.full)
 
 

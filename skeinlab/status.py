@@ -18,6 +18,13 @@ supplies nothing from that route (unknown, the unresolved statement named), neve
 assumptions are names: a name that is a statement id in the store is read; any other name is
 missing. rests_on are claim ids: each is read through its statement (so a conflict on that
 statement blocks every claim resting on it); an id not in the store is missing.
+
+Live reading (card S1-R5; Claude A's lean on what a yes certifies). A stored claim is history: it
+records what the run that wrote it found. The reader may be handed `stale`, a map from claim ids to
+a reason, for the claims that would not be written the same way now (run_all.live_stale: a proof
+whose stage's code version, read files or gate entry have changed since). In step 4 such a piece
+gives unknown, naming "live: <reason>"; steps 1 to 3 are unchanged, so everything resting on it
+reads accordingly. With no `stale` the reading is the stored, historical one.
 """
 
 
@@ -39,7 +46,8 @@ class Reading:
 
 
 class StatusReader:
-    def __init__(self, records):
+    def __init__(self, records, stale=None):
+        self.stale = dict(stale or {})
         self.by_id = {}
         self.by_statement = {}
         for rec in records:
@@ -103,6 +111,8 @@ class StatusReader:
                     missing += d.missing
                     circular += d.circular
             return Reading("unknown", missing=missing, conflicts=conflicts, circular=circular)
+        if rec["id"] in self.stale:
+            return Reading("unknown", missing=["live: " + str(self.stale[rec["id"]])])
         if rec["kind"] == "estimate":
             return Reading("unknown", missing=["estimate: licenses nothing (" +
                                                str(rec["evidence"].get("stop") or

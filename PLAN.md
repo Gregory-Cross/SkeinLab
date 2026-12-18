@@ -16,7 +16,7 @@ The prototype emulates these parts of the design. The design text remains the au
 
 | Design idea | In the prototype |
 |---|---|
-| The SRE proposes and the kernel checks; an estimate licenses nothing (D:2281, D:2287-2296) | Proposers (fits, searches, float code) are untrusted. Every claim is re-checked by small, separate, exact checkers. |
+| The SRE proposes and the kernel checks; an estimate licenses nothing (D:2281, D:2287-2296) | Proposers (fits, searches) are untrusted. Every claim is re-checked by small, separate, exact checkers. |
 | Claims with scope and evidence; status (yes, no, unknown, conflict) read when asked (D:711, D:726-753) | An append-only claim store and a status reader (section 5) |
 | A census with a record of how it was drawn, and covering facts (D:2302) | Census files record their generator, parameters and hash. A claim is marked "enumerated with coverage" only where the enumeration is provably complete. |
 | Kinds are not ranks, and there are no confidence scores (D:784, D:828) | A claim's kind comes from a fixed set, with no scores |
@@ -120,12 +120,12 @@ Track B asks what a view of a hard problem reveals when it is scored against exa
   - OPT;
   - an LP value, with primal and dual certificates;
   - a_e and b_e;
-  - a fit's exact distortion;
+  - a fit (an exact integer matrix from an integer fixed-point proposer) and its exact distortion;
   - a signal's value on an instance.
 - `enumerated-with-coverage`: OPT and the set of all optimal tours, found by enumeration, with the count check (n−1)!/2.
 - `observation`: exact counts on a named census, for example how many instances a bound closes the gap on.
 - `conjecture`: a prediction frozen before a look, or a discovered rule.
-- `estimate`: any floating-point output of a fit. An estimate licenses nothing.
+- `estimate` is not used for fits: every fit is made by an integer fixed-point proposer and is exact, so fit claims are `computed` (decision D1, card B2-design). An estimate licenses nothing.
 
 OPT gets several pieces of evidence for one statement: the dynamic program, brute force, and a tight LP bound. If they disagree, the status reader reports a conflict.
 
@@ -164,7 +164,7 @@ OPT gets several pieces of evidence for one statement: the dynamic program, brut
   - **Not claimed:** anything about TSP beyond the census, or any speed.
 - **B2, several views at once, scored against known optima.** Fit each instance with several views, read signals off them, and score the signals against B1's exact labels.
   - **Build:**
-    - **views:** B1's relaxations and their optimal solutions. Also fits to a low-dimensional Euclidean embedding, a tree metric, a cyclic order and a piecewise-linear curve. Each fit is made in floating point, rounded to rationals, and its distortion is computed exactly (D:2293).
+    - **views:** B1's relaxations and their optimal solutions. Also fits to a low-dimensional Euclidean embedding, a tree metric, a cyclic order and a piecewise-linear curve. Each fit is made by an integer fixed-point proposer, with no floating point, and its distortion is computed exactly (D:2293; decision D1, card B2-design).
     - a question sheet for each view;
     - **signals,** each a defined statistic, scored against the labels: edge status, breakpoints, OPT and the optimal tours. Examples: edges whose residual against a fit is large, the fit's own optimal tour, and an LP's reduced costs;
     - **where a signal stops working** (CRI-170, CRI-192). Nudge one cost of an instance in integer steps. B1's lemma gives the true breakpoint b_e − a_e exactly. The record shows where the signal's prediction changes and where the truth changes.
@@ -261,11 +261,15 @@ OPT gets several pieces of evidence for one statement: the dynamic program, brut
 
 ## 5. Claims and the status reader
 
-The claim store is `results/claims.jsonl`, and it is append-only. A record's id is the hash of its canonical JSON. Each record has these fields:
+The claim store is `results/claims.jsonl` (Track A) and `results/claims/<stage>.jsonl` for each later stage, read in stage order as one append-only store (decision D4, card S1). A Track B stage's code version is the SHA-256 of the static import closure of its own modules, so an edit elsewhere leaves its claims unchanged. The closure walker refuses every import or lookup by name it cannot resolve statically, and any module for which Python might load another file than the one it hashes (`util.module_closure`, cards S1-R1 and S1-R2); a Track B stage is reused only when its recorded version is the current one; and a run replaces `results/` only when every stage has completed, working meanwhile in its own copy `results.staging-<run id>/` while it holds the lock `results.lock`, so that two runs cannot mix (cards S1-R2, S1-R3). The bytes the walker hashes are the bytes the process runs: the package's own loader reads each module file once and compiles those same bytes (card S1-R3). Every file a stage reads passes through one reading function, and the files it read outside the output folder are recorded with their SHA-256 and checked again before the stage is reused (card S1-R3). Each Track B stage runs in an interpreter of its own (`skeinlab/stagerun.py`), which refuses to run if it was started in any other way or has loaded project code outside the closure, so the closure's version covers all the project code that ran; every version also names the interpreter (its version string, executable and standard-library folder), which is not hashed. A read made while a module is being imported is an input of every stage, and so is a file found missing (card S1-R4). A record's id is the hash of its canonical JSON.
+
+What these checks guard against (card S1-R3, Claude A's framing). The checks guard against accidental drift between the evidence and the code and data it describes: a file edited or saved while a run is going, two runs on the same output folder, a stale cache, a module shadowed on the search path, a data file changed after a stage read it. They do not guard against a hostile local author, who could as easily edit the checkers themselves; reading the checkers' source in review covers that. A review finding is judged against this model: inside it, it is fixed; outside it, the handoff says so and why.
+
+Each record has these fields:
 
 - `statement`, structured, plus a readable form;
 - `scope`, a census id or an instance id;
-- `kind`, one of `computed`, `enumerated-with-coverage`, `conjecture`, `observation`, `estimate` or `proof` (a hand proof, added in A6-R2: as of the run that wrote it, it gives yes only while every object it binds matches what a named independent review read, and unknown otherwise; it records the SHA-256 of the review file, of the proof file, of the exact source of the definitions it is about and of everything in the code they use, and of those definitions' values on a finite probe, which the claim names; A6-R3);
+- `kind`, one of `computed`, `enumerated-with-coverage`, `conjecture`, `observation`, `estimate` or `proof` (a hand proof, added in A6-R2: as of the run that wrote it, it gives yes only while every object it binds matches what a named independent review read, and unknown otherwise; it records the SHA-256 of the review file, of the proof file, of the exact source of the definitions it is about and of everything in the code they reach by name (the source walk refuses what it cannot follow, cards S1-R1 and S1-R2), and of those definitions' values on a finite probe, which the claim names; the probe hands the definitions only values of standard sorts (numbers, strings, fractions, plain named tuples, and tuples, lists, sets and dictionaries of them), so no method reaches them through an argument, and the source binding binds each name the code reads to the body it denotes, so swapping two helpers changes it; A6-R3, S1-R2, S1-R3; card S1-R4: it also binds the code version of the stage that writes it and the SHA-256 of the files that stage has read so far, which must match what its review read as recorded in `reviews/gate.json`, an entry there counting only while the review file it names has the SHA-256 given; the source binding stays as a finer check, and gate.json is data, not code, because a code version cannot name itself; card S1-R5: the stored reading is history, as of the run that wrote it, and the claim keeps its read record (the files read, the gate file observed, its review file and its proof files), which reuse requires complete; `python run_all.py --check` is the live reading, which checks again at read time the stage's code version, every file of that record and the claim's entry in `reviews/gate.json`, and reads unknown a proof that would not be written yes now, with every statement resting on it; computed claims are read as stored, a live check of them being a PROPOSED extension for the owner; card S1-R6: the live reading first verifies the whole tree, every stage named in order and every stored line accounted for, refuses a tree that is incomplete or cannot be read, and reads its report from the same verified record set; a read is told from the gate's own reads by who made it, not by where the file lies, so a data file under `reviews/` is an input bound by the key, and evidence that cannot be read now gives an explained unknown; card S1-R7: a class body's read of a name it binds is judged by the import it may denote, and a live report is refused wherever a link or junction in the tree or the repository leads; card S1-R8: a comprehension binds only the names its targets store (card S1-R9: by the target grammar, so the decision does not depend on what nested scopes call their variables; card S1-R10: the compiled code's own module reads decide where a name denotes the import; card S1-R11: only the exact command-line entry and housekeeping bodies are exempt, and the instructions are an allow-list; card S1-R12: a housekeeping function has no decorator, is named only as a direct callee and bound once, and __name__ is never bound; card S1-R13: reflective attributes are refused by family in every spelling, in the walks and on the compiled code, and positional class patterns are refused), and the report is refused when a listing fails or the walk reaches its bound);
 - `evidence`: the code version, the command, the input and output hashes, and the checker used;
 - `assumptions`, by name;
 - `rests_on`, the ids of the claims it depends on.
@@ -309,10 +313,11 @@ A check on held-out pieces that already sit inside a certified table is not inde
       trackb.py                            Track B: the B1 pipeline
       fits.py  signals.py                  Track B from B2 (planned)
     tests/                                 unit tests and the controls of sections 3-4
-    results/                               generated output, committed at each milestone
+    results/                               generated output, committed at each milestone; the claim store
+                                           is claims.jsonl (Track A) and claims/<stage>.jsonl (section 5)
     handoffs/                              one short note per milestone
 
-The code is Python 3 with the standard library only. Floating point appears only inside `fits.py`, and no claim reads a float. A test enforces both rules.
+The code is Python 3 with the standard library only. No module uses floating point, fits included (they are integer fixed-point, decision D1), and no claim reads a float. A test enforces both rules.
 
 ## 8. How the work is done
 
@@ -330,5 +335,5 @@ The owner chose a weight between "light" and "minimal" (DECISIONS.md, 2026-12-15
 | The census is too small to show anything, especially in Track B. | Grow n within budget, and report "unknown at this budget" honestly. |
 | A rediscovery is presented as a discovery. | Do a literature check before anything is called new. A6 starts with one. |
 | Track B signals overfit. | Freeze the queries, allow one held-out look, and run the design's controls. |
-| Floating point leaks into a claim. | Only `fits.py` imports float code, and a test enforces it. |
+| Floating point leaks into a claim. | No module uses float code, fits included (decision D1), and a test enforces it. |
 | The scope creeps toward a full SRE. | Fix each milestone's finish check in advance. |

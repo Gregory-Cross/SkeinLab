@@ -5,11 +5,31 @@ algebra, refutation pairs) -> claims -> REPORT.md.
     python run_all.py --config small --out DIR     small configuration (used by the tests)
     python run_all.py --stage A5                   reuse the earlier stages after checking their
                                                    recorded hashes, rerun A5 (see STAGES below)
+    python run_all.py --check [--out DIR] [--report FILE]
+                                                   card S1-R5: the live reading of a published tree
+                                                   (live_main); writes nothing in it, takes no lock
+
+Card S1-R5: the command line always runs pinned (hash seed 0, no optimisation, no PYTHON variable
+but PYTHONHASHSEED); an interpreter started otherwise starts the same command again pinned
+(launch). A stored claim is history, as of the run that wrote it; --check reads every stored
+proof again (live_stale) against the code, files and reviews/gate.json as they are now.
+Card S1-R6: --check first verifies the whole tree (every stage in order, every stored line accounted
+for; check_reuse with whole) and builds its report from those verified lines; exit 0 as stored, 1 if
+some proof reads otherwise now, 2 if the tree is incomplete or cannot be read (never a traceback).
+--report FILE is refused inside the tree, beside it or inside the repository (report_refusal).
+Card S1-R7: also wherever a link or junction inside them leads (protected_roots).
+Card S1-R8: refused too when that cannot be established (a listing fails; the walk reaches its bound).
 
 Deterministic: no clocks, no randomness, sorted keys, LF endings, gzip with mtime 0; two runs
-give byte-identical files. A fresh run deletes only the files this script writes
-(claims.jsonl, REPORT.md, UNKNOWNS.json.gz, holdout_log.jsonl, stages.json, and *.json / *.json.gz in
-census/, tables/, certs/, a2/, a3/, a4/, a5/, a6a/, a6b/, a6c/, b1/) and starts a fresh store and a fresh
+give byte-identical files (a run's id, from its process number and the operating system's random
+bytes, names only its lock and its folders, never a result). One run at a time holds the output
+folder's lock, OUT.lock (card S1-R3); a run works in its own copy of the output folder beside it
+(OUT.staging-<run id>), checks the reused stages in that copy, and replaces the output folder with
+it only when every stage has completed (cards S1-R2, S1-R3) and its last check, after the report,
+has passed (final_check, card S1-R5), so a refusal or an error inside a
+stage leaves the output folder as it was. In that copy a fresh run deletes only the files this script writes
+(claims.jsonl, claims/*.jsonl, REPORT.md, UNKNOWNS.json.gz, holdout_log.jsonl, stages.json, and *.json /
+*.json.gz in census/, tables/, certs/, a2/, a3/, a4/, a5/, a6a/, a6b/, a6c/, b1/) and starts a fresh store and a fresh
 held-out look log; it
 says so when it replaces a previous look log. "One look" therefore means one look per run.
 Exit status 1 if a coverage, symmetry, certificate, inverse or checker-control check fails.
@@ -25,20 +45,32 @@ Genuine held-out test (card A02-R1): FRESH_M new pieces per k with exactly n_max
 (census.FRESH_RULE). They exist only inside HeldOut.fresh(...).look(), which runs after the
 predictions are frozen; their values are computed only after it, in a fresh value cache.
 """
-import copy
-import gzip
-import hashlib
-import inspect
-import json
-import marshal
 import os
 import sys
-import time
-import types
-from fractions import Fraction
+# card S1-R2 (finding F1), moved first by card S1-R3: this process reads no cached bytecode for any module imported
+# after this line. Python trusts a cache file __pycache__/<name>.pyc when its recorded modification second and size
+# match the source, so an edit in the same second that keeps the size would run the old code. The prefix lies inside
+# a regular file, so no cache file can exist under it (none is written). The package's own modules never use a cache
+# in any case (card S1-R3: skeinlab/__init__.py runs them from its snapshot).
+sys.pycache_prefix = os.path.join(os.path.abspath(__file__), "no-bytecode-cache")
+
+import copy  # noqa: E402
+import gzip  # noqa: E402
+import hashlib  # noqa: E402
+import json  # noqa: E402
+import shutil  # noqa: E402
+import time  # noqa: E402
+from fractions import Fraction  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+
+# card S1-R5 (Codex Q's S1-R4 finding 3): the reads and the files opened other than through util from here to the end
+# of this file's top level (DISPATCHER_READS, DISPATCHER_OPENS) are made while the dispatcher is imported, before any
+# stage; every stage depends on them, so each counts them among its inputs, and an open of a repository file other
+# than through util refuses the run
+from skeinlab.util import opens_mark as _opens_mark, read_mark as _read_mark  # noqa: E402
+_DISPATCHER_BEGIN = (_read_mark(), _opens_mark())
 
 from skeinlab import algebra as A  # noqa: E402
 from skeinlab import identities as I  # noqa: E402
@@ -54,11 +86,33 @@ from skeinlab.holdout import HeldOut  # noqa: E402
 from skeinlab.linalg import P_LARGE, certify_rank, field_name  # noqa: E402
 from skeinlab.linalg_check import check_certificate, det_nonzero_q  # noqa: E402
 from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAM_BY_NAME, PARAMS, PARAMS_A6B, PARAMS_A6C  # noqa: E402
-from skeinlab import trackb as TRACKB  # noqa: E402
 from skeinlab.report import BLOCK_WHAT, build_report, rank_text, unknown_statements  # noqa: E402
+from skeinlab.report import build_report_from  # noqa: E402
+from skeinlab.status import StatusReader  # noqa: E402
 from skeinlab.tables import (CompactValueCache, ValueCache, as_mgraph, build_value_table, is_symmetric,  # noqa: E402
                              project)
 from skeinlab.util import canonical_json, code_version, file_sha256, loads_strict, sha256_of_obj, write_text  # noqa: E402
+from skeinlab.util import DynamicImportRefused, read_bytes, sha256_hex, stage_code_version  # noqa: E402
+from skeinlab.util import ABSENT, PRESENT, exists, read_mark, write_bytes  # noqa: E402
+from skeinlab.util import gate_mark  # noqa: E402
+from skeinlab.util import opens_mark, opens_since, peek_bytes, peek_exists, peek_sha256, reads_since  # noqa: E402
+# card S1: the code every stage writes claims with lives in skeinlab/stagekit.py (so a Track B stage's code version
+# covers it, not this dispatcher); these names are re-exported for Track A's stages and the tests
+from skeinlab.stagekit import (MISSING_FILE_SHA256, Ctx as _StageCtx, Helpers as _B1Helpers,  # noqa: E402,F401
+                               StageRefused, WORKER_FLAGS, gate_bound, inputs_map, interpreter,
+                               loaded_origins_refusal, named_version, probe_call, proof_evidence, seconds,
+                               source_digest, stage_reads, standard_module, write_json)
+from skeinlab.stagekit import (foreign_opens, pinned_env, pinned_refusal, proof_record_refusal,  # noqa: E402
+                               proof_staleness)
+from skeinlab.stagekit import DIAGNOSTIC_CHARS, all_stage_reads  # noqa: E402
+from skeinlab.dispatchwalk import dispatcher_refusal  # noqa: E402
+from skeinlab import changed_since_kept, keep_source  # noqa: E402
+import subprocess  # noqa: E402
+# Card S1-R4 (nit R3-N1): Python read this file itself, before any of the package ran. Its bytes are now read once into
+# the package's snapshot (skeinlab.keep_source), and the code Python is running is compared with the code those bytes
+# compile to, as skeinlab/__init__.py does for itself; util.code_version then hashes those bytes, so Track A's code
+# version names the dispatcher that ran. main refuses to run if the two differ.
+DISPATCHER_SELF_CHECKED = sys._getframe(0).f_code == compile(keep_source(__file__), __file__, "exec", dont_inherit=True)
 
 CONFIGS = {
     "full": {1: 5, 2: 5, 3: 5, 4: 5},
@@ -101,11 +155,6 @@ CHECKER = ("skeinlab.linalg_check.check_certificate (Bareiss determinant of the 
 PREDICTION = "f(glue(G, H)) = v(G) M^-1 v(H)^t, v(X) = (f(glue(X, B)))_{B in basis}, M = basis x basis table"
 
 
-def seconds(t0):
-    ms = (time.perf_counter_ns() - t0) // 1000000
-    return str(ms // 1000) + "." + str(ms % 1000 // 100) + "s"
-
-
 def stirling2(n, k):
     S = [[0] * (k + 1) for _ in range(n + 1)]
     S[0][0] = 1
@@ -124,24 +173,17 @@ def clean(out):
         path = os.path.join(out, name)
         if os.path.exists(path):
             os.remove(path)
+    d = os.path.join(out, "claims")      # card S1: Track B's store files
+    if os.path.isdir(d):
+        for name in os.listdir(d):
+            if name.endswith(".jsonl"):
+                os.remove(os.path.join(d, name))
     for sub in ("census", "tables", "certs", "a2", "a3", "a4", "a5", "a6a", "a6b", "a6c", "b1"):
         d = os.path.join(out, sub)
         if os.path.isdir(d):
             for name in os.listdir(d):
                 if name.endswith(".json") or name.endswith(".json.gz"):
                     os.remove(os.path.join(d, name))
-
-
-def write_json(out, rel, obj):
-    path = os.path.join(out, *rel.split("/"))
-    if rel.endswith(".gz"):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        data = gzip.compress((canonical_json(obj) + "\n").encode("utf-8"), compresslevel=9, mtime=0)
-        with open(path, "wb") as fh:
-            fh.write(data)
-    else:
-        write_text(path, canonical_json(obj) + "\n")
-    return file_sha256(path)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -237,24 +279,12 @@ def corrupt_controls(T, cert):
         yield "perturbed-table", T2, cert, "original certificate; table entry (" + str(i) + ", " + str(j) + ") + 1"
 
 
-class Ctx:
-    """What every stage needs: configuration, output folder, the store and the look log."""
+class Ctx(_StageCtx):
+    """What every stage needs (skeinlab.stagekit.Ctx), plus Track A's parameter index."""
 
     def __init__(self, config, out, store, log_path, version, command, t_start):
-        self.config, self.out, self.store, self.log_path = config, out, store, log_path
-        self.version, self.command, self.t_start = version, command, t_start
-        self.failures = []
+        super().__init__(config, out, store, log_path, version, command, t_start)
         self.pindex = {name: i for i, (name, _, _) in enumerate(PARAMS)}
-
-    def evidence(self, inputs, outputs, checker, result, **extra):
-        ev = {"code_version": self.version, "command": self.command, "inputs": inputs, "outputs": outputs,
-              "checker": checker, "checker_result": result}
-        ev.update(extra)
-        return ev
-
-    def add(self, formal, text, scope, kind, ev, gives="yes", rests_on=(), assumptions=()):
-        return self.store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on,
-                                            assumptions=assumptions))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -267,21 +297,123 @@ class Ctx:
 STAGES = ("A1-A2", "A3", "A4", "A5", "A6a", "A6b", "A6c", "B1")
 STAGE_DIRS = {"A1-A2": ("census", "tables", "certs", "a2"), "A3": ("a3",), "A4": ("a4",), "A5": ("a5",),
               "A6a": ("a6a",), "A6b": ("a6b",), "A6c": ("a6c",), "B1": ("b1",)}
+# Card S1 (B2-DESIGN Part II, D4). The claim store is results/claims.jsonl (Track A's stages, unchanged) and
+# results/claims/<stage>.jsonl for each Track B stage, read in stage order as one append-only store. A Track B
+# stage's code version is util.stage_code_version over the static import closure of the files named here, so an
+# edit elsewhere (this dispatcher, report.py, another stage's module) does not change its claims; Track A's
+# stages keep util.code_version over every source file. Card S1-R4: a Track B stage runs in an interpreter of its own
+# (skeinlab/stagerun.py) started from its worker module, the one file named here, which runs no other project code,
+# so its code version covers all the project code that ran; every code version also names the interpreter
+# (stagekit.named_version).
+TRACK_B_CODE = {"B1": ("skeinlab/stage_b1.py",)}
+WORKERS = {"B1": "stage_b1"}
+CLAIMS_DIR = "claims"
 MANIFEST = "stages.json"
+# Card S1-R5 (Codex Q's S1-R4 finding 3; skeinlab/dispatchwalk.py): the housekeeping functions, the only code of this
+# file that looks at the file system other than through util's recorded reads or starts an interpreter. Everything
+# else is stage code, checked when this file is imported (DISPATCHER_CODE_REFUSAL; main refuses to run if it fails):
+# no other way to look at a file, and no call of a housekeeping function. Card S1-R6: names are judged by what they
+# denote (every import resolved, aliases followed), and getattr is refused in stage code.
+HOUSEKEEPING = ("clean", "store_paths", "_lines", "stage_files", "input_unchanged", "check_reuse", "_rewrite",
+                "_siblings", "lock_holder", "take_lock", "release_lock", "_rename", "publish", "main", "_run_locked",
+                "run_stages", "final_check", "live_stale", "live_main", "launch", "run_worker",
+                "read_manifest", "input_differs", "_verified", "report_refusal", "live_reading",     # card S1-R6
+                "protected_roots")                                                                  # card S1-R7
+
+
+def stage_store(name):
+    """The store file (relative to the output folder) that stage `name` appends to."""
+    return CLAIMS_DIR + "/" + name + ".jsonl" if name in TRACK_B_CODE else "claims.jsonl"
+
+
+def store_order():
+    """Every store file, in stage order, each once."""
+    seen = []
+    for name in STAGES:
+        if stage_store(name) not in seen:
+            seen.append(stage_store(name))
+    return seen
+
+
+def stage_version(name):
+    """Card S1-R4: the stage's files' digest with the interpreter named (stagekit.named_version); card S1-R5: a Track B
+    stage runs in its own interpreter, started pinned, so its version names the pinned interpreter."""
+    if name in TRACK_B_CODE:
+        return named_version(stage_code_version(ROOT, TRACK_B_CODE[name]), pinned=True)
+    return named_version(code_version(ROOT))
+
+
+def check_versions(kept, versions, proofs):
+    """Card S1-R1 (nit S1-N2): a reused Track B stage must have been produced by this run's version of its code,
+    else StageRefused ("rerun it"), so stale Track B claims are never kept. For Track A the version is informational
+    only: it is util.code_version over every source file, so any edit changes it, and a gate would force a full
+    Track A rerun (about 70 minutes) on every edit; Track A is frozen, and main prints a note instead. Card S1-R4: a
+    stage holding a claim of kind proof (`proofs`: the names of such stages) is gated whatever its track, since a
+    proof reads yes only while its stage's code version matches what its review read. Card S1-R5 (Codex Q's S1-R4
+    finding 2: refuse unverifiable prefixes): a stage that records no inputs (written before card S1-R3) is never
+    reused, whether or not it holds a proof, since what it read cannot be checked again."""
+    for s in kept:
+        if "inputs" not in s:
+            raise StageRefused("stage " + s["name"] + " was written before card S1-R3 and records no inputs, so what it "
+                               "read cannot be checked again (card S1-R5: no unverifiable stage is reused" +
+                               (", and it holds proofs" if s["name"] in proofs else "") + "); rerun it")
+        if (s["name"] in TRACK_B_CODE or s["name"] in proofs) and s["code_version"] != versions[s["name"]]:
+            raise StageRefused("stage " + s["name"] + " was produced by code version " + s["code_version"] +
+                               ", not this run's " + versions[s["name"]] + "; rerun it")
+
+
+def stage_records(kept, kept_claims):
+    """Card S1-R5: (stage name, claim record) for every claim of the stages `kept` (manifest entries), in store order
+    (each stage's claims are a segment of its store file, in stage order; kept_claims: {store file: its lines})."""
+    out, offset = [], {}
+    for s in kept:
+        f = s["claims"].get("file", "claims.jsonl")
+        c0 = offset.get(f, 0)
+        for line in kept_claims.get(f, [])[c0:c0 + s["claims"]["lines"]]:
+            out.append((s["name"], loads_strict(line.decode("utf-8"))))
+        offset[f] = c0 + s["claims"]["lines"]
+    return out
+
+
+def proof_stages(kept, kept_claims):
+    """Card S1-R4: the names of the kept stages whose claims include one of kind proof."""
+    return {name for name, rec in stage_records(kept, kept_claims) if rec.get("kind") == "proof"}
+
+
+def check_kept_proofs(kept, kept_claims):
+    """Card S1-R5 (Codex Q's S1-R4 finding 2: positive evidence): StageRefused unless every proof claim of a kept stage
+    carries a complete read record (stagekit.proof_record_refusal: the gate file observed, its review file and proof
+    files read) and every read in that record is among its stage's recorded inputs, with the same mark. So a manifest
+    that lost an input (reviews/gate.json, say) is refused, not trusted to have checked it."""
+    entries = {s["name"]: s for s in kept}
+    for name, rec in stage_records(kept, kept_claims):
+        if rec.get("kind") != "proof":
+            continue
+        bad = proof_record_refusal(rec)
+        pid = str(rec.get("evidence", {}).get("proof_id"))
+        if bad:
+            raise StageRefused("stage " + name + ": the proof " + pid + ": " + bad + "; rerun it")
+        inputs = entries[name].get("inputs", {})
+        reads = dict(rec["evidence"]["reads"]["inputs"], **rec["evidence"]["reads"]["gate"])
+        for rel, mark in sorted(reads.items()):
+            if inputs.get(rel) != mark:
+                raise StageRefused("stage " + name + ": its recorded inputs do not hold " + rel + " as its proof " +
+                                   pid + " read it (card S1-R5); rerun it")
+
+
+def store_paths(out):
+    """The store files that exist under `out`, in stage order (the report and UNKNOWNS read these)."""
+    paths = [os.path.join(out, *rel.split("/")) for rel in store_order()]
+    return [p for p in paths if os.path.exists(p)]
 # card B1-build (O5): every open statement (unknown or conflict), with what it misses or the stop that left it
 # open, read from the store after every stage, like REPORT.md
 UNKNOWNS = "UNKNOWNS.json.gz"
 
 
-class StageRefused(RuntimeError):
-    pass
-
-
 def _lines(path):
     if not os.path.exists(path):
         return []
-    with open(path, "rb") as fh:
-        return fh.read().splitlines(keepends=True)
+    return read_bytes(path).splitlines(keepends=True)       # card S1-R4: this file reads only through util
 
 
 def _segment_sha(lines):
@@ -299,22 +431,143 @@ def stage_files(out, name):
     return files
 
 
-def check_reuse(out, config, upto):
-    """(claim lines, log lines) of the verified prefix of stages STAGES[:upto]; StageRefused if a
-    recorded hash does not match, or if anything needed is missing."""
+def manifest_refusal(man):
+    """Card S1-R2 (finding I3): None if the manifest holds every field check_reuse, check_versions and main read,
+    each of the right kind (a stage's name and code version strings; its claims and look-log segments as a count and
+    a SHA-256 string, the claims' file a string when present; its files as strings to strings); otherwise what is
+    wrong, so a malformed manifest is refused before any file changes, never met as a KeyError midway."""
+    def text(x):
+        return isinstance(x, str)
+
+    def count(x):
+        return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+    # card S1-R6 (Codex Q's S1-R5 finding 1): the list of stages and the configuration must be present (a manifest
+    # {} once read as one with no stages)
+    if not isinstance(man, dict) or not isinstance(man.get("stages"), list) or not isinstance(man.get("config"), str):
+        return "not an object with a configuration and a list of stages"
+    for i, s in enumerate(man["stages"]):
+        where = "entry " + str(i)
+        if not isinstance(s, dict) or not text(s.get("name")) or not text(s.get("code_version")):
+            return where + " lacks a name or a code_version string"
+        c, log, files = s.get("claims"), s.get("log"), s.get("files")
+        if not (isinstance(c, dict) and count(c.get("lines")) and text(c.get("sha256"))
+                and text(c.get("file", "claims.jsonl"))):
+            return where + " (" + s["name"] + ") has malformed claims fields"
+        if not (isinstance(log, dict) and count(log.get("lines")) and text(log.get("sha256"))):
+            return where + " (" + s["name"] + ") has malformed log fields"
+        if not (isinstance(files, dict) and all(text(k) and text(v) for k, v in files.items())):
+            return where + " (" + s["name"] + ") has malformed files"
+        if "interpreter" in s and "inputs" not in s:    # card S1-R4 (finding R3-I3): written since card S1-R4
+            return where + " (" + s["name"] + ") was written with an interpreter and no inputs"
+        if "interpreter" in s and not isinstance(s["interpreter"], dict):
+            return where + " (" + s["name"] + ") has a malformed interpreter"
+        inputs = s.get("inputs", {})            # card S1-R3; absent in an entry written before it
+        if not (isinstance(inputs, dict) and all(text(k) and text(v) for k, v in inputs.items())):
+            return where + " (" + s["name"] + ") has malformed inputs"
+        if not text(s.get("inputs_sha256", "")):    # card S1-R5; absent in an entry written before it
+            return where + " (" + s["name"] + ") has a malformed inputs_sha256"
+    return None
+
+
+def stage_inputs(out, reads):
+    """Cards S1-R3 and S1-R4: the inputs of a stage run in this process (stagekit.inputs_map)."""
+    return inputs_map(out, reads)
+
+
+def input_unchanged(path, mark):
+    """Card S1-R4: True if the file at path is as a stage found it: absent (util.ABSENT), present (util.PRESENT), or
+    holding bytes with the SHA-256 `mark`. Card S1-R5: a check, not a read a computation depends on, so it is not
+    recorded (util.peek_exists, util.peek_sha256): a run that reuses stages records the same inputs as one that does
+    not."""
+    if mark == ABSENT:
+        return not peek_exists(path)
+    if mark == PRESENT:
+        return peek_exists(path)
+    return peek_exists(path) and peek_sha256(path) == mark
+
+
+def _said(exc):
+    """Card S1-R6: an exception's class and text, in at most DIAGNOSTIC_CHARS characters."""
+    text = type(exc).__name__ + ": " + str(exc)
+    return text if len(text) <= DIAGNOSTIC_CHARS else text[:DIAGNOSTIC_CHARS] + "..."
+
+
+def input_differs(path, mark):
+    """Card S1-R6 (Codex Q's S1-R5 finding 3): None if the file at path is as a stage found it (input_unchanged), else
+    why not, a file that cannot be read now included (a folder in its place, a file another program holds): so
+    evidence that is unavailable gives an explained answer, never an exception."""
+    try:
+        same = input_unchanged(path, mark)
+    except OSError as exc:
+        return "cannot be read now (" + _said(exc) + ")"
+    return None if same else "has changed since the run that wrote it"
+
+
+def read_manifest(out):
+    """Card S1-R6 (Codex Q's S1-R5 finding 3): the manifest of `out`, parsed and of the right form (manifest_refusal).
+    StageRefused, never an exception of another sort, if it is missing, cannot be read, is not UTF-8 JSON without
+    floats, or is malformed (a lone `{` once escaped as a JSONDecodeError)."""
     mpath = os.path.join(out, MANIFEST)
     if not os.path.exists(mpath):
         raise StageRefused("no " + MANIFEST + " in " + out + ": run the full pipeline first")
-    with open(mpath, "r", encoding="utf-8") as fh:
-        man = loads_strict(fh.read())
-    if man.get("config") != config:
-        raise StageRefused("recorded configuration " + repr(man.get("config")) + " differs from " + repr(config))
-    recorded = man.get("stages", [])
+    try:
+        man = loads_strict(read_bytes(mpath).decode("utf-8"))
+    # UnicodeDecodeError, json.JSONDecodeError and util.FloatRefused are ValueErrors; RecursionError, nesting too deep
+    except (OSError, ValueError, RecursionError) as exc:
+        raise StageRefused(MANIFEST + " in " + out + " cannot be read (" + _said(exc) + "); run the full pipeline")
+    bad = manifest_refusal(man)
+    if bad:
+        raise StageRefused(MANIFEST + ": " + bad + "; run the full pipeline")
+    return man
+
+
+def check_reuse(out, config, upto, check_inputs=True, whole=False):
+    """({store file: claim lines}, log lines, manifest entries) of the verified prefix of stages STAGES[:upto];
+    StageRefused if a recorded hash does not match, or if anything needed is missing. Each stage's claims are a
+    segment of its store file (manifest key claims.file; an entry without it, written before card S1, names
+    claims.jsonl), and the segments of one file follow each other from its first line. Card S1-R5 (Codex Q's S1-R4
+    finding 2): an entry's inputs must hash to its recorded inputs_sha256 (an entry without one, written before card
+    S1-R5, is refused: its inputs cannot be shown complete); with check_inputs False (the live reading, live_main) the
+    files the stages read are not compared with the disk here.
+
+    Card S1-R6 (Codex Q's S1-R5 findings 1 and 3): with whole True (the live reading and the last check before a
+    publish), upto must be every stage, and the manifest must name exactly the stages of STAGES in order, the last one
+    included; the segments must consume every store file and the look log through their last line; and no store file
+    may lie in the tree that the manifest does not name. So the lines returned are the whole store, every one of them
+    accounted for by the manifest, and a tree that lost an entry, the last one included, is refused rather than read
+    in part. A rerun (whole False) reuses a verified prefix, as before. A file that cannot be read is a refusal, not
+    an exception of another sort."""
+    man = read_manifest(out)
+    if man["config"] != config:
+        raise StageRefused("recorded configuration " + repr(man["config"]) + " differs from " + repr(config))
+    recorded = man["stages"]
+    if whole and (upto != len(STAGES) or [s["name"] for s in recorded] != list(STAGES)):
+        raise StageRefused("the manifest records the stages " + (", ".join(s["name"] for s in recorded) or "(none)") +
+                           ", not every stage " + ", ".join(STAGES) + " in order: the tree is incomplete")
     if [s["name"] for s in recorded[:upto]] != list(STAGES[:upto]):
         raise StageRefused("the manifest does not record the stages " + ", ".join(STAGES[:upto]) + " in order")
-    claims, log = _lines(os.path.join(out, "claims.jsonl")), _lines(os.path.join(out, "holdout_log.jsonl"))
-    c0 = l0 = 0
+    try:
+        return _verified(out, recorded, upto, check_inputs, whole)
+    except OSError as exc:
+        raise StageRefused("a file of " + out + " cannot be read (" + _said(exc) + ")")
+
+
+def _verified(out, recorded, upto, check_inputs, whole):
+    """check_reuse's checks of the files, segments and inputs of recorded[:upto] (card S1-R6: split out so that an
+    unreadable file is one refusal)."""
+    log = _lines(os.path.join(out, "holdout_log.jsonl"))
+    files, offset = {}, {}
+    l0 = 0
     for s in recorded[:upto]:
+        cfile = s["claims"].get("file", "claims.jsonl")
+        if cfile != stage_store(s["name"]):
+            raise StageRefused("stage " + s["name"] + ": its claims are recorded in " + cfile + ", not in " +
+                               stage_store(s["name"]) + " (card S1); rerun it")
+        if cfile not in files:
+            files[cfile] = _lines(os.path.join(out, *cfile.split("/")))
+            offset[cfile] = 0
+        claims, c0 = files[cfile], offset[cfile]
         for rel, sha in sorted(s["files"].items()):
             path = os.path.join(out, *rel.split("/"))
             if not os.path.exists(path):
@@ -324,24 +577,438 @@ def check_reuse(out, config, upto):
         extra = sorted(set(stage_files(out, s["name"])) - set(s["files"]))
         if extra:
             raise StageRefused("stage " + s["name"] + ": unrecorded files " + ", ".join(extra))
+        if "inputs" not in s or "inputs_sha256" not in s:
+            raise StageRefused("stage " + s["name"] + " was written before card S1-R5 and records no digest of its "
+                               "inputs, so they cannot be shown complete (card S1-R5: no unverifiable stage is reused); "
+                               "rerun it")
+        if sha256_of_obj(s["inputs"]) != s["inputs_sha256"]:
+            raise StageRefused("stage " + s["name"] + ": its recorded inputs do not match their recorded SHA-256 (an "
+                               "input was lost or added; card S1-R5); rerun it")
+        for rel, mark in sorted(s["inputs"].items()) if check_inputs else ():     # card S1-R3: read outside `out`
+            why = input_differs(os.path.join(ROOT, *rel.split("/")), mark)
+            if why:
+                raise StageRefused("stage " + s["name"] + " read " + rel + ", which " + why + " (card S1-R4: a file "
+                                   "found absent now exists, or one found present is missing or other); rerun it")
         c1, l1 = c0 + s["claims"]["lines"], l0 + s["log"]["lines"]
         if len(claims) < c1 or _segment_sha(claims[c0:c1]) != s["claims"]["sha256"]:
-            raise StageRefused("stage " + s["name"] + ": its claims.jsonl lines do not match their recorded SHA-256")
+            raise StageRefused("stage " + s["name"] + ": its " + cfile + " lines do not match their recorded SHA-256")
         if len(log) < l1 or _segment_sha(log[l0:l1]) != s["log"]["sha256"]:
             raise StageRefused("stage " + s["name"] + ": its holdout_log.jsonl lines do not match their recorded SHA-256")
-        c0, l0 = c1, l1
-    return claims[:c0], log[:l0], recorded[:upto]
+        offset[cfile], l0 = c1, l1
+    if whole:               # card S1-R6 (Codex Q's S1-R5 finding 1): every line accounted for, through each file's end
+        for f in sorted(files):
+            if offset[f] != len(files[f]):
+                raise StageRefused(f + " holds " + str(len(files[f]) - offset[f]) + " lines after the last segment "
+                                   "the manifest records, which no stage accounts for: the tree is not as published")
+        if l0 != len(log):
+            raise StageRefused("holdout_log.jsonl holds " + str(len(log) - l0) + " lines after the last segment the "
+                               "manifest records, which no stage accounts for: the tree is not as published")
+        named = set(store_order())
+        cdir = os.path.join(out, CLAIMS_DIR)
+        found = ["claims.jsonl"] if os.path.exists(os.path.join(out, "claims.jsonl")) else []
+        found += [CLAIMS_DIR + "/" + fn for fn in sorted(os.listdir(cdir))] if os.path.isdir(cdir) else []
+        stray = [rel for rel in found if rel not in named or rel not in files]
+        if stray:
+            raise StageRefused("the tree holds the store file " + stray[0] + ", which no stage of the manifest claims")
+    kept = copy.deepcopy(recorded[:upto])
+    for s in kept:                      # an entry written before card S1 names its file from now on
+        s["claims"]["file"] = s["claims"].get("file", "claims.jsonl")
+    return {f: files[f][:offset[f]] for f in files}, log[:l0], kept
 
 
 def _rewrite(path, lines):
-    with open(path, "wb") as fh:
-        fh.write(b"".join(lines))
+    write_bytes(path, b"".join(lines))
+
+
+# card S1-R2 (finding F2), made per run by card S1-R3 (finding R2-F2): a run holds the lock OUT + LOCK (a file created
+# only where none exists, holding the run's id) from its first check to its last act, works in OUT + STAGING + id, a
+# copy of the output folder OUT, and replaces OUT with it only when every stage has completed, moving the old tree to
+# OUT + PREVIOUS + id meanwhile. It never removes or renames a folder another run made. Card S1-R4 (finding R3-I1): a
+# run that cannot remove its lock leaves OUT + LOCK + UNRELEASED + id beside it.
+LOCK, STAGING, PREVIOUS, UNRELEASED = ".lock", ".staging-", ".previous-", ".unreleased-"
+RELEASE_TRIES = 10          # card S1-R4: tries to remove the lock, a second apart (whole seconds: no float literal)
+
+
+def _siblings(out, infix):
+    """The entries beside out named out's name + infix + something (the folders runs make). Card S1-R4 (finding
+    R3-I2): names are compared without case, so a folder spelled with other case, which on a case-blind file system
+    (Windows, macOS) is the same folder, is found too; on a case-sensitive one this can only add a note or a refusal."""
+    parent, base = os.path.split(os.path.abspath(out))
+    if not os.path.isdir(parent):
+        return []
+    want = (base + infix).casefold()
+    return sorted(os.path.join(parent, n) for n in os.listdir(parent) if n.casefold().startswith(want))
+
+
+def lock_holder(out):
+    """The run id in out + LOCK, or None if there is no lock."""
+    try:
+        return peek_bytes(out + LOCK).decode("utf-8").strip()      # card S1-R5: the lock is not an input
+    except FileNotFoundError:
+        return None
+
+
+def take_lock(out, run_id):
+    """Card S1-R3 (finding R2-F2): create out + LOCK holding run_id, only if no such file exists. None on success,
+    else the id the lock holds."""
+    parent = os.path.dirname(os.path.abspath(out))
+    os.makedirs(parent, exist_ok=True)
+    try:
+        fd = os.open(out + LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return lock_holder(out) or "(empty)"
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(run_id + "\n")
+    return None
+
+
+def release_lock(out, run_id):
+    """Card S1-R4 (finding R3-I1): remove out + LOCK if it holds run_id; None, or a sentence for main to print. On
+    Windows a file another process holds open cannot be removed (error 32, a sharing violation), for instance while a
+    second run is reading the lock to say who holds it, so the removal is tried RELEASE_TRIES times. If it still fails,
+    the lock stays and the marker out + LOCK + UNRELEASED + run_id says that this run has ended, so whoever finds the
+    lock can tell a finished run from a running one. It never raises: a completed run's exit status stands."""
+    try:
+        if lock_holder(out) != run_id:
+            return None
+    except OSError as exc:
+        return out + LOCK + " could not be read to release it (" + str(exc) + ")"
+    last = None
+    for attempt in range(RELEASE_TRIES):
+        try:
+            os.remove(out + LOCK)
+            return None
+        except FileNotFoundError:
+            return None
+        except OSError as exc:
+            last = exc
+            if attempt + 1 < RELEASE_TRIES:
+                time.sleep(1)
+    marker = out + LOCK + UNRELEASED + run_id
+    try:
+        write_text(marker, "run " + run_id + " has ended but could not remove " + out + LOCK + " (" + str(last) +
+                   "); if no run is going, delete " + out + LOCK + " and this file\n")
+    except OSError as exc:
+        marker = "no marker either (" + str(exc) + ")"
+    return (out + LOCK + " could not be removed (" + str(last) + "); this run has ended and its exit status stands; "
+            "marker: " + marker)
+
+
+def _rename(src, dst):
+    """os.rename, retried for a few seconds: on Windows a virus scanner or indexer may hold a new file open."""
+    for attempt in range(5):
+        try:
+            os.rename(src, dst)
+            return
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(1)
+
+
+def publish(work, out, run_id):
+    """Card S1-R2 (finding F2), card S1-R3 (findings R2-F2, R2-I2): replace out with this run's completed folder work.
+    out is renamed to out + PREVIOUS + run_id, work to out, and that old tree is removed. Returns None once out holds
+    the new tree (a failure to remove the old tree afterwards is printed as a note: the new tree is live); otherwise a
+    sentence saying what was not done and where each tree now is: out unchanged when the first rename failed or the
+    second failed and was undone; out absent, with the old tree in out + PREVIOUS + run_id, when undoing failed too
+    (main then refuses every later run until one of them is renamed to out)."""
+    old = out + PREVIOUS + run_id
+    had = os.path.exists(out)
+    if had:
+        try:
+            _rename(out, old)
+        except OSError as exc:
+            return out + " could not be moved aside (" + str(exc) + "); it is unchanged, and this run is in " + work
+    try:
+        _rename(work, out)
+    except OSError as exc:
+        if not had:
+            return work + " could not be renamed to " + out + " (" + str(exc) + ")"
+        try:
+            _rename(old, out)
+        except OSError as exc2:
+            return (work + " could not be renamed to " + out + " (" + str(exc) + "), nor the old tree back (" +
+                    str(exc2) + "): " + out + " is absent, the old tree is in " + old + " and this run in " + work +
+                    "; rename one of them to " + out)
+        return work + " could not be renamed to " + out + " (" + str(exc) + "); " + out + " is unchanged"
+    if had:
+        try:
+            shutil.rmtree(old)
+        except OSError as exc:
+            print("note: " + out + " holds this run; the old tree " + old + " could not be removed (" + str(exc) +
+                  "); delete it", flush=True)
+    return None
+
+
+def live_stale(pairs, versions=None):
+    """Card S1-R5 (Claude A's lean on what a yes certifies: stored evidence is history, as of the run that wrote it; the
+    live reading checks again): {claim id: why} for each proof claim among `pairs` ((stage name, record), as
+    stage_records gives them) that reads yes as stored but would not be written so now: its read record is incomplete,
+    its stage's code version is not this process's (versions: {stage: code version}, computed now when None), a file
+    it read is not as it was (input_unchanged), or reviews/gate.json no longer holds the entry it read
+    (stagekit.proof_staleness). status.StatusReader(records, stale) is then the live reading.
+
+    Card S1-R6 (Codex Q's S1-R5 finding 3): evidence that cannot be had now gives an explained unknown, never an
+    exception: a file of the record that cannot be read (input_differs), a review that cannot be read
+    (stagekit.gate_entry), and a stage whose code version cannot be computed now (a module file missing or refused)."""
+    broken = {}
+    if versions is None:
+        versions = {}
+        for name in STAGES:
+            try:
+                versions[name] = stage_version(name)
+            except (DynamicImportRefused, StageRefused, OSError) as exc:
+                broken[name] = "its stage's code version cannot be computed now (" + _said(exc) + ")"
+
+    def differs(rel, mark):
+        return input_differs(os.path.join(ROOT, *rel.split("/")), mark)
+
+    stale = {}
+    for name, rec in pairs:
+        if rec.get("kind") == "proof" and rec.get("gives") == "yes":
+            why = broken.get(name) or proof_staleness(rec, versions.get(name, ""), differs)
+            if why:
+                stale[rec["id"]] = why
+    return stale
+
+
+def final_check(out):
+    """Card S1-R5 (Codex Q's S1-R4 finding 1; card S1-R4's concurrent-change guard, moved): the last check before the
+    publish, after the report and the manifest are written: every file a stage read (or found missing) is as it was,
+    every code file this process kept is unchanged on disk, and every proof that reads yes in the store would still be
+    written so (live_stale); otherwise StageRefused and nothing is published. A change after this check and before the
+    rename is not caught here: the published claim is history, and the live reading (python run_all.py --check) sees
+    the change.
+
+    Card S1-R6 (Codex Q's S1-R5 finding 1): the tree is read as the live reading reads it, whole (check_reuse with
+    whole True: every stage in the manifest, every file and segment as recorded, every store file and the look log
+    accounted for through their last line), here with every stage's inputs compared with the disk too; the proofs
+    checked are those of that verified record set."""
+    man = read_manifest(out)
+    try:
+        kept_claims, _, kept = check_reuse(out, man["config"], len(STAGES), check_inputs=False, whole=True)
+    except StageRefused as exc:
+        raise StageRefused("the tree this run wrote does not verify whole (" + str(exc) + "); rerun it")
+    for s in kept:
+        for rel, mark in sorted(s["inputs"].items()):
+            why = input_differs(os.path.join(ROOT, *rel.split("/")), mark)
+            if why:
+                raise StageRefused(rel + ", an input of stage " + s["name"] + ", changed while the run was going (it "
+                                   + why + "); rerun it")
+    moved = changed_since_kept()
+    if moved:
+        raise StageRefused(moved + " changed on disk while the run was going; rerun it")
+    stale = live_stale(stage_records(kept, kept_claims))
+    if stale:
+        cid, why = sorted(stale.items())[0]
+        raise StageRefused("the proof claim " + cid + " would not read yes now (" + why + "): something changed while "
+                           "the run was going; rerun it")
+
+
+# Card S1-R7: the most entries protected_roots walks (the repository holds about 1,700, a published tree about 520);
+# reaching it is a refusal of the report, never a pass (card S1-R8: charged as each listing yields its entries)
+REPORT_WALK_BOUND = 100000
+REPARSE_POINT = 0x400           # FILE_ATTRIBUTE_REPARSE_POINT (Windows): a link, a junction or another reparse point
+S_IFMT, S_IFDIR = 0o170000, 0o040000    # card S1-R8: stat.S_IFMT and stat.S_IFDIR, the kind bits of st_mode
+
+
+def protected_roots(out):
+    """Card S1-R7 (Codex Q's S1-R6 finding 2): ([(folder, what it is)], None), or (None, why it cannot be known): the
+    folders, as resolved paths (os.path.normcase of os.path.realpath), under which every file the live report must not
+    touch lies: the published tree out, the entries beside it (its lock, staging and previous folders), the repository
+    (the evidence: the stages' inputs, the code, the reviews), and wherever a link, a junction or another reparse point
+    inside any of them leads (Q's outward junction: out/claims leading to D makes D/B1.jsonl a file of the tree). Each
+    is walked without following any link, and each place a link leads is added and walked in turn, at most
+    REPORT_WALK_BOUND entries in all. By induction on a protected file's path, its resolved path lies under one of
+    these folders. A folder that cannot be listed, an entry that cannot be examined, or the bound reached means the
+    coverage cannot be established, and the report is refused.
+
+    Card S1-R8 (Codex Q's S1-R7 findings 2 and 3): the result is (roots, None, charged) or (None, why, charged), where
+    charged counts the entries read. Nothing that fails is taken as empty or as "not a folder": a parent of the named or
+    resolved tree that cannot be listed, a protected path whose kind cannot be had (os.stat, which reports its own
+    errors; only a path found absent is taken to hold nothing), and an entry that cannot be examined each refuse. Every
+    entry is charged as the listing yields it, the listings of the tree's parents included, and the walk refuses on
+    reaching REPORT_WALK_BOUND, before reading further; only a listing already charged in full is sorted."""
+    roots, todo, seen, charged = [], [], set(), [0]
+
+    def listing(folder, what):
+        """(the entries of folder, sorted by name, None) or (None, why): each entry charged as the listing yields it."""
+        got = []
+        try:
+            with os.scandir(folder) as it:
+                for e in it:
+                    charged[0] += 1
+                    if charged[0] >= REPORT_WALK_BOUND:
+                        return None, ("what " + what + " covers cannot be established: the walk reached its bound of "
+                                      + str(REPORT_WALK_BOUND) + " entries")
+                    got.append(e)
+        except OSError as exc:
+            return None, ("what " + what + " covers cannot be established: " + folder + " cannot be listed ("
+                          + _said(exc) + ")")
+        got.sort(key=lambda e: e.name)
+        return got, None
+
+    def add(path, what):
+        real = os.path.normcase(os.path.realpath(path))
+        roots.append((real, what))
+        if real not in seen:
+            seen.add(real)
+            todo.append((real, what))
+
+    add(out, "the published tree " + out)
+    for named_out in sorted({os.path.abspath(out), os.path.realpath(out)}):
+        parent, stem = os.path.split(named_out)
+        found, why = listing(parent, "the folder " + parent + ", which holds the published tree and its siblings,")
+        if why:
+            return None, why, charged[0]
+        for e in found:
+            if os.path.normcase(e.name).startswith(os.path.normcase(stem) + "."):
+                add(e.path, "the entry " + e.path + " beside the published tree")
+    add(ROOT, "the repository " + ROOT + ", whose files are evidence")
+    while todo:
+        folder, what = todo.pop()
+        try:
+            mode = os.stat(folder).st_mode
+        except FileNotFoundError:
+            continue                    # nothing lies there now; the path itself stays protected
+        except OSError as exc:
+            return None, ("what " + what + " covers cannot be established: " + folder + " cannot be examined ("
+                          + _said(exc) + ")"), charged[0]
+        if mode & S_IFMT != S_IFDIR:
+            continue                    # a file: protected itself, with nothing beneath it
+        found, why = listing(folder, what)
+        if why:
+            return None, why, charged[0]
+        for e in found:
+            try:
+                st = e.stat(follow_symlinks=False)
+            except OSError as exc:
+                return None, ("what " + what + " covers cannot be established: " + e.path + " cannot be examined ("
+                              + _said(exc) + ")"), charged[0]
+            if e.is_symlink() or e.is_junction() or getattr(st, "st_file_attributes", 0) & REPARSE_POINT:
+                add(e.path, os.path.normcase(os.path.realpath(e.path)) + ", where the link or junction " + e.path
+                    + " in " + what + " leads")
+            elif st.st_mode & S_IFMT == S_IFDIR:
+                key = os.path.normcase(e.path)
+                if key not in seen:
+                    seen.add(key)
+                    todo.append((e.path, what))
+    return roots, None, charged[0]
+
+
+def report_refusal(dest, out):
+    """Card S1-R6 (Codex Q's S1-R5 finding 4): None if the live report may be written to the file dest; else why not.
+    Refused: a destination inside the published tree out or equal to it, beside it (a name that begins with out's own
+    and a dot: its lock, staging and previous folders), or inside the repository (its files are the evidence: the
+    stages' inputs, the code, the reviews); each compared both as named, with its folder's links and junctions
+    followed, and as the file it resolves to (os.path.realpath); and a destination that exists but is not a regular
+    file, is a link, or has more than one hard link (another name for bytes that may lie in the tree). Checked before
+    the report is opened for writing, so a refused destination is never touched.
+
+    Card S1-R7 (Codex Q's S1-R6 finding 2): the folders compared are protected_roots(out), which adds wherever a link
+    or junction inside the tree, beside it or in the repository leads; if what they cover cannot be established, the
+    report is refused. An ordinary external destination stays allowed, also when the tree holds a link."""
+    named = os.path.normcase(os.path.join(os.path.realpath(os.path.dirname(dest)), os.path.basename(dest)))
+    resolved = os.path.normcase(os.path.realpath(dest))
+    roots, unknown, _ = protected_roots(out)
+    if unknown:
+        return dest + " cannot be shown to lie outside the evidence (" + unknown + ")"
+    stems = {os.path.normcase(os.path.abspath(out)), os.path.normcase(os.path.realpath(out))}
+    for where in (named, resolved):
+        for root, what in roots:
+            if where == root or where.startswith(root if root.endswith(os.sep) else root + os.sep):
+                return dest + " lies inside " + what
+        if any(where.startswith(stem + ".") for stem in stems):
+            return dest + " lies beside the published tree " + out + ", where its lock and run folders go"
+    if os.path.lexists(dest):
+        if os.path.islink(dest) or not os.path.isfile(dest):
+            return dest + " exists and is not a regular file"
+        if os.stat(dest).st_nlink > 1:
+            return dest + " has more than one hard link, so writing it could change another file"
+    return None
+
+
+def live_main(out, report):
+    """Card S1-R5: python run_all.py --check [--out DIR] [--report FILE] (live_reading). Card S1-R6 (Codex Q's S1-R5
+    finding 3): exit 1 means only that some proof reads otherwise now; anything that stops the reading, expected or
+    not, is exit 2 with one line saying what, never an exception."""
+    try:
+        return live_reading(out, report)
+    except Exception as exc:        # anything unforeseen: the reading cannot be given, which is exit 2, not 1
+        print("REFUSED: the live reading stopped (" + _said(exc) + "); its result is not known", flush=True)
+        return 2
+
+
+def live_reading(out, report):
+    """Card S1-R5: reads the published tree out, prints each proof's stored and live reading and how many statements
+    read otherwise now, and with a report file writes REPORT.md's text with the live readings to it. Writes nothing
+    else and takes no lock. Exit 0 if every proof reads as stored, 1 if some proof that reads yes as stored does not
+    now, 2 if the tree cannot be read.
+
+    Card S1-R6 (Codex Q's S1-R5 findings 1, 3 and 4): the tree is read once and verified whole (check_reuse with whole
+    True: the manifest names every stage in order, the last included; every file and segment is as recorded; every
+    store file and the look log are accounted for through their last line), and the live readings, the summary and
+    the report all come from that one verified record set: the report is built from the verified lines in memory
+    (report.build_report_from), never by reading the store files again. An incomplete or unreadable tree is exit 2
+    before any reading is printed. The report's destination is checked first (report_refusal)."""
+    it = interpreter()
+    print("live reading of " + out + " (hash seed " + it["hash_seed"] + ", optimisation " + str(it["optimize"]) + ")",
+          flush=True)
+    bad = report_refusal(report, out) if report is not None else None
+    if bad:
+        print("REFUSED: --report " + bad + "; nothing was read or written", flush=True)
+        return 2
+    if os.path.exists(out + LOCK):
+        print("note: " + out + LOCK + " exists; a run may be replacing " + out, flush=True)
+    try:
+        man = read_manifest(out)
+        if man["config"] not in CONFIGS:
+            raise StageRefused(MANIFEST + " records the configuration " + repr(man["config"]) + ", which is not one of "
+                               + ", ".join(sorted(CONFIGS)))
+        kept_claims, log_lines, kept = check_reuse(out, man["config"], len(STAGES), check_inputs=False, whole=True)
+        pairs = stage_records(kept, kept_claims)
+    except StageRefused as exc:
+        print("REFUSED: " + str(exc), flush=True)
+        return 2
+    except (ValueError, RecursionError) as exc:      # a line whose recorded SHA-256 matches but is not a claim
+        print("REFUSED: a claim line of " + out + " cannot be read (" + _said(exc) + ")", flush=True)
+        return 2
+    stale = live_stale(pairs)
+    text = None
+    if report is not None:      # from the verified lines, the same records as the readings below
+        store = [(rel, b"".join(kept_claims[rel])) for rel in store_order() if rel in kept_claims]
+        text = build_report_from(store, b"".join(log_lines), stale) + "\n"
+    for name, rec in pairs:
+        if rec.get("kind") != "proof":
+            continue
+        ev = rec.get("evidence", {})
+        stored = rec["gives"] + ("" if rec["gives"] == "yes" else " (" + str(ev.get("stop")) + ")")
+        live = ("unknown (live: " + stale[rec["id"]] + ")") if rec["id"] in stale else "as stored"
+        print("proof " + str(ev.get("proof_id", rec["scope"])) + " (stage " + name + "): stored " + stored + "; now " +
+              live, flush=True)
+    records = [rec for _, rec in pairs]
+    then, now = StatusReader(records), StatusReader(records, stale)
+    sids = sorted({rec["statement_id"] for rec in records})
+    changed = [sid for sid in sids if then.read_statement(sid).value != now.read_statement(sid).value]
+    print(str(len(stale)) + " proofs and " + str(len(changed)) + " statements read otherwise now than as stored",
+          flush=True)
+    if text is not None:
+        bad = report_refusal(report, out)       # again, at the moment of writing
+        if bad:
+            print("REFUSED: --report " + bad + "; the report was not written", flush=True)
+            return 2
+        write_text(report, text)
+        print("live report written to " + report, flush=True)
+    return 1 if stale else 0
 
 
 def main(argv):
+    begin = (read_mark(), opens_mark())     # card S1-R5: the reads of main before the first stage count for every stage
     out = os.path.join(ROOT, "results")
     config = "full"
     stage = None
+    check, report = False, None
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -353,26 +1020,109 @@ def main(argv):
             stage = args.pop(0)
             if stage not in STAGES:
                 raise SystemExit("unknown stage " + stage + "; stages: " + ", ".join(STAGES))
+        elif a == "--check":                # card S1-R5: the live reading
+            check = True
+        elif a == "--report":
+            report = os.path.abspath(args.pop(0))
         else:
             raise SystemExit("unknown argument " + a)
+    if report is not None and not check:
+        raise SystemExit("--report FILE goes with --check")
+    if check:
+        return live_main(out, report)
     command = "python run_all.py" + ("" if config == "full" else " --config " + config)
     t_start = time.perf_counter_ns()
-    os.makedirs(out, exist_ok=True)
-    claims_path = os.path.join(out, "claims.jsonl")
-    log_path = os.path.join(out, "holdout_log.jsonl")
     start = 0 if stage is None else STAGES.index(stage)
-    kept = []
+    run_id = str(os.getpid()) + "-" + os.urandom(4).hex()      # names this run's lock and folders only
+    held = take_lock(out, run_id)
+    if held is not None:
+        ended = out + LOCK + UNRELEASED + held
+        print("REFUSED: " + out + LOCK + " is held by run " + held + "; one run at a time may use " + out +
+              (" (that run has ended but could not remove its lock; it left " + ended + "; delete both if no run is "
+               "going)" if os.path.exists(ended) else " (delete the lock only if no run is going)"), flush=True)
+        return 2
+    status = 2
+    try:
+        status = _run_locked(out, config, start, run_id, command, t_start, begin)
+    finally:            # card S1-R4 (finding R3-I1): releasing never changes the status of a completed run
+        note = release_lock(out, run_id)
+        if note:
+            print("note: " + note, flush=True)
+    return status
+
+
+def _run_locked(out, config, start, run_id, command, t_start, begin=None):
+    """main, holding the lock: cards S1-R1 to S1-R5. Every refusal comes before out changes."""
+    begin = (read_mark(), opens_mark()) if begin is None else begin
+    try:
+        if not DISPATCHER_SELF_CHECKED:         # card S1-R4 (nit R3-N1)
+            raise DynamicImportRefused("run_all.py: the code Python ran is not the code of the file's bytes")
+        if DISPATCHER_CODE_REFUSAL:             # card S1-R5 (Codex Q's S1-R4 finding 3)
+            raise DynamicImportRefused(DISPATCHER_CODE_REFUSAL)
+        versions = {name: stage_version(name) for name in STAGES}
+        refusal = loaded_origins_refusal(ROOT)
+        if refusal:
+            raise DynamicImportRefused(refusal)
+        left = _siblings(out, PREVIOUS)
+        if left and not os.path.exists(out):
+            raise StageRefused(", ".join(left) + " exists and " + out + " does not: a publish was interrupted; "
+                               "rename it back to " + out)
+    except DynamicImportRefused as exc:
+        print("REFUSED: a stage's code cannot be bound: " + str(exc), flush=True)
+        return 2
+    except StageRefused as exc:
+        print("REFUSED: " + str(exc), flush=True)
+        return 2
+    others = _siblings(out, STAGING) + _siblings(out, PREVIOUS)
+    if others:
+        print("note: left by earlier runs, not touched: " + ", ".join(others), flush=True)
+    work = out + STAGING + run_id
+    if os.path.isdir(out):
+        shutil.copytree(out, work)
+    else:
+        os.makedirs(work)
+    kept, kept_claims, log_lines = [], {}, []
+    try:                    # card S1-R3: the copy is what is checked, so a later change to out cannot slip in
+        if start > 0:
+            kept_claims, log_lines, kept = check_reuse(work, config, start)
+            check_versions(kept, versions, proof_stages(kept, kept_claims))
+            check_kept_proofs(kept, kept_claims)        # card S1-R5
+    except StageRefused as exc:
+        shutil.rmtree(work)                             # this run's own copy; nothing has run in it
+        print("REFUSED: " + str(exc), flush=True)
+        return 2
+    try:
+        status = run_stages(work, config, start, kept, kept_claims, log_lines, versions, command, t_start, begin)
+        refusal = loaded_origins_refusal(ROOT)          # modules the stages loaded on the way
+        if refusal:
+            raise DynamicImportRefused(refusal)
+        if lock_holder(out) != run_id:
+            raise StageRefused(out + LOCK + " no longer holds this run's id " + run_id)
+        final_check(work)                               # card S1-R5: the last check, beside the publish
+    except (DynamicImportRefused, StageRefused) as exc:
+        print("REFUSED: " + str(exc) + "; " + out + " is unchanged; the unfinished run is in " + work, flush=True)
+        return 2
+    failed = publish(work, out, run_id)
+    if failed:
+        print("NOT PUBLISHED: " + failed, flush=True)
+        return 2
+    return status
+
+
+def run_stages(out, config, start, kept, kept_claims, log_lines, versions, command, t_start, begin=None):
+    """Run STAGES[start:] into out (main's staging folder) after the verified prefix `kept`, write the report, the
+    open statements and the manifest; 1 if a check failed, else 0. Card S1-R5: begin, the read-log and open-log
+    positions where main began; the reads since then and those made while this file was imported are the startup
+    reads every stage counts among its inputs, and a stage that opened a repository file other than through util is
+    refused."""
+    begin = (read_mark(), opens_mark()) if begin is None else begin
+    log_path = os.path.join(out, "holdout_log.jsonl")
     if start == 0:
         clean(out)
         for name in (MANIFEST,):
             if os.path.exists(os.path.join(out, name)):
                 os.remove(os.path.join(out, name))
     else:
-        try:
-            claim_lines, log_lines, kept = check_reuse(out, config, start)
-        except StageRefused as exc:
-            print("REFUSED: " + str(exc), flush=True)
-            return 2
         nfiles = sum(len(s["files"]) for s in kept)
         print("reusing stages " + ", ".join(STAGES[:start]) + " after checking " + str(nfiles) + " file hashes and "
               "their claim and look-log segments; rerunning " + ", ".join(STAGES[start:]), flush=True)
@@ -380,7 +1130,12 @@ def main(argv):
         if len(old_log) > len(log_lines):
             print("replacing " + str(len(old_log) - len(log_lines)) + " look-log lines of the rerun stages; one look "
                   "means one look per run of a stage", flush=True)
-        _rewrite(claims_path, claim_lines)
+        for rel in store_order():
+            path = os.path.join(out, *rel.split("/"))
+            if rel in kept_claims:
+                _rewrite(path, kept_claims[rel])
+            elif os.path.exists(path):
+                os.remove(path)
         _rewrite(log_path, log_lines)
         for name in STAGES[start:]:
             for sub in STAGE_DIRS[name]:
@@ -392,27 +1147,57 @@ def main(argv):
         for name in ("REPORT.md", MANIFEST, UNKNOWNS):
             if os.path.exists(os.path.join(out, name)):
                 os.remove(os.path.join(out, name))
-        versions = sorted({s["code_version"] for s in kept})
-        if versions != [code_version(ROOT)]:
-            print("note: the reused stages were produced by code version(s) " + ", ".join(versions) +
-                  "; this run is " + code_version(ROOT) + " (the report lists every version)", flush=True)
-    store = Store(claims_path, fresh=(start == 0))
-    ctx = Ctx(config, out, store, log_path, code_version(ROOT), command, t_start)
+        stale = [s["name"] for s in kept if s["code_version"] != versions[s["name"]]]
+        if stale:
+            print("note: the reused Track A stages " + ", ".join(stale) + " were produced by another code version than "
+                  "this run's (informational for Track A; the report lists every version)", flush=True)
+    ctx = Ctx(config, out, None, log_path, None, command, t_start)
     runners = {"A1-A2": stage_a1a2, "A3": stage_a3, "A4": stage_a4, "A5": stage_a5, "A6a": stage_a6a,
-               "A6b": stage_a6b, "A6c": stage_a6c, "B1": stage_b1}
+               "A6b": stage_a6b, "A6c": stage_a6c}
     manifest = {"config": config, "stages": list(kept)}
+    order = store_order()
+    store = None
+    startup = list(DISPATCHER_READS) + reads_since(begin[0])        # card S1-R5
+    early = foreign_opens(out, DISPATCHER_OPENS)
+    if early:
+        raise StageRefused("run_all.py opened " + early[0] + " other than through util while it was imported, so the "
+                           "file is not among any stage's inputs (card S1-R5); read it through util.read_bytes")
     for name in STAGES[start:]:
-        c0, l0 = len(_lines(claims_path)), len(_lines(log_path))
-        runners[name](ctx)
-        cl, ll = _lines(claims_path), _lines(log_path)
+        rel = stage_store(name)
+        path = os.path.join(out, *rel.split("/"))
+        prior = [os.path.join(out, *r.split("/")) for r in order[:order.index(rel)]]
+        fresh = start == 0 or rel not in kept_claims
+        ctx.version = versions[name]
+        c0, l0 = len(_lines(path)), len(_lines(log_path))
+        if name in WORKERS:             # card S1-R4: a Track B stage runs in an interpreter of its own
+            res = run_worker(name, ctx, path, prior, fresh)
+            store = Store(path, prior=prior)
+            inputs, interp = res["inputs"], res["interpreter"]
+            print(name + " done: %d claims [%s]" % (res["claims"], seconds(t_start)), flush=True)
+        else:
+            if store is None or store.path != path:
+                store = Store(path, fresh=fresh, prior=prior)
+            ctx.store, ctx.read_mark = store, read_mark()     # card S1-R4: every file the stage reads, from here
+            ctx.startup_reads, ctx.opens_mark = startup, opens_mark()                   # card S1-R5
+            ctx.gate_mark = gate_mark()                       # card S1-R6: and the gate reader's reads, apart
+            runners[name](ctx)
+            foreign = foreign_opens(out, opens_since(ctx.opens_mark))
+            if foreign:
+                raise StageRefused("stage " + name + " opened " + foreign[0] + " other than through util, so the file "
+                                   "is not among its inputs (card S1-R5); read it through util.read_bytes")
+            inputs, interp = stage_inputs(out, all_stage_reads(ctx)), interpreter()     # card S1-R6: data and gate
+        cl, ll = _lines(path), _lines(log_path)
         manifest["stages"].append({"name": name, "code_version": ctx.version,
-                                   "claims": {"lines": len(cl) - c0, "sha256": _segment_sha(cl[c0:])},
+                                   "claims": {"file": rel, "lines": len(cl) - c0, "sha256": _segment_sha(cl[c0:])},
                                    "log": {"lines": len(ll) - l0, "sha256": _segment_sha(ll[l0:])},
-                                   "files": stage_files(out, name)})
-
-    report = build_report(claims_path, log_path)
+                                   "files": stage_files(out, name), "inputs": inputs,
+                                   "inputs_sha256": sha256_of_obj(inputs), "interpreter": interp})
+    # card S1-R5: the check that every input and kept code file is unchanged moved to final_check, after the report
+    # and beside the publish (Codex Q's S1-R4 finding 1)
+    paths = store_paths(out)
+    report = build_report(paths, log_path)
     write_text(os.path.join(out, "REPORT.md"), report + "\n")
-    write_json(out, UNKNOWNS, unknown_statements(claims_path))
+    write_json(out, UNKNOWNS, unknown_statements(paths))
     write_text(os.path.join(out, MANIFEST), canonical_json(manifest) + "\n")
     print("claims: %d; report written; elapsed %s" % (len(store.records), seconds(t_start)), flush=True)
     if ctx.failures:
@@ -1554,21 +2339,21 @@ def a5_rank1(ctx):
         return
     (crel, csha), = census["evidence"]["outputs"].items()
     cpath = os.path.join(ctx.out, *crel.split("/"))
-    if file_sha256(cpath) != csha:
+    cdata = read_bytes(cpath)           # card S1-R3: the bytes checked are the bytes used
+    if sha256_hex(cdata) != csha:
         ctx.failures.append("A5 rank-1: census file " + crel + " does not match its recorded SHA-256")
         return
-    with open(cpath, "r", encoding="utf-8") as fh:
-        graphs = [S.as_bgraph(x, 1) for x in loads_strict(fh.read())["graphs"]]
+    graphs = [S.as_bgraph(x, 1) for x in loads_strict(cdata.decode("utf-8"))["graphs"]]
     for ref in targets:
         name = ref["statement"]["formal"]["param"]
         tc = tables[name]
         (trel, tsha), = tc["evidence"]["outputs"].items()
         tpath = os.path.join(ctx.out, *trel.split("/"))
-        if file_sha256(tpath) != tsha:
+        tdata = read_bytes(tpath)
+        if sha256_hex(tdata) != tsha:
             ctx.failures.append("A5 rank-1: " + trel + " does not match its recorded SHA-256")
             continue
-        with open(tpath, "rb") as fh:
-            T = loads_strict(gzip.decompress(fh.read()).decode("utf-8"))["table"]
+        T = loads_strict(gzip.decompress(tdata).decode("utf-8"))["table"]
         fn = PARAM_BY_NAME[name][0]
         u = [fn(as_mgraph(g)) for g in graphs]
         i0 = next((i for i, x in enumerate(u) if x), None)
@@ -1645,8 +2430,8 @@ A6_REVIEWED_GADGETS = "4ab1eee3818cdeb8704e720e9d2155ba18589ad013675ea8f3a798ff0
 # (SHA-256 9a230ce3...); the parts from graphs.py and tsp.py (BGraph, perfect_matchings) are bound as they
 # were then, but no review bound those two files.
 # The roots are the three functions states.target(name) returns (the state list, W and the a-vector
-# the run uses), and for the realisability proof the gadget functions below, looked up at run time.
-A6_GADGET_ROOTS = ("pc_gadget_piece", "pc_witnesses")
+# the run uses), and for the realisability proof the gadget functions states.pc_gadget_piece and
+# states.pc_witnesses (gadget_sources; card S1-R6: read as attributes, no longer looked up by name with getattr).
 A6_REVIEWED_SOURCES = {"hamiltonian-cycles": "ae4986269f4f37cc52774d8a5462a9235f49825fd245bfd98284be013377aea6",
                        "maximal-independent-sets": "26573c24f53a7bb1276985662c994f15b863d25bb3171734925dc6706e107d6b",
                        "perfect-codes": "f848375c6339183fde51b1a637c6f8eae0ece15ea1e375269d0f56865851a0b9"}
@@ -1654,15 +2439,14 @@ A6_REVIEWED_GADGET_SOURCES = "03b015304c0d55839423bacd8e4889e329c3634aaf35b5b7ac
 # card A6-R3 (nit A6R2-N1): each proof claim records the SHA-256 of the review files it relies on
 # (review_sha256), copied by script from the files in the coordinator's review folder.
 A6_REVIEW_FILES = {"REVIEW-A6": "b1e7f207398f10957f6538ee1dd964e6d3f39ce4e1d4029d2b273ab91d63d458", "REVIEW-A6-R1": "0d8c1e5703193cd442cfbb7f68fb50b55915306f360d159e521f50ee35c0b70b"}
-MISSING_FILE_SHA256 = "0" * 64     # recorded as the bound SHA-256 of a proof file that does not exist
+# MISSING_FILE_SHA256 ("0" * 64, the bound SHA-256 of a proof file that does not exist) is in skeinlab/stagekit.py
 
 
 def _read_json_checked(ctx, rel, sha):
     path = os.path.join(ctx.out, *rel.split("/"))
-    if file_sha256(path) != sha:
+    data = read_bytes(path)             # card S1-R3: the bytes checked are the bytes used
+    if sha256_hex(data) != sha:
         raise StageRefused(rel + " does not match the SHA-256 recorded by the claim that wrote it")
-    with open(path, "rb") as fh:
-        data = fh.read()
     if rel.endswith(".gz"):
         data = gzip.decompress(data)
     return loads_strict(data.decode("utf-8"))
@@ -1796,72 +2580,12 @@ def definitions_digest(name, kmax=A6_DEFINITIONS_KMAX):
     list (readable form), W_k, and the a-vector of every census piece with at most 4 vertices."""
     states_f, w_f, a_f = ST.target(name)
     body = []
-    for k in range(1, kmax + 1):
-        states = states_f(k)
+    for k in range(1, kmax + 1):        # card S1-R3: each root is called through probe_call
+        states = probe_call(states_f, k)
         index = {s: i for i, s in enumerate(states)}
-        body.append({"k": k, "states": [ST.state_text(name, s) for s in states], "W": w_f(k, states),
-                     "avectors": [a_f(g, index) for g in enumerate_census(k, max(k, 4))]})
+        body.append({"k": k, "states": [ST.state_text(name, s) for s in states], "W": probe_call(w_f, k, states),
+                     "avectors": [probe_call(a_f, g, index) for g in enumerate_census(k, max(k, 4))]})
     return sha256_of_obj(body)
-
-
-def _code_names(code):
-    names = set(code.co_names)
-    for c in code.co_consts:
-        if isinstance(c, types.CodeType):
-            names |= _code_names(c)
-    return names
-
-
-def source_digest(roots):
-    """SHA-256 of the exact source of the functions `roots` and of everything in skeinlab they use
-    (card A6-R3): starting from the roots, every global name a function's code (or a nested function's)
-    reads is followed. A skeinlab function or class contributes its source text (inspect.getsource)
-    and its default arguments; a function with no source file (made at run time) contributes its
-    marshalled code; a namedtuple its fields; any other skeinlab-level value its repr; an object from
-    outside skeinlab its module and name. Returns (digest, sorted part names)."""
-    parts, todo = {}, list(roots)
-    while todo:
-        obj = todo.pop()
-        key = obj.__module__ + "." + obj.__qualname__
-        if key in parts:
-            continue
-        if isinstance(obj, type):
-            fields = getattr(obj, "_fields", None)
-            try:
-                parts[key] = inspect.getsource(obj)
-            except (OSError, TypeError):
-                if fields is None:
-                    raise StageRefused("no source for class " + key)
-                parts[key] = "namedtuple " + obj.__name__ + " " + repr(fields)
-            codes = [v.__code__ for v in vars(obj).values() if isinstance(v, types.FunctionType)]
-            glob = sys.modules[obj.__module__].__dict__
-        else:
-            try:
-                text = inspect.getsource(obj)
-            except (OSError, TypeError):
-                text = "no source file; code " + marshal.dumps(obj.__code__).hex()
-            parts[key] = text + "\ndefaults " + repr(obj.__defaults__)
-            codes, glob = [obj.__code__], obj.__globals__
-        mod = obj.__module__
-        for name in sorted(set().union(*[_code_names(c) for c in codes])):
-            if name not in glob:
-                continue
-            v = glob[name]
-            if isinstance(v, (types.FunctionType, type)):
-                if v.__module__.startswith("skeinlab"):
-                    todo.append(v)
-                else:
-                    parts["outside:" + v.__module__ + "." + v.__qualname__] = "outside skeinlab"
-            elif isinstance(v, types.ModuleType):
-                raise StageRefused(key + " reads module " + name + "; its attributes cannot be followed")
-            elif isinstance(v, (types.BuiltinFunctionType,)):
-                parts["outside:" + name] = "builtin"
-            else:
-                text = repr(v)
-                if " at 0x" in text:
-                    raise StageRefused(key + " reads " + name + ", whose repr is not a value: " + text)
-                parts["value:" + mod + "." + name] = text
-    return sha256_of_obj(parts), sorted(parts)
 
 
 def definition_sources(name):
@@ -1869,19 +2593,7 @@ def definition_sources(name):
 
 
 def gadget_sources():
-    return source_digest([getattr(ST, n) for n in A6_GADGET_ROOTS])
-
-
-def proof_evidence(ctx, method, review, bound, reviewed, reviews, extra):
-    """Evidence of a kind-proof claim: (evidence, same). A bound object that differs from what the review
-    read gives unknown with a stop naming it."""
-    same = bound == reviewed
-    differ = [x for x in sorted(bound) if bound[x] != reviewed.get(x)]
-    ev = ctx.evidence({}, {}, method, "every bound object matches the reviewed SHA-256" if same else
-                      "differs from the reviewed SHA-256: " + ", ".join(differ),
-                      review=review, review_sha256=dict(reviews), bound=bound, reviewed=reviewed, **extra,
-                      **({} if same else {"stop": "bound objects differ from what the review read: " + ", ".join(differ)}))
-    return ev, same
+    return source_digest([ST.pc_gadget_piece, ST.pc_witnesses])     # card S1-R6: A6_GADGET_ROOTS, without getattr
 
 
 def a6_lemma(ctx, tag, name):
@@ -1891,11 +2603,11 @@ def a6_lemma(ctx, tag, name):
     definitions_digest; card A6-R3) match what the reviews read; else unknown."""
     add = tagged(ctx.add, tag)
     path = os.path.join(ROOT, *A6_PROOF_FILE.split("/"))
-    sha = file_sha256(path) if os.path.exists(path) else MISSING_FILE_SHA256
+    sha = file_sha256(path) if exists(path) else MISSING_FILE_SHA256          # card S1-R4: absence recorded
     dkey = "definitions:" + name + ":k<=" + str(A6_DEFINITIONS_KMAX)
     skey = "source:" + name
     src, src_parts = definition_sources(name)
-    bound = {A6_PROOF_FILE: sha, dkey: definitions_digest(name), skey: src}
+    bound = gate_bound(ctx, {A6_PROOF_FILE: sha, dkey: definitions_digest(name), skey: src})      # card S1-R4
     reviewed = {A6_PROOF_FILE: A6_REVIEWED_PROOF_SHA256, dkey: A6_REVIEWED_DEFINITIONS[name],
                 skey: A6_REVIEWED_SOURCES.get(name, "")}
     conv = PARAM_BY_NAME[name][1]
@@ -1903,7 +2615,7 @@ def a6_lemma(ctx, tag, name):
     ev, same = proof_evidence(ctx, "hand proof in " + A6_PROOF_FILE + " (section " + A6_LEMMA_SECTION[name] + ")",
                               A6_REVIEW + "; definitions: " + A6_DEFINITIONS_REVIEW, bound, reviewed,
                               {r: A6_REVIEW_FILES.get(r, "") for r in ("REVIEW-A6", "REVIEW-A6-R1")},
-                              {"source_parts": src_parts})
+                              {"source_parts": src_parts}, "A6:" + scope, files=[A6_PROOF_FILE])
     return add(
         {"type": "a6-factorisation-lemma", "applies_to": scope, "target": name, "convention": conv,
          "pieces": GLUE_NOTE, "definitions": "skeinlab/states.py (states, W and a-vectors of " + name + "), bound by "
@@ -1919,10 +2631,10 @@ def gadgets_digest(kmax=A6_DEFINITIONS_KMAX):
     """SHA-256 of the perfect-code gadget definitions, by value: the three gadgets and, for k = 1..kmax,
     each state (readable form) with the piece pc_gadget_piece builds for it."""
     body = {"gadgets": ST.PC_GADGETS, "sizes": ST.PC_GADGET_SIZE, "pieces": []}
-    for k in range(1, kmax + 1):
-        states = ST.pc_states(k)
+    for k in range(1, kmax + 1):        # card S1-R3: each root is called through probe_call
+        states = probe_call(ST.pc_states, k)
         body["pieces"].append({"k": k, "states": [ST.state_text("perfect-codes", s) for s in states],
-                               "pieces": [[g.n, list(g.edges)] for g in ST.pc_witnesses(k, states)]})
+                               "pieces": [[g.n, list(g.edges)] for g in probe_call(ST.pc_witnesses, k, states)]})
     return sha256_of_obj(body)
 
 
@@ -1935,16 +2647,17 @@ def a6_realisability_proof(ctx, tag, lemma):
     name = "perfect-codes"
     lemma_sid = next(r["statement_id"] for r in ctx.store.records if r["id"] == lemma)
     path = os.path.join(ROOT, *A6_REALISABILITY_PROOF_FILE.split("/"))
-    sha = file_sha256(path) if os.path.exists(path) else MISSING_FILE_SHA256
+    sha = file_sha256(path) if exists(path) else MISSING_FILE_SHA256          # card S1-R4: absence recorded
     dkey = "definitions:perfect-code-gadgets:k<=" + str(A6_DEFINITIONS_KMAX)
     skey = "source:perfect-code-gadgets"
     src, src_parts = gadget_sources()
-    bound = {A6_REALISABILITY_PROOF_FILE: sha, dkey: gadgets_digest(), skey: src}
+    bound = gate_bound(ctx, {A6_REALISABILITY_PROOF_FILE: sha, dkey: gadgets_digest(), skey: src})   # card S1-R4
     reviewed = {A6_REALISABILITY_PROOF_FILE: A6_REVIEWED_REALISABILITY_SHA256, dkey: A6_REVIEWED_GADGETS,
                 skey: A6_REVIEWED_GADGET_SOURCES}
     ev, same = proof_evidence(ctx, "hand proof in " + A6_REALISABILITY_PROOF_FILE, A6_REALISABILITY_REVIEW, bound,
                               reviewed, {"REVIEW-A6-R1": A6_REVIEW_FILES.get("REVIEW-A6-R1", "")},
-                              {"source_parts": src_parts})
+                              {"source_parts": src_parts}, "A6:proof:realisability:" + name + ":every-k",
+                              files=[A6_REALISABILITY_PROOF_FILE])
     scope = "proof:realisability:" + name + ":every-k"
     return add(
         {"type": "a6-realisability-proof", "applies_to": scope, "target": name, "lemma_statement": lemma_sid,
@@ -2396,23 +3109,65 @@ class _Row:
 
 # ---------------------------------------------------------------------------------------------
 # B1 (card B1-build): Track B's first milestone, exact answers and proved limits for small TSP instances. The
-# pipeline is skeinlab/trackb.py; this stage hands it the binding helpers above (source_digest and
-# proof_evidence, card A6-R3) so that its lemma statements are bound the way A6's are.
+# pipeline is skeinlab/trackb.py, handed the binding helpers (skeinlab.stagekit.Helpers: source_digest and
+# proof_evidence, card A6-R3) so that its lemma statements are bound the way A6's are. Card S1: this dispatcher writes
+# no claim content. Card S1-R4: it runs in an interpreter of its own, started from skeinlab/stage_b1.py
+# (skeinlab/stagerun.py), so no code of this dispatcher or of another stage runs beside it.
 
-class _B1Helpers:
-    ROOT = ROOT
-    MISSING_FILE_SHA256 = MISSING_FILE_SHA256
-    write_json = staticmethod(write_json)
-    source_digest = staticmethod(lambda roots: source_digest(roots))
-    proof_evidence = staticmethod(lambda *a: proof_evidence(*a))
-    seconds = staticmethod(seconds)
+def worker_command(name):
+    """The fixed text a Track B stage's interpreter is started with (its worker module checks it, card S1-R4)."""
+    return "import skeinlab." + WORKERS[name] + " as w; w.main()"
 
 
-def stage_b1(ctx):
-    before = len(ctx.store.records)
-    TRACKB.run_b1(ctx, _B1Helpers)
-    print("B1 done: %d claims [%s]" % (len(ctx.store.records) - before, seconds(ctx.t_start)), flush=True)
+def run_worker(name, ctx, store_path, prior, fresh):
+    """Card S1-R4: run Track B stage `name` in an interpreter of its own (skeinlab/stagerun.py) and return its result
+    ({"version", "interpreter", "inputs", "failures", "claims"}); StageRefused if it refused, stopped without a result,
+    or ran another code version than this run computed (a file of its closure was saved while the run was going). Its
+    failures join this run's."""
+    result = os.path.join(ctx.out, "worker-" + name + ".json")
+    if os.path.exists(result):
+        os.remove(result)
+    req = {"stage": name, "config": ctx.config, "out": ctx.out, "store": store_path, "prior": prior, "fresh": fresh,
+           "log": ctx.log_path, "command": ctx.command, "result": result}
+    code = subprocess.call([sys.executable] + WORKER_FLAGS + ["-c", worker_command(name), canonical_json(req)],
+                           cwd=ROOT, env=pinned_env())          # card S1-R5: pinned, as the run itself
+    if not os.path.exists(result):
+        raise StageRefused("stage " + name + "'s interpreter stopped (exit " + str(code) + ") without a result; its "
+                           "output is above")
+    res = loads_strict(read_bytes(result).decode("utf-8"))
+    os.remove(result)
+    if "refused" in res:
+        raise StageRefused("stage " + name + "'s interpreter refused: " + res["refused"])
+    if code != 0:
+        raise StageRefused("stage " + name + "'s interpreter exited " + str(code))
+    if res["version"] != ctx.version:
+        raise StageRefused("stage " + name + " ran code version " + res["version"] + ", not this run's " + ctx.version +
+                           " (a file of its closure changed while the run was going); rerun it")
+    ctx.failures.extend(res["failures"])
+    return res
 
+
+def launch(argv):
+    """Card S1-R5 (Codex Q's S1-R4 finding 4): the command line's entry. A run of the pipeline is pinned
+    (stagekit.pinned_refusal: hash seed 0, no optimisation, no PYTHON variable but PYTHONHASHSEED), so that two runs
+    of the same code on the same files never differ by the interpreter's settings, and the interpreter named in every
+    code version says so. If this interpreter is not pinned, the same command is started again in one that is (python
+    -B, this file, the same arguments, stagekit.pinned_env) and its exit status returned; a second interpreter that is
+    still not pinned refuses (exit 2) rather than start a third."""
+    if pinned_refusal() is None:
+        return main(argv)
+    if os.environ.get("SKEINLAB_PINNED_START") == "1":
+        print("REFUSED: " + pinned_refusal() + ", though it was started pinned", flush=True)
+        return 2
+    env = pinned_env()
+    env["SKEINLAB_PINNED_START"] = "1"
+    return subprocess.call([sys.executable, "-B", os.path.abspath(__file__)] + list(argv), env=env)
+
+
+# card S1-R5: the end of this file's top level (see _DISPATCHER_BEGIN)
+DISPATCHER_READS = reads_since(_DISPATCHER_BEGIN[0])
+DISPATCHER_OPENS = opens_since(_DISPATCHER_BEGIN[1])
+DISPATCHER_CODE_REFUSAL = dispatcher_refusal(keep_source(__file__), HOUSEKEEPING, ROOT)
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(launch(sys.argv[1:]))

@@ -1,5 +1,5 @@
-"""Track B, milestone B1: exact answers and proved limits (PLAN.md section 4; B1-DESIGN.md). run_all.stage_b1
-calls run_b1(ctx, helpers).
+"""Track B, milestone B1: exact answers and proved limits (PLAN.md section 4; B1-DESIGN.md). skeinlab.stage_b1, in
+the stage's own interpreter (card S1-R4), calls run_b1(ctx, helpers).
 
 For every census instance: checked tours (upper bounds), certified lower bounds, the exact optimum (OPT) with at
 least two pieces of evidence at T1 and wherever the subtour LP closes the gap (else one, the dynamic program,
@@ -30,7 +30,8 @@ from . import tspexact as TX
 from . import tspinst as TI
 from .claims import statement_id
 from .holdout import HeldOut
-from .util import sha256_hex, sha256_of_obj
+from .stagekit import probe_call
+from .util import exists, read_bytes, sha256_hex, sha256_of_obj
 
 MS = "B1"
 SALT = "B1 discovery"
@@ -112,11 +113,15 @@ LEMMA_ROOTS = {"L1": ("tspcheck.check_potential",), "L2": ("tspcheck.check_subto
 # must have the SHA-256 the review read (LEMMA_FILE_REVIEWED_SHA256); binding both makes the delta list the
 # whole difference.
 REVIEW = ("REVIEW-B1 (verdict CLEAR WITH NITS, 0 blocking; the reviewer's own code agreed on all 825 OPTs, every "
-          "optimal-tour count, 524 label sets, 4,345 bounds and 857 LP values; every structural mutation refused)")
+          "optimal-tour count, 524 label sets, 4,345 bounds and 857 LP values; every structural mutation refused); "
+          "REVIEW-B1-R1 (verdict CLEAR WITH NITS, 0 blocking) read the B1-R1 delta to the lemma file")
 LEMMA_FILE_REVIEWED_SHA256 = "d1b3e9178fe8c5db2b8a90701f98ca398e1975080806840e9c08ff01c4770b3b"
 LEMMA_FILE_DELTAS = (("accepts g exactly when both of these hold:", "accepts g only if both of these hold:"),)
 LEMMA_UNDONE_KEY = LEMMA_FILE + " with the B1-R1 wording deltas undone"
-REVIEW_FILES = {"REVIEW-B1": "783819ba6b3e38c0abc267febc9175411a8b31d102df22ba305bb93a899c8268"}
+# Card S1 (REVIEW-B1-R1, its one nit): only REVIEW-B1-R1 read the lemma-file delta, so the lemma claims cite it
+# too; its SHA-256 was read from the file by script (S1's s1_nit.py).
+REVIEW_FILES = {"REVIEW-B1": "783819ba6b3e38c0abc267febc9175411a8b31d102df22ba305bb93a899c8268",
+                "REVIEW-B1-R1": "e0b64f106140b930010a85a3164bb8bef43c204548fcfd60b457e612f90c4467"}
 # the lemma file with B1-R1's delta applied; then, per lemma, (source digest, probe digest)
 LEMMA_FILE_BOUND_SHA256 = "8117e55530ac134c067aaead4e870bbc17fe5c70f6ba241df6d6a3bf1b2caac8"
 _REVIEWED_DIGESTS = {
@@ -148,7 +153,18 @@ METHOD_CHECKER = {"two-neighbour": "skeinlab.tspcheck.two_neighbour (recomputed)
                   "one-tree": "skeinlab.tspcheck.check_one_tree (Kruskal)", "dp-potential": "skeinlab.tspcheck.check_potential"}
 BOUND_ORDER = ("dp-potential", "subtour-lp", "asym-subtour-lp", "one-tree", "assignment", "degree-lp", "two-neighbour")
 TOUR_ORDER = ("dp", "ls", "nn")
-MODULES = {"tspcheck": TC, "tspexact": TX}
+# Card S1-R1: each lemma root by a static reference, read when called (so a test that replaces a checker sees the
+# replacement); util.module_closure refuses getattr with a computed name, which this replaces
+ROOT_REFS = {"tspcheck.check_potential": lambda: TC.check_potential,
+             "tspcheck.check_subtour_cert": lambda: TC.check_subtour_cert,
+             "tspcheck.check_primal": lambda: TC.check_primal,
+             "tspcheck.check_asym_cert": lambda: TC.check_asym_cert,
+             "tspcheck.ceil_q": lambda: TC.ceil_q,
+             "tspcheck.check_one_tree": lambda: TC.check_one_tree,
+             "tspcheck.fixings": lambda: TC.fixings,
+             "tspcheck.check_tour": lambda: TC.check_tour,
+             "tspcheck.two_neighbour": lambda: TC.two_neighbour,
+             "tspexact.walk_back": lambda: TX.walk_back}
 
 
 def _q(x):
@@ -191,11 +207,7 @@ def lemma_sids():
 
 
 def lemma_roots(name):
-    out = []
-    for ref in LEMMA_ROOTS[name]:
-        mod, fn = ref.split(".")
-        out.append(getattr(MODULES[mod], fn))
-    return out
+    return [ROOT_REFS[ref]() for ref in LEMMA_ROOTS[name]]
 
 
 def probe_instances():
@@ -270,33 +282,36 @@ def probe_values(name):
             for s in (0, 1):
                 g = brute_potential(c, s)
                 if name == "L1":
-                    out.append([key + "/s" + str(s), _probe_out(TC.check_potential(c, s, g))])
+                    out.append([key + "/s" + str(s), _probe_out(probe_call(TC.check_potential, c, s, g))])
                     m = n - 1
                     full = ((1 << m) - 1) * m
                     for label, idx in (("raised-final", full + m - 1), ("raised-middle", 3 * m + 1),
                                        ("raised-singleton", 1 * m + 0)):
                         h = list(g)
                         h[idx] += 1
-                        out.append([key + "/s" + str(s) + "/" + label, _probe_out(TC.check_potential(c, s, h))])
+                        out.append([key + "/s" + str(s) + "/" + label,
+                                    _probe_out(probe_call(TC.check_potential, c, s, h))])
                     h = list(g)
                     h[full] -= 1
-                    out.append([key + "/s" + str(s) + "/lowered-final", _probe_out(TC.check_potential(c, s, h))])
+                    out.append([key + "/s" + str(s) + "/lowered-final",
+                                _probe_out(probe_call(TC.check_potential, c, s, h))])
             if name == "L4":
                 tours = [list(range(n)), [0] + list(range(n - 1, 0, -1)), [0] * n, list(range(1, n)) + [0],
                          list(range(n - 1))]
-                out.append([key, [_probe_out(TC.check_tour(inst, t)) for t in tours]])
+                out.append([key, [_probe_out(probe_call(TC.check_tour, inst, t)) for t in tours]])
             if name == "L6":
                 g = brute_potential(c, 0)
                 opt = _brute_opt(inst)
-                tours, complete = TX.walk_back(c, g, [v for v in range(n) if v != 0], 0, opt, CAP, inst.symmetric)
+                tours, complete = probe_call(TX.walk_back, c, g, [v for v in range(n) if v != 0], 0, opt, CAP,
+                                             inst.symmetric)
                 out.append([key, [[list(t) for t in tours], complete]])
         elif name in ("L2", "L3c"):
             for label, cert in _probe_l2(inst):
-                res = TC.check_subtour_cert(inst, cert)
+                res = probe_call(TC.check_subtour_cert, inst, cert)
                 if name == "L2":
                     out.append([key + "/" + label, _probe_out(res)])
                 elif not TC.refused(res):
-                    fx = TC.fixings(inst, res["bound"], res["r"], _brute_opt(inst))
+                    fx = probe_call(TC.fixings, inst, res["bound"], res["r"], _brute_opt(inst))
                     out.append([key + "/" + label, [[list(e), v[0], v[1], v[2]] for e, v in sorted(fx.items())]])
         elif name == "L2a":
             certs = [("zero", {"alpha": ["0"] * n, "beta": ["0"] * n, "cuts": [], "mu": []}),
@@ -305,16 +320,16 @@ def probe_values(name):
                      ("negative-mu", {"alpha": ["0"] * n, "beta": ["0"] * n, "cuts": [[1]], "mu": ["-1/2"]}),
                      ("cut-all", {"alpha": ["0"] * n, "beta": ["0"] * n, "cuts": [list(range(n))], "mu": ["1"]})]
             for label, cert in certs:
-                out.append([key + "/" + label, _probe_out(TC.check_asym_cert(inst, cert))])
+                out.append([key + "/" + label, _probe_out(probe_call(TC.check_asym_cert, inst, cert))])
         elif name == "L3b":
             for label, cert in (("zero", {"p": [0] * n, "D": 1}), ("mod3", {"p": [v % 3 for v in range(n)], "D": 2}),
                                 ("d64", {"p": [5 * v - 7 for v in range(n)], "D": 64}),
                                 ("bad-d", {"p": [0] * n, "D": 0}), ("short", {"p": [0] * (n - 1), "D": 1})):
-                out.append([key + "/" + label, _probe_out(TC.check_one_tree(inst, cert))])
+                out.append([key + "/" + label, _probe_out(probe_call(TC.check_one_tree, inst, cert))])
         elif name == "L5":
-            out.append([key, _probe_out(TC.two_neighbour(inst))])
+            out.append([key, _probe_out(probe_call(TC.two_neighbour, inst))])
     if name == "L3a":
-        out.append(["ceil", [TC.ceil_q(Fraction(x)) for x in ("7/2", "-7/2", "3", "0", "-1/3", "1/3")]])
+        out.append(["ceil", [probe_call(TC.ceil_q, Fraction(x)) for x in ("7/2", "-7/2", "3", "0", "-1/3", "1/3")]])
     return out
 
 
@@ -326,10 +341,9 @@ def lemma_file_bindings(H):
     """(SHA-256 of the lemma file, SHA-256 of the file with LEMMA_FILE_DELTAS undone). Undoing needs each new text
     exactly once; otherwise the second value is H.MISSING_FILE_SHA256, which matches no review."""
     path = os.path.join(H.ROOT, *LEMMA_FILE.split("/"))
-    if not os.path.exists(path):
+    if not exists(path):                # card S1-R4: absence is recorded as an input too
         return H.MISSING_FILE_SHA256, H.MISSING_FILE_SHA256
-    with open(path, "rb") as fh:
-        data = fh.read()
+    data = read_bytes(path)             # card S1-R3: recorded as an input of the stage
     undone = data
     for old, new in LEMMA_FILE_DELTAS:
         if undone.count(new.encode("utf-8")) != 1:
@@ -348,12 +362,14 @@ def write_lemmas(ctx, H):
     for name, title, text in LEMMAS:
         formal, scope = lemma_formal(name, title, text)
         src, parts = H.source_digest(lemma_roots(name))
-        bound = {LEMMA_FILE: psha, LEMMA_UNDONE_KEY: undone, "source:" + name: src, "probe:" + name: probe_digest(name)}
+        bound = H.gate_bound(ctx, {LEMMA_FILE: psha, LEMMA_UNDONE_KEY: undone, "source:" + name: src,   # card S1-R4
+                                   "probe:" + name: probe_digest(name)})
         bindings[name] = {"bound": bound, "source_parts": parts}
         sentence = "Lemma " + name + " (" + title + "): " + text
         if name in REVIEWED:
             ev, same = H.proof_evidence(ctx, "hand proof in " + LEMMA_FILE + " (" + name + ")", REVIEW, bound,
-                                        REVIEWED[name], REVIEW_FILES, {"source_parts": parts})
+                                        REVIEWED[name], REVIEW_FILES, {"source_parts": parts}, MS + ":" + name,
+                                        files=[LEMMA_FILE])       # card S1-R5: the proof file, read as bound
             ctx.add(formal, sentence, scope, "proof", ev, gives="yes" if same else "unknown")
         else:
             ev = ctx.evidence({}, {}, "none yet", "no independent review", bound=bound, source_parts=parts,

@@ -15,6 +15,7 @@ from fractions import Fraction
 from itertools import permutations
 
 import run_all
+from tests import gate_stand_in
 from skeinlab import census as CEN
 from skeinlab import tspbounds as TB
 from skeinlab import tspcheck as TC
@@ -34,6 +35,14 @@ SALT = "test"
 RNG_SEED = 20261216
 
 
+_SAVED_CHECK_POTENTIAL = TC.check_potential
+
+
+def _same_values_other_code(c, s, g):
+    """check_potential's values from other code (test_lemma_probe_is_stable_and_sensitive)."""
+    return _SAVED_CHECK_POTENTIAL(c, s, g)
+
+
 def inst(fam, n, idx=0):
     return TI.family_instance(fam, SALT, n, idx)
 
@@ -42,14 +51,34 @@ def opt_dp(i):
     return TX.held_karp(i.c)[0]
 
 
-def run_b1(out, config="small"):
-    """Stage B1 alone into a fresh store (run_all's Ctx and helpers)."""
+def run_b1(out, config="small", gate=None):
+    """Stage B1 alone into a fresh store (the stage context and helpers a real run hands it, card S1-R1). Card S1-R4:
+    with `gate` (from gate_values), the lemmas read as reviewed at those gate values (tests/gate_stand_in.py)."""
     store = Store(os.path.join(out, "claims.jsonl"), fresh=True)
-    ctx = run_all.Ctx(config, out, store, os.path.join(out, "holdout_log.jsonl"), code_version(ROOT), "test",
-                      time.perf_counter_ns())
-    with contextlib.redirect_stdout(io.StringIO()):
+    ctx = run_all._StageCtx(config, out, store, os.path.join(out, "holdout_log.jsonl"), code_version(ROOT), "test",
+                            time.perf_counter_ns())
+    with contextlib.redirect_stdout(io.StringIO()), gate_stand_in.reviewed(gate or {}):
         TRACKB.run_b1(ctx, run_all._B1Helpers)
     return ctx
+
+
+def lemmas_alone(out, config="small"):
+    """Card S1-R4: write_lemmas alone, as run_b1 runs it first: (records, bindings)."""
+    store = Store(os.path.join(out, "claims.jsonl"), fresh=True)
+    ctx = run_all._StageCtx(config, out, store, os.path.join(out, "holdout_log.jsonl"), code_version(ROOT), "test",
+                            time.perf_counter_ns())
+    _, bindings = TRACKB.write_lemmas(ctx, run_all._B1Helpers)
+    return load(os.path.join(out, "claims.jsonl")), bindings
+
+
+def gate_values():
+    """Card S1-R4: the gate values each lemma binds when B1 runs in this process (a first pass of write_lemmas)."""
+    d = tempfile.mkdtemp(prefix="skeinlab-b1g-")
+    try:
+        _, bindings = lemmas_alone(d)
+    finally:
+        shutil.rmtree(d)
+    return gate_stand_in.harvest((TRACKB.MS + ":" + k, v["bound"]) for k, v in bindings.items())
 
 
 class Generators(unittest.TestCase):
@@ -393,7 +422,8 @@ class Independence(unittest.TestCase):
         saved = TC.check_potential
         before = run_all.source_digest(TRACKB.lemma_roots("L1"))[0]
         try:
-            TC.check_potential = lambda c, s, g: saved(c, s, g)      # same values, different code
+            # same values, different code (a module-level function: since card S1-R1 a closure is refused outright)
+            TC.check_potential = _same_values_other_code
             self.assertNotEqual(run_all.source_digest(TRACKB.lemma_roots("L1"))[0], before)
             self.assertEqual(TRACKB.probe_digest("L1"), d1)          # the probe alone would miss it
         finally:
@@ -439,7 +469,8 @@ class Pipeline(unittest.TestCase):
         cls.dir = tempfile.mkdtemp(prefix="skeinlab-b1p-")
         cls.out = os.path.join(cls.dir, "run")
         os.makedirs(cls.out)
-        cls.ctx = run_b1(cls.out)
+        cls.gate = gate_values()                         # card S1-R4: as if a review had read these bytes
+        cls.ctx = run_b1(cls.out, gate=cls.gate)
         cls.recs = load(os.path.join(cls.out, "claims.jsonl"))
         cls.reader = StatusReader(cls.recs)
 
@@ -502,9 +533,25 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(sorted(r["statement"]["formal"]["lemma"] for r in lemmas), sorted(TRACKB.REVIEWED))
         for r in lemmas:
             self.assertEqual((r["kind"], r["gives"]), ("proof", "yes"))
-            self.assertEqual(r["evidence"]["review_sha256"], TRACKB.REVIEW_FILES)
+            self.assertEqual(r["evidence"]["review_sha256"], dict(TRACKB.REVIEW_FILES, **gate_stand_in.STAND_IN_REVIEW))
             self.assertEqual(r["evidence"]["bound"], r["evidence"]["reviewed"])
             self.assertEqual(r["evidence"]["bound"][TRACKB.LEMMA_UNDONE_KEY], TRACKB.LEMMA_FILE_REVIEWED_SHA256)
+
+    def test_until_a_review_reads_the_gate_the_lemmas_read_re_review(self):
+        """Card S1-R4: the shipped state. REVIEW-B1 read neither the stage's code version nor its inputs, and no gate
+        file names them, so each lemma is a proof that gives unknown and asks for a new review; nothing reads no."""
+        d = os.path.join(self.dir, "ungated")
+        os.makedirs(d)
+        recs, bindings = lemmas_alone(d)
+        self.assertEqual(sorted(r["statement"]["formal"]["lemma"] for r in recs), sorted(TRACKB.REVIEWED))
+        for r in recs:
+            self.assertEqual((r["kind"], r["gives"]), ("proof", "unknown"))
+            self.assertTrue(r["evidence"]["stop"].startswith("re-review: the stage's code_version and inputs differ"),
+                            r["evidence"]["stop"])
+            name = r["statement"]["formal"]["lemma"]
+            self.assertEqual(r["evidence"]["bound"], bindings[name]["bound"])
+            self.assertEqual(r["evidence"]["bound"][gate_stand_in.stagekit.CODE_KEY], code_version(ROOT))
+            self.assertEqual(self.gate[TRACKB.MS + ":" + name][gate_stand_in.stagekit.INPUTS_KEY], r["evidence"]["bound"]["inputs"])
 
     def test_without_the_review_bounds_wait(self):
         saved = dict(TRACKB.REVIEWED)
@@ -574,8 +621,8 @@ class Pipeline(unittest.TestCase):
             d = os.path.join(self.dir, "l6-" + label.replace(" ", "-"))
             os.makedirs(d)
             store = Store(os.path.join(d, "claims.jsonl"), fresh=True)
-            ctx = run_all.Ctx("small", d, store, os.path.join(d, "holdout_log.jsonl"), code_version(ROOT), "test",
-                              time.perf_counter_ns())
+            ctx = run_all._StageCtx("small", d, store, os.path.join(d, "holdout_log.jsonl"), code_version(ROOT),
+                                    "test", time.perf_counter_ns())
             entry = {"key": "test/F4/6", "family": "F4", "tier": "T2", "n": i.n, "inst": i, "id": TI.instance_id(i)}
             TRACKB.write_instance(ctx, entry, R, sids, cfg)
             walk = [r for r in load(os.path.join(d, "claims.jsonl"))
@@ -616,16 +663,19 @@ class Pipeline(unittest.TestCase):
         for name, v in data["lemmas"].items():
             bind[name] = v["bound"]
         saved = (TRACKB.REVIEW, dict(TRACKB.REVIEW_FILES), dict(TRACKB.REVIEWED))
+        gate_keys = (gate_stand_in.stagekit.CODE_KEY, gate_stand_in.stagekit.INPUTS_KEY)
         try:
             TRACKB.REVIEW = "test review"
             TRACKB.REVIEW_FILES.clear()
             TRACKB.REVIEW_FILES["REVIEW-TEST"] = "ab" * 32
             TRACKB.REVIEWED.clear()
-            TRACKB.REVIEWED.update(bind)
-            TRACKB.REVIEWED["L5"] = dict(bind["L5"], **{TRACKB.LEMMA_FILE: "0" * 64})
+            # card S1-R5: the lemmas' own bound objects as the review read them; the gate values come from the gate
+            # (the stand-in) only, never from REVIEWED
+            TRACKB.REVIEWED.update({n: {x: v for x, v in b.items() if x not in gate_keys} for n, b in bind.items()})
+            TRACKB.REVIEWED["L5"] = dict(TRACKB.REVIEWED["L5"], **{TRACKB.LEMMA_FILE: "0" * 64})
             d = os.path.join(self.dir, "reviewed")
             os.makedirs(d)
-            run_b1(d)
+            run_b1(d, gate=gate_stand_in.harvest((TRACKB.MS + ":" + n, b) for n, b in bind.items()))
         finally:
             TRACKB.REVIEW = saved[0]
             TRACKB.REVIEW_FILES.clear()
@@ -707,7 +757,7 @@ class Pipeline(unittest.TestCase):
     def test_rerun_is_byte_identical(self):
         d = os.path.join(self.dir, "again")
         os.makedirs(d)
-        run_b1(d)
+        run_b1(d, gate=self.gate)
         for name in ("claims.jsonl", "holdout_log.jsonl"):
             with open(os.path.join(self.out, name), "rb") as a, open(os.path.join(d, name), "rb") as b:
                 self.assertEqual(a.read(), b.read(), name)

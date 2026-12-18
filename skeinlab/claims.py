@@ -13,12 +13,13 @@ A claim is a JSON object with these fields:
   rests_on      ids of claims this claim depends on
   id            SHA-256 of canonical JSON of all the other fields
 
-The store is results/claims.jsonl: one canonical JSON object per line, append-only. Loading
-uses util.loads_strict, which raises on any float, and recomputes every id.
+The store (card S1) is results/claims.jsonl (Track A) and results/claims/<stage>.jsonl for each later stage,
+read in stage order as one append-only store: one canonical JSON object per line. Loading uses
+util.loads_strict, which raises on any float, and recomputes every id.
 """
 import os
 
-from .util import canonical_json, check_no_floats, loads_strict, sha256_of_obj
+from .util import append_text, canonical_json, check_no_floats, exists, loads_strict, read_lines, sha256_of_obj
 
 KINDS = ("computed", "enumerated-with-coverage", "conjecture", "observation", "estimate", "proof")
 # kind "proof" (A6-R2): a hand proof. Its evidence names the review ("review"), the SHA-256 of each review
@@ -105,14 +106,21 @@ def validate_claim(rec, require_id=True):
 
 
 class Store:
-    """Append-only claim store backed by a JSONL file."""
+    """Append-only claim store backed by a JSONL file. Card S1: `prior` names earlier store files, read first and
+    never written, so that one store may span several files read in order (Track A's results/claims.jsonl, then
+    results/claims/<stage>.jsonl for each later stage); appends go to `path` only."""
 
-    def __init__(self, path, fresh=False):
+    def __init__(self, path, fresh=False, prior=()):
         self.path = path
-        if fresh and os.path.exists(path):
+        if fresh and exists(path):              # card S1-R4: through util, which records the answer
             os.remove(path)
-        self.records = load(path) if os.path.exists(path) else []
+        self.records = []
+        for p in list(prior) + [path]:
+            if exists(p):
+                self.records.extend(load(p))
         self.ids = {r["id"] for r in self.records}
+        if len(self.ids) != len(self.records):
+            raise ClaimError("duplicate claim id across the store files")
 
     def append(self, rec):
         validate_claim(rec)
@@ -121,26 +129,26 @@ class Store:
         for dep in rec["rests_on"]:
             if dep not in self.ids:
                 raise ClaimError("rests_on names a claim not yet in the store: " + dep)
-        parent = os.path.dirname(self.path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(self.path, "a", encoding="utf-8", newline="\n") as fh:
-            fh.write(canonical_json(rec) + "\n")
+        append_text(self.path, canonical_json(rec) + "\n")     # card S1-R3: all file access through util
         self.records.append(rec)
         self.ids.add(rec["id"])
         return rec["id"]
 
 
 def load(path):
+    return load_lines(read_lines(path))
+
+
+def load_lines(lines):
+    """Card S1-R6: the claims of a store file's lines (text, as util.read_lines gives them), as load reads a file."""
     out = []
-    with open(path, "r", encoding="utf-8", newline="") as fh:
-        for n, line in enumerate(fh, 1):
-            if not line.strip():
-                continue
-            rec = loads_strict(line)
-            try:
-                validate_claim(rec)
-            except ClaimError as exc:
-                raise ClaimError("line " + str(n) + ": " + str(exc))
-            out.append(rec)
+    for n, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        rec = loads_strict(line)
+        try:
+            validate_claim(rec)
+        except ClaimError as exc:
+            raise ClaimError("line " + str(n) + ": " + str(exc))
+        out.append(rec)
     return out

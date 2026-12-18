@@ -11,9 +11,7 @@ whether through the same object or through a new object for the same split in th
 Python cannot enforce use-once the way Loom's checker would; the object and its log stand in,
 and the report prints the log.
 """
-import os
-
-from .util import canonical_json, loads_strict, sha256_of_obj
+from .util import append_text, canonical_json, exists, loads_strict, read_lines, sha256_of_obj
 
 
 class HoldoutError(RuntimeError):
@@ -21,10 +19,9 @@ class HoldoutError(RuntimeError):
 
 
 def read_log(log_path):
-    if not os.path.exists(log_path):
+    if not exists(log_path):            # card S1-R4: through util, which records the answer
         return []
-    with open(log_path, "r", encoding="utf-8", newline="") as fh:
-        return [loads_strict(line) for line in fh if line.strip()]
+    return [loads_strict(line) for line in read_lines(log_path) if line.strip()]   # card S1-R3: through util
 
 
 def _graph_items(items):
@@ -36,13 +33,9 @@ def _instance_items(items):
 
 
 def _append(log_path, entry):
-    parent = os.path.dirname(log_path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
     entry = dict(entry)
     entry["seq"] = len(read_log(log_path)) + 1
-    with open(log_path, "a", encoding="utf-8", newline="\n") as fh:
-        fh.write(canonical_json(entry) + "\n")
+    append_text(log_path, canonical_json(entry) + "\n")
 
 
 class HeldOut:

@@ -42,7 +42,7 @@ class Determinism(unittest.TestCase):
                 self.assertEqual(outs[0][name], outs[1][name], name)
                 if not name.endswith(".gz"):
                     self.assertNotIn(b"\r", outs[0][name], name)
-            for need in ("claims.jsonl", "REPORT.md", "census/k1.json"):
+            for need in ("claims.jsonl", "claims/B1.jsonl", "REPORT.md", "census/k1.json"):
                 self.assertIn(need, outs[0])
             recs = load(os.path.join(d, "run0", "claims.jsonl"))
             self.assertTrue(any(r["statement"]["formal"]["type"] == "table-rank" for r in recs))

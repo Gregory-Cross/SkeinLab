@@ -1,6 +1,7 @@
-"""No floating point outside a future skeinlab/fits.py, and no float in any claim.
+"""No floating point anywhere, fits included (card S1, decision D1: fits are integer fixed-point), and no float
+in any claim.
 
-Scans every .py file of the repository except skeinlab/fits.py, by tokens (so comments and
+Scans every .py file of the repository except notes/, by tokens (so comments and
 strings do not count), and refuses: float literals (1.5, 1e3, 2j), the name `float`, the true
 division operator `/` and `/=` (on ints it makes a float; exact code uses Fraction helpers or
 //), and importing math, cmath or statistics.
@@ -72,8 +73,8 @@ class FloatGuard(unittest.TestCase):
     def test_no_float_code(self):
         # notes/ holds the coordinator's side scripts, not pipeline code (notes/spanning_tree_upper_bound.py
         # divides Fractions, exact, which this token-level guard cannot tell from float division)
-        files = [p for p in python_files() if os.path.relpath(p, ROOT).replace("\\", "/") != "skeinlab/fits.py"
-                 and not os.path.relpath(p, ROOT).replace("\\", "/").startswith("notes/")]
+        # card S1 (decision D1): fits are integer fixed-point, so skeinlab/fits.py is no longer exempt
+        files = [p for p in python_files() if not os.path.relpath(p, ROOT).replace("\\", "/").startswith("notes/")]
         self.assertGreater(len(files), 10)
         bad = []
         for p in files:
@@ -85,6 +86,11 @@ class FloatGuard(unittest.TestCase):
         if not os.path.exists(path):
             self.skipTest("results/claims.jsonl not built yet (run python run_all.py)")
         self.assertGreater(len(load(path)), 0)
+        # card S1: every Track B store file too
+        d = os.path.join(ROOT, "results", "claims")
+        for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if name.endswith(".jsonl"):
+                self.assertGreater(len(load(os.path.join(d, name))), 0, name)
 
 
 if __name__ == "__main__":

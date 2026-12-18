@@ -15,7 +15,7 @@ from skeinlab.claims import Store, load, make_claim
 from skeinlab.holdout import HeldOut, HoldoutError, read_log
 from skeinlab.linalg import certify_rank
 from skeinlab.linalg_check import check_certificate, check_integer_inverse, check_mod_inverse
-from skeinlab.report import ScopeRefused, StoredAnswerRefused, check_scope, overclaims, rank_text
+from skeinlab.report import ScopeRefused, StoredAnswerRefused, check_scope, load_store, overclaims, rank_text
 from skeinlab.status import StatusReader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -296,8 +296,7 @@ class EndToEnd(TempDir):
         finally:
             run_all.check_certificate = real
         self.assertEqual(code, 1)
-        path = os.path.join(self.dir, "claims.jsonl")
-        recs = load(path)
+        recs = load_store(run_all.store_paths(self.dir))      # every store file (card S1)
         reader = StatusReader(recs)
         by = {r["id"]: r for r in recs}
         refused = {r["id"] for r in recs if r["statement"]["formal"].get("type") == "table-rank"
@@ -323,7 +322,8 @@ class EndToEnd(TempDir):
 
     def test_small_run_statements_are_outcome_free(self):
         self.assertEqual(quiet_main(["--config", "small", "--out", self.dir]), 0)
-        recs = load(os.path.join(self.dir, "claims.jsonl"))
+        recs = load_store(run_all.store_paths(self.dir))      # every store file (card S1)
+        self.assertEqual(len(run_all.store_paths(self.dir)), 2)
         for r in recs:
             bad = OUTCOME_KEYS & set(r["statement"]["formal"])
             self.assertFalse(bad, (r["statement"]["formal"]["type"], bad))
