@@ -48,6 +48,13 @@ class Determinants(unittest.TestCase):
         self.assertTrue(is_prime_u64(2))
         self.assertFalse(is_prime_u64(2 ** 61 + 1))
         self.assertFalse(is_prime_u64(561))
+        # card D8-1 (outside review, finding M11): composites whose least factor exceeds every trial base (41), so
+        # only the Miller-Rabin rounds refuse them; 3215031751 = 151 * 751 * 28351 is a strong pseudoprime to the
+        # bases 2, 3, 5 and 7. Beside them, primes the rounds must keep.
+        for n in (2 ** 32 + 1, 3215031751, 2 ** 59 - 1, 2 ** 23 - 1):
+            self.assertFalse(is_prime_u64(n), n)
+        for n in (2 ** 31 - 1, 2 ** 61 - 1, 1000000007):
+            self.assertTrue(is_prime_u64(n), n)
 
     def test_q_minor_mod_prime_and_fallback(self):
         from skeinlab.linalg_check import CHECK_PRIME, det_nonzero_q

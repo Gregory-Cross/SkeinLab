@@ -78,6 +78,21 @@ class Holdout(TempDir):
         h2.look([q])
         self.assertEqual(len(read_log(log)), 4)
 
+    def test_two_objects_made_before_either_looks(self):
+        # card D8-1 (outside review, finding M12): both objects pass the constructor's reading of the log, so only
+        # look()'s own reading of it refuses the second look
+        log = os.path.join(self.dir, "log.jsonl")
+        store = Store(os.path.join(self.dir, "claims.jsonl"), fresh=True)
+        q = store.append(rank_claim())
+        a = HeldOut([[1, 2], [3]], log, store.ids)
+        b = HeldOut([[1, 2], [3]], log, store.ids)
+        self.assertEqual(a.split_id, b.split_id)
+        self.assertEqual(a.look([q]), [[1, 2], [3]])
+        with self.assertRaises(HoldoutError) as cm:
+            b.look([q])
+        self.assertIn("was already looked at", str(cm.exception))
+        self.assertEqual([e["event"] for e in read_log(log)], ["created", "created", "look"])
+
     def test_look_needs_queries(self):
         h = HeldOut([1], os.path.join(self.dir, "log.jsonl"), set())
         with self.assertRaises(HoldoutError):

@@ -1,5 +1,8 @@
-"""Two runs of run_all.py give byte-identical results (small configuration, separate processes,
-so string hashing differs between them)."""
+"""Two runs of run_all.py give byte-identical results (small configuration, separate processes).
+
+Card D8-1 (outside review, finding M13): the runs are started with PYTHONHASHSEED 1 and 2, but
+run_all.launch starts each again pinned to hash seed 0 (card S1-R5), so both hash strings alike.
+This shows determinism under the pin, not that the results are independent of the hash seed."""
 import os
 import shutil
 import subprocess

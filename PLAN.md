@@ -293,7 +293,7 @@ Each census split is wrapped in an object created from its hash. The object allo
 
 Queries are frozen before the look by writing them into the store as claims. A query added after the look is a new discovery and needs a fresh split.
 
-The look log is per run. Each run of `run_all.py` starts a fresh log and repeats its looks deterministically, and `clean()` prints the hash of the log it replaces. So "one look" means one look per run, on frozen queries.
+The look log is per run. Each run of `run_all.py` starts a fresh log and repeats its looks deterministically, and `clean()` prints the hash of the log it replaces. So "one look" means one look per run, on frozen queries: a split is named by the hash of its specification (a split made inside the look) or of its items (a census split), not of the question, so a later run looks again at the same items.
 
 A check on held-out pieces that already sit inside a certified table is not independent evidence. It passes exactly when the discovery block already reaches the full table's rank, which the store already knew (review of A2, 2026-12-15). A genuine held-out set is therefore generated inside the look, from new pieces outside every certified table, so no value on it exists before the look.
 
@@ -317,7 +317,7 @@ A check on held-out pieces that already sit inside a certified table is not inde
                                            is claims.jsonl (Track A) and claims/<stage>.jsonl (section 5)
     handoffs/                              one short note per milestone
 
-The code is Python 3 with the standard library only. No module uses floating point, fits included (they are integer fixed-point, decision D1), and no claim reads a float. A test enforces both rules.
+The code is Python 3 with the standard library only. No module uses floating point, fits included (they are integer fixed-point, decision D1), and no claim reads a float. A static test (`tests/test_float_guard.py`) refuses, by tokens, float literals, the names `float` and `complex`, true division, a power without a modulus whose exponent begins with a minus sign, `~` or `Fraction` (in `**`, `**=` or `pow`), `json.loads` or `json.load` outside `util`, and importing math, cmath or statistics in any import form; it looks only at how an exponent begins, and cannot see every way a float can arise. At run time `check_no_floats` refuses a float in every claim, and `loads_strict` refuses one in every data file read.
 
 ## 8. How the work is done
 
@@ -335,5 +335,5 @@ The owner chose a weight between "light" and "minimal" (DECISIONS.md, 2026-12-15
 | The census is too small to show anything, especially in Track B. | Grow n within budget, and report "unknown at this budget" honestly. |
 | A rediscovery is presented as a discovery. | Do a literature check before anything is called new. A6 starts with one. |
 | Track B signals overfit. | Freeze the queries, allow one held-out look, and run the design's controls. |
-| Floating point leaks into a claim. | No module uses float code, fits included (decision D1), and a test enforces it. |
+| Floating point leaks into a claim. | No module uses float code, fits included (decision D1). A static test refuses the common forms, and every claim and data file is checked for floats at run time. |
 | The scope creeps toward a full SRE. | Fix each milestone's finish check in advance. |
