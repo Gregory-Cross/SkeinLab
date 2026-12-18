@@ -1,0 +1,18 @@
+{
+ "t": 20,
+ "field": "Q",
+ "size": 654729075,
+ "rank": 224617107,
+ "kernel_dimension": 430111968,
+ "statement": "Over Q, the matchings connectivity matrix H_20 (654729075 x 654729075) has rank 224617107.",
+ "source": "Curticapean, Lindzey and Nederlof, SODA 2018 (arXiv 1709.02311), Theorem 4.4: the sum of f^(2 lambda) over the partitions lambda of 10 that do not cover (2, 2, 2)",
+ "computed_by": "four computations that agree at every even t from 2 to 20 (hook lengths; tableaux counted by removing corners; the eigenvalue product of the paper's Lemma 4.10; run_all.cln_rank); none uses a certificate",
+ "status": "the theorem is proved, so this is the theorem's value, not a conjecture of ours; frozen before the KR-Q proposer or checker was run at t = 20 in this project. An outside report (Duet reply 8, probe F-01) had printed the same theorem value, and says it did not run its certificate at t = 20",
+ "look": "one look by run_all.a6_orbit_rank_test at config full, with skeinlab/krylov_orbit.py and skeinlab/krylov_orbit_check.py",
+ "sha256_when_frozen": {
+  "skeinlab/krylov_orbit.py": "82f3abdf80013b8aa1ccaa20f05c36703f85236f4f0164b079fc12ed13ac0429",
+  "skeinlab/krylov_orbit_check.py": "60d50f56a3f34cc149624fcd9f8029a6bfff081cad20f5fa19c06dd2261e185a",
+  "handoffs/KRQ-LEMMAS.md": "0c8bc49ea91d751c0d6ac70e592955d3587b1171562b175e2c71dad3b31e9cef"
+ },
+ "frozen_at": "2026-12-18T14:25:07-06:00"
+}
