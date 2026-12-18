@@ -1,0 +1,52 @@
+{
+  "assignment": {
+    "source": "Owner's Library attachment and Dec 18 follow-up",
+    "hash": "not supplied for upload; not a sealed filesystem input"
+  },
+  "repository": "https://github.com/Gregory-Cross/SkeinLab",
+  "parent": "b60344156a4587c1e1152cdc756aac99da69b646",
+  "windows_inputs": [
+    {
+      "input": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "verified_on": "acer1 / Get-FileHash SHA256"
+    },
+    {
+      "input": "2026-12-18-CLAUDE-A-DUET-REPLY-8/OUTPUT_BINDINGS.json",
+      "sha256": "6ee28530ae4a1baead58b75cf2e3984610db80a440f22f870c75ad8821fd1c5f",
+      "verified_on": "acer1 / Get-FileHash SHA256"
+    },
+    {
+      "input": "handoffs/A6-R4-LEMMAS.md",
+      "sha256": "6105626f91ce1ed29fab4c4da79f046133e6c140901a217f5404e0456d60b80f",
+      "verified_on": "acer1 / Get-FileHash SHA256; matched pinned cloud bytes"
+    },
+    {
+      "input": "handoffs/A6-R4.md",
+      "sha256": "c8a50d1f6d265350fb07d445c515d75e8122abdc1dee5cebf69b2c8d12b5c46c",
+      "verified_on": "acer1 / Get-FileHash SHA256; matched pinned cloud bytes"
+    },
+    {
+      "input": "LoomLang/AGENTS.md",
+      "sha256": "219c0af0cd0d9416d5c7954d1cf7d1718e3383883442ffdd225f928a25e7ca29",
+      "verified_on": "acer1 / Get-FileHash SHA256"
+    },
+    {
+      "input": "2026-12-18-CLAUDE-A-DUET-REPLY-8/HANDOFF.md",
+      "sha256": "89d43eb4703f9e48768c1934f1a5eb29f076347068e99cd1df27cb14c0e80559",
+      "verified_on": "acer1 / sealed manifest; hash only"
+    },
+    {
+      "input": "2026-12-18-CLAUDE-A-DUET-REPLY-8/REVIEW.md",
+      "sha256": "9a31557b31ac0fe1e09edaf502f8f453d05ac90ddfd67fe4c31b53491b623a98",
+      "verified_on": "acer1 / sealed manifest; read P1 only"
+    }
+  ],
+  "readme": {
+    "input": "SkeinLab README.md at pinned commit",
+    "original_expected_sha256": "49f16b282f88e67c6f3cbf27038192d68d658203fcf90c48f0ef20f3d30558e2",
+    "observed_worktree_sha256": "0db063a600bad862455875ecb47ea6f3629a86b3abefcff1b27e9948b54e21cf",
+    "note": "The owner said the local working-tree README was mid-edit by another agent and authorized reading the committed README instead. The working copy was hashed for the initial check, not read or modified.",
+    "sha256": "8db21ce1b5c42ae63c24b5da47756507d2e6b02fc0636a0053cf798b96d1c818"
+  }
+}

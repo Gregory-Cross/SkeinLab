@@ -1,0 +1,10 @@
+test_controls_and_orbit_totals (test_krylov_orbit.OrbitChecks.test_controls_and_orbit_totals) ... ok
+test_negative_controls (test_krylov_orbit.OrbitChecks.test_negative_controls) ... ok
+test_pinned_twelve (test_krylov_orbit.OrbitChecks.test_pinned_twelve) ... ok
+test_raw_uncompressed_cycle_rows (test_krylov_orbit.OrbitChecks.test_raw_uncompressed_cycle_rows) ... ok
+test_single_refusal_deletions (test_krylov_orbit.OrbitChecks.test_single_refusal_deletions) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.126s
+
+OK
