@@ -1,0 +1,188 @@
+{
+  "assignment": "Owner-issued Card 0008",
+  "windows_inputs": [
+    {
+      "input": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "checked": "acer1 Get-FileHash SHA256"
+    },
+    {
+      "input": "SkeinRev/OUTPUT_BINDINGS.json",
+      "sha256": "7a9ffe74d4f1c351df83d2bb33db28ecd1023d2feb08532dc1228648d7df5d27",
+      "checked": "acer1 Get-FileHash SHA256"
+    },
+    {
+      "input": "SkeinLab/README.md",
+      "sha256": "67d40131f49478e897b0d3c9aa29fb066261f7e3609ca228a441c837541cf7d2",
+      "checked": "acer1 Get-FileHash SHA256"
+    },
+    {
+      "input": "LoomLang/AGENTS.md",
+      "sha256": "219c0af0cd0d9416d5c7954d1cf7d1718e3383883442ffdd225f928a25e7ca29",
+      "checked": "acer1 Get-FileHash SHA256"
+    }
+  ],
+  "review_members_verified": [
+    {
+      "path": "HANDOFF.md",
+      "sha256": "8dac3410d6808fee3953b9b913e1c58c5054fba30c37db23aa6420bc819659ec",
+      "bytes": 2138
+    },
+    {
+      "path": "INPUT_BINDINGS.json",
+      "sha256": "aeeed6e9c538fe608189f16e7a8b0c329340febec4ff534fb41b2ac98b420cdf",
+      "bytes": 1653
+    },
+    {
+      "path": "REVIEW.md",
+      "sha256": "c02c60e27a6bc4d58308158e874a68e3adbfef0392ab7df15e5aa807b3db3d58",
+      "bytes": 10025
+    },
+    {
+      "path": "data/dp-t10.json",
+      "sha256": "3fe47127b6e93d84154ad5bef1eb3415e2ac8928301fb31c5faf15c148b56164",
+      "bytes": 956
+    },
+    {
+      "path": "data/dp-t12.json",
+      "sha256": "94e8dacede325830be703b87ff2224babf88082dcb133ec21e289d727f0b6446",
+      "bytes": 1469
+    },
+    {
+      "path": "data/dp-t14.json",
+      "sha256": "e13bfba22e12121fe056b7dc44c5104b135e2d652e4ea2704e4991d8758cb685",
+      "bytes": 2351
+    },
+    {
+      "path": "data/dp-t16.json",
+      "sha256": "ac418f37c3309750650b79a3e50fc8ad41da1e0076df5fd954ae91cb905fba0b",
+      "bytes": 4551
+    },
+    {
+      "path": "data/dp-t18.json",
+      "sha256": "2cd3c3c1a2b5da1f3451b96c79d46d2d6003870106d7830c011d38d170dc5185",
+      "bytes": 8185
+    },
+    {
+      "path": "data/dp-t2.json",
+      "sha256": "d8b6c17905bef30eac5d8a32b4014f0dda94bf139e53c446c7bdd15ae81c282b",
+      "bytes": 583
+    },
+    {
+      "path": "data/dp-t4.json",
+      "sha256": "39fabef98258956269084e3942355b9563fb7d54d85c0f5666eefd33fcf63334",
+      "bytes": 609
+    },
+    {
+      "path": "data/dp-t6.json",
+      "sha256": "1fc39b7158ce1bcc8e2a8f7032a6ebcb1b9be853832f89a0f3bd56d8ea079462",
+      "bytes": 647
+    },
+    {
+      "path": "data/dp-t8.json",
+      "sha256": "a89cee0ffa2a245e318b81c81a4d86ee761cce729da47c39ae201221592c4ab2",
+      "bytes": 766
+    },
+    {
+      "path": "data/enum-t10.json",
+      "sha256": "f4cf9d1ff8214dc4b570cc6dc4af55aa49279d6a3c3b7b3def4ac29a953a89e8",
+      "bytes": 939
+    },
+    {
+      "path": "data/enum-t12.json",
+      "sha256": "572e4c76866beea1b5e59d8c27f6180117aa3b49d9c548beb3efd1bce6c29b61",
+      "bytes": 1451
+    },
+    {
+      "path": "data/enum-t14.json",
+      "sha256": "42ca281da7457af679cbe43c53093c7399689b4cc97c4785b543d02775b41b47",
+      "bytes": 2332
+    },
+    {
+      "path": "data/enum-t16.json",
+      "sha256": "5d7620aaf4c4626bb4aaaf5becb1ceff56c4ac23e69b448c4142992d8b6c23e8",
+      "bytes": 4532
+    },
+    {
+      "path": "data/enum-t18.json",
+      "sha256": "4cd31bc0b56b04e9f19c88ebf11524651b91d9069ce339fe0da391d3e014ac41",
+      "bytes": 8165
+    },
+    {
+      "path": "data/enum-t2.json",
+      "sha256": "c0c941d7a274255c251a92f8ec447422ffe619927201a214aca97913ca9bfa6b",
+      "bytes": 567
+    },
+    {
+      "path": "data/enum-t4.json",
+      "sha256": "3c5ecf6dbf83f329982a0ea105b04943ee7d88b81aa2c54bee004d156ea3e947",
+      "bytes": 593
+    },
+    {
+      "path": "data/enum-t6.json",
+      "sha256": "949a0cd9f006a672a1aacc7170236f96a5404cff007bf9f871b815ca870a2645",
+      "bytes": 631
+    },
+    {
+      "path": "data/enum-t8.json",
+      "sha256": "33a858b6bdb392687e9e62806c2b3c9c7598bc6fde2704a3400cd2f35b410b55",
+      "bytes": 749
+    },
+    {
+      "path": "logs-compare.txt",
+      "sha256": "856b1bf4e020a97f005a32e7ce1ffe2e7dc6591ad3b622be242884ce8b66ec8c",
+      "bytes": 4811
+    },
+    {
+      "path": "logs-landing.txt",
+      "sha256": "ee3064e3de02941f45cf3cd23ef23257cca26cf35581453f75a269633353fd8e",
+      "bytes": 1366
+    },
+    {
+      "path": "logs-own-large.txt",
+      "sha256": "2a7d97c7d358cf30f255c5792026d7025a0e65add851e0e59c573c08cbbd0cfb",
+      "bytes": 2813
+    },
+    {
+      "path": "logs-own-small.txt",
+      "sha256": "6b74bb73a49f64b1701d69ef232abc1943c4c805134446c3ec85e00fd25bc44b",
+      "bytes": 9932
+    },
+    {
+      "path": "logs-own-t18.txt",
+      "sha256": "080350a43c1e9f656f81d1b09c676a52755c3959e278e96b1aa7e0a355c54255",
+      "bytes": 830
+    },
+    {
+      "path": "scripts/compare.py",
+      "sha256": "a89dc5e026da1c4015bd21565d2873bc59cf756b9b162855ea2100fa892721ed",
+      "bytes": 6392
+    },
+    {
+      "path": "scripts/landing_probe.py",
+      "sha256": "c4d6917540966211e68645caeddfb84e8d85d7c6bb21d9ac9fc86c82eba517ae",
+      "bytes": 1797
+    },
+    {
+      "path": "scripts/run_own.py",
+      "sha256": "267dc95563876cd3b926f111f3e0a14d578a72177e0890d12d3d66c6cf8b78bd",
+      "bytes": 1655
+    },
+    {
+      "path": "scripts/seal.py",
+      "sha256": "7b32a0d65385b12f0c4ff8dce48c046b1e0aac8f0cb2804a88b6be25330cb723",
+      "bytes": 3281
+    },
+    {
+      "path": "scripts/skeinrev_krq.py",
+      "sha256": "b280bc49c8fd18a3261f25814639e6aaa875bf8b1a67135b713b359482ace4f1",
+      "bytes": 10938
+    }
+  ],
+  "review_scope": "31 members verified read-only; findings read from REVIEW.md; no private source or scripts copied or executed.",
+  "public_base": "486d2876fd4bf721347b9b5ddf2496e2e5fd8305",
+  "prior_delivery": "03bf657138a5663fba34979d2838f7f4dd7df9fe",
+  "prior_delivery_seal_sha256": "b810e83816327843a94037e9a89172fc73130ff682ebb15d1898ec562d5d96bf",
+  "prior_delivery_members_verified": 38,
+  "pinned_readme_sha256": "67d40131f49478e897b0d3c9aa29fb066261f7e3609ca228a441c837541cf7d2"
+}

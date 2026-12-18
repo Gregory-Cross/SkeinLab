@@ -1,0 +1,1 @@
+{"checked": {"D": 2, "N": 3, "degree": 3, "kernel_dimension": 0, "q0": -2, "rank": 3, "t": 4, "types": 2, "u0": 0}, "checker_wall_nanoseconds": 129264, "offered_matrix": [[0, 2], [1, 1]], "offered_orbit_counts": [1, 2], "offered_q": [-2, -1, 1], "prediction_match": true, "proposer_wall_nanoseconds": 87572, "total_wall_nanoseconds": 216836}

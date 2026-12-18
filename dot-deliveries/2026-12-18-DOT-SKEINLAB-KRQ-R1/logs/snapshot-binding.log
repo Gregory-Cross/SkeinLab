@@ -1,0 +1,13 @@
+test_a_package_module_run_by_another_loader_is_refused (test_s1r3.Snapshot.test_a_package_module_run_by_another_loader_is_refused) ... ok
+test_every_package_module_runs_from_the_snapshot (test_s1r3.Snapshot.test_every_package_module_runs_from_the_snapshot) ... ok
+test_a_save_after_import_reaches_neither_binding (test_s1r3.PackageCopy.test_a_save_after_import_reaches_neither_binding)
+Codex F's R2-F1: a module is imported, then saved with other code of the same size and modification time ... ok
+test_init_checks_the_code_python_ran_against_its_bytes (test_s1r3.PackageCopy.test_init_checks_the_code_python_ran_against_its_bytes)
+__init__.py is the one file Python loads itself: a stale cache file of the same second and size makes ... ok
+test_a_sort_that_could_supply_methods_is_refused (test_s1r3.Probe.test_a_sort_that_could_supply_methods_is_refused) ... ok
+test_standard_sorts_pass (test_s1r3.Probe.test_standard_sorts_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.149s
+
+OK

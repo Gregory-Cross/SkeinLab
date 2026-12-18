@@ -1,0 +1,39 @@
+test_controls_and_orbit_totals (test_krylov_orbit.OrbitChecks.test_controls_and_orbit_totals) ... ok
+test_pinned_twelve (test_krylov_orbit.OrbitChecks.test_pinned_twelve) ... ok
+test_raw_uncompressed_cycle_rows (test_krylov_orbit.OrbitChecks.test_raw_uncompressed_cycle_rows) ... ok
+test_additional_exact_shape_and_type_refusals (test_krylov_orbit.OrbitRefusals.test_additional_exact_shape_and_type_refusals) ... ok
+test_constructor_disagreement_in_labels_and_counts (test_krylov_orbit.OrbitRefusals.test_constructor_disagreement_in_labels_and_counts) ... ok
+test_negatives_and_mutants_cover_each_refusal (test_krylov_orbit.OrbitRefusals.test_negatives_and_mutants_cover_each_refusal) ... ok
+test_range_upper_bound (test_krylov_orbit.OrbitRefusals.test_range_upper_bound) ... ok
+test_skeinrev_shared_divisibility_regression (test_krylov_orbit.OrbitRefusals.test_skeinrev_shared_divisibility_regression) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.089s
+
+OK
+mutation T_TYPE killed; without guard: rank 3
+mutation T_RANGE killed; without guard: rank 1
+mutation A_TYPE killed; without guard: rank 3
+mutation A_ROWS killed; without guard: refusal A
+mutation ROW_TYPE killed; without guard: rank 3
+mutation ROW_SIZE killed; without guard: refusal A
+mutation ENTRY_TYPE killed; without guard: rank 3
+mutation ENTRY_SIGN killed; without guard: rank 3
+mutation O_TYPE killed; without guard: rank 3
+mutation O_SIZE killed; without guard: refusal O
+mutation COUNT_TYPE killed; without guard: rank 3
+mutation COUNT_SIGN killed; without guard: rank 3
+mutation Q_TYPE killed; without guard: rank 3
+mutation Q_SIZE killed; without guard: rank 3
+mutation COEFF_TYPE killed; without guard: rank 3
+mutation Q_LEAD killed; without guard: rank 3
+mutation Q0 killed; without guard: refusal K
+mutation D killed; without guard: rank 3
+mutation A killed; without guard: rank 3
+mutation O killed; without guard: rank 3
+mutation K killed; without guard: rank 0
+mutation DIV killed; without guard: rank 3
+mutation RANGE killed; without guard: refusal BALANCE
+mutation MASS killed; without guard: rank 3
+mutation DEGREE killed; without guard: rank 3
+mutation BALANCE killed; without guard: rank 3

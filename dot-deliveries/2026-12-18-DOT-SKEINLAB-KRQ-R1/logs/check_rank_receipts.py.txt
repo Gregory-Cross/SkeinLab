@@ -1,0 +1,22 @@
+"""Compare the nine R1 runs to sealed card 0006 inputs."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+logs = Path(sys.argv[1])
+old = Path(sys.argv[2])
+for t in range(2, 19, 2):
+    r = json.loads((logs / f"t{t}-check.json").read_bytes())
+    pbytes = (logs / f"t{t}-prediction.json").read_bytes()
+    p = json.loads(pbytes)
+    previous = json.loads((old / f"t{t}.json").read_bytes())
+    assert p["t"] == t and r["prediction_match"]
+    assert sha256(pbytes).hexdigest() == (logs / f"t{t}-prediction.sha256").read_text().strip()
+    for k in ("offered_matrix", "offered_orbit_counts", "offered_q"):
+        assert r[k] == previous[k], (t, k)
+    for k in ("t", "N", "D", "types", "q0", "u0", "kernel_dimension", "rank"):
+        assert r["checked"][k] == previous["checked"][k], (t,k)
+    assert r["checked"]["N"] * r["checked"]["u0"] == r["checked"]["kernel_dimension"] * r["checked"]["q0"]
+    print(t, p["predicted_rank"], r["checked"]["rank"],
+          r["checked"]["kernel_dimension"], r["total_wall_nanoseconds"])

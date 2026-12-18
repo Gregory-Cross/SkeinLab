@@ -1,0 +1,21 @@
+"""Direct probes of the pinned project binding on the additional roots."""
+
+from skeinlab.krylov_check import check_krylov_rank
+from skeinlab.krylov_orbit import propose_krylov_orbit
+from skeinlab.krylov_orbit_check import check_krylov_orbit
+from skeinlab.stagekit import source_digest
+from skeinlab.util import module_closure
+
+for root in (check_krylov_rank, check_krylov_orbit, propose_krylov_orbit):
+    digest, parts = source_digest([root])
+    print(root.__name__, digest, len(parts))
+    print("\n".join(parts))
+    if root is check_krylov_orbit:
+        assert any(p.endswith(".path_rows") for p in parts)
+        assert any(p.endswith(".contraction_rows") for p in parts)
+        assert not any("skeinlab.krylov_orbit." in p for p in parts)
+expected = ["skeinlab/__init__.py", "skeinlab/krylov_orbit_check.py"]
+assert module_closure(".", ["skeinlab/krylov_orbit_check.py"]) == expected
+assert module_closure(".", ["skeinlab/krylov_orbit.py"]) == sorted(
+    expected + ["skeinlab/krylov_orbit.py"])
+print("PASS: root binding for old checker, KR-Q checker, and KR-Q proposer; no proposer in checker closure.")

@@ -1,0 +1,50 @@
+check_krylov_rank e5a48cd4873f6e036898e97f0a779cfa4bb35353e45905845c87aa9538855ead 12
+base:skeinlab.krylov_check.KrylovRefused:0
+outside:array.array
+outside:builtins.ValueError
+skeinlab.krylov_check.KrylovRefused
+skeinlab.krylov_check._check_sorts
+skeinlab.krylov_check._ints
+skeinlab.krylov_check._product
+skeinlab.krylov_check.check_krylov_rank
+skeinlab.krylov_check.is_matching
+skeinlab.krylov_check.odd_double_factorial
+skeinlab.krylov_check.one_cycle
+skeinlab.krylov_check.partner_count
+check_krylov_orbit 8617a8b24484f1ee16acfea4963c0c58f94b958f216558417e426ddcdc06699e 20
+base:skeinlab.krylov_orbit_check.OrbitRefused:0
+outside:builtins.ValueError
+skeinlab.krylov_orbit_check.OrbitRefused
+skeinlab.krylov_orbit_check._contraction_future
+skeinlab.krylov_orbit_check._contraction_types
+skeinlab.krylov_orbit_check._degree
+skeinlab.krylov_orbit_check._effective_matchings
+skeinlab.krylov_orbit_check._factorial
+skeinlab.krylov_orbit_check._multiplicities
+skeinlab.krylov_orbit_check._mv
+skeinlab.krylov_orbit_check._necklace
+skeinlab.krylov_orbit_check._partitions
+skeinlab.krylov_orbit_check._path_extend
+skeinlab.krylov_orbit_check._path_necklace
+skeinlab.krylov_orbit_check._path_record
+skeinlab.krylov_orbit_check._product
+skeinlab.krylov_orbit_check._weighted_state
+skeinlab.krylov_orbit_check.check_krylov_orbit
+skeinlab.krylov_orbit_check.contraction_rows
+skeinlab.krylov_orbit_check.path_rows
+propose_krylov_orbit 2d6bad4bfd838ff71d265734301270f9631f43a906878dfd71acbb0f5d86b950 14
+skeinlab.krylov_orbit._annihilator
+skeinlab.krylov_orbit._gcd
+skeinlab.krylov_orbit._primitive
+skeinlab.krylov_orbit._step
+skeinlab.krylov_orbit.propose_krylov_orbit
+skeinlab.krylov_orbit_check._degree
+skeinlab.krylov_orbit_check._factorial
+skeinlab.krylov_orbit_check._multiplicities
+skeinlab.krylov_orbit_check._partitions
+skeinlab.krylov_orbit_check._path_extend
+skeinlab.krylov_orbit_check._path_necklace
+skeinlab.krylov_orbit_check._path_record
+skeinlab.krylov_orbit_check._product
+skeinlab.krylov_orbit_check.path_rows
+PASS: root binding for old checker, KR-Q checker, and KR-Q proposer; no proposer in checker closure.

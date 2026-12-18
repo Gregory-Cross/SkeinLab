@@ -1,0 +1,227 @@
+[
+  {
+    "path": "HANDOFF.md",
+    "sha256": "89c8345c5164612caafb68c53bb94381ebacb6cd6d92605c66c9ad24a809d72a",
+    "bytes": 1838
+  },
+  {
+    "path": "INPUT_BINDINGS.json",
+    "sha256": "3d3f9b3cb4cc991b817188643f425ad91581873aa8242b2510f9342725cd55ff",
+    "bytes": 6015
+  },
+  {
+    "path": "LEMMA-KR-Q.md",
+    "sha256": "4f8f19af93ac913c27c1fe5020b210ed970f3e375c3026e91e911844feb88e5f",
+    "bytes": 8828
+  },
+  {
+    "path": "RESULTS.md",
+    "sha256": "a672affb35686de8f2e62a0e5f387f1e3200fbf2e03b8726fffefe904202d423",
+    "bytes": 5500
+  },
+  {
+    "path": "logs/check_rank_receipts.py.txt",
+    "sha256": "a9c27eb95744ccbf6b88bb21b04760527c195a3f2fd4530709c9dab0f033f4c0",
+    "bytes": 1055
+  },
+  {
+    "path": "logs/direct-source-binding.log",
+    "sha256": "fcc773e9339109d4ef4fce1574d08e60483fa010b2d037616490fc61d5c1795d",
+    "bytes": 2120
+  },
+  {
+    "path": "logs/float-guard-landing.log",
+    "sha256": "56945a8dc855a80e897c3c1b61a28c83f34c6a91336e00c6fcb2be64050ecfb8",
+    "bytes": 587
+  },
+  {
+    "path": "logs/guard-module-and-source.log",
+    "sha256": "3c99e27ad461e841806e09c0b64d9ca7e29fa3b56bbc05b9c78322cc67064095",
+    "bytes": 4747
+  },
+  {
+    "path": "logs/krq-tests-and-mutations.log",
+    "sha256": "98480729ad0e026b3932801e5c858daf1d4e0e74ed6bf54054ca8da442672a43",
+    "bytes": 2221
+  },
+  {
+    "path": "logs/measure.py.txt",
+    "sha256": "af3ca5ca713262b44e4e28be07cc0aa679d01cddd4cbbeb507b26809b3ba9d3a",
+    "bytes": 2703
+  },
+  {
+    "path": "logs/platform.log",
+    "sha256": "1fd97d97c99387b5cc8bbed3abea902267c68160b428f8f2c320cdf13c1d6e9d",
+    "bytes": 223
+  },
+  {
+    "path": "logs/rank-compare.log",
+    "sha256": "7ab89f73987c20846d492326aa6a38cb2317898a59136d5a9d8bb9b78716e54f",
+    "bytes": 219
+  },
+  {
+    "path": "logs/run-order.log",
+    "sha256": "9bf67c740a95fea94dcd7483a0d8cae23bbfcc83c755b4e0bc5ee9f26f2e1cd1",
+    "bytes": 1131
+  },
+  {
+    "path": "logs/snapshot-binding.log",
+    "sha256": "c8ecd6a1f12f3d19ed3136b0b30c2b1f02326e96ad19f51d59a372fde2da1e0c",
+    "bytes": 1037
+  },
+  {
+    "path": "logs/t10-check.json",
+    "sha256": "f91e6b29088c4df859a92c035bf9881f368aa7dc9ee28e0d476b656bd4af540d",
+    "bytes": 629
+  },
+  {
+    "path": "logs/t10-prediction.json",
+    "sha256": "f18881fc5633930094b6613278906638e76dee9166fa84a5cd89e11feb495bf3",
+    "bytes": 71
+  },
+  {
+    "path": "logs/t10-prediction.sha256",
+    "sha256": "29964701d940091c97979fd11913cbb5b3af087cd86d62aee7d27d4fea3a460c",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t12-check.json",
+    "sha256": "1b2da8cda2003e6095d0e981f60face84bcc93a992e4d286afbe88e8b2f8537e",
+    "bytes": 1087
+  },
+  {
+    "path": "logs/t12-prediction.json",
+    "sha256": "594a3d3fcee3b1cd78e767f515afa2fce2154bade707f6ddffef5333df971874",
+    "bytes": 73
+  },
+  {
+    "path": "logs/t12-prediction.sha256",
+    "sha256": "fd9eb7c09167fc711cdb863bdd5aec715e8b902d519269ddb943284a62d8afe1",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t14-check.json",
+    "sha256": "1e314fe86d2b4a45c35e559d2e4486a1c83a9a4cceb01f8a6e6ea4d5959677a3",
+    "bytes": 1903
+  },
+  {
+    "path": "logs/t14-prediction.json",
+    "sha256": "cb424953b0e6b563e9ecdc95df5f300032d7e973e7532d3e7dbcb5de6f17739a",
+    "bytes": 75
+  },
+  {
+    "path": "logs/t14-prediction.sha256",
+    "sha256": "bc9d042e6f0c69368ecb2e53a5a32a952003ce57c0a69fb97abf55695c0f50d9",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t16-check.json",
+    "sha256": "2af3d61f44107753e35d3b7952df31cbaf825c78535eabcfb0d455ec2a318ed8",
+    "bytes": 3993
+  },
+  {
+    "path": "logs/t16-prediction.json",
+    "sha256": "80f8bc00cf73e151884008329d07f4c9253e85ab44932fb240956a8eb7f49c61",
+    "bytes": 76
+  },
+  {
+    "path": "logs/t16-prediction.sha256",
+    "sha256": "f363c9ee56c06afc5f158700d41f477763cbec2e55786d285ceec37eb25dc606",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t18-check.json",
+    "sha256": "c9f03f77278c7c8bb604521389e71097553cf05b12210c60f5928e45f11b16c3",
+    "bytes": 7485
+  },
+  {
+    "path": "logs/t18-prediction.json",
+    "sha256": "8887c57b32cc53dae3bc0a637819184a8a1380cd5d9ca95851277f586d30a1fa",
+    "bytes": 77
+  },
+  {
+    "path": "logs/t18-prediction.sha256",
+    "sha256": "9d10eeab1666e6a9b58616fd800e4800d1c229384b7e8d5eec8b3f7ac495528d",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t2-check.json",
+    "sha256": "2f4b3a8cf0533217625dd473d67d261626910aa48cdecf6dec867b485cbf4e9a",
+    "bytes": 322
+  },
+  {
+    "path": "logs/t2-prediction.json",
+    "sha256": "c0add7d2bd187adadbf047b2a2a6bcdc00b2c2d1105091ef33d284e82cdb6b00",
+    "bytes": 68
+  },
+  {
+    "path": "logs/t2-prediction.sha256",
+    "sha256": "4645dd64af9a827ad92f23f85e66bd8c92c23e03485ab481af499add842b89aa",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t4-check.json",
+    "sha256": "a87b658603d653773e7a4860025a66a433912f043e84761f6163fbc31b76afbc",
+    "bytes": 342
+  },
+  {
+    "path": "logs/t4-prediction.json",
+    "sha256": "fd7704c90e2f10e5bf1ade815fbe6ce676ec59c5065e3773ac11136903d0be97",
+    "bytes": 68
+  },
+  {
+    "path": "logs/t4-prediction.sha256",
+    "sha256": "052d63cdb442c0afe3763098c992794aef571b92ffa6eeb7c8af3b38d39aa121",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t6-check.json",
+    "sha256": "82a6e7511fc1eeefb4c27d8732f17645919a2e31dbc340001030de5a24fe02a2",
+    "bytes": 369
+  },
+  {
+    "path": "logs/t6-prediction.json",
+    "sha256": "ab3f3e5495668d98b20456dc4322bad359c558a77ea0530549aaaa6931ee942d",
+    "bytes": 69
+  },
+  {
+    "path": "logs/t6-prediction.sha256",
+    "sha256": "736bee94c553dea018b7629fcd6561e403481ea3bd55ad032293f7ef904b13de",
+    "bytes": 65
+  },
+  {
+    "path": "logs/t8-check.json",
+    "sha256": "5c5a01a25d14b8ea32da1620336e11cb4f0ee2b650537fa41c1fcad99376fe45",
+    "bytes": 465
+  },
+  {
+    "path": "logs/t8-prediction.json",
+    "sha256": "fe0114b89f19c3bba2226b1e07fe7b59920c26f0a76aed7f1f4e5d7472adec42",
+    "bytes": 70
+  },
+  {
+    "path": "logs/t8-prediction.sha256",
+    "sha256": "36441302a572ec0cfc900242b496f2c9b348a781e64f095afc99e700ffddc9c4",
+    "bytes": 65
+  },
+  {
+    "path": "logs/verify_binding.py.txt",
+    "sha256": "2bc7f891963135691b5616152f47a4ba7a76dcfb317c0d107c1f959b3fbcd546",
+    "bytes": 1117
+  },
+  {
+    "path": "postimage/skeinlab/krylov_orbit.py.txt",
+    "sha256": "cfface61f1e7beba11c5b7fdefcfe95ab6784b77ed61d7a219145331cf940ef9",
+    "bytes": 2337
+  },
+  {
+    "path": "postimage/skeinlab/krylov_orbit_check.py.txt",
+    "sha256": "2de22f4d56b8b443f440223fcfc959dfed58144f9a9b71f707d1b0a19024f945",
+    "bytes": 10953
+  },
+  {
+    "path": "postimage/tests/test_krylov_orbit.py.txt",
+    "sha256": "6446d3f7bb7cd2245b0069bd419fb3a1363597642d38d55f57021f731c5e67fd",
+    "bytes": 14230
+  }
+]
