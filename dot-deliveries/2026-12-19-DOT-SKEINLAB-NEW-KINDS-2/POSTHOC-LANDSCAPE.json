@@ -1,0 +1,54 @@
+{
+  "compare_graphs": 607,
+  "nested_proximity_rows": 375180,
+  "observed_terminal_attempts": {
+    "mixed": {
+      "at_least_one_known_E": 846,
+      "hit_required_unique": 0,
+      "verified": 4856
+    },
+    "mixed.unique_graph_only": {
+      "at_least_one_known_E": 455,
+      "hit_required_unique": 1969,
+      "verified": 2424
+    },
+    "or1": {
+      "at_least_one_known_E": 2512,
+      "hit_required_unique": 0,
+      "verified": 4856
+    },
+    "or1.unique_graph_only": {
+      "at_least_one_known_E": 1437,
+      "hit_required_unique": 987,
+      "verified": 2424
+    },
+    "or2": {
+      "at_least_one_known_E": 4115,
+      "hit_required_unique": 0,
+      "verified": 4856
+    },
+    "or2.unique_graph_only": {
+      "at_least_one_known_E": 2268,
+      "hit_required_unique": 156,
+      "verified": 2424
+    },
+    "two": {
+      "at_least_one_known_E": 1476,
+      "hit_required_unique": 0,
+      "verified": 4856
+    },
+    "two.unique_graph_only": {
+      "at_least_one_known_E": 801,
+      "hit_required_unique": 1623,
+      "verified": 2424
+    }
+  },
+  "role": "post-score diagnostic only",
+  "unique_opt_graphs": 303,
+  "unique_opt_graphs_hit": {
+    "mixed": 301,
+    "or1": 254,
+    "or2": 103,
+    "two": 290
+  }
+}

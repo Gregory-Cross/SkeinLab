@@ -1,0 +1,27 @@
+STARTED 2026-12-19T22:09:20.660560805Z
+FROZEN 2026-12-19T22:11:17.031183356Z
+FEATURE-START 2026-12-19T22:13:09.494449254Z
+FEATURE-END 2026-12-19T22:13:23.931104030Z
+CONTROL-START 2026-12-19T22:15:03.555879657Z
+CONTROL-PRECHECK-PASS-START 2026-12-19T22:15:27.628426335Z
+CONTROL-PRECHECK-PASS-END 2026-12-19T22:15:27.871335303Z
+VALIDATED-REPEAT-START 2026-12-19T22:15:27.874293081Z
+VALIDATED-REPEAT-END 2026-12-19T22:15:41.248712079Z
+GRADE-START 2026-12-19T22:15:41.667602191Z
+GRADE-END 2026-12-19T22:15:53.631231681Z
+SUPPLEMENT-START 2026-12-19T22:17:35.795007537Z
+SUPPLEMENT-END 2026-12-19T22:17:39.070002325Z
+GRADE-REPEAT-START 2026-12-19T22:17:39.072762616Z
+GRADE-REPEAT-END 2026-12-19T22:17:49.944149736Z
+EXTRA-CONTROL-START 2026-12-19T22:18:11.254336073Z
+EXTRA-CONTROL-END 2026-12-19T22:18:11.457441652Z
+
+Python 3.12.16; NumPy 2.3.5; SciPy 1.17.0
+g++ (Debian 14.2.0-19) 14.2.0
+{"groups": 6360, "rows": 375180, "generator_sha256": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f", "main_groups": 6240}
+{"automorphism_populations": 6, "relabel_controls": 6, "metric_lens_checks": 180, "landscape_terminal_controls": 192, "forced_quota_cap_refusal": true, "wrong_key_refused": true, "feature_imports": ["argparse", "collections", "functools", "gzip", "itertools", "json", "numpy", "pathlib", "subprocess", "time"], "ap_tie_test": true, "labels_opened": false}
+{"automorphism_populations": 6, "relabel_controls": 6, "metric_lens_checks": 180, "landscape_terminal_controls": 192, "forced_quota_cap_refusal": true, "wrong_key_refused": true, "feature_imports": ["argparse", "collections", "functools", "gzip", "itertools", "json", "numpy", "pathlib", "subprocess", "time"], "ap_tie_test": true, "same_seed_scale_control": true, "proximity_reindex_control": true, "labels_opened": false}
+{"cases": 6360, "rows": 375180, "columns": 70, "feature_boundary": "cost-only"}
+Control preflight: static guard initially flagged the local cone-name variable because it was named label. The unfinished pilot repeat was interrupted before scoring and the local variable was renamed only. Approved control pass preceded the validated replay and scoring; frozen arms and algorithm unchanged; pilot feature bytes and validated feature bytes agree.
+Fresh scoring replay: PASS identical computed scores, paired APs, shuffles, correlation links and clusters.
+Extra diagnostic replay: PASS identical emitted landscape features with or without observation-only endpoint logging.

@@ -1,0 +1,187 @@
+/* Cost-only, fixed bounded feature kernel. No label, exact TSP, or project loader. */
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <chrono>
+#include <cstdint>
+#include <fstream>
+#include <limits>
+#include <map>
+#include <numeric>
+#include <stdexcept>
+#include <vector>
+using I=std::int64_t;
+using U=std::uint64_t;
+using W=__int128_t;
+using V=std::vector<int>;
+using Mat=std::vector<std::vector<I>>;
+using Clock=std::chrono::steady_clock;
+static constexpr int starts=8, cap=24;
+static const char* arm_name[]={"two","or1","or2","mixed"};
+static long long elapsed(Clock::time_point t){
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();
+}
+U next64(U& x){
+    U z=(x+=0x9e3779b97f4a7c15ULL);
+    z=(z^(z>>30))*0xbf58476d1ce4e5b9ULL;
+    z=(z^(z>>27))*0x94d049bb133111ebULL; return z^(z>>31);
+}
+U below(U& x,U n){
+    const U l=(U(0)-n)%n;
+    U k; do {k=next64(x);} while(k<l);
+    return k%n;
+}
+void normalize(V& t){
+    auto a=std::find(t.begin(),t.end(),0);
+    std::rotate(t.begin(),a,t.end());
+    if(t[1]>t.back()) std::reverse(t.begin()+1,t.end());
+}
+I price(const Mat& c,const V& t){
+    I r=0; const int n=int(t.size());
+    for(int j=0;j<n;++j)r+=c[t[j]][t[(j+1)%n]];
+    return r;
+}
+struct Move { I d=0; int k=0,i=0,j=0; }; // k=0 two-opt; k=1 or 2 orientation-preserving splice
+Move cheapest(const Mat& c,const V& t,int arm){
+    const int n=int(t.size()); Move m;
+    if(arm==0||arm==3){
+        for(int i=0;i<n;++i)for(int j=i+2;j<n;++j){
+            if(i==0&&j==n-1)continue;
+            const int x=t[i],a=t[(i+1)%n],y=t[j],b=t[(j+1)%n];
+            const I d=c[x][y]+c[a][b]-c[x][a]-c[y][b];
+            if(d<m.d)m={d,0,i,j};
+        }
+    }
+    for(int k=1;k<=2;++k)if(arm==k||arm==3){
+        for(int i=0;i<n;++i){
+            const int b=t[i],d=t[(i+k-1)%n],a=t[(i+n-1)%n],e=t[(i+k)%n];
+            const I cut=c[a][e]-c[a][b]-c[d][e];
+            for(int j=0;j<n;++j){
+                if((j+n-i)%n<k||(j+1+n-i)%n<k)continue;
+                const int x=t[j],y=t[(j+1)%n];
+                const I dd=cut+c[x][b]+c[d][y]-c[x][y];
+                if(dd<m.d)m={dd,k,i,j};
+            }
+        }
+    }
+    return m;
+}
+void apply(V& t,Move m){
+    const int n=int(t.size());
+    if(m.k==0)std::reverse(t.begin()+m.i+1,t.begin()+m.j+1);
+    else{
+        V w; w.reserve(t.size());
+        for(int j=0;j<n;++j){
+            if((j+n-m.i)%n<m.k)continue;
+            w.push_back(t[j]);
+            if(j==m.j)for(int k=0;k<m.k;++k)w.push_back(t[(m.i+k)%n]);
+        }
+        if(w.size()!=t.size())throw std::runtime_error("move lost city");
+        t.swap(w);
+    }
+    normalize(t);
+}
+int main(int argc,char** argv){
+    if(argc!=4&&argc!=5)throw std::runtime_error("usage: kernel costs output timing [trace]");
+    std::ifstream in(argv[1]); std::ofstream out(argv[2],std::ios::binary), log(argv[3]), trace;
+    if(argc==5)trace.open(argv[4]);
+    if(!in||!out||!log||(argc==5&&!trace))throw std::runtime_error("file refused");
+    log<<"case,n,metric,rng_ns,gabriel_ns,beta15_ns,mknn2_ns,mknn4_ns,two_ns,or1_ns,or2_ns,mixed_ns,two_capped,or1_capped,or2_capped,mixed_capped\n";
+    const float na=std::numeric_limits<float>::quiet_NaN();
+    int n,idx=0; U seed;
+    while(in>>n>>seed){
+        if(n<4||n>18)throw std::runtime_error("size beyond fixed experiment");
+        Mat c(n,std::vector<I>(n)); std::vector<std::array<int,2>> edges;
+        I scale=1;
+        for(int i=0;i<n;++i)for(int j=i+1;j<n;++j){
+            I x;if(!(in>>x)||x<=0||x>1000000000000LL)throw std::runtime_error("positive exact cost");
+            c[i][j]=c[j][i]=x; scale=std::max(scale,x); edges.push_back({i,j});
+        }
+        const int ecount=int(edges.size());
+        std::vector<std::array<float,36>> data(ecount);
+        bool metric=true;
+        std::array<long long,9> times;
+        std::array<int,4> caps{};
+        for(int g=0;g<5;++g){
+            const auto now=Clock::now();
+            const int k=(g==3?2:4);
+            std::vector<V> ad(n,V(n)); V deg(n), blocked(ecount);
+            for(int h=0;h<ecount;++h){
+                const auto [x,y]=edges[h]; const auto d=c[x][y];
+                const W z=W(d)*d; int hit=0,r1=0,r2=0;
+                for(int w=0;w<n;++w)if(w!=x&&w!=y){
+                    const I a=c[x][w],b=c[y][w];
+                    if(g==0){if(d>a+b)metric=false; hit+=std::max(a,b)<d;}
+                    if(g==1)hit+=W(a)*a+W(b)*b<z;
+                    if(g==2)hit+=(W(a)*a+W(3)*b*b<W(3)*z&&W(3)*a*a+W(b)*b<W(3)*z);
+                    if(g>=3){r1+=a<d;r2+=b<d;}
+                }
+                const int yes=g<3?(hit==0):(std::max(r1,r2)<k);
+                blocked[h]=g<3?hit:std::max(r1,r2);
+                ad[x][y]=ad[y][x]=yes;deg[x]+=yes;deg[y]+=yes;
+            }
+            for(int h=0;h<ecount;++h){
+                const auto [x,y]=edges[h]; int common=0;
+                for(int w=0;w<n;++w)common+=ad[x][w]&&ad[y][w];
+                data[h][4*g]=float(ad[x][y]);
+                data[h][4*g+1]=float(blocked[h])/float(n-2);
+                data[h][4*g+2]=float(deg[x]+deg[y])/float(2*(n-1));
+                data[h][4*g+3]=float(common)/float(n-2);
+            }
+            times[g]=elapsed(now);
+        }
+        std::array<V,starts> ss;
+        U rng=seed^71001ULL;
+        for(V& t:ss){
+            t.resize(n); std::iota(t.begin(),t.end(),0);
+            for(int i=n-1;i>0;--i)std::swap(t[i], t[below(rng,i+1)]);
+            normalize(t);
+        }
+        std::vector<V> eno(n,V(n));
+        for(int h=0;h<ecount;++h){auto [x,y]=edges[h];eno[x][y]=eno[y][x]=h;}
+        for(int a=0;a<4;++a){
+            const auto now=Clock::now();
+            std::map<V,int> basins; std::vector<I> best(ecount,std::numeric_limits<I>::max());
+            V hits(ecount),uhit(ecount),maxmass(ecount);
+            for(int s=0;s<starts;++s){
+                auto t=ss[s]; const I initial=price(c,t); I previous=initial;
+                Move m=cheapest(c,t,a);
+                int moved=0;
+                while(m.d<0&&moved<cap){
+                    apply(t,m); const I p=price(c,t);
+                    if(p-previous!=m.d||p>=previous)throw std::runtime_error("delta/reprice discrepancy");
+                    previous=p; moved++; m=cheapest(c,t,a);
+                }
+                const bool capped=(m.d<0);
+                if(!capped)basins[t]++; else caps[a]++;
+                if(trace.is_open()){
+                    trace<<idx<<' '<<arm_name[a]<<' '<<s<<' '<<moved<<' '<<capped<<' '<<initial<<' '<<previous;
+                    for(auto x:ss[s])trace<<' '<<x;
+                    for(auto x:t)trace<<' '<<x;
+                    trace<<'\n';
+                }
+            }
+            for(const auto& [t,z]:basins){
+                const I p=price(c,t);
+                for(int j=0;j<n;++j){
+                    const int h=eno[t[j]][t[(j+1)%n]];
+                    hits[h]+=z;uhit[h]++;maxmass[h]=std::max(maxmass[h],z);
+                    best[h]=std::min(best[h],p);
+                }
+            }
+            for(int h=0;h<ecount;++h){
+                data[h][20+4*a]=float(hits[h])/float(starts);
+                data[h][21+4*a]=float(maxmass[h])/float(starts);
+                data[h][22+4*a]=basins.empty()?na:float(uhit[h])/float(basins.size());
+                data[h][23+4*a]=hits[h]?float(double(best[h])/(double(n)*double(scale))):na;
+            }
+            times[5+a]=elapsed(now);
+        }
+        for(const auto& row:data)out.write(reinterpret_cast<const char*>(row.data()),sizeof(float)*row.size());
+        log<<idx++<<','<<n<<','<<metric;
+        for(auto ns:times)log<<','<<ns;
+        for(auto ct:caps)log<<','<<ct;
+        log<<'\n';
+    }
+    if(!in.eof()||idx==0||!out||!log)throw std::runtime_error("missing or malformed case");
+}

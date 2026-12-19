@@ -1,0 +1,143 @@
+"""Independent tiny controls: literal automorphisms, moves, Euclidean lune algebra."""
+import ast
+import csv
+from fractions import Fraction as Q
+from itertools import combinations, permutations
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+import sys
+import numpy as np
+from emit71 import symmetry,distances
+from grade71 import compare_keys,split,ap
+
+def matrix(n,cost):
+    return tuple(tuple(cost(i,j) if i!=j else 0 for j in range(n)) for i in range(n))
+def price(c,t):
+    return sum(c[x][y] for x,y in zip(t,t[1:]+t[:1],strict=True))
+def moves(t,method):
+    n=len(t)
+    if method in ("two","mixed"):
+        for a,b in combinations(range(n),2):
+            if b-a>1 and (a,b)!=(0,n-1):
+                yield t[:a+1]+t[a+1:b+1][::-1]+t[b+1:]
+    for l in (1,2):
+        if method not in ("or"+str(l),"mixed"):continue
+        for a in range(n):
+            p=t[a:]+t[:a]
+            part,base=p[:l],p[l:]
+            for j in range(len(base)-1):
+                yield base[:j+1]+part+base[j+1:]
+def f_arity(arr):return all(np.isfinite(arr[:,:20].ravel())) and arr.shape[1]==36
+
+def main(kernel):
+    # New feature front end has no other project import, no opt/label symbols,
+    # no network module, and the one subprocess receives only its literal matrix format.
+    dat=Path(__file__).with_name("emit71.py").read_text()
+    tree=ast.parse(dat)
+    mod={n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n,ast.ImportFrom)}
+    mod.update(a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n,ast.Import) for a in n.names)
+    allowed={"argparse","collections","functools","gzip","itertools","json","pathlib","subprocess","time","numpy"}
+    if mod!=allowed or any(isinstance(n,ast.Name) and n.id in {"label","solve","solver","oracle","targets"} for n in ast.walk(tree)):
+        raise AssertionError("new emission introduced an unreviewed dependency")
+    assert dat.count("subprocess.run(")==1
+    fixtures=[
+        matrix(6,lambda i,j:1),
+        matrix(6,lambda i,j:min(abs(i-j),6-abs(i-j))),
+        matrix(6,lambda i,j:10**12-19*min(i,j)-3*max(i,j)),
+        matrix(6,lambda i,j:(2 if i//2==j//2 else 8+(i//2+j//2)%2)),
+        matrix(6,lambda i,j:abs(i-j)),
+        matrix(6,lambda i,j:1+(min(i,j)*19+max(i,j)*23)%31),
+    ]
+    u=list(combinations(range(6),2))
+    perm=(5,2,0,4,1,3)
+    for c in fixtures:
+        sv,lab,meta=symmetry(c); assert not meta["capped"]
+        permok=[p for p in permutations(range(6)) if all(c[i][j]==c[p[i]][p[j]] for i,j in u)]
+        for h,(i,j) in enumerate(u):
+            v0={p[i] for p in permok};v1={p[j] for p in permok};e={tuple(sorted((p[i],p[j]))) for p in permok}
+            vv=sorted((len(v0)/6,len(v1)/6))
+            assert abs(sv[h,0]-vv[0])<1e-7 and abs(sv[h,1]-vv[1])<1e-7
+            assert sv[h,2]==(v0==v1) and abs(sv[h,4]-len(e)/15)<1e-7
+        Cr=tuple(tuple(c[i][j] for j in perm) for i in perm)
+        rs,_,_=symmetry(Cr)
+        pidx=[u.index(tuple(sorted((perm[i],perm[j])))) for i,j in u]
+        assert np.array_equal(rs,sv[pidx],equal_nan=True)
+        d,_=distances(c,lab)
+        for k in (0,5,10,15):
+            assert np.all(d[:,k+1]<=d[:,k+2])
+        if c==fixtures[4]:
+            assert np.all(d[:,0:20:5]==0) and np.all(d[:,1:20:5]==0) and np.all(d[:,2:20:5]==0)
+    blank,_,meta=symmetry(fixtures[1],1)
+    assert meta["capped"] and np.isnan(blank[:,:6]).all() and np.isfinite(blank[:,6:]).all()
+    # Explicit Cartesian points identify Euclidean lens and its algebra via squared distances.
+    # This uses rational coordinates directly, not the production inequality implementation.
+    P=[(0,0),(10,0),(5,4),(5,5),(4,8),(8,1)]
+    def d2(A,B):return sum((x-y)**2 for x,y in zip(A,B,strict=True))
+    for i,j in u:
+        a,b=P[i],P[j]; r=d2(a,b)
+        for w in range(6):
+            if w in (i,j):continue
+            p=P[w]
+            for tt in [Q(1,2),Q(3,4),Q(1)]:
+                v0=tuple((1-tt)*x+tt*y for x,y in zip(a,b,strict=True))
+                v1=tuple(tt*x+(1-tt)*y for x,y in zip(a,b,strict=True))
+                direct=max(d2(p,v0),d2(p,v1))<tt**2*r
+                coeff=max((1-tt)*d2(a,p)+tt*d2(b,p),tt*d2(a,p)+(1-tt)*d2(b,p))<tt*r
+                assert direct==coeff
+    nterm=0
+    with TemporaryDirectory(dir=Path.cwd()/"run") as tmp:
+        p=Path(tmp); a,b,d,e=(p/k for k in ("cost","feat","time","walks"))
+        a.write_text("".join("6 25333 "+" ".join(str(c[i][j]) for i,j in u)+"\n" for c in fixtures))
+        subprocess.run([kernel,str(a),str(b),str(d),str(e)],check=True)
+        arr=np.fromfile(b,dtype="<f4").reshape(len(fixtures),len(u),36)
+        assert all(f_arity(A) for A in arr)
+        for c,A in zip(fixtures,arr,strict=True):
+            for h,(i,j) in enumerate(u):
+                z=c[i][j]
+                rest=[(c[i][k],c[j][k]) for k in range(6) if k not in (i,j)]
+                block=[
+                    sum(max(p,q)<z for p,q in rest),
+                    sum(p*p+q*q<z*z for p,q in rest),
+                    sum(max(p*p+3*q*q,q*q+3*p*p)<3*z*z for p,q in rest)]
+                assert all(row[0]==(tot==0) and abs(row[1]-tot/4)<1e-7 for row,tot in zip(A[h,:12].reshape(3,4),block))
+        for line in e.read_text().splitlines():
+            z=line.split();i,arm,s,steps,cap,init,last=int(z[0]),z[1],*map(int,z[2:7])
+            v0=tuple(map(int,z[7:13]));v1=tuple(map(int,z[13:19]));c=fixtures[i]
+            assert set(v0)==set(v1)==set(range(6)) and len(v0)==len(v1)==6
+            assert price(c,v0)==init and price(c,v1)==last<=init and steps<=24
+            q=min(map(lambda t:price(c,t),moves(v1,arm)))
+            assert (cap==0 and q>=last) or (cap==1 and q<last and steps==24)
+            nterm+=1
+    # Proximity membership/degree/witness counts are relabel equivariant and scale free.
+    # Landscape remains label-order sensitive, but on identical indexing strict comparisons
+    # and normalized score are invariant under the tested positive integer scaling.
+    anchor=fixtures[-1]
+    scaled=matrix(6,lambda i,j:anchor[i][j]*10**6)
+    relabelled=matrix(6,lambda i,j:anchor[perm[i]][perm[j]])
+    with TemporaryDirectory(dir=Path.cwd()/"run") as tmp:
+        p=Path(tmp);cost,feat,tm=(p/k for k in ("cost","feat","time"))
+        cost.write_text("".join("6 55557 "+" ".join(str(c[i][j]) for i,j in u)+"\n" for c in (anchor,scaled,relabelled)))
+        subprocess.run([kernel,str(cost),str(feat),str(tm)],check=True)
+        z=np.fromfile(feat,dtype="<f4").reshape(3,len(u),36)
+        assert np.array_equal(z[0],z[1],equal_nan=True)
+        pidx=[u.index(tuple(sorted((perm[i],perm[j])))) for i,j in u]
+        assert np.array_equal(z[0][pidx,:20],z[2][:,:20])
+    u=dict(id="a",n=8,family="f",i=0,start=0,end=28)
+    try:
+        compare_keys([u],[{**u,"id":"b"}])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("row key mutation accepted")
+    # Split table is a graph-level function, not a vertex, edge or label random split.
+    v=[{**u,"id":str(i),"i":i,"start":28*i,"end":28*(i+1)} for i in range(8)]
+    assert split(v).count("compare")==1
+    assert ap(np.array([1,0,1],dtype=np.uint8),np.array([0.4,0.4,0.4]))==2/3
+    assert ap(np.array([0,1],dtype=np.uint8),np.array([0.2,0.5]))==1
+    print(json.dumps(dict(automorphism_populations=len(fixtures),relabel_controls=len(fixtures),metric_lens_checks=180,
+        landscape_terminal_controls=nterm,forced_quota_cap_refusal=True,wrong_key_refused=True,
+        feature_imports=sorted(mod),ap_tie_test=True,same_seed_scale_control=True,proximity_reindex_control=True,labels_opened=False)))
+if __name__=="__main__":
+    main(sys.argv[1])

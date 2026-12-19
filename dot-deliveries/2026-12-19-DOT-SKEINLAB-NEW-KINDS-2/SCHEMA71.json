@@ -1,0 +1,333 @@
+{
+  "dtype": "little-endian float32, NaN if a defined feature could not be determined",
+  "columns": [
+    "proximity.rng.present",
+    "proximity.rng.blocker_frac",
+    "proximity.rng.endpoint_mean_degree",
+    "proximity.rng.common_neighbor_frac",
+    "proximity.gabriel.present",
+    "proximity.gabriel.blocker_frac",
+    "proximity.gabriel.endpoint_mean_degree",
+    "proximity.gabriel.common_neighbor_frac",
+    "proximity.beta15.present",
+    "proximity.beta15.blocker_frac",
+    "proximity.beta15.endpoint_mean_degree",
+    "proximity.beta15.common_neighbor_frac",
+    "proximity.mknn2.present",
+    "proximity.mknn2.worse_rank_frac",
+    "proximity.mknn2.endpoint_mean_degree",
+    "proximity.mknn2.common_neighbor_frac",
+    "proximity.mknn4.present",
+    "proximity.mknn4.worse_rank_frac",
+    "proximity.mknn4.endpoint_mean_degree",
+    "proximity.mknn4.common_neighbor_frac",
+    "landscape.two.sample_terminal_frequency",
+    "landscape.two.largest_sample_basin_share",
+    "landscape.two.sample_unique_terminal_share",
+    "landscape.two.best_supported_terminal_scaled_cost",
+    "landscape.or1.sample_terminal_frequency",
+    "landscape.or1.largest_sample_basin_share",
+    "landscape.or1.sample_unique_terminal_share",
+    "landscape.or1.best_supported_terminal_scaled_cost",
+    "landscape.or2.sample_terminal_frequency",
+    "landscape.or2.largest_sample_basin_share",
+    "landscape.or2.sample_unique_terminal_share",
+    "landscape.or2.best_supported_terminal_scaled_cost",
+    "landscape.mixed.sample_terminal_frequency",
+    "landscape.mixed.largest_sample_basin_share",
+    "landscape.mixed.sample_unique_terminal_share",
+    "landscape.mixed.best_supported_terminal_scaled_cost",
+    "symmetry.vertex_orbit.min_frac",
+    "symmetry.vertex_orbit.max_frac",
+    "symmetry.vertex_orbit.same",
+    "symmetry.vertex_orbit.mean_frac",
+    "symmetry.edge_orbit.frac",
+    "symmetry.edge_orbit.singleton",
+    "symmetry.twins.min_frac",
+    "symmetry.twins.max_frac",
+    "symmetry.twins.same",
+    "symmetry.wl_cells.min_frac",
+    "symmetry.wl_cells.max_frac",
+    "symmetry.wl_cells.same",
+    "symmetry.wl_cells.edge_candidate_frac",
+    "distance_to_class.kalmanson.bank_min_violation_frac",
+    "distance_to_class.kalmanson.bank_linf_lower",
+    "distance_to_class.kalmanson.bank_linf_upper",
+    "distance_to_class.kalmanson.chosen_edge_violation_frac",
+    "distance_to_class.kalmanson.chosen_edge_excess_scaled",
+    "distance_to_class.demidenko.bank_min_violation_frac",
+    "distance_to_class.demidenko.bank_linf_lower",
+    "distance_to_class.demidenko.bank_linf_upper",
+    "distance_to_class.demidenko.chosen_edge_violation_frac",
+    "distance_to_class.demidenko.chosen_edge_excess_scaled",
+    "distance_to_class.supnick.bank_min_violation_frac",
+    "distance_to_class.supnick.bank_linf_lower",
+    "distance_to_class.supnick.bank_linf_upper",
+    "distance_to_class.supnick.chosen_edge_violation_frac",
+    "distance_to_class.supnick.chosen_edge_excess_scaled",
+    "distance_to_class.vanderveen.bank_min_violation_frac",
+    "distance_to_class.vanderveen.bank_linf_lower",
+    "distance_to_class.vanderveen.bank_linf_upper",
+    "distance_to_class.vanderveen.chosen_edge_violation_frac",
+    "distance_to_class.vanderveen.chosen_edge_excess_scaled",
+    "distance_to_class.pyramidal_proxy.sufficient_subclass_upper"
+  ],
+  "families": {
+    "rng": {
+      "kind": "proximity",
+      "columns": [
+        "present",
+        "blocker_frac",
+        "endpoint_mean_degree",
+        "common_neighbor_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "strict integer pair-distance predicates with competitive ties",
+      "unit": "dimensionless"
+    },
+    "gabriel": {
+      "kind": "proximity",
+      "columns": [
+        "present",
+        "blocker_frac",
+        "endpoint_mean_degree",
+        "common_neighbor_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "strict integer pair-distance predicates with competitive ties",
+      "unit": "dimensionless"
+    },
+    "beta15": {
+      "kind": "proximity",
+      "columns": [
+        "present",
+        "blocker_frac",
+        "endpoint_mean_degree",
+        "common_neighbor_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "strict integer pair-distance predicates with competitive ties",
+      "unit": "dimensionless"
+    },
+    "mknn2": {
+      "kind": "proximity",
+      "columns": [
+        "present",
+        "worse_rank_frac",
+        "endpoint_mean_degree",
+        "common_neighbor_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "strict integer pair-distance predicates with competitive ties",
+      "unit": "dimensionless"
+    },
+    "mknn4": {
+      "kind": "proximity",
+      "columns": [
+        "present",
+        "worse_rank_frac",
+        "endpoint_mean_degree",
+        "common_neighbor_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "strict integer pair-distance predicates with competitive ties",
+      "unit": "dimensionless"
+    },
+    "two": {
+      "kind": "landscape",
+      "columns": [
+        "sample_terminal_frequency",
+        "largest_sample_basin_share",
+        "sample_unique_terminal_share",
+        "best_supported_terminal_scaled_cost"
+      ],
+      "scale_invariant": true,
+      "relabelling": "no: finite starts and tie ordering use vertex labels",
+      "method": "8 cost-only starts capped at 24 improving moves",
+      "unit": "dimensionless"
+    },
+    "or1": {
+      "kind": "landscape",
+      "columns": [
+        "sample_terminal_frequency",
+        "largest_sample_basin_share",
+        "sample_unique_terminal_share",
+        "best_supported_terminal_scaled_cost"
+      ],
+      "scale_invariant": true,
+      "relabelling": "no: finite starts and tie ordering use vertex labels",
+      "method": "8 cost-only starts capped at 24 improving moves",
+      "unit": "dimensionless"
+    },
+    "or2": {
+      "kind": "landscape",
+      "columns": [
+        "sample_terminal_frequency",
+        "largest_sample_basin_share",
+        "sample_unique_terminal_share",
+        "best_supported_terminal_scaled_cost"
+      ],
+      "scale_invariant": true,
+      "relabelling": "no: finite starts and tie ordering use vertex labels",
+      "method": "8 cost-only starts capped at 24 improving moves",
+      "unit": "dimensionless"
+    },
+    "mixed": {
+      "kind": "landscape",
+      "columns": [
+        "sample_terminal_frequency",
+        "largest_sample_basin_share",
+        "sample_unique_terminal_share",
+        "best_supported_terminal_scaled_cost"
+      ],
+      "scale_invariant": true,
+      "relabelling": "no: finite starts and tie ordering use vertex labels",
+      "method": "8 cost-only starts capped at 24 improving moves",
+      "unit": "dimensionless"
+    },
+    "vertex_orbit": {
+      "kind": "symmetry",
+      "columns": [
+        "min_frac",
+        "max_frac",
+        "same",
+        "mean_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes wherever uncapped",
+      "method": "exact weighted automorphism quotient search",
+      "unit": "dimensionless"
+    },
+    "edge_orbit": {
+      "kind": "symmetry",
+      "columns": [
+        "frac",
+        "singleton"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes wherever uncapped",
+      "method": "exact weighted automorphism quotient search",
+      "unit": "dimensionless"
+    },
+    "twins": {
+      "kind": "symmetry",
+      "columns": [
+        "min_frac",
+        "max_frac",
+        "same"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "exact transposition subgroup",
+      "unit": "dimensionless"
+    },
+    "wl_cells": {
+      "kind": "symmetry",
+      "columns": [
+        "min_frac",
+        "max_frac",
+        "same",
+        "edge_candidate_frac"
+      ],
+      "scale_invariant": true,
+      "relabelling": "yes",
+      "method": "exact weighted equitable refinement; orbit upper bounds only",
+      "unit": "dimensionless"
+    },
+    "kalmanson": {
+      "kind": "distance_to_class",
+      "columns": [
+        "bank_min_violation_frac",
+        "bank_linf_lower",
+        "bank_linf_upper",
+        "chosen_edge_violation_frac",
+        "chosen_edge_excess_scaled"
+      ],
+      "scale_invariant": true,
+      "relabelling": "conditional: candidate orders and final tie break may use vertex labels",
+      "method": "fixed-order inequalities, exact minima over the declared <=2(n+1) order bank",
+      "unit": "dimensionless"
+    },
+    "demidenko": {
+      "kind": "distance_to_class",
+      "columns": [
+        "bank_min_violation_frac",
+        "bank_linf_lower",
+        "bank_linf_upper",
+        "chosen_edge_violation_frac",
+        "chosen_edge_excess_scaled"
+      ],
+      "scale_invariant": true,
+      "relabelling": "conditional: candidate orders and final tie break may use vertex labels",
+      "method": "fixed-order inequalities, exact minima over the declared <=2(n+1) order bank",
+      "unit": "dimensionless"
+    },
+    "supnick": {
+      "kind": "distance_to_class",
+      "columns": [
+        "bank_min_violation_frac",
+        "bank_linf_lower",
+        "bank_linf_upper",
+        "chosen_edge_violation_frac",
+        "chosen_edge_excess_scaled"
+      ],
+      "scale_invariant": true,
+      "relabelling": "conditional: candidate orders and final tie break may use vertex labels",
+      "method": "fixed-order inequalities, exact minima over the declared <=2(n+1) order bank",
+      "unit": "dimensionless"
+    },
+    "vanderveen": {
+      "kind": "distance_to_class",
+      "columns": [
+        "bank_min_violation_frac",
+        "bank_linf_lower",
+        "bank_linf_upper",
+        "chosen_edge_violation_frac",
+        "chosen_edge_excess_scaled"
+      ],
+      "scale_invariant": true,
+      "relabelling": "conditional: candidate orders and final tie break may use vertex labels",
+      "method": "fixed-order inequalities, exact minima over the declared <=2(n+1) order bank",
+      "unit": "dimensionless"
+    },
+    "pyramidal_proxy": {
+      "kind": "distance_to_class",
+      "columns": [
+        "sufficient_subclass_upper"
+      ],
+      "scale_invariant": true,
+      "relabelling": "conditional: inherited finite order bank",
+      "method": "derived upper from four sufficient ordered subfamilies only",
+      "unit": "dimensionless"
+    }
+  },
+  "rows": "CASES.json; within case, lexicographically sorted edges",
+  "symmetric_undirected": true,
+  "blocks": [
+    "rng",
+    "gabriel",
+    "beta15",
+    "mknn2",
+    "mknn4",
+    "two",
+    "or1",
+    "or2",
+    "mixed",
+    "vertex_orbit",
+    "edge_orbit",
+    "twins",
+    "wl_cells",
+    "kalmanson",
+    "demidenko",
+    "supnick",
+    "vanderveen",
+    "pyramidal_proxy"
+  ],
+  "reportable_standalone_families": 17,
+  "predictive_use": "advice only; no statistics here are edge-exclusion certificates"
+}

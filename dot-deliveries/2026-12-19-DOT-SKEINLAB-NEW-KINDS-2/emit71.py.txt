@@ -1,0 +1,277 @@
+"""Cost-only feature calculation for the frozen Card 0071 panel."""
+import argparse
+from collections import Counter
+from functools import lru_cache
+import gzip
+from itertools import combinations
+import json
+from pathlib import Path
+import subprocess
+from time import perf_counter_ns
+import numpy as np
+
+CAP=20_000
+CLASSES=("kalmanson","demidenko","supnick","vanderveen")
+VALUES={}
+def family(kind,name,cols,relabelling,method):
+    VALUES[name] = dict(kind=kind,columns=cols,scale_invariant=True,
+                        relabelling=relabelling,method=method,unit="dimensionless")
+for x in ("rng","gabriel","beta15","mknn2","mknn4"):
+    family("proximity",x,["present","blocker_frac" if not x.startswith("mknn") else "worse_rank_frac",
+                         "endpoint_mean_degree","common_neighbor_frac"],"yes",
+           "strict integer pair-distance predicates with competitive ties")
+for x in ("two","or1","or2","mixed"):
+    family("landscape",x,["sample_terminal_frequency","largest_sample_basin_share",
+                          "sample_unique_terminal_share","best_supported_terminal_scaled_cost"],
+           "no: finite starts and tie ordering use vertex labels",
+           "8 cost-only starts capped at 24 improving moves")
+family("symmetry","vertex_orbit",["min_frac","max_frac","same","mean_frac"],
+       "yes wherever uncapped","exact weighted automorphism quotient search")
+family("symmetry","edge_orbit",["frac","singleton"],"yes wherever uncapped",
+       "exact weighted automorphism quotient search")
+family("symmetry","twins",["min_frac","max_frac","same"],"yes",
+       "exact transposition subgroup")
+family("symmetry","wl_cells",["min_frac","max_frac","same","edge_candidate_frac"],"yes",
+       "exact weighted equitable refinement; orbit upper bounds only")
+for x in CLASSES:
+    family("distance_to_class",x,["bank_min_violation_frac","bank_linf_lower","bank_linf_upper",
+             "chosen_edge_violation_frac","chosen_edge_excess_scaled"],
+           "conditional: candidate orders and final tie break may use vertex labels",
+           "fixed-order inequalities, exact minima over the declared <=2(n+1) order bank")
+family("distance_to_class","pyramidal_proxy",["sufficient_subclass_upper"],
+       "conditional: inherited finite order bank", "derived upper from four sufficient ordered subfamilies only")
+FAMILIES=[(x,meta) for x,meta in VALUES.items()]
+COLUMNS=[f"{a['kind']}.{name}.{c}" for name,a in FAMILIES for c in a["columns"]]
+
+def partition(keys):
+    ids={k:i for i,k in enumerate(sorted(set(keys)))}
+    return tuple(ids[k] for k in keys)
+def colors(c,initial=None):
+    n=len(c)
+    q=(0,)*n if initial is None else tuple(initial)
+    while True:
+        v=partition([(q[i],tuple(sorted((q[j],c[i][j]) for j in range(n) if i!=j))) for i in range(n)])
+        if len(set(q))==len(set(v)):
+            return v
+        q=v
+
+class DSU:
+    def __init__(self,n):
+        self.p=list(range(n))
+    def find(self,i):
+        while i!=self.p[i]:
+            self.p[i]=i=self.p[self.p[i]]
+        return i
+    def join(self,i,j):
+        a,b=self.find(i),self.find(j)
+        self.p[max(a,b)]=min(a,b)
+    def groups(self):
+        return tuple(self.find(i) for i in range(len(self.p)))
+
+class Capped(Exception):
+    pass
+
+def symmetry(c,nodecap=CAP):
+    """Exact orbit unions; collapse the certified group of within-twin permutations."""
+    n=len(c); edges=list(combinations(range(n),2)); m=len(edges)
+    ts=perf_counter_ns(); tw=DSU(n)
+    for i,j in edges:
+        if all(c[i][k]==c[j][k] for k in range(n) if k!=i and k!=j):
+            tw.join(i,j)
+    parts={}
+    for v,i in enumerate(tw.groups()):
+        parts.setdefault(i,[]).append(v)
+    g=list(parts.values()); q=len(g); co=[-1]*n
+    for i,L in enumerate(g):
+        for v in L:
+            co[v]=i
+    sz=[len(z) for z in g]; roots=[z[0] for z in g]
+    twins=np.array([(min(sz[co[i]],sz[co[j]])/n,max(sz[co[i]],sz[co[j]])/n,co[i]==co[j]) for i,j in edges],dtype=np.float32)
+    tw_ns=perf_counter_ns()-ts
+    ts=perf_counter_ns()
+    col=colors(c); cs=Counter(col)
+    edgecolor=[(min(col[i],col[j]),max(col[i],col[j]),c[i][j]) for i,j in edges]
+    ec=Counter(edgecolor)
+    wh=np.array([(min(cs[col[i]],cs[col[j]])/n,max(cs[col[i]],cs[col[j]])/n,col[i]==col[j],ec[s]/m)
+                 for (i,j),s in zip(edges,edgecolor)],dtype=np.float32)
+    wl_ns=perf_counter_ns()-ts
+    ts=perf_counter_ns()
+    Q=[tuple(c[i][j] for j in roots) for i in roots]
+    z0=partition([(sz[i],(c[t[0]][t[-1]] if sz[i]>1 else 0),col[t[0]]) for i,t in enumerate(g)])
+    z=colors(Q,z0)
+    choices=[tuple(j for j in range(q) if z[j]==z[i]) for i in range(q)]
+    pairs=[(i,j) for i in range(q) for j in range(i,q) if i!=j or sz[i]>=2]
+    eno={p:k for k,p in enumerate(pairs)}
+    vuf=DSU(q); euf=DSU(len(pairs))
+    image=[-1]*q; pairs_done=[]; nodes=0; autos=0
+    def loop(used):
+        nonlocal nodes,autos
+        if nodes>=nodecap:
+            raise Capped()
+        nodes+=1
+        if len(pairs_done)==q:
+            # Feasible full bijection preserves exact colors and every ordered pair cost.
+            autos+=1
+            for i in range(q):
+                vuf.join(i,image[i])
+            for e,(i,j) in enumerate(pairs):
+                s,t=sorted((image[i],image[j]))
+                euf.join(e,eno[s,t])
+            return
+        def candidates(i):
+            return tuple(j for j in choices[i] if not used>>j&1
+                          and all(Q[i][a]==Q[j][b] for a,b in pairs_done))
+        best=None
+        for i in range(q):
+            if image[i]!=-1:continue
+            p=candidates(i)
+            if not p:return
+            if best is None or len(p)<len(best[1]):
+                best=(i,p)
+                if len(p)==1:break
+        i,options=best
+        for j in options:
+            image[i]=j; pairs_done.append((i,j))
+            loop(used|(1<<j))
+            pairs_done.pop(); image[i]=-1
+    try:
+        if all(len(x)==1 for x in choices):
+            autos=1
+        else:
+            loop(0)
+    except Capped:
+        vf=np.full((m,4),np.nan,dtype=np.float32)
+        ef=np.full((m,2),np.nan,dtype=np.float32)
+        iscap=True
+    else:
+        if autos<1:
+            raise ValueError("identity disappeared")
+        cv=vuf.groups(); ce=euf.groups()
+        vx=Counter()
+        for i,k in enumerate(cv):vx[k]+=sz[i]
+        ex=Counter()
+        for k,(i,j) in zip(ce,pairs):
+            ex[k]+=sz[i]*sz[j] if i!=j else sz[i]*(sz[i]-1)//2
+        vf=[];ef=[]
+        for i,j in edges:
+            a,b=co[i],co[j]
+            p,r=vx[cv[a]],vx[cv[b]]
+            vf.append((min(p,r)/n,max(p,r)/n,cv[a]==cv[b],(p+r)/(2*n)))
+            ns=ex[ce[eno[tuple(sorted((a,b)))]]]
+            if ns>ec[(min(col[i],col[j]),max(col[i],col[j]),c[i][j])]:raise ValueError("invalid refinement bound")
+            ef.append((ns/m,ns==1))
+        vf=np.asarray(vf,dtype=np.float32);ef=np.asarray(ef,dtype=np.float32);iscap=False
+    sig=dict(twins_ns=tw_ns,wl_cells_ns=wl_ns,quotient_orbit_ns=perf_counter_ns()-ts,
+             quotient=q,states=nodes,quotient_automorphisms=autos,capped=iscap)
+    return np.column_stack([vf,ef,twins,wh]), col, sig
+
+@lru_cache(maxsize=20)
+def constraints(n):
+    # Positive entries 0,1; negative 2,3. Each pair uses distinct positions.
+    block=[((i,j),(i+1,j+1),(i,j+1),(i+1,j)) for i in range(n-1) for j in range(i+2,n-1)]
+    kd=[(x[2],x[3],x[0],x[1]) for x in block]
+    kd.extend(((j,0),(j+1,n-1),(j,n-1),(j+1,0)) for j in range(1,n-2))
+    su=block+[((j-1,j),(j+1,j+2),(j-1,j+1),(j,j+2)) for j in range(1,n-2)]
+    de=[((i,j),(j+1,l),(i,j+1),(j,l))
+        for j in range(1,n-2) for i in range(j) for l in range(j+2,n)]
+    ve=[((i,j),(j+1,l),(i,l),(j,j+1))
+        for j in range(1,n-2) for i in range(j) for l in range(j+2,n)]
+    oo=np.arange(n,dtype=np.int64); d=np.abs(oo[:,None]-oo)
+    rays=(d*(n-d),d,d*d,d)
+    ans=[]
+    for C,R in zip((kd,de,su,ve),rays,strict=True):
+        p=np.asarray(C,dtype=np.int64)
+        raysign=R[p[...,0],p[...,1]]
+        min_gain=int((raysign[:,2:]-raysign[:,:2]).sum(axis=1).min())
+        if min_gain<2:
+            raise ValueError("repair ray did not strictly improve every row")
+        ans.append((p[...,0],p[...,1],int(R.max()),min_gain))
+    return tuple(ans)
+def order_bank(c,B):
+    n=len(c); base=tuple(sorted(range(n),key=lambda p:(B[p],p))); bank=[base,base[::-1]]
+    for i in range(n):
+        L=[i]; remain=set(range(n))-{i}
+        while remain:
+            k=min(remain,key=lambda j:(c[L[-1]][j],B[j],j))
+            remain.remove(k);L.append(k)
+        p=tuple(L);bank.extend((p,p[::-1]))
+    return np.asarray(list(dict.fromkeys(bank)),dtype=np.int64)
+def distances(c,B):
+    n=len(c); cc=np.asarray(c,dtype=np.int64); u,v=np.triu_indices(n,1);m=len(u)
+    scale=max(1,int(cc.max()))
+    const=float(int(cc.max())-int(cc[u,v].min()))/(2*scale)
+    E=np.zeros_like(cc,dtype=int);E[u,v]=E[v,u]=np.arange(m)
+    ob=perf_counter_ns(); b=order_bank(c,B); order_ns=perf_counter_ns()-ob
+    times={}; tvals=[]; minmax=[]
+    for cone,(P,Q,Rpeak,gain) in zip(CLASSES,constraints(n),strict=True):
+        start=perf_counter_ns()
+        a,z=b[:,P],b[:,Q]
+        x=cc[a,z]; g=x[:,:,0]+x[:,:,1]-x[:,:,2]-x[:,:,3];g=np.maximum(g,0)
+        c0=(g>0).sum(axis=1); mh=g.max(axis=1); ss=g.sum(axis=1)
+        arg=min(range(len(b)),key=lambda i:(int(c0[i]),int(ss[i]),int(mh[i]),i))
+        h=g[arg]; d=E[a[arg],z[arg]].ravel()
+        count=np.zeros(m,dtype=np.int64); rw=count.copy(); ex=count.copy()
+        np.add.at(count,d,1); np.add.at(rw,d,np.repeat(h>0,4)); np.add.at(ex,d,np.repeat(h,4))
+        low=int(mh.min())/(4*scale)
+        high=min(const,int(mh.min())*Rpeak/(gain*scale))
+        if low>high+1e-13:
+            raise ValueError("repair certificate interval")
+        minmax.append(high)
+        tvals.append(np.column_stack([np.full(m,int(c0.min())/len(P)),np.full(m,low),np.full(m,high),
+            rw/np.maximum(1,count),ex/(np.maximum(1,count)*scale)]).astype(np.float32))
+        times[cone+"_ns"]=perf_counter_ns()-start
+    return np.column_stack(tvals+[np.full(m,min(minmax),dtype=np.float32)]), {"bank_ns":order_ns,"orders":len(b),**times}
+
+def source(costs,cases):
+    with gzip.open(costs,"rt",encoding="utf-8") as z:
+        for ref,line in zip(cases,z,strict=True):
+            r=json.loads(line)
+            if set(r)!={"id","C"} or r["id"]!=ref["id"]:
+                raise ValueError("cost-only row includes unexpected data or wrong key")
+            n=ref["n"]; x=r["C"]
+            if len(x)!=n or any(len(y)!=n for y in x) or not 4<=n<=18:
+                raise ValueError("cost dimension")
+            c=tuple(tuple(q) for q in x)
+            if any(type(c[i][j]) is not int or c[i][j]!=c[j][i] or (c[i][j]!=0 if i==j else not 0<c[i][j]<=10**12)
+                   for i in range(n) for j in range(n)):
+                raise ValueError("cost-only edge outside domain")
+            yield ref,c
+
+def main(a):
+    out=Path(a.out);out.mkdir(exist_ok=True)
+    cases=json.loads(Path(a.cases).read_text())
+    m=0;seen=set()
+    for r in cases:
+        if set(r)!={"n","i","id","start","end","family","fp"} or r["id"] in seen or r["start"]!=m or r["end"]!=m+r["n"]*(r["n"]-1)//2:
+            raise ValueError("out-of-order, repeated or contaminated case manifest")
+        m=r["end"];seen.add(r["id"])
+    if len(cases)!=6360 or m!=375180:
+        raise ValueError("development-only roster")
+    with (out/"KERNEL-COSTS.txt").open("x") as t:
+        for r,c in source(a.costs,cases):
+            n=r["n"]; parts=[str(n),str(int(r["id"][:16],16))]
+            parts.extend(str(c[i][j]) for i,j in combinations(range(n),2))
+            t.write(" ".join(parts)+"\n")
+    subprocess.run([a.kernel,str(out/"KERNEL-COSTS.txt"),str(out/"KERNEL.bin"),str(out/"KERNEL-TIMES.csv")],check=True)
+    k=np.memmap(out/"KERNEL.bin",dtype="<f4",mode="r")
+    if len(k)!=36*m:raise ValueError("kernel extent")
+    f=np.lib.format.open_memmap(out/"NEW71.npy",mode="w+",dtype="<f4",shape=(m,len(COLUMNS)))
+    f[:,:36]=k.reshape(m,36)
+    with (out/"SYMDIST-TIMES.jsonl").open("x") as log:
+        for ix,(r,c) in enumerate(source(a.costs,cases)):
+            s,B,meta=symmetry(c)
+            d,detail=distances(c,B)
+            f[r["start"]:r["end"],36:]=np.column_stack((s,d))
+            log.write(json.dumps({"idx":ix,"id":r["id"],"n":len(c),**meta,**detail},sort_keys=True)+"\n")
+    f.flush()
+    schema={"dtype":"little-endian float32, NaN if a defined feature could not be determined",
+            "columns":COLUMNS,"families":VALUES,"rows":"CASES.json; within case, lexicographically sorted edges",
+            "symmetric_undirected":True,"blocks":[x for x,_ in FAMILIES],"reportable_standalone_families":17,
+            "predictive_use":"advice only; no statistics here are edge-exclusion certificates"}
+    (out/"SCHEMA71.json").write_text(json.dumps(schema,indent=2)+"\n")
+    print(json.dumps({"cases":len(cases),"rows":m,"columns":len(COLUMNS),"feature_boundary":"cost-only"}))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    for k in ("cases","costs","kernel","out"):p.add_argument("--"+k,required=True)
+    main(p.parse_args())

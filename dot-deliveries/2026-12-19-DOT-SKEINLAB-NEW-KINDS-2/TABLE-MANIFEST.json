@@ -1,0 +1,52 @@
+{
+  "0070_redun_only_columns": 33,
+  "archive": "CARD-0071-DEVELOPMENT-REPLAY.zip",
+  "archive_identity": {
+    "bytes": 16232599,
+    "sha256": "9a135a8ddd9c6ea6e9eac2c86456bd00a43c4d36fc2733cbdca25f9c3092c4d4"
+  },
+  "confirmed_only": "Predictions and feature tables are not proof certificates.",
+  "emitted_columns": 70,
+  "files": {
+    "features/KERNEL-TIMES.csv": {
+      "bytes": 426936,
+      "sha256": "0dabf4ac3f32084e108e712db462e1229265a667fc658297dd3cf05d083a2528"
+    },
+    "features/NEW71.npy": {
+      "bytes": 105050528,
+      "sha256": "bdb69ed2e0ec3c929ae12f8bfe9dc4d4f8dca95300c7d4368cde7f0b9e0b133e"
+    },
+    "features/SCHEMA71.json": {
+      "bytes": 11003,
+      "sha256": "f18f713bc56b8f3f03f4c95b0290ab034a238a7db6d1c2c775a5b157765725c6"
+    },
+    "features/SYMDIST-TIMES.jsonl": {
+      "bytes": 2345259,
+      "sha256": "2c2d02c2cd8613419ab1288db28b29887475f230d7763679ebecbc1403e69ef2"
+    },
+    "inputs/CASES.json": {
+      "bytes": 1308827,
+      "sha256": "49b81e511681712e717a98088b0ba4442921201ac4b174c1ce1950b1e2da4c60"
+    },
+    "inputs/COSTS.jsonl.gz": {
+      "bytes": 1457857,
+      "sha256": "79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5"
+    },
+    "scoring/DEV-SCORES.npz": {
+      "bytes": 2426316,
+      "sha256": "f9f126e667143692bdce87beb71a2b256a084dee0a757f57721bf5dd853380de"
+    },
+    "scoring/POSTHOC-LANDSCAPE.json": {
+      "bytes": 1239,
+      "sha256": "ab29c0111b12719434bf185332d97c54c481d0da131faadc8a19ccfb0b44a913"
+    },
+    "scoring/SCORE-ADMISSION.json": {
+      "bytes": 257,
+      "sha256": "18dd0eafe518f34040fb101a4461232a0a25adf45c44f73fb2828f80290f4daf"
+    }
+  },
+  "joined_old_columns": 1000,
+  "kind": "private development replay; no held-out files",
+  "rows": 375180,
+  "temperature": "not applicable"
+}

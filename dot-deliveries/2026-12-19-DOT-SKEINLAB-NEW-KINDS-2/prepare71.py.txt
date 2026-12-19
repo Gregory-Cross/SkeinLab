@@ -1,0 +1,46 @@
+"""The one allowed upstream reader: published 0025 cost generator, development only."""
+import gzip
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import numpy as np
+
+GEN_BLOB="86f63ad5201b12f3910c8ddafd2c818d3da17b85"
+def emit(gpath, out):
+    gpath=Path(gpath)
+    code=gpath.read_bytes()
+    if hashlib.sha1(("blob %d\0"%len(code)).encode()+code).hexdigest()!=GEN_BLOB:
+        raise ValueError("published development generator binding")
+    s=importlib.util.spec_from_file_location("pinned_dev_generator",gpath)
+    mod=importlib.util.module_from_spec(s)
+    s.loader.exec_module(mod)
+    o=Path(out)
+    o.mkdir(exist_ok=True)
+    keys=set()
+    rows=[]
+    off=0
+    with (o/"COSTS.jsonl.gz").open("xb") as raw, gzip.GzipFile(filename="",fileobj=raw,mode="wb",mtime=0,compresslevel=2) as costs:
+        for f,n,i in mod.specs("dev"):
+            C,_=mod.generate("skein-25-dev-v1","dev",f,n,i)
+            mark=mod.fingerprint(C)
+            if mark in keys:
+                continue
+            keys.add(mark)
+            a=np.asarray(C,dtype="<i8")
+            case=hashlib.sha256(bytes([a.ndim])+len(a).to_bytes(4,"little")+a.tobytes()).hexdigest()
+            stop=off+n*(n-1)//2
+            rows.append(dict(id=case,family=f,n=n,i=i,start=off,end=stop,fp=mark))
+            costs.write((json.dumps({"id":case,"C":C},separators=(",",":"),sort_keys=True)+"\n").encode())
+            off=stop
+    if len(rows)!=6360 or off!=375180:
+        raise ValueError("development roster")
+    if len({q["id"] for q in rows})!=len(rows):
+        raise ValueError("duplicate dev id")
+    (o/"CASES.json").write_text(json.dumps(rows,sort_keys=True,separators=(",",":"))+"\n")
+    print(json.dumps({"groups":len(rows),"rows":off,"generator_sha256":hashlib.sha256(code).hexdigest(),
+                      "main_groups":sum(q["n"]<=14 for q in rows)}))
+
+if __name__=="__main__":
+    emit(*sys.argv[1:])

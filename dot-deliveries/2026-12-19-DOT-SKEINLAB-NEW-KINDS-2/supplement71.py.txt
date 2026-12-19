@@ -1,0 +1,48 @@
+"""Post-score audit only; never feeds an outcome into the frozen comparison."""
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import numpy as np
+
+def main(a):
+    C=json.loads(Path(a.cases).read_text())
+    p=Path(a.truth)
+    if sha256(p.read_bytes()).hexdigest()!="d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6":
+        raise ValueError("not sealed W0 development truth")
+    T=np.load(p,mmap_mode="r")
+    chosen=set(np.load(a.scores)["rows"].tolist())
+    G={i for i,r in enumerate(C) if any(k in chosen for k in range(r["start"],r["end"]))}
+    unique={i for i in G if np.sum(T[C[i]["start"]:C[i]["end"],0]==2)==C[i]["n"]}
+    kindex={n:{e:i for i,e in enumerate(combinations(range(n),2))} for n in range(8,19)}
+    by=defaultdict(lambda:dict(verified=0,hit_required_unique=0,at_least_one_known_E=0))
+    attempt_hits=defaultdict(set)
+    rows=0
+    with open(a.trace) as f:
+        for line in f:
+            v=line.split();i,k=int(v[0]),v[1];s,applied,cap,init,last=map(int,v[2:7])
+            n=C[i]["n"];t=list(map(int,v[7+n:7+2*n]));rows+=1
+            if i not in G or cap:continue
+            edges=[tuple(sorted((x,y))) for x,y in zip(t,t[1:]+t[:1],strict=True)]
+            if len(set(t))!=n or len(set(edges))!=n:raise ValueError("not a feasible tour")
+            base=C[i]["start"]
+            y=T[[base+kindex[n][e] for e in edges],0]
+            if np.any(y==0):by[k]["at_least_one_known_E"]+=1
+            by[k]["verified"]+=1
+            if i not in unique:continue
+            z=by[k+".unique_graph_only"];z["verified"]+=1
+            if np.any(y==0):z["at_least_one_known_E"]+=1
+            if np.all(y==2):
+                z["hit_required_unique"]+=1;attempt_hits[k].add(i)
+    assert rows==6360*4*8 and len(G)==607
+    arr=np.load(a.features,mmap_mode="r")
+    assert np.all(arr[:,0]<=arr[:,8]) and np.all(arr[:,8]<=arr[:,4])
+    print(json.dumps(dict(role="post-score diagnostic only",compare_graphs=len(G),unique_opt_graphs=len(unique),
+        observed_terminal_attempts=by,unique_opt_graphs_hit={k:len(v) for k,v in attempt_hits.items()},
+        nested_proximity_rows=len(arr)),sort_keys=True,indent=2))
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    for k in ("trace","cases","truth","scores","features"):p.add_argument("--"+k,required=True)
+    main(p.parse_args())
