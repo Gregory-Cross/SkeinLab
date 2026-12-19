@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0068-safe-local-rule",
+  "head": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+  "status": "SEALED",
+  "summary": "The existing strict third-city rule certifies 983 original edges with zero protected removals; the exact strongest three-star test certifies 1,489, but forced bounds still catch misses.",
+  "done_at": "2026-12-19T22:09:45.130589021Z"
+}
