@@ -1,0 +1,55 @@
+{
+  "pointer_sha256": "ec2c0050ccd8294eb3cfb060d9e2d13734f4c24a4cb542dc23d6b1422d09f4ea",
+  "card_sha256": "26f862bd3e3717b3426f652b908d936c4a81645236a4d723600433851de4823f",
+  "direction_record_sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "inputs": [
+    {
+      "name": "inputs/owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-lines/owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "inputs/owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-A-DOT-QUEUE-RULES-R3/DOT-QUEUE-RULES-R3.md",
+      "sha256": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707"
+    },
+    {
+      "name": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-A-SKEINLAB-B2-DIRECTION/DIRECTION.md",
+      "sha256": "ad98e47e2b5ae9ef93534e21881bed37522b04d30f197fd01801f9eb8aebd7ca"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/REPORT.md",
+      "sha256": "2ac70811ce74644195a86c80725c179368e26b484aece9aa6a89e191bc6d349f"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/REPORT.md",
+      "sha256": "8c7fbe5d8434144749f5772c16cdd1c54c13f51795ca5cbe4c97e1d8072dce49"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REPORT.md",
+      "sha256": "c43735eadd87b1e89551b287b7a4ca3312cbb7555ae0909bf755ac4a51f0ac7d"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/REPORT.md",
+      "sha256": "43f752edfc3feb2575c96cc770ac33eac644d865cb87bdbf7ced8a994133af35"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/REPORT.md",
+      "sha256": "a29a7b6b2cd30c7375b96c163c56ae1e7a496c088a454e6825b173e9ae774f87"
+    }
+  ]
+}

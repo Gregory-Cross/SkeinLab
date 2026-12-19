@@ -1,0 +1,107 @@
+{
+  "archive": {
+    "bytes": 29411804,
+    "filename": "0070-development-layer.zip",
+    "files": {
+      "ADMISSION.json": {
+        "bytes": 309,
+        "sha256": "7e82f3886d770de4f672c770f967b26c9a09a5ccdc7182239bc7f6a4675877fa"
+      },
+      "AP-RECHECK.json": {
+        "bytes": 757,
+        "sha256": "980a9d7bf4c08316c7f91534994ae54fffe944812f91d876d667f3680829f7d2"
+      },
+      "CORRELATIONS.json": {
+        "bytes": 33539,
+        "sha256": "b1a4c63428d17e229474954561f8bd0c2f671e4ea2fd821722236e0fde832beb"
+      },
+      "DEV-COSTS.jsonl.gz": {
+        "bytes": 976955,
+        "sha256": "e9c33cb2e51abf8f63337d9729e94e6786474f994ea4b046950ee64210e863b0"
+      },
+      "FEATURE-COSTS.csv": {
+        "bytes": 4105,
+        "sha256": "971f58c166419b116f8c7bc1774af0f3a62060c494e68a1409a6d81631b739a0"
+      },
+      "FOLDS.json": {
+        "bytes": 85357,
+        "sha256": "7404e2da993e2a651f4f2a946524386b93250273a4cd37ae0e1abdab1ee3e107"
+      },
+      "FREEZE.md": {
+        "bytes": 5705,
+        "sha256": "498d06e3c9c9be376fb352adaaad5466a618206205c88867d63a0e8ad3cf04b4"
+      },
+      "JOIN.json": {
+        "bytes": 1776,
+        "sha256": "d98e9a6ddaae2561c0d71733473979b4fdc792f6e632186d9f43054e58ddec97"
+      },
+      "METRICS.json": {
+        "bytes": 4228,
+        "sha256": "c25beacdc7952a24c3b19da6e8520d67c7ac77b0c546323a4e100b87e3a768b7"
+      },
+      "MODELS.jsonl": {
+        "bytes": 1010822,
+        "sha256": "ca008e83fdb97830d3518625d1253a59e6d5a8b2981b057a2f4c63eae48d5ba6"
+      },
+      "NEW.npy": {
+        "bytes": 49523888,
+        "sha256": "b0b521d682200aaef6304e7289f67d78eadbf6fe3ae47ccbc6533fcda1e4771f"
+      },
+      "PER-GRAPH-AP.csv": {
+        "bytes": 132411,
+        "sha256": "68e9a4fca63da07603c52241dd34bcff12907573ea7b374dd1a2c8b177bd968d"
+      },
+      "README.md": {
+        "bytes": 2449,
+        "sha256": "f83b94d5420031502fef13a471ee86c2c4927b25b35b30da1eee9f764badea83"
+      },
+      "ROWS.json": {
+        "bytes": 850932,
+        "sha256": "aab9779df309c4f3593f5454c4d024cad14de7e07977c5812732e8dd72f3dca9"
+      },
+      "SCHEMA.json": {
+        "bytes": 44648,
+        "sha256": "3787c39f8d9ce9af26905708930f5ead1f3d0bb1c5b7f7bfa752a39d99dd838d"
+      },
+      "SCORE-SCHEMA.json": {
+        "bytes": 44154,
+        "sha256": "3ac3987e40523c643d4c532e66a4e5b013eb2ef6bdfe951e481b30ca7680d5b2"
+      },
+      "TIMES.jsonl.gz": {
+        "bytes": 600345,
+        "sha256": "6f267a8918ca52f8bd0f354ce4e64be920a3e845a0d9f3d33c444919db22bd84"
+      },
+      "TRUTH.npy": {
+        "bytes": 750488,
+        "sha256": "d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6"
+      },
+      "VALIDATION-ROWIDS.npy": {
+        "bytes": 109408,
+        "sha256": "07935bb74f014b536ac02c3989d1da47c42525d8400c2f5e277d26b2886d8661"
+      },
+      "VALIDATION-SCORES.npy": {
+        "bytes": 1748608,
+        "sha256": "57b3294ae62ca8a3c656cc965ffbd4244ebf251c90c912236b3cd15fb3ddce7a"
+      }
+    },
+    "sha256": "e29a1973505efe9e768d4e6bd4a53c739ae6f2d87529005581634494f6dce7a0"
+  },
+  "dataset": "0025 dev only plus 0070 (no validation or test pools)",
+  "layout": {
+    "added_columns": 33,
+    "legacy_columns": 1000,
+    "num_cases": 6360,
+    "num_edges": 375180,
+    "total_columns": 1033
+  },
+  "legacy_X": {
+    "historical": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "observed": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+  },
+  "legacy_targets": {
+    "historical": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+    "observed": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+  },
+  "reconstruction": "Preserve absolute row indices; regenerate the pinned dev legacy layer, reconcile observed hashes, and append NEW.npy after the old X.npy columns. Read inferred exact label/cheap mask separately using SCHEMA.json. REPLAY.md gives a public regeneration route."
+}
+

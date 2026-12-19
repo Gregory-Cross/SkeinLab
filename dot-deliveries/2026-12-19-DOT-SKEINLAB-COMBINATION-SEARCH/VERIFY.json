@@ -1,0 +1,47 @@
+{
+  "independent_edge_seen_dp": [
+    {
+      "rule": "R03",
+      "edge": [
+        2,
+        5
+      ],
+      "n": 14,
+      "optima_with_without": [
+        450,
+        452
+      ]
+    },
+    {
+      "rule": "R04",
+      "edge": [
+        5,
+        9
+      ],
+      "n": 10,
+      "optima_with_without": [
+        208,
+        208
+      ]
+    },
+    {
+      "rule": "R04",
+      "edge": [
+        4,
+        5
+      ],
+      "n": 6,
+      "optima_with_without": [
+        6,
+        6
+      ]
+    }
+  ],
+  "certificate_readbacks": 98,
+  "refused_controls": [
+    "equal cost third-star fixture yields zero margin",
+    "infeasible inflated dual",
+    "primal missing the forced edge"
+  ],
+  "frozen_rules_sha256": "15ed30e5bd9342e3b055d90df5a15894013b85b5a669f4ba9e1fa6f6a8ee0f70"
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "train image rows before open mask",
+  "rows": 289800,
+  "columns": 1033,
+  "constants": 60,
+  "exact_aliases": 233,
+  "exact_representatives": 740,
+  "high_corr_links": 1241,
+  "cluster_count": 476,
+  "undefined_corr_representatives": []
+}

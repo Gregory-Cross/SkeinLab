@@ -1,0 +1,34 @@
+{
+  "X.npy": {
+    "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "bytes": 1500720128
+  },
+  "targets.npy": {
+    "sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+    "bytes": 1125668
+  },
+  "TRUTH.npy": {
+    "sha256": "d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6",
+    "bytes": 750488
+  },
+  "NEW.npy": {
+    "sha256": "b0b521d682200aaef6304e7289f67d78eadbf6fe3ae47ccbc6533fcda1e4771f",
+    "bytes": 49523888
+  },
+  "DEV-COSTS.jsonl.gz": {
+    "sha256": "e9c33cb2e51abf8f63337d9729e94e6786474f994ea4b046950ee64210e863b0",
+    "bytes": 976955
+  },
+  "ROWS.json": {
+    "sha256": "aab9779df309c4f3593f5454c4d024cad14de7e07977c5812732e8dd72f3dca9",
+    "bytes": 850932
+  },
+  "FOLDS.json": {
+    "sha256": "7404e2da993e2a651f4f2a946524386b93250273a4cd37ae0e1abdab1ee3e107",
+    "bytes": 85357
+  },
+  "SCHEMA.json": {
+    "sha256": "3787c39f8d9ce9af26905708930f5ead1f3d0bb1c5b7f7bfa752a39d99dd838d",
+    "bytes": 44648
+  }
+}

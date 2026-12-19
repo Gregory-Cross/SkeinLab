@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Fixed Card 0072 exact advice. Only complete nonnegative integer costs enter."""
+import argparse
+from functools import lru_cache
+import gzip
+from itertools import combinations
+import json
+import numpy as np
+
+MISSING=-32768
+BIG=10**15
+BASE=(
+ ('cost_ord','catalogue_control','ordinal4096','strict rank of original edge cost'),
+ ('nn_min','proximity','neighbors','lesser endpoint strictly cheaper neighbor count'),
+ ('nn_max','proximity','neighbors','greater endpoint strictly cheaper neighbor count'),
+ ('tie_max','proximity','neighbors','maximum endpoint count of other edges tying target'),
+ ('lune_count','proximity','vertices','third vertices nearer to both endpoints than the ends are to each other'),
+ ('minimax_ord','tree','ordinal4096','single-link minimax distance'),
+ ('tree_excess_ord','tree','ordinal4096','cost minus single-link minimax distance'),
+ ('trop_twohop_ord','tropical','ordinal4096','least two-hop cost minus direct cost, all third vertices'),
+ ('trop_minor_nonzero','tropical','ordered_minors','nonzero disjoint oriented 2x2 assignment gaps'),
+ ('trop_minor_max_ord','tropical','ordinal4096','largest absolute 2x2 assignment gap'),
+ ('gauge_ord','additive_low_rank','ordinal4096','0070 A2 signed off-diagonal residual before SVD, exact'),
+ ('gauge_abs_ord','additive_low_rank','ordinal4096','absolute exact off-diagonal additive residual'),
+ ('poly_price_ord','polyhedral','ordinal4096','forced increase in local degree lower estimate at zero prices'),
+ ('poly_gauge_ord','polyhedral','ordinal4096','forced increase in local degree lower estimate at exact additive prices'),
+ ('exchange_bestorient_ord','exchange','ordinal4096','largest possibly improving disjoint 2-edge gap'),
+ ('exchange_worstorient_ord','exchange','ordinal4096','largest gain guaranteed for either orientation if the second edge occurs'),
+ ('exchange_incompatible','exchange','edges','number of disjoint edges strictly incompatible with target'),
+ ('exchange_possible','exchange','edges','number of disjoint edges with at least one improving reconnection'),
+ ('exchange_jv_margin_ord','exchange','ordinal4096','ordered margin of the covered third-star predicate; rank alone is not a certificate'),
+ ('exchange_3proxy_ord','exchange','ordinal4096','largest unconstrained three-edge replacement cost gap'),
+)
+CONTEXT_NAMES=('cost_ord','tree_excess_ord','trop_twohop_ord','gauge_ord','poly_price_ord')
+CONTEXTS=('adj_any','adj_all','best2_any','best2_all','best3_any','best3_all')
+BASE_POS={x[0]: i for i,x in enumerate(BASE)}
+NAMES=list(BASE)
+for name in CONTEXT_NAMES:
+ k=BASE[BASE_POS[name]][1]
+ for q in CONTEXTS:
+  NAMES.append((name+'__'+q,k,'ordinal4096',q+' aggregate of '+name))
+
+def pairs(xs):
+ if not xs:
+  yield ()
+  return
+ a=xs[0]
+ for b in xs[1:]:
+  for rest in pairs(tuple(x for x in xs[1:] if x!=b)):
+   yield ((a,b),)+rest
+
+@lru_cache(maxsize=None)
+def layout(n):
+ a,b=np.triu_indices(n,1)
+ m=len(a)
+ idx=np.full((n,n),-1,np.int16)
+ idx[a,b]=idx[b,a]=np.arange(m,dtype=np.int16)
+ oth=np.array([[v for v in range(n) if v not in (x,y)] for x,y in zip(a,b)],dtype=np.int16)
+ touch=(a[:,None]==a)|(b[:,None]==b)|(a[:,None]==b)|(b[:,None]==a)
+ adj=touch & ~np.eye(m,dtype=bool)
+ orth=~touch
+ if n>=6:
+  rm=np.array(list(pairs(tuple(range(6)))),dtype=np.int16)
+  subs=np.array(list(combinations(range(n),6)),dtype=np.int16)
+  trip=idx[subs[:,rm[:,:,0]],subs[:,rm[:,:,1]]]
+  oldsets=[set(tuple(z) for z in row) for row in rm]
+  alt=np.array([[j for j,s in enumerate(oldsets) if not (oldsets[i]&s)] for i in range(len(rm))],dtype=np.int16)
+  assert alt.shape==(15,8)
+  trip_flat=trip.reshape(-1)
+  f=trip[:,:,[1,2,0]].reshape(-1)
+  g=trip[:,:,[2,0,1]].reshape(-1)
+ else:
+  trip=alt=trip_flat=f=g=None
+ return a,b,idx,oth,adj,orth,trip,alt,trip_flat,f,g
+
+def ordinal(raw):
+ ans=np.full(len(raw),MISSING,dtype=np.int16)
+ okay=raw!=-BIG
+ vals=raw[okay]
+ if len(vals):
+  ranks=np.searchsorted(np.sort(vals),vals,side='left')
+  ans[okay]=ranks*4096//max(1,len(vals)-1)
+ return ans
+
+def exact_gauge(c,a,b):
+ n=len(c); s=c.sum(axis=1)
+ # 2(n-1)(n-2) times residual. This is positive scale across an instance.
+ return 2*(n-1)*(n-2)*c[a,b]-2*(n-1)*(s[a]+s[b])+2*s.sum()
+
+def local_price_increase(d,a,b,oth):
+ # Each endpoint independently pays its two cheapest incident edge slots.
+ c=d[a,b]
+ v=np.where(np.eye(len(d),dtype=bool),BIG,d)
+ ordered=np.partition(v,1,axis=1)[:,:2].sum(axis=1)
+ return 2*c+d[a[:,None],oth].min(axis=1)+d[b[:,None],oth].min(axis=1)-ordered[a]-ordered[b]
+
+def emit(matrix, extras=False):
+ c=np.asarray(matrix)
+ if c.ndim!=2 or c.shape[0]!=c.shape[1] or not 4<=len(c)<=14 or c.dtype.kind not in 'iu' or not np.array_equal(c,c.T) or np.any(c.diagonal()) or np.any(c<0) or np.any(c>10**6):
+  raise ValueError('unadmitted exact cost matrix')
+ c=c.astype(np.int64,copy=False)
+ n=len(c)
+ a,b,idx,oth,adj,orth,trip,alt,tflat,tf,tg=layout(n)
+ m=len(a)
+ ce=c[a,b]
+ ca,cb=c[a[:,None],oth],c[b[:,None],oth]
+ ea,eb=(ca<ce[:,None]).sum(axis=1),(cb<ce[:,None]).sum(axis=1)
+ ta,tb=(ca==ce[:,None]).sum(axis=1),(cb==ce[:,None]).sum(axis=1)
+ d=c.copy()
+ for j in range(n):
+  np.minimum(d,np.maximum(d[:,j,None],d[j,None,:]),out=d)
+ mini=d[a,b]
+ r1=c[a[:,None],a]+c[b[:,None],b]
+ r2=c[a[:,None],b]+c[b[:,None],a]
+ old=ce[:,None]+ce
+ gg1=old-r1; gg2=old-r2
+ low=np.minimum(gg1,gg2); high=np.maximum(gg1,gg2)
+ best2=np.where(orth,low,-BIG).max(axis=1)
+ best2ties=orth & (low==best2[:,None])
+ signed=exact_gauge(c,a,b)
+ z=np.zeros_like(c); z[a,b]=z[b,a]=signed
+ gauge_price=local_price_increase(z,a,b,oth)
+ jv=ce[:,None,None]+c[oth[:,:,None],oth[:,None,:]]-np.maximum(ca[:,:,None]+cb[:,None,:],cb[:,:,None]+ca[:,None,:])
+ np.copyto(jv,BIG,where=np.eye(n-2,dtype=bool)[None,:,:])
+ jv_min=jv.min(axis=2)
+ if trip is not None:
+  w=ce[trip].sum(axis=2)
+  alternative=np.minimum.reduce([w[:,alt[:,q]] for q in range(alt.shape[1])])
+  gap=w-alternative
+  gp=np.repeat(gap.reshape(-1),3)
+  best3=np.full(m,-BIG,dtype=np.int64)
+  np.maximum.at(best3,tflat,gp)
+  good=(gp==best3[tflat])
+  kk,ff,gg=tflat[good],tf[good],tg[good]
+ else:
+  best3=np.full(m,-BIG,dtype=np.int64)
+  kk=ff=gg=np.empty(0,dtype=np.int16)
+ cols=[
+  ordinal(ce),np.minimum(ea,eb),np.maximum(ea,eb),np.maximum(ta,tb),
+  (np.maximum(ca,cb)<ce[:,None]).sum(axis=1),ordinal(mini),ordinal(ce-mini),
+  ordinal((ca+cb).min(axis=1)-ce),
+  (orth&(gg1!=0)).sum(axis=1)+(orth&(gg2!=0)).sum(axis=1),
+  ordinal(np.where(orth,np.maximum(np.abs(gg1),np.abs(gg2)),-BIG).max(axis=1)),
+  ordinal(signed),ordinal(np.abs(signed)),
+  ordinal(local_price_increase(c,a,b,oth)),ordinal(gauge_price),
+  ordinal(np.where(orth,high,-BIG).max(axis=1)),
+  ordinal(best2),(orth&(low>0)).sum(axis=1),(orth&(high>0)).sum(axis=1),
+  ordinal(jv_min.max(axis=1)),ordinal(best3),
+ ]
+ for key in CONTEXT_NAMES:
+  v=cols[BASE_POS[key]].astype(np.int16,copy=False)
+  for context in (adj,best2ties):
+   cols.extend([np.where(context,v[None,:],MISSING).max(axis=1),np.where(context,v[None,:],32767).min(axis=1)])
+  bot=np.full(m,32767,dtype=np.int16)
+  top=np.full(m,MISSING,dtype=np.int16)
+  np.minimum.at(bot,kk,np.minimum(v[ff],v[gg]))
+  np.maximum.at(top,kk,np.maximum(v[ff],v[gg]))
+  bot[bot==32767]=MISSING
+  cols.extend([top,bot])
+ for i in range(len(BASE),len(cols)):
+  cols[i]=np.where(cols[i]==32767,MISSING,cols[i])
+ x=np.asarray(cols,dtype=np.int16).T.copy()
+ if not extras:
+  return x
+ q=jv_min.max(axis=1); wj=jv_min.argmax(axis=1)
+ return x, {"gauge":signed,"jv_margin":q,"jv_witness":oth[np.arange(m),wj],"pairs":np.stack((a,b),axis=1)}
+
+def derive_file(src,out):
+ batches=[]
+ with gzip.open(src,'rt',encoding='utf-8') as handle:
+  for i,line in enumerate(handle):
+   v=json.loads(line)
+   if set(v)!={'matrix'}:
+    raise ValueError('not the bound cost-only input format')
+   c=v['matrix']; n=len(c)
+   if n<=14:
+    a, x=emit(c,True)
+    batches.append((a,x['jv_margin'],x['gauge']))
+   else:
+    m=n*(n-1)//2
+    batches.append((np.full((m,len(NAMES)),MISSING,dtype=np.int16),np.zeros(m,np.int64),np.zeros(m,np.int64)))
+   if (i+1)%500==0:
+    print(f"processed {i+1} cost matrices",flush=True)
+ A=np.concatenate([a[0] for a in batches]); J=np.concatenate([a[1] for a in batches]); G=np.concatenate([a[2] for a in batches])
+ if A.shape!=(375180,len(NAMES)): raise ValueError(A.shape)
+ np.savez(out,A=A,J=J,G=G)
+ print(f'{A.shape} exact advice, graph costs only; larger widths absent',flush=True)
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser()
+ p.add_argument('costs')
+ p.add_argument('output')
+ arg=p.parse_args()
+ derive_file(arg.costs,arg.output)
+

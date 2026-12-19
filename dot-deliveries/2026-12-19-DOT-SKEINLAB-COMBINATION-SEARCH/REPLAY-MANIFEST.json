@@ -1,0 +1,48 @@
+{
+  "archive": {
+    "name": "0072-replay-evidence.zip",
+    "visibility": "owner-only, not repository",
+    "bytes": 121704,
+    "sha256": "4429ba27ca5c4c0fb6a8b08f10b497231163c12ed221b67bb0afdd827817021a"
+  },
+  "members": {
+    "RAW-AUDIT.json": {
+      "bytes": 552723,
+      "sha256": "f289ad145654186e6396b5d1f541a47530247b6ae419123855029d2fb16fea0c"
+    },
+    "FALSIFICATION-TAPE.jsonl": {
+      "bytes": 516928,
+      "sha256": "819041a3b8b09a69f700f9f77395e0e3e6692462da498295169c571adbce2148"
+    },
+    "PROOF-CONTRAST.json": {
+      "bytes": 302193,
+      "sha256": "b8d8d1c4507a6d7ea0e082c019d78dfdfc45998a739a89faa0fe94e3a2c23c52"
+    },
+    "FOLLOWUP.json": {
+      "bytes": 87395,
+      "sha256": "8f0823b3ade8d96bc1cb8c213f9779aba0736969c8e1f0674c527cb761e1ad39"
+    }
+  },
+  "regenerable_advice_not_bundled": {
+    "EXACT-ADVICE.npz": {
+      "bytes": 43521604,
+      "sha256": "438d9ab623dfceed4971a43e51a0c20ca91206143191f3b1d533bad73a988be6"
+    }
+  },
+  "primary_second_run_identity": [
+    "RAW-AUDIT.json",
+    "EXACT-AUDIT.json",
+    "BENCH-BYTES.json",
+    "METAMORPHIC.json",
+    "EXACT-ADVICE.npz",
+    "FROZEN-RULES.json",
+    "COMPARE.json",
+    "FALSIFICATION.json",
+    "FALSIFICATION-TAPE.jsonl",
+    "PROOF-CONTRAST.json",
+    "VERIFY.json"
+  ],
+  "supplement_second_run_identity": [
+    "FOLLOWUP.json"
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "R01": {
+    "available_seeds": 6,
+    "visited_seeds": 6,
+    "metric_edits": 12,
+    "proposals": 288,
+    "accepted_improvements": 26,
+    "capped_arms": 12,
+    "first": null,
+    "seed_sizes": [
+      10,
+      12,
+      12,
+      12,
+      14,
+      14
+    ]
+  },
+  "R02": {
+    "available_seeds": 6,
+    "visited_seeds": 6,
+    "metric_edits": 12,
+    "proposals": 288,
+    "accepted_improvements": 1,
+    "capped_arms": 12,
+    "first": null,
+    "seed_sizes": [
+      8,
+      8,
+      8,
+      10,
+      10,
+      12
+    ]
+  },
+  "R05": {
+    "available_seeds": 6,
+    "visited_seeds": 6,
+    "metric_edits": 12,
+    "proposals": 288,
+    "accepted_improvements": 0,
+    "capped_arms": 12,
+    "first": null,
+    "seed_sizes": [
+      8,
+      8,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  "R06": {
+    "available_seeds": 6,
+    "visited_seeds": 4,
+    "metric_edits": 7,
+    "proposals": 144,
+    "accepted_improvements": 10,
+    "capped_arms": 6,
+    "first": {
+      "witness": {
+        "n": 12,
+        "costs": [
+          813,
+          838,
+          820,
+          981,
+          1438,
+          1211,
+          1102,
+          893,
+          1036,
+          1254,
+          1173,
+          829,
+          829,
+          956,
+          1387,
+          1173,
+          1069,
+          877,
+          1009,
+          1212,
+          1135,
+          876,
+          875,
+          1212,
+          1038,
+          955,
+          827,
+          913,
+          1069,
+          1007,
+          1067,
+          1597,
+          1342,
+          1211,
+          957,
+          1136,
+          1389,
+          1297,
+          955,
+          862,
+          827,
+          827,
+          799,
+          877,
+          848,
+          837,
+          876,
+          1069,
+          911,
+          828,
+          849,
+          822,
+          932,
+          836,
+          813,
+          813,
+          876,
+          817,
+          829,
+          815,
+          848,
+          955,
+          913,
+          848,
+          829,
+          815
+        ],
+        "edge": [
+          4,
+          9
+        ],
+        "edge_id": 42,
+        "label": "O",
+        "with": [
+          10045,
+          [
+            0,
+            3,
+            1,
+            8,
+            7,
+            11,
+            10,
+            5,
+            6,
+            9,
+            4,
+            2
+          ]
+        ],
+        "without": [
+          10045,
+          [
+            0,
+            3,
+            1,
+            8,
+            9,
+            11,
+            10,
+            5,
+            6,
+            7,
+            4,
+            2
+          ]
+        ]
+      },
+      "atom_values": [
+        4032,
+        3717
+      ],
+      "seed_case": "e842c9fbc1ef63d2003b6b7b29885f9740ee1f586490f4f016db2926659d43ea",
+      "labelling_oracle": "edge-seen DP and independent bounded oracle"
+    },
+    "seed_sizes": [
+      12,
+      14,
+      12,
+      12
+    ]
+  },
+  "R07": {
+    "available_seeds": 6,
+    "visited_seeds": 6,
+    "metric_edits": 12,
+    "proposals": 288,
+    "accepted_improvements": 4,
+    "capped_arms": 12,
+    "first": null,
+    "seed_sizes": [
+      10,
+      8,
+      8,
+      10,
+      14,
+      14
+    ]
+  },
+  "R08": {
+    "available_seeds": 6,
+    "visited_seeds": 6,
+    "metric_edits": 12,
+    "proposals": 288,
+    "accepted_improvements": 0,
+    "capped_arms": 12,
+    "first": null,
+    "seed_sizes": [
+      14,
+      14,
+      14,
+      14,
+      14,
+      14
+    ]
+  }
+}

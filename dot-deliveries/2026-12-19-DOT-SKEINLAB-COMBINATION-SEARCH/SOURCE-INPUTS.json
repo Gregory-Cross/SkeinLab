@@ -1,0 +1,276 @@
+{
+  "sources": [
+    {
+      "key": "70",
+      "commit": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/TABLE-MANIFEST.json",
+      "git_blob": "292b8bd945529dc81eda2fc616141f2a2ef2b3f0"
+    },
+    {
+      "key": "70join",
+      "commit": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/JOIN.json",
+      "git_blob": "78f77965ac7feb59ac1ed3df213818053eb091cf"
+    },
+    {
+      "key": "54",
+      "commit": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/CASE.json",
+      "git_blob": "eaad705d526ec3c67d9faa31d8066ab4f8ffd8dc"
+    },
+    {
+      "key": "68",
+      "commit": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/REFERENCES.md",
+      "git_blob": "31dea54f4b44959c273ae8d29f8912e0aa20fe84"
+    },
+    {
+      "key": "61",
+      "commit": "bfd18091b26d57e1a97db094f7a86118471a7dfc",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SEVEN-CITY-NOTE/REPORT.md",
+      "git_blob": "5eabdd4abde126d311edddfda045c11ebe77b0f7"
+    },
+    {
+      "key": "60ev",
+      "commit": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/EVIDENCE.json",
+      "git_blob": "715f8d23243af62087768744f093475d67ef3eed"
+    },
+    {
+      "key": "68proof",
+      "commit": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/REPORT.md",
+      "git_blob": "d760bdd44cd7254249b7eba9235e5afdb0909ac4"
+    },
+    {
+      "key": "64proof",
+      "commit": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REPORT.md",
+      "git_blob": "5fe3f39f6e3b1c0dfbef89ac79ac61b71cb2875b"
+    },
+    {
+      "key": "38proof",
+      "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/PROOF.md",
+      "git_blob": "c56e1521a163216aef33cac768b33616362f9419"
+    },
+    {
+      "key": "33",
+      "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/REPORT.md",
+      "git_blob": "30ac7495848c2703efd27c46753652ac4fd3ad1d"
+    },
+    {
+      "key": "41",
+      "commit": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/REPORT.md",
+      "git_blob": "71cf9b828fed10ab4e05137abd4ae803def0669a"
+    }
+  ],
+  "bounded_witnesses": [
+    {
+      "name": "0054",
+      "n": 10,
+      "costs": [
+        13,
+        16,
+        19,
+        15,
+        10,
+        12,
+        3,
+        7,
+        18,
+        8,
+        17,
+        16,
+        13,
+        16,
+        19,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        18,
+        15,
+        17,
+        19,
+        11,
+        0,
+        5,
+        2,
+        2,
+        18,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 37,
+      "without": 42,
+      "incumbent": [
+        0,
+        6,
+        9,
+        4,
+        5,
+        8,
+        1,
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "name": "0060",
+      "n": 10,
+      "costs": [
+        18,
+        21,
+        24,
+        20,
+        15,
+        17,
+        8,
+        12,
+        23,
+        8,
+        17,
+        16,
+        13,
+        16,
+        42,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        41,
+        15,
+        17,
+        42,
+        11,
+        0,
+        5,
+        2,
+        2,
+        41,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 47,
+      "without": 52,
+      "incumbent": [
+        0,
+        6,
+        9,
+        4,
+        5,
+        8,
+        1,
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "name": "0061-equality",
+      "n": 7,
+      "costs": [
+        12,
+        12,
+        16,
+        13,
+        13,
+        12,
+        12,
+        16,
+        8,
+        16,
+        11,
+        16,
+        16,
+        8,
+        11,
+        12,
+        12,
+        8,
+        12,
+        12,
+        12
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 73,
+      "without": 72
+    },
+    {
+      "name": "0061-strict-underbid",
+      "n": 7,
+      "costs": [
+        24,
+        24,
+        32,
+        26,
+        26,
+        23,
+        24,
+        32,
+        16,
+        32,
+        22,
+        32,
+        32,
+        16,
+        22,
+        24,
+        24,
+        16,
+        24,
+        24,
+        24
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 145,
+      "without": 144
+    }
+  ]
+}

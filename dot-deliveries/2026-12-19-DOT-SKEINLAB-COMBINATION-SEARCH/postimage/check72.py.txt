@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Independent bounded exact witnesses; never imports the advice implementation."""
+from functools import lru_cache
+from fractions import Fraction
+from itertools import combinations,permutations
+from math import lcm
+import numpy as np
+from scipy.optimize import linprog
+
+def matrix(n,costs):
+ a,b=np.triu_indices(n,1)
+ W=np.zeros((n,n),dtype=np.int64); W[a,b]=W[b,a]=costs
+ return W
+
+@lru_cache(maxsize=None)
+def tours(n):
+ if not 4<=n<=10:
+  raise ValueError('literal oracle is confined to tiny 4..10 cases')
+ rows=np.array([(0,)+s for s in permutations(range(1,n)) if s[0]<s[-1]],dtype=np.int8)
+ a,b=np.triu_indices(n,1)
+ ix=np.full((n,n),-1,dtype=np.int8)
+ ix[a,b]=ix[b,a]=np.arange(len(a),dtype=np.int8)
+ edges=ix[rows,np.roll(rows,-1,axis=1)]
+ sbits=np.left_shift(np.uint64(1),np.arange(len(a),dtype=np.uint64))
+ bits=np.bitwise_or.reduce(sbits[edges],axis=1)
+ # Every anchored unoriented order has exactly n distinct visited vertices and n distinct edges.
+ assert len(np.unique(bits))==len(bits)
+ return rows,edges,bits,sbits
+
+def enumeration(C):
+ n=len(C); seq,edge,bits,sbits=tours(n)
+ v=C[np.triu_indices(n,1)]
+ cost=v[edge].sum(axis=1,dtype=np.int64)
+ O=int(cost.min()); win=bits[cost==O]
+ anyb=np.bitwise_or.reduce(win); allb=np.bitwise_and.reduce(win)
+ kinds=np.asarray((anyb&sbits)!=0,dtype=np.uint8)+np.asarray((allb&sbits)!=0,dtype=np.uint8)
+ return cost,kinds,O
+
+def enumerate_pair(C,k,v=None):
+ n=len(C)
+ tours0,_,bits,sbits=tours(n)
+ vals=enumeration(C)[0] if v is None else v
+ includes=(bits&sbits[k])!=0
+ out=[]
+ for sel in (includes,~includes):
+  idx=np.flatnonzero(sel); a=int(idx[np.argmin(vals[idx])])
+  out.append([int(vals[a]),tours0[a].tolist()])
+ return out
+
+def dp(C):
+ """Conventional anchored subset oracle only for public fixed cases n<=14."""
+ n=len(C)
+ if not 4<=n<=14: raise ValueError('small-case oracle cap')
+ NN=1<<(n-1); big=10**12
+ edges=[[int(v) for v in r] for r in C]
+ a=[[big]*n for _ in range(NN)]; back=[[0]*n for _ in range(NN)]
+ a[0][0]=0
+ for u in range(1,n): a[1<<(u-1)][u]=edges[0][u]
+ for S in range(1,NN):
+  rest=(NN-1)^S
+  bit=S
+  while bit:
+   h=bit&-bit; bit^=h
+   u=h.bit_length()
+   vcost=a[S][u]
+   tmp=rest
+   while tmp:
+    hh=tmp&-tmp; tmp^=hh; v=hh.bit_length()
+    T=S|hh; cand=vcost+edges[u][v]
+    if cand<a[T][v]:
+     a[T][v]=cand; back[T][v]=u
+ end=min(range(1,n),key=lambda v:a[-1][v]+edges[v][0])
+ O=a[-1][end]+edges[end][0]
+ T=NN-1; rev=[]; u=end
+ while u:
+  rev.append(u); v=back[T][u]; T^=1<<(u-1); u=v
+ return O,[0]+rev[::-1]
+
+def dp_pair(C,k):
+ n=len(C); a,b=np.triu_indices(n,1); i,j=int(a[k]),int(b[k]); M=int(np.max(abs(C)))*(2*n)+1
+ out=[]
+ for force in (True,False):
+  B=C.copy(); B[i,j]+=(-M if force else M); B[j,i]=B[i,j]
+  opt,tour=dp(B)
+  contains=any({u,v}=={i,j} for u,v in zip(tour,tour[1:]+tour[:1],strict=True))
+  assert contains==force
+  val=sum(int(C[u,v]) for u,v in zip(tour,tour[1:]+tour[:1],strict=True))
+  assert val==opt+(M if force else 0)
+  out.append([val,tour])
+ return out
+
+def jv_margin(C,i,j,r):
+ if i==j or r in (i,j) or len(C)<4: raise ValueError('malformed JV witness')
+ x=[v for v in range(len(C)) if v not in (i,j,r)]
+ return min(int(C[i,j]+C[r,w]-max(C[i,r]+C[j,w],C[i,w]+C[j,r])) for w in x)
+
+def check_jv(C,i,j):
+ scores=[(jv_margin(C,i,j,r),r) for r in range(len(C)) if r not in (i,j)]
+ return max(scores) # proof iff positive; index is evidence only, not a feature
+
+def max3_literal(C,k):
+ """Exhaust exact hidden-edge fibers on n<=8; independent of 0068 compression."""
+ n=len(C)
+ if n>8: return {'status':'not-tried-n>8'}
+ _,_,bits,sbits=tours(n)
+ V=enumeration(C)[0]; a,b=np.triu_indices(n,1)
+ i,j=int(a[k]),int(b[k]); take=(bits&sbits[k])!=0
+ wins=[]
+ for r in range(n):
+  if r in (i,j): continue
+  H=~(np.isin(a,[i,j,r])|np.isin(b,[i,j,r]))
+  hidden=np.bitwise_or.reduce(sbits[H],initial=np.uint64(0))
+  v=bits&hidden
+  codes,inverse=np.unique(v,return_inverse=True)
+  x=np.full(len(codes),10**12,dtype=np.int64); y=x.copy()
+  np.minimum.at(x,inverse[take],V[take]); np.minimum.at(y,inverse[~take],V[~take])
+  m=(x<10**12)
+  z=(x[m]-y[m]).min()
+  wins.append([int(z),r,int(m.sum())])
+ z,r,f=max(wins)
+ return {'status':'strict-certificate' if z>0 else 'open','least_gap':z,'city':r,'marked_fibers_for_city':f}
+
+@lru_cache(maxsize=None)
+def lp_mats(n):
+ a,b=np.triu_indices(n,1)
+ cuts=[]
+ # Unique complementary representatives: shore omits 0, size in [2,n-2].
+ for k in range(2,n-1):
+  for s in combinations(range(1,n),k):
+   z=sum(1<<u for u in s); cuts.append(z)
+ cuts=np.asarray(cuts,dtype=np.int64)
+ side=np.not_equal((cuts[:,None]>>a)&1,(cuts[:,None]>>b)&1).astype(np.int64)
+ degree=np.array([(a==i)|(b==i) for i in range(n)],dtype=np.int64)
+ return side,degree,cuts
+
+def frac(x):
+ return Fraction(float(x)).limit_denominator(4096)
+def frac_s(x):
+ return [int(x.numerator),int(x.denominator)]
+
+def check_lp_payload(C,k,proof,O):
+ T,B,_=lp_mats(len(C)); cost=C[np.triu_indices(len(C),1)]
+ m=len(cost); n=len(C)
+ if 'primal' in proof:
+  a=[Fraction(0) for _ in range(m)]; seen=set()
+  for i,x,d in proof['primal']:
+   assert 0<=i<m and i not in seen and d>0
+   seen.add(i); a[i]=Fraction(x,d)
+  L=lcm(*(v.denominator for v in a))
+  assert L<=2**31
+  y=np.array([int(L*v) for v in a],dtype=np.int64)
+  assert y[k]==L and y.min()>=0 and y.max()<=L
+  assert np.all(B@y==2*L) and np.all(T@y>=2*L)
+  val=sum(Fraction(int(z))*v for z,v in zip(cost,a,strict=True))
+  assert proof['primal_value']==frac_s(val)
+ if 'dual' in proof:
+  dd=proof['dual']
+  h=[Fraction(*u) for u in dd['degree']]
+  assert len(h)==n
+  forced=Fraction(*dd['forced']); mat=[Fraction(0) for _ in range(m)]
+  for i,alpha in enumerate(h):
+   for q in np.flatnonzero(B[i]): mat[q]+=alpha
+  mat[k]+=forced; cc=Fraction(0); uu=Fraction(0)
+  seen=set()
+  for j,x,d in dd['cut']:
+   assert j not in seen and d>0 and 0<=j<len(T) and x<=0
+   seen.add(j); y=Fraction(x,d); cc+=y
+   for q in np.flatnonzero(T[j]): mat[q]-=y
+  seen=set()
+  for j,x,d in dd['upper']:
+   assert j not in seen and d>0 and 0<=j<m and x<=0
+   seen.add(j); y=Fraction(x,d); uu+=y; mat[j]+=y
+  assert all(a<=int(z) for a,z in zip(mat,cost,strict=True))
+  val=2*sum(h)+forced-2*cc+uu
+  assert proof['dual_value']==frac_s(val)
+ if proof['status']=='strict-certificate':
+  assert Fraction(*proof['dual_value'])>O
+ elif proof['status']=='exact-open':
+  assert Fraction(*proof['primal_value'])<=O
+
+def forced_lp(C,k,O):
+ n=len(C); T,B,_=lp_mats(n)
+ a,b=np.triu_indices(n,1); cost=C[a,b]; m=len(cost)
+ e=np.zeros(m,dtype=np.int64); e[k]=1
+ lp=linprog(cost,A_eq=np.vstack((B,e)),b_eq=np.r_[np.repeat(2,n),1],
+            A_ub=-T,b_ub=np.repeat(-2,len(T)),bounds=(0,1),method='highs',
+            options={'time_limit':5.0})
+ if not lp.success:
+  return {'status':'capped' if lp.status==1 else 'proposal-unavailable','proposer_code':int(lp.status)}
+ proof={'status':'numerical-only'}
+ x=[frac(v) for v in lp.x]
+ val=sum(int(w)*q for w,q in zip(cost,x,strict=True))
+ p={'status':'numerical-only','primal':[[i,*frac_s(q)] for i,q in enumerate(x) if q], 'primal_value':frac_s(val)}
+ try: check_lp_payload(C,k,p,O)
+ except AssertionError: pass
+ else: proof.update(p)
+ y=[frac(v) for v in lp.eqlin.marginals]
+ c=[frac(v) for v in lp.ineqlin.marginals]
+ u=[frac(v) for v in lp.upper.marginals]
+ v=2*sum(y[:-1])+y[-1]-2*sum(c)+sum(u)
+ d={'status':'numerical-only','dual':{'degree':[frac_s(q) for q in y[:-1]],'forced':frac_s(y[-1]),
+      'cut':[[i,*frac_s(q)] for i,q in enumerate(c) if q],'upper':[[i,*frac_s(q)] for i,q in enumerate(u) if q]},'dual_value':frac_s(v)}
+ try: check_lp_payload(C,k,d,O)
+ except AssertionError: pass
+ else: proof.update(d)
+ if 'primal_value' in proof and Fraction(*proof['primal_value'])<=O: proof['status']='exact-open'
+ elif 'dual_value' in proof and Fraction(*proof['dual_value'])>O: proof['status']='strict-certificate'
+ else: proof['status']='reconstruction-unresolved'
+ check_lp_payload(C,k,proof,O)
+ return proof
+

@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Sealed-rule evaluation/falsification on the declared development and tiny controls."""
+import argparse
+from collections import Counter,defaultdict
+import gzip
+from itertools import permutations
+import json
+from pathlib import Path
+from time import monotonic
+import numpy as np
+from advice72 import MISSING,emit
+from audit72 import jd,sha,split,transposition_control
+from check72 import (check_jv,check_lp_payload,dp,dp_pair,enumeration,enumerate_pair,forced_lp,
+                     max3_literal,matrix,tours)
+
+def fired(A,rule):
+ ret=np.ones(len(A),dtype=bool)
+ for k in rule['atoms']:
+  v=A[:,k['index']].astype(np.int64,copy=False)
+  ret&=(v!=MISSING)&(v*k['direction']>=k['oriented_threshold'])
+ return ret
+
+def check_marks(C,A,J,book):
+ r=book['proof_control']
+ target=(J>0)&(A[:,r['gauge_col']]>=r['threshold'])
+ return [fired(A,k) for k in book['rules']]+[target]
+
+def describe(C,k,V=None,opts=None):
+ n=len(C); vals=C[np.triu_indices(n,1)].tolist(); e=np.stack(np.triu_indices(n,1),axis=1)[k].tolist()
+ pair=opts if opts is not None else enumerate_pair(C,k,V) if n<=10 else dp_pair(C,k)
+ label=('O' if pair[0][0]==pair[1][0] else 'R' if pair[0][0]<pair[1][0] else 'E')
+ return {'n':n,'costs':vals,'edge':e,'edge_id':k,'label':label,'with':pair[0],'without':pair[1]}
+
+def compare(root,out,book,groups,index,arr,costs):
+ t=np.load(root/'grade/TRUTH.npy',mmap_mode='r')
+ A,J=arr['A'],arr['J']; s=index[t[index,1]==0]; y=t[s,0]; gends=np.array([q['end'] for q in groups])
+ assert not ((t[index,0]!=0)&(t[index,1]!=0)).any()
+ out0={}
+ refs={}; take={}
+ masks=check_marks(None,A[s],J[s],book)
+ rules=book['rules']+[book['proof_control']]
+ union=np.logical_or.reduce(masks[:-1]) if len(masks)>1 else np.zeros_like(y,dtype=bool)
+ out0['overall']={'open_edges':len(s),'E':int((y==0).sum()),'O':int((y==1).sum()),'R':int((y==2).sum()),
+                  'empirical_union_E':int((union&(y==0)).sum()),'empirical_union_O':int((union&(y==1)).sum()),
+                  'empirical_union_R':int((union&(y==2)).sum())}
+ bad={}
+ for r,m in zip(rules,masks,strict=True):
+  q=r['r']; counts={u:int((m&(y==i)).sum()) for i,u in enumerate('EOR')}
+  out0[q]=counts; refers=s[m&(y==0)][:12].tolist(); take[q]=refers
+  for z in refers:
+   i=int(np.searchsorted(gends,z,side='right')); refs[z]=i
+  if counts['O'] or counts['R']:
+   z=int(s[np.flatnonzero(m&(y!=0))[0]]); i=int(np.searchsorted(gends,z,side='right')); g=groups[i]
+   ex=describe(costs[i],z-g['start'])
+   assert ex['label'] in 'OR'
+   bad[q]=dict(case=g['id'],family=g['family'],public_global_edge=z,witness=ex)
+  if q=='P01': assert not (counts['O'] or counts['R'])
+ jd(dict(counts=out0,first_protected=bad,first_positive_ids=take),out/'COMPARE.json')
+ print('comparison',out0,flush=True)
+ return out0,bad,refs,take
+
+def orbit_reps(n,q):
+ a,b=np.triu_indices(n,1); idx=np.zeros((n,n),dtype=np.int16)
+ idx[a,b]=idx[b,a]=np.arange(len(a),dtype=np.int16)
+ perms=np.array(list(permutations(range(n))),dtype=np.int16)
+ move=idx[perms[:,a],perms[:,b]]
+ powers=np.array([q**k for k in range(len(a))],dtype=np.int64)
+ seen=np.zeros(q**len(a),dtype=bool)
+ for k in range(len(seen)):
+  if seen[k]: continue
+  c=(k//powers)%q
+  images=np.unique(c[move]@powers)
+  assert not np.any(seen[images])
+  seen[images]=True
+  yield c+1,len(images)
+ assert seen.all()
+
+def counters():
+ return defaultdict(lambda:Counter({'E':0,'O':0,'R':0}))
+class Trials:
+ def __init__(self,book,limits):
+  self.book=book; self.rules=book['rules']+[book['proof_control']]
+  self.stats={}; self.first={}; self.replay=[]; self.graph_count=Counter()
+  self.start=monotonic(); self.limits=limits; self.cap=False
+ def ready(self):
+  good=monotonic()-self.start<self.limits
+  self.cap|=not good
+  return good
+ def apply(self,C,stage,case):
+  V,Y,O=enumeration(C); A,Q=emit(C,True)
+  diag=check_marks(C,A,Q['jv_margin'],self.book)
+  ac=self.stats.setdefault(stage,counters())
+  rows={}; exact=[]
+  for r,re in zip(self.rules,diag,strict=True):
+   hh=np.where(re)[0]; q=r['r']
+   for a,b in enumerate('EOR'): ac[q][b]+=int((Y[hh]==a).sum())
+   hits=[int(k) for k in hh if Y[k]!=0]; rows[q]={'E':len(hh)-len(hits),'O':int((Y[hh]==1).sum()),'R':int((Y[hh]==2).sum())}
+   if hits and q not in self.first.get(stage,{}):
+    k=hits[0]; ex=describe(C,k,V)
+    self.first.setdefault(stage,{})[q]={'case':case,'witness':ex,
+     'atom_values':{a['column']:int(A[k,a['index']]) for a in r.get('atoms',[])}}
+    z=dp_pair(C,k)
+    assert [a[0] for a in z]==[ex['with'][0],ex['without'][0]]
+   if q=='P01':
+    assert not hits
+    for k in hh:
+     k=int(k); i,j=map(int,Q['pairs'][k])
+     bound,r=check_jv(C,i,j)
+     assert bound>0
+     exact.append([k,bound,r])
+  self.graph_count[stage]+=1
+  self.replay.append([stage,case,len(C),O,rows,exact])
+  return A,Q,Y,V
+
+def seed_variants(w,rng,count):
+ C=matrix(w['n'],w['costs']); n=len(C); a,b=np.triu_indices(n,1)
+ tour=w['incumbent']; used={frozenset((i,j)) for i,j in zip(tour,tour[1:]+tour[:1],strict=True)}
+ spare=np.array([i for i,(u,v) in enumerate(zip(a,b,strict=True)) if frozenset((u,v)) not in used])
+ for k in range(count):
+  p=rng.integers(-5,6,n,dtype=np.int64)
+  D=C+p[:,None]+p[None,:]
+  extra=np.zeros(len(a),dtype=np.int64)
+  k0=int(rng.integers(0,len(spare)+1))
+  ii=rng.choice(spare,size=k0,replace=False)
+  extra[ii]=rng.integers(0,10,k0,dtype=np.int64)
+  v=D[a,b]+extra; v-=min(0,int(v.min()))
+  yield matrix(n,v)
+
+def random_matrix(rng,i):
+ n=6+(i%5)
+ a,b=np.triu_indices(n,1)
+ if i%3==0:
+  v=rng.integers(1,5,len(a),dtype=np.int64)
+ elif i%3==1:
+  v=rng.integers(0,23,len(a),dtype=np.int64)
+ else:
+  xy=rng.integers(0,14,(n,2),dtype=np.int64)
+  v=np.abs(xy[a]-xy[b]).sum(axis=1)
+ return matrix(n,v)
+
+def target_score(A,Y,rule):
+ h=np.full(len(A),10**12,dtype=np.int64)
+ for t in rule['atoms']:
+  v=A[:,t['index']].astype(np.int64)
+  slack=np.where(v==MISSING,-10**12,v*t['direction']-t['oriented_threshold'])
+  np.minimum(slack,h,out=h)
+ if not (Y!=0).any(): raise ValueError('no protected edge')
+ return int(h[Y!=0].max())
+
+def falsify(out,book,comparison_bad,src):
+ tr=Trials(book,480)
+ census=[]; pins=[]
+ for group in [(4,3),(5,3),(6,2)]:
+  n,q=group; actual=0; orbitcount=0
+  for v,count in orbit_reps(n,q):
+   if not tr.ready(): break
+   W=matrix(n,v)
+   if orbitcount==0 or orbitcount%97==0: transposition_control(W)
+   tr.apply(W,f'tiny-{n}-{q}',orbitcount)
+   actual+=count; orbitcount+=1
+  census.append({'n':n,'alphabet':list(range(1,q+1)), 'orbit_count':orbitcount,'labeled_covered':actual,
+                 'labeled_required':q**(n*(n-1)//2),'exhausted':actual==q**(n*(n-1)//2)})
+ rng=np.random.default_rng(72005)
+ for w in src['bounded_witnesses']:
+  if not tr.ready(): break
+  C=matrix(w['n'],w['costs']); a,b=tours(w['n'])[0].shape[:2]
+  k=list(zip(*np.triu_indices(w['n'],1),strict=True)).index(tuple(w['target']))
+  transposition_control(C)
+  A,J,Y,V=tr.apply(C,'pinned',w['name'])
+  mark=describe(C,k,V); assert [mark[z][0] for z in ('with','without')]==[w['with'],w['without']]
+  m=max3_literal(C,k); p=forced_lp(C,k,min(w['with'],w['without']))
+  this=[r['r'] for r,on in zip(tr.rules,check_marks(C,A,J['jv_margin'],book),strict=True) if on[k]]
+  pins.append({'case':w['name'],'target':mark,'rules_firing_on_mark':this,'max3':m,'forced_lp':p})
+  if w['name'] in ('0054','0060'):
+   for i,D in enumerate(seed_variants(w,rng,96)):
+    if not tr.ready(): break
+    _A,_J,_Y,_V=tr.apply(D,'seed-'+w['name'],i)
+    assert _Y[k]==2                 # required status transport also measured exactly
+ for i in range(128):
+  if not tr.ready(): break
+  C=random_matrix(rng,i)
+  tr.apply(C,'random-or-manhattan',i)
+ hill_started=[]
+ for r in book['rules']:
+  q=r['r']
+  if q in comparison_bad or any(q in v for v in tr.first.values()): continue
+  H='hill-'+q; hill_started.append(q)
+  for restart in range(3):
+   if not tr.ready(): break
+   if restart<2:
+    v=src['bounded_witnesses'][restart]; D=matrix(v['n'],v['costs'])
+   else: D=random_matrix(rng,7)
+   A,_J,Y,_V=tr.apply(D,H,[restart,-1])
+   best=target_score(A,Y,r)
+   ij=np.stack(np.triu_indices(len(D),1),axis=1)
+   for k in range(24):
+    if not tr.ready(): break
+    a,b=ij[int(rng.integers(len(ij)))]; C=D.copy()
+    C[a,b]=C[b,a]=max(0,C[a,b]+int(rng.integers(-4,5)))
+    A,_J,Y,_V=tr.apply(C,H,[restart,k])
+    here=target_score(A,Y,r)
+    if here>best: D,best=C,here
+    if q in tr.first.get(H,{}): break
+   if q in tr.first.get(H,{}): break
+ data={'tiny_orbits':census,'pinned':pins,'stages_graphs':dict(tr.graph_count),'stages_rule_counts':tr.stats,
+       'first_protected':tr.first,'hill_started':hill_started,'wall_cap_reached':tr.cap}
+ jd(data,out/'FALSIFICATION.json')
+ with (out/'FALSIFICATION-TAPE.jsonl').open('w',encoding='utf-8') as out0:
+  for row in tr.replay: out0.write(json.dumps(row,separators=(',',':'))+'\n')
+ print('tiny census',census,flush=True)
+ print('adversarial graph counts',dict(tr.graph_count),'rules refuted from new matrices',sorted(set().union(*(d.keys() for d in tr.first.values()))),flush=True)
+ return data
+
+def proof_contrast(out,refs,take,groups,costs,arr,book):
+ tested={}; costs_solve={}
+ for z,i in sorted(refs.items()):
+  C=costs[i]; g=groups[i]; k=z-g['start']; n=g['n']
+  if i not in costs_solve:
+   costs_solve[i]=enumeration(C)[2] if n<=10 else dp(C)[0]
+  O=costs_solve[i]
+  p=forced_lp(C,k,O); check_lp_payload(C,k,p,O)
+  m=max3_literal(C,k)
+  j=bool(arr['J'][z]>0)
+  if j and n<=8: assert m['status']=='strict-certificate'
+  tested[z]={'row':z,'type':g['family'],'n':n,'case':g['id'],'edge_id':k,'edge':np.stack(np.triu_indices(n,1),axis=1)[k].tolist(),
+             'optimum':O,'JV':j,'MAX3':m,'forced_LP':p}
+ out0={q:{'forwarded':len(zs),'LP':Counter(tested[z]['forced_LP']['status'] for z in zs),
+          'MAX3':Counter(tested[z]['MAX3']['status'] for z in zs),
+          'joint_exact_open':sum(1 for z in zs if tested[z]['MAX3']['status']=='open' and tested[z]['forced_LP']['status']=='exact-open')}
+       for q,zs in take.items()}
+ jd({'sample':out0,'unique_cases':len(costs_solve),'unique_edge_rows':len(tested),'rows':list(tested.values())},out/'PROOF-CONTRAST.json')
+ print('proof contrast',out0,flush=True)
+
+def run(root,out,grade=False):
+ book=json.loads((out/'FROZEN-RULES.json').read_text())
+ assert (out/'RULES.sha256').read_text().split()[0]==sha(out/'FROZEN-RULES.json')
+ src=json.loads((out/'SOURCE-INPUTS.json').read_text())
+ groups,fold,i=split(root)
+ with gzip.open(root/'cost-only/inputs/DEV-COSTS.jsonl.gz','rt') as f:
+  costs=[np.asarray(json.loads(line)['matrix'],dtype=np.int64) for line in f]
+ assert len(costs)==len(groups)
+ arr=np.load(out/'EXACT-ADVICE.npz')
+ if not grade:
+  c,bad,refs,take=compare(root,out,book,groups,i['compare'],arr,costs)
+  t=falsify(out,book,bad,src)
+  return
+ cmp=json.loads((out/'COMPARE.json').read_text()); ends=np.array([g['end'] for g in groups])
+ take=cmp['first_positive_ids']; refs={z:int(np.searchsorted(ends,z,side='right')) for z in set.union(*(set(v) for v in take.values()))}
+ proof_contrast(out,refs,take,groups,costs,arr,book)
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser()
+ p.add_argument('root',type=Path); p.add_argument('out',type=Path); p.add_argument('--proof-only',action='store_true')
+ a=p.parse_args()
+ run(a.root,a.out,a.proof_only)
+

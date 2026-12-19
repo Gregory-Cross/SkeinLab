@@ -1,0 +1,8 @@
+{
+  "relabel_scale_controls": 60,
+  "A2_train_edges": 289800,
+  "max_absolute_error": 1.8584422605272266e-06,
+  "maximum_scale_relative_error": 5.927165794299379e-08,
+  "historical_numeric_ordinal_disagreements": 47,
+  "inference": "Exact rational numerator interpretation agrees numerically; historical floating roundoff can split exact ties."
+}

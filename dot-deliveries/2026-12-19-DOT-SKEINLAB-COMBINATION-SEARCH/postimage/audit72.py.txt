@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Read-only byte seals, full inherited-column audit, and exact alphabet audit."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import numpy as np
+from advice72 import MISSING, NAMES, emit, layout
+CHUNK=4096
+
+def sha(p):
+ with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+
+def jd(x,p):
+ Path(p).write_text(json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+
+def block(x,y,by):
+ a=np.asarray(x[by],dtype=np.float32)
+ if y is not None: a=np.concatenate((a,np.asarray(y[by],dtype=np.float32)),axis=1)
+ a=np.ascontiguousarray(a.T,dtype='<f4')
+ a[~np.isfinite(a)]=np.nan
+ a[a==0]=0
+ return a
+
+def split(root):
+ a=json.loads((root/'cost-only/inputs/ROWS.json').read_text())
+ f=json.loads((root/'grade/FOLDS.json').read_text())['folds']
+ g=a['groups']
+ out={}
+ start=0
+ for i,(v,fold) in enumerate(zip(g,f,strict=True)):
+  assert v['start']==start and type(v['i']) is int and v['i']>=0
+  assert v['end']-start==v['n']*(v['n']-1)//2
+  assert fold in ('train','compare','stretch')
+  assert (fold=='stretch')==(v['n']>14)
+  out.setdefault(fold,[]).extend(range(start,v['end']))
+  start=v['end']
+ assert start==375180
+ assert len({(v['family'],v['n'],v['i']) for v in g})==len(g)
+ return g,f,{k:np.array(v,dtype=np.int64) for k,v in out.items()}
+
+def match(root,manifest):
+ directory=manifest['archive']['files']
+ paths={
+ 'X.npy':(root/'replay/study/dev/X.npy',manifest['legacy_X']['historical']),
+ 'targets.npy':(root/'replay/study/dev/targets.npy',manifest['legacy_targets']['historical']),
+ 'TRUTH.npy':(root/'grade/TRUTH.npy',directory['TRUTH.npy']['sha256']),
+ 'NEW.npy':(root/'cost-only/outputs/NEW.npy',directory['NEW.npy']['sha256']),
+ 'DEV-COSTS.jsonl.gz':(root/'cost-only/inputs/DEV-COSTS.jsonl.gz',directory['DEV-COSTS.jsonl.gz']['sha256']),
+ 'ROWS.json':(root/'cost-only/inputs/ROWS.json',directory['ROWS.json']['sha256']),
+ 'FOLDS.json':(root/'grade/FOLDS.json',directory['FOLDS.json']['sha256']),
+ 'SCHEMA.json':(root/'delivery/SCHEMA.json',directory['SCHEMA.json']['sha256']),
+ }
+ res={}
+ for key,(p,h) in paths.items():
+  assert sha(p)==h, key
+  res[key]={'sha256':h,'bytes':p.stat().st_size}
+ return paths,res
+
+def raw_unit(s,meta):
+ if s in meta: return [meta[s]['kind'],meta[s]['units'],'SOURCE: 0070 schema']
+ if s in ('whole__vertex_count',): return ['whole_graph','count','SOURCE: named graph size']
+ if s.endswith(('_available','__direct_edge','_fallback')): return ['historical','indicator','INFERENCE: named status; unaudited raw']
+ if re.search(r'__knn_rank_(min|max)$',s): return ['proximity','rank','INFERENCE: column name; recompute tie-complete variant']
+ if s in ('c17__base__d',): return ['original_cost','source-normalized cost','SOURCE: 0017 base edge statistic']
+ if s in ('c17__ultrametric__single_link_d',): return ['tree','source-normalized cost','SOURCE: named cophenetic value; exact restatement separate']
+ # Refusal is intentional, not a claim that a unit does not exist.
+ return [s.split('__',2)[1] if s.startswith(('c17__','c18__','c19__')) else s.split('__',1)[0],
+ 'not admitted: units unverified','UNSURE: declaration/invariance not established for raw legacy column']
+
+def audit(x,y,index,names,typed,exact=False):
+ chunks=[index[j:j+CHUNK] for j in range(0,len(index),CHUNK)]
+ d=len(names)
+ hashes=[hashlib.sha256() for k in names]
+ finite=np.zeros(d,dtype=np.int64); totals=np.zeros(d,np.float64)
+ first=None; change=np.zeros(d,dtype=bool)
+ for by in chunks:
+  B=block(x,y,by)
+  if exact: B[B==MISSING]=np.nan
+  if first is None: first=B[:,0].view(np.uint32).copy()
+  change|=(B.view(np.uint32)!=first[:,None]).any(axis=1)
+  ok=np.isfinite(B)
+  finite+=ok.sum(axis=1)
+  totals+=np.sum(B,axis=1,dtype=np.float64,where=ok)
+  for h,z in zip(hashes,B,strict=True): h.update(z.tobytes())
+ hd=[v.hexdigest() for v in hashes]
+ rep=[]; seen={}; dup={};const=np.flatnonzero(~change).tolist()
+ for i,h in enumerate(hd):
+  if not change[i]: continue
+  if h in seen: dup[i]=seen[h]
+  else: seen[h]=i; rep.append(i)
+ dup_a=np.array(list(dup),dtype=int); dup_b=np.array(list(dup.values()),dtype=int)
+ C=np.zeros((len(rep),len(rep)),dtype=np.float64)
+ mu=np.divide(totals,finite,out=np.zeros_like(totals),where=finite>0)[rep,None]
+ for by in chunks:
+  B=block(x,y,by)
+  if exact: B[B==MISSING]=np.nan
+  if len(dup): assert np.array_equal(B[dup_a].view(np.uint32),B[dup_b].view(np.uint32)), 'collision or canonicalization error'
+  F=B[rep].astype(np.float64)-mu
+  F[~np.isfinite(F)]=0
+  C+=F@F.T
+ diag=np.sqrt(np.clip(C.diagonal(),0,None))
+ N=diag[:,None]*diag[None,:]
+ R=np.divide(C,N,out=np.zeros_like(C),where=N>0)
+ graph={i:i for i in rep}
+ def find(i):
+  while graph[i]!=i:
+   graph[i]=graph[graph[i]]
+   i=graph[i]
+  return i
+ linked=[]
+ for q,r in zip(*np.nonzero(np.triu(abs(R)>.98,1)),strict=True):
+  a,b=rep[q],rep[r]; x1,x2=sorted((find(a),find(b))); graph[x2]=x1
+  linked.append([int(a),int(b),float(np.clip(R[q,r],-1,1))])
+ cl={}
+ for i in rep: cl.setdefault(find(i),[]).append(i)
+ prototypes=[i for i in rep if find(i)==i]
+ kind=[]
+ for i,k in enumerate(names):
+  status='constant' if not change[i] else 'exact_alias' if i in dup else 'cluster_alias' if i not in prototypes else 'representative'
+  g,u,t=typed[i]
+  kind.append(dict(i=i,name=k,kind=g,unit=u,typing=t,raw_exact_sha256=hd[i],finite_rows=int(finite[i]),
+    status=status, representative=None if not change[i] else find(dup.get(i,i)),
+    eligible_in_rule_search=bool(exact and status=='representative')))
+ return {'scope':'train image rows before open mask','rows':len(index),'columns':len(names),
+          'constants':len(const),'exact_aliases':len(dup),'exact_representatives':len(rep),'high_corr_links':len(linked),
+          'cluster_count':len(cl),'undefined_corr_representatives':[rep[i] for i,x in enumerate(diag) if x==0],
+          'columns_detail':kind,'correlation_links':linked,'clusters':[v for v in cl.values() if len(v)>1],'representatives':prototypes}
+
+def transposition_control(C):
+ B,J=emit(C,True)
+ n=len(C); a,b,idx,*_=layout(n)
+ p=np.arange(n-1,-1,-1)
+ R,K=emit(C[p][:,p],True)
+ pos=idx[p[a],p[b]]
+ assert np.array_equal(R,B[pos])
+ assert np.array_equal(K['jv_margin'],J['jv_margin'][pos])
+ S,M=emit(C*3,True)
+ assert np.array_equal(S,B)
+ assert np.array_equal(M['jv_margin'],J['jv_margin']*3)
+
+def a2control(root,groups,fold,A,G,new):
+ seen=set(); live=0; err=0.; rel=0.; his_splits=0
+ with gzip.open(root/'cost-only/inputs/DEV-COSTS.jsonl.gz','rt') as f:
+  for v,df,line in zip(groups,fold,f,strict=True):
+   c=np.asarray(json.loads(line)['matrix'])
+   if df!='train': continue
+   key=(v['n'],v['family'])
+   if key not in seen:
+    seen.add(key); transposition_control(c)
+   i,j=v['start'],v['end']; n=v['n']; raw=G[i:j]
+   positive=c[c>0]
+   scale=max(1,float(np.median(positive))) if len(positive) else 1
+   want=raw/(2*(n-1)*(n-2)*scale)
+   old=new[i:j,25].astype(np.float64)
+   assert np.isfinite(old).all()
+   delta=abs(old-want)
+   err=max(err,float(delta.max())); rel=max(rel,float((delta/np.maximum(1,abs(want))).max())); live+=len(old)
+   exact_ord=A[i:j,10]
+   observed=np.searchsorted(np.sort(old),old)*4096//(len(old)-1)
+   his_splits+=int((observed!=exact_ord).sum())
+ assert rel <= 5e-6
+ return {'relabel_scale_controls':len(seen),'A2_train_edges':live,'max_absolute_error':err,
+         'maximum_scale_relative_error':rel,'historical_numeric_ordinal_disagreements':his_splits,
+         'inference':'Exact rational numerator interpretation agrees numerically; historical floating roundoff can split exact ties.'}
+
+def run(root,out,manifest):
+ paths,bind=match(root,manifest)
+ g,fold,i=split(root)
+ assert [len(i[v]) for v in ('train','compare','stretch')]==[289800,69000,16380]
+ sc=json.loads(paths['SCHEMA.json'][0].read_text()); meta={q['name']:q for q in sc['new_columns']}
+ names=sc['old_columns']+list(meta)
+ X=np.load(paths['X.npy'][0],mmap_mode='r'); new=np.load(paths['NEW.npy'][0],mmap_mode='r')
+ assert X.shape==(375180,1000) and new.shape==(375180,33)
+ raw=audit(X,new,i['train'],names,[raw_unit(n,meta) for n in names])
+ jd(raw,out/'RAW-AUDIT.json')
+ print('raw',*[raw[v] for v in ('columns','constants','exact_aliases','high_corr_links','cluster_count')],flush=True)
+ jd(bind,out/'BENCH-BYTES.json')
+ print('immutable development byte seals and raw census verified',flush=True)
+
+def exact_job(root,out):
+ g,fold,i=split(root)
+ D=np.load(out/'EXACT-ADVICE.npz'); A=D['A']; J=D['J']; G=D['G']
+ raw=np.load(root/'cost-only/outputs/NEW.npy',mmap_mode='r')
+ exact=audit(A,None,i['train'],[v[0] for v in NAMES],[(v[1],v[2],v[3]) for v in NAMES],True)
+ jd(exact,out/'EXACT-AUDIT.json')
+ jd(a2control(root,g,fold,A,G,raw),out/'METAMORPHIC.json')
+ print('exact',*[exact[v] for v in ('columns','constants','exact_aliases','high_corr_links','cluster_count')],flush=True)
+
+if __name__=='__main__':
+ ap=argparse.ArgumentParser()
+ ap.add_argument('job',choices=['raw','exact']); ap.add_argument('root',type=Path); ap.add_argument('out',type=Path)
+ args=ap.parse_args()
+ if args.job=='raw':
+  run(args.root,args.out,json.loads((args.out/'PIN70-MANIFEST.json').read_text()))
+ else:
+  exact_job(args.root,args.out)
+

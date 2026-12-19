@@ -1,0 +1,321 @@
+{
+  "sample": {
+    "R01": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 12
+      },
+      "joint_exact_open": 0
+    },
+    "R02": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "strict-certificate": 3,
+        "not-tried-n>8": 9
+      },
+      "joint_exact_open": 0
+    },
+    "R03": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 12
+      },
+      "joint_exact_open": 0
+    },
+    "R04": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 8,
+        "strict-certificate": 4
+      },
+      "joint_exact_open": 0
+    },
+    "R05": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "open": 3,
+        "strict-certificate": 2,
+        "not-tried-n>8": 7
+      },
+      "joint_exact_open": 0
+    },
+    "R06": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 12
+      },
+      "joint_exact_open": 0
+    },
+    "R07": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 9,
+        "strict-certificate": 3
+      },
+      "joint_exact_open": 0
+    },
+    "R08": {
+      "forwarded": 12,
+      "LP": {
+        "strict-certificate": 12
+      },
+      "MAX3": {
+        "not-tried-n>8": 12
+      },
+      "joint_exact_open": 0
+    },
+    "P01": {
+      "forwarded": 8,
+      "LP": {
+        "strict-certificate": 8
+      },
+      "MAX3": {
+        "strict-certificate": 4,
+        "not-tried-n>8": 4
+      },
+      "joint_exact_open": 0
+    }
+  },
+  "unique_cases": 66,
+  "unique_edge_rows": 98,
+  "row_type": {
+    "uniform": 8,
+    "clustered": 42,
+    "gaussian": 3,
+    "grid": 2,
+    "sphere": 2,
+    "torus": 2,
+    "road": 4,
+    "obstacle": 1,
+    "drill": 1,
+    "metric": 2,
+    "supnick": 31
+  },
+  "historical_sources": [
+    {
+      "name": "0054",
+      "n": 10,
+      "costs": [
+        13,
+        16,
+        19,
+        15,
+        10,
+        12,
+        3,
+        7,
+        18,
+        8,
+        17,
+        16,
+        13,
+        16,
+        19,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        18,
+        15,
+        17,
+        19,
+        11,
+        0,
+        5,
+        2,
+        2,
+        18,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 37,
+      "without": 42,
+      "incumbent": [
+        0,
+        6,
+        9,
+        4,
+        5,
+        8,
+        1,
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "name": "0060",
+      "n": 10,
+      "costs": [
+        18,
+        21,
+        24,
+        20,
+        15,
+        17,
+        8,
+        12,
+        23,
+        8,
+        17,
+        16,
+        13,
+        16,
+        42,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        41,
+        15,
+        17,
+        42,
+        11,
+        0,
+        5,
+        2,
+        2,
+        41,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 47,
+      "without": 52,
+      "incumbent": [
+        0,
+        6,
+        9,
+        4,
+        5,
+        8,
+        1,
+        2,
+        3,
+        7
+      ]
+    },
+    {
+      "name": "0061-equality",
+      "n": 7,
+      "costs": [
+        12,
+        12,
+        16,
+        13,
+        13,
+        12,
+        12,
+        16,
+        8,
+        16,
+        11,
+        16,
+        16,
+        8,
+        11,
+        12,
+        12,
+        8,
+        12,
+        12,
+        12
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 73,
+      "without": 72
+    },
+    {
+      "name": "0061-strict-underbid",
+      "n": 7,
+      "costs": [
+        24,
+        24,
+        32,
+        26,
+        26,
+        23,
+        24,
+        32,
+        16,
+        32,
+        22,
+        32,
+        32,
+        16,
+        22,
+        24,
+        24,
+        16,
+        24,
+        24,
+        24
+      ],
+      "target": [
+        0,
+        6
+      ],
+      "with": 145,
+      "without": 144
+    }
+  ]
+}

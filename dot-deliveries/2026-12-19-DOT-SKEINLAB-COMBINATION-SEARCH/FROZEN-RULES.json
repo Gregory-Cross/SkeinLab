@@ -1,0 +1,829 @@
+{
+  "seed_guide": [
+    {
+      "pair": [
+        4,
+        15
+      ],
+      "names": [
+        "lune_count",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.23909584260948105,
+      "events": 112
+    },
+    {
+      "pair": [
+        1,
+        15
+      ],
+      "names": [
+        "nn_min",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.19941421511574084,
+      "events": 85
+    },
+    {
+      "pair": [
+        13,
+        15
+      ],
+      "names": [
+        "poly_gauge_ord",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.18315483408267075,
+      "events": 91
+    },
+    {
+      "pair": [
+        13,
+        18
+      ],
+      "names": [
+        "poly_gauge_ord",
+        "exchange_jv_margin_ord"
+      ],
+      "weight": 0.16004775795575013,
+      "events": 82
+    },
+    {
+      "pair": [
+        7,
+        15
+      ],
+      "names": [
+        "trop_twohop_ord",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.12506001941351846,
+      "events": 94
+    },
+    {
+      "pair": [
+        1,
+        18
+      ],
+      "names": [
+        "nn_min",
+        "exchange_jv_margin_ord"
+      ],
+      "weight": 0.10361388157336199,
+      "events": 75
+    },
+    {
+      "pair": [
+        4,
+        18
+      ],
+      "names": [
+        "lune_count",
+        "exchange_jv_margin_ord"
+      ],
+      "weight": 0.08099975246456377,
+      "events": 77
+    },
+    {
+      "pair": [
+        7,
+        16
+      ],
+      "names": [
+        "trop_twohop_ord",
+        "exchange_incompatible"
+      ],
+      "weight": 0.08055438591268332,
+      "events": 55
+    },
+    {
+      "pair": [
+        11,
+        15
+      ],
+      "names": [
+        "gauge_abs_ord",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.0743011350038554,
+      "events": 26
+    },
+    {
+      "pair": [
+        7,
+        18
+      ],
+      "names": [
+        "trop_twohop_ord",
+        "exchange_jv_margin_ord"
+      ],
+      "weight": 0.06977612288986408,
+      "events": 69
+    },
+    {
+      "pair": [
+        4,
+        17
+      ],
+      "names": [
+        "lune_count",
+        "exchange_possible"
+      ],
+      "weight": 0.06952052814267023,
+      "events": 55
+    },
+    {
+      "pair": [
+        4,
+        16
+      ],
+      "names": [
+        "lune_count",
+        "exchange_incompatible"
+      ],
+      "weight": 0.06573743584447853,
+      "events": 68
+    },
+    {
+      "pair": [
+        6,
+        15
+      ],
+      "names": [
+        "tree_excess_ord",
+        "exchange_worstorient_ord"
+      ],
+      "weight": 0.06189117207342266,
+      "events": 67
+    },
+    {
+      "pair": [
+        1,
+        7
+      ],
+      "names": [
+        "nn_min",
+        "trop_twohop_ord"
+      ],
+      "weight": 0.05441587193494591,
+      "events": 47
+    },
+    {
+      "pair": [
+        10,
+        18
+      ],
+      "names": [
+        "gauge_ord",
+        "exchange_jv_margin_ord"
+      ],
+      "weight": 0.05426032571216983,
+      "events": 19
+    },
+    {
+      "pair": [
+        6,
+        16
+      ],
+      "names": [
+        "tree_excess_ord",
+        "exchange_incompatible"
+      ],
+      "weight": 0.05124178144036546,
+      "events": 44
+    },
+    {
+      "pair": [
+        7,
+        17
+      ],
+      "names": [
+        "trop_twohop_ord",
+        "exchange_possible"
+      ],
+      "weight": 0.04759934076972895,
+      "events": 55
+    },
+    {
+      "pair": [
+        13,
+        16
+      ],
+      "names": [
+        "poly_gauge_ord",
+        "exchange_incompatible"
+      ],
+      "weight": 0.045570618304572534,
+      "events": 50
+    },
+    {
+      "pair": [
+        1,
+        16
+      ],
+      "names": [
+        "nn_min",
+        "exchange_incompatible"
+      ],
+      "weight": 0.045218038840315666,
+      "events": 40
+    },
+    {
+      "pair": [
+        15,
+        41
+      ],
+      "names": [
+        "exchange_worstorient_ord",
+        "gauge_ord__best2_all"
+      ],
+      "weight": 0.04432151955871264,
+      "events": 61
+    },
+    {
+      "pair": [
+        4,
+        13
+      ],
+      "names": [
+        "lune_count",
+        "poly_gauge_ord"
+      ],
+      "weight": 0.044031511375733995,
+      "events": 42
+    },
+    {
+      "pair": [
+        4,
+        11
+      ],
+      "names": [
+        "lune_count",
+        "gauge_abs_ord"
+      ],
+      "weight": 0.041641337467809444,
+      "events": 16
+    },
+    {
+      "pair": [
+        1,
+        13
+      ],
+      "names": [
+        "nn_min",
+        "poly_gauge_ord"
+      ],
+      "weight": 0.04085986270677354,
+      "events": 25
+    },
+    {
+      "pair": [
+        7,
+        13
+      ],
+      "names": [
+        "trop_twohop_ord",
+        "poly_gauge_ord"
+      ],
+      "weight": 0.04016949688291673,
+      "events": 40
+    }
+  ],
+  "counts": {
+    "duplicate_quantized_atom_masks": 34,
+    "pruned_atoms_hard_E_below_20": 4,
+    "admitted_atoms": 399,
+    "regular_pair_intersections": 67799,
+    "pruned_hard_E_below_20": 3756,
+    "sharp_pair_intersections": 1643,
+    "regular_triple_intersections": 29036,
+    "sharp_triple_intersections": 1625,
+    "pair_candidates_above_floor": 67301,
+    "triple_candidates_above_floor": 27746,
+    "pair_beam": 96,
+    "zero_protected_total": 2403,
+    "zero_protected_two_noncontrol_kinds": 2110
+  },
+  "eligible_columns": [
+    [
+      "cost_ord",
+      "catalogue_control",
+      "ordinal4096",
+      "strict rank of original edge cost"
+    ],
+    [
+      "nn_min",
+      "proximity",
+      "neighbors",
+      "lesser endpoint strictly cheaper neighbor count"
+    ],
+    [
+      "nn_max",
+      "proximity",
+      "neighbors",
+      "greater endpoint strictly cheaper neighbor count"
+    ],
+    [
+      "tie_max",
+      "proximity",
+      "neighbors",
+      "maximum endpoint count of other edges tying target"
+    ],
+    [
+      "lune_count",
+      "proximity",
+      "vertices",
+      "third vertices nearer to both endpoints than the ends are to each other"
+    ],
+    [
+      "minimax_ord",
+      "tree",
+      "ordinal4096",
+      "single-link minimax distance"
+    ],
+    [
+      "tree_excess_ord",
+      "tree",
+      "ordinal4096",
+      "cost minus single-link minimax distance"
+    ],
+    [
+      "trop_twohop_ord",
+      "tropical",
+      "ordinal4096",
+      "least two-hop cost minus direct cost, all third vertices"
+    ],
+    [
+      "trop_minor_nonzero",
+      "tropical",
+      "ordered_minors",
+      "nonzero disjoint oriented 2x2 assignment gaps"
+    ],
+    [
+      "trop_minor_max_ord",
+      "tropical",
+      "ordinal4096",
+      "largest absolute 2x2 assignment gap"
+    ],
+    [
+      "gauge_ord",
+      "additive_low_rank",
+      "ordinal4096",
+      "0070 A2 signed off-diagonal residual before SVD, exact"
+    ],
+    [
+      "gauge_abs_ord",
+      "additive_low_rank",
+      "ordinal4096",
+      "absolute exact off-diagonal additive residual"
+    ],
+    [
+      "poly_price_ord",
+      "polyhedral",
+      "ordinal4096",
+      "forced increase in local degree lower estimate at zero prices"
+    ],
+    [
+      "poly_gauge_ord",
+      "polyhedral",
+      "ordinal4096",
+      "forced increase in local degree lower estimate at exact additive prices"
+    ],
+    [
+      "exchange_bestorient_ord",
+      "exchange",
+      "ordinal4096",
+      "largest possibly improving disjoint 2-edge gap"
+    ],
+    [
+      "exchange_worstorient_ord",
+      "exchange",
+      "ordinal4096",
+      "largest gain guaranteed for either orientation if the second edge occurs"
+    ],
+    [
+      "exchange_incompatible",
+      "exchange",
+      "edges",
+      "number of disjoint edges strictly incompatible with target"
+    ],
+    [
+      "exchange_possible",
+      "exchange",
+      "edges",
+      "number of disjoint edges with at least one improving reconnection"
+    ],
+    [
+      "exchange_jv_margin_ord",
+      "exchange",
+      "ordinal4096",
+      "ordered margin of the covered third-star predicate; rank alone is not a certificate"
+    ],
+    [
+      "exchange_3proxy_ord",
+      "exchange",
+      "ordinal4096",
+      "largest unconstrained three-edge replacement cost gap"
+    ],
+    [
+      "cost_ord__adj_any",
+      "catalogue_control",
+      "ordinal4096",
+      "adj_any aggregate of cost_ord"
+    ],
+    [
+      "cost_ord__adj_all",
+      "catalogue_control",
+      "ordinal4096",
+      "adj_all aggregate of cost_ord"
+    ],
+    [
+      "cost_ord__best2_any",
+      "catalogue_control",
+      "ordinal4096",
+      "best2_any aggregate of cost_ord"
+    ],
+    [
+      "cost_ord__best2_all",
+      "catalogue_control",
+      "ordinal4096",
+      "best2_all aggregate of cost_ord"
+    ],
+    [
+      "cost_ord__best3_any",
+      "catalogue_control",
+      "ordinal4096",
+      "best3_any aggregate of cost_ord"
+    ],
+    [
+      "cost_ord__best3_all",
+      "catalogue_control",
+      "ordinal4096",
+      "best3_all aggregate of cost_ord"
+    ],
+    [
+      "tree_excess_ord__adj_any",
+      "tree",
+      "ordinal4096",
+      "adj_any aggregate of tree_excess_ord"
+    ],
+    [
+      "tree_excess_ord__best2_any",
+      "tree",
+      "ordinal4096",
+      "best2_any aggregate of tree_excess_ord"
+    ],
+    [
+      "tree_excess_ord__best2_all",
+      "tree",
+      "ordinal4096",
+      "best2_all aggregate of tree_excess_ord"
+    ],
+    [
+      "tree_excess_ord__best3_any",
+      "tree",
+      "ordinal4096",
+      "best3_any aggregate of tree_excess_ord"
+    ],
+    [
+      "tree_excess_ord__best3_all",
+      "tree",
+      "ordinal4096",
+      "best3_all aggregate of tree_excess_ord"
+    ],
+    [
+      "trop_twohop_ord__adj_any",
+      "tropical",
+      "ordinal4096",
+      "adj_any aggregate of trop_twohop_ord"
+    ],
+    [
+      "trop_twohop_ord__adj_all",
+      "tropical",
+      "ordinal4096",
+      "adj_all aggregate of trop_twohop_ord"
+    ],
+    [
+      "trop_twohop_ord__best2_any",
+      "tropical",
+      "ordinal4096",
+      "best2_any aggregate of trop_twohop_ord"
+    ],
+    [
+      "trop_twohop_ord__best2_all",
+      "tropical",
+      "ordinal4096",
+      "best2_all aggregate of trop_twohop_ord"
+    ],
+    [
+      "trop_twohop_ord__best3_any",
+      "tropical",
+      "ordinal4096",
+      "best3_any aggregate of trop_twohop_ord"
+    ],
+    [
+      "trop_twohop_ord__best3_all",
+      "tropical",
+      "ordinal4096",
+      "best3_all aggregate of trop_twohop_ord"
+    ],
+    [
+      "gauge_ord__adj_any",
+      "additive_low_rank",
+      "ordinal4096",
+      "adj_any aggregate of gauge_ord"
+    ],
+    [
+      "gauge_ord__adj_all",
+      "additive_low_rank",
+      "ordinal4096",
+      "adj_all aggregate of gauge_ord"
+    ],
+    [
+      "gauge_ord__best2_any",
+      "additive_low_rank",
+      "ordinal4096",
+      "best2_any aggregate of gauge_ord"
+    ],
+    [
+      "gauge_ord__best2_all",
+      "additive_low_rank",
+      "ordinal4096",
+      "best2_all aggregate of gauge_ord"
+    ],
+    [
+      "gauge_ord__best3_any",
+      "additive_low_rank",
+      "ordinal4096",
+      "best3_any aggregate of gauge_ord"
+    ],
+    [
+      "gauge_ord__best3_all",
+      "additive_low_rank",
+      "ordinal4096",
+      "best3_all aggregate of gauge_ord"
+    ],
+    [
+      "poly_price_ord__adj_any",
+      "polyhedral",
+      "ordinal4096",
+      "adj_any aggregate of poly_price_ord"
+    ],
+    [
+      "poly_price_ord__adj_all",
+      "polyhedral",
+      "ordinal4096",
+      "adj_all aggregate of poly_price_ord"
+    ],
+    [
+      "poly_price_ord__best2_any",
+      "polyhedral",
+      "ordinal4096",
+      "best2_any aggregate of poly_price_ord"
+    ],
+    [
+      "poly_price_ord__best2_all",
+      "polyhedral",
+      "ordinal4096",
+      "best2_all aggregate of poly_price_ord"
+    ],
+    [
+      "poly_price_ord__best3_any",
+      "polyhedral",
+      "ordinal4096",
+      "best3_any aggregate of poly_price_ord"
+    ],
+    [
+      "poly_price_ord__best3_all",
+      "polyhedral",
+      "ordinal4096",
+      "best3_all aggregate of poly_price_ord"
+    ]
+  ],
+  "train_open_E": 20050,
+  "train_open_protected": 65510,
+  "selected_union_train_E": 2926,
+  "rules": [
+    {
+      "r": "R01",
+      "atoms": [
+        {
+          "index": 16,
+          "column": "exchange_incompatible",
+          "kind": "exchange",
+          "unit": "edges",
+          "direction": 1,
+          "oriented_threshold": 1
+        },
+        {
+          "index": 34,
+          "column": "trop_twohop_ord__best2_any",
+          "kind": "tropical",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 3339
+        },
+        {
+          "index": 46,
+          "column": "poly_price_ord__best2_any",
+          "kind": "polyhedral",
+          "unit": "ordinal4096",
+          "direction": -1,
+          "oriented_threshold": -1455
+        }
+      ],
+      "train_E": 1378,
+      "train_new_E": 1378,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R02",
+      "atoms": [
+        {
+          "index": 1,
+          "column": "nn_min",
+          "kind": "proximity",
+          "unit": "neighbors",
+          "direction": -1,
+          "oriented_threshold": -10
+        },
+        {
+          "index": 18,
+          "column": "exchange_jv_margin_ord",
+          "kind": "exchange",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 3960
+        }
+      ],
+      "train_E": 561,
+      "train_new_E": 561,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R03",
+      "atoms": [
+        {
+          "index": 17,
+          "column": "exchange_possible",
+          "kind": "exchange",
+          "unit": "edges",
+          "direction": 1,
+          "oriented_threshold": 47
+        },
+        {
+          "index": 47,
+          "column": "poly_price_ord__best2_all",
+          "kind": "polyhedral",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 4096
+        }
+      ],
+      "train_E": 330,
+      "train_new_E": 330,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R04",
+      "atoms": [
+        {
+          "index": 7,
+          "column": "trop_twohop_ord",
+          "kind": "tropical",
+          "unit": "ordinal4096",
+          "direction": -1,
+          "oriented_threshold": -837
+        },
+        {
+          "index": 18,
+          "column": "exchange_jv_margin_ord",
+          "kind": "exchange",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 3151
+        }
+      ],
+      "train_E": 241,
+      "train_new_E": 162,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R05",
+      "atoms": [
+        {
+          "index": 15,
+          "column": "exchange_worstorient_ord",
+          "kind": "exchange",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 3339
+        },
+        {
+          "index": 41,
+          "column": "gauge_ord__best2_all",
+          "kind": "additive_low_rank",
+          "unit": "ordinal4096",
+          "direction": -1,
+          "oriented_threshold": -2582
+        }
+      ],
+      "train_E": 171,
+      "train_new_E": 145,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R06",
+      "atoms": [
+        {
+          "index": 15,
+          "column": "exchange_worstorient_ord",
+          "kind": "exchange",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 4005
+        },
+        {
+          "index": 49,
+          "column": "poly_price_ord__best3_all",
+          "kind": "polyhedral",
+          "unit": "ordinal4096",
+          "direction": -1,
+          "oriented_threshold": -3913
+        }
+      ],
+      "train_E": 137,
+      "train_new_E": 136,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R07",
+      "atoms": [
+        {
+          "index": 2,
+          "column": "nn_max",
+          "kind": "proximity",
+          "unit": "neighbors",
+          "direction": 1,
+          "oriented_threshold": 6
+        },
+        {
+          "index": 18,
+          "column": "exchange_jv_margin_ord",
+          "kind": "exchange",
+          "unit": "ordinal4096",
+          "direction": 1,
+          "oriented_threshold": 3259
+        }
+      ],
+      "train_E": 198,
+      "train_new_E": 130,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    },
+    {
+      "r": "R08",
+      "atoms": [
+        {
+          "index": 11,
+          "column": "gauge_abs_ord",
+          "kind": "additive_low_rank",
+          "unit": "ordinal4096",
+          "direction": -1,
+          "oriented_threshold": -252
+        },
+        {
+          "index": 16,
+          "column": "exchange_incompatible",
+          "kind": "exchange",
+          "unit": "edges",
+          "direction": 1,
+          "oriented_threshold": 35
+        }
+      ],
+      "train_E": 102,
+      "train_new_E": 84,
+      "train_protected": 0,
+      "standing": "not a certificate"
+    }
+  ],
+  "proof_control": {
+    "r": "P01",
+    "description": "Existing strict third-city check AND exact gauge ordinal at least 2048; subset of known JV, no new authority",
+    "gauge_col": 10,
+    "threshold": 2048,
+    "kind": [
+      "exchange",
+      "additive_low_rank"
+    ],
+    "train_E": 43,
+    "train_protected": 0
+  },
+  "search_grammar": "Frozen units; thresholds within one integer coordinate; catalogue-control kind not counted toward the required two mathematical kinds."
+}

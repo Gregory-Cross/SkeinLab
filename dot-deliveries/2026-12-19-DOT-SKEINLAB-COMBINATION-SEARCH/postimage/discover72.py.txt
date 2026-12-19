@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Frozen W2 discovery; opens development train labels only."""
+import argparse
+from collections import Counter,defaultdict
+import json
+from itertools import combinations
+from pathlib import Path
+import numpy as np
+from sklearn.ensemble import ExtraTreesClassifier
+from advice72 import MISSING,NAMES
+from audit72 import jd,sha,split
+
+def packed(z): return int.from_bytes(np.packbits(z,bitorder='little').tobytes(),'little')
+def unpack(bits,size):
+ raw=bits.to_bytes((size+7)//8,'little')
+ return np.unpackbits(np.frombuffer(raw,dtype=np.uint8),bitorder='little',count=size).astype(bool)
+
+def model_seeds(A,y,groups,inds):
+ spans=np.searchsorted(np.array([g['end'] for g in groups]),inds,side='right')
+ assert np.all(spans<len(groups))
+ groupweight=1/np.bincount(spans,minlength=len(groups))[spans]
+ X=A[:,inds_keep].copy()
+ forest=ExtraTreesClassifier(n_estimators=32,max_depth=6,min_samples_leaf=120,max_features=.75,random_state=7219,n_jobs=1)
+ forest.fit(X,y,sample_weight=groupweight)
+ attrs=defaultdict(float); totals=Counter()
+ for estimator in forest.estimators_:
+  t=estimator.tree_
+  todo=[(0,())]
+  while todo:
+   i,anc=todo.pop()
+   if t.feature[i]<0: continue
+   a,b=t.children_left[i],t.children_right[i]
+   w=t.weighted_n_node_samples
+   gain=max(0,float((w[i]*t.impurity[i]-w[a]*t.impurity[a]-w[b]*t.impurity[b])/w[0]))
+   f=inds_keep[t.feature[i]]
+   for g in sorted(set(anc)):
+    if g!=f and NAMES[g][1]!=NAMES[f][1]:
+     p=tuple(sorted((f,g))); attrs[p]+=gain; totals[p]+=1
+   todo.append((b,anc+(f,)));todo.append((a,anc+(f,)))
+ return [{'pair':list(k),'names':[NAMES[k[0]][0],NAMES[k[1]][0]],'weight':v,'events':totals[k]} for k,v in sorted(attrs.items(),key=lambda q:(-q[1],q[0]))[:24]]
+
+# Module state is scoped to one run by main(); controls never import it.
+inds_keep=[]
+
+def discover(A,jv,truth,indices,groups,audit):
+ global inds_keep
+ inds_keep=audit['representatives']
+ label=truth[indices,0]
+ msk=truth[indices,1]==0
+ assert not ((label!=0)&~msk).any()
+ oi=indices[msk]; y=label[msk]==0
+ Z=A[oi]
+ J=jv[oi]>0
+ P=packed(~y); E=packed(y); SZ=len(y)
+ make=lambda j,d: np.where(Z[:,j]==MISSING,-32000,d*Z[:,j].astype(np.int32))
+ orient={(j,d):make(j,d) for j in inds_keep for d in (1,-1)}
+ ml=model_seeds(Z,y,groups,oi)
+ pseed=[tuple(s['pair']) for s in ml]
+ atoms=defaultdict(list); masks={}; uniq={}
+ proof={'r':'P01','description':'Existing strict third-city check AND exact gauge ordinal at least 2048; subset of known JV, no new authority',
+        'gauge_col':10,'threshold':2048,'kind':['exchange','additive_low_rank']}
+ pc=(J&(Z[:,10]>=2048))
+ proof['train_E']=int((pc&y).sum()); proof['train_protected']=int((pc&~y).sum())
+ assert proof['train_protected']==0
+
+ def get(atom):
+  if atom not in masks:
+   j,d,c=atom
+   masks[atom]=packed(orient[j,d]>=c)
+  return masks[atom]
+ def sharp(j,d,paren):
+  V=orient[j,d]
+  cap=V[paren&~y]
+  vp=V[paren&y]
+  if len(vp)==0 or vp.max()<=-32000: return None
+  t=int(cap.max()+1) if len(cap) else int(vp[vp>-32000].min())
+  return (j,d,t) if t<=vp.max() else None
+ def stats(z):
+  return ((E&z).bit_count(),(P&z).bit_count())
+ def pack_rule(r):
+  return tuple(sorted(r))
+ def cross(a,b): return NAMES[a][1]!=NAMES[b][1]
+ counts=Counter()
+ fst={}
+ for j in inds_keep:
+  for d in (1,-1):
+   z=orient[j,d]; s=np.sort(z[y&(z>-32000)])
+   if not len(s): continue
+   qs={int(s[(len(s)-1)*q//100]) for q in (10,25,50,75,90)}
+   thr=sharp(j,d,np.ones(SZ,dtype=bool))
+   if thr: qs.add(thr[2])
+   for c in sorted(qs):
+    atom=(j,d,c); v=get(atom); e,p=stats(v)
+    if e<20:
+     counts['pruned_atoms_hard_E_below_20']+=1
+     continue
+    if v in uniq:
+     counts['duplicate_quantized_atom_masks']+=1
+     continue
+    uniq[v]=atom; fst[(atom,)]=(e,p); atoms[j].append(atom)
+ counts['admitted_atoms']=len(fst)
+
+ def both_beams(items,n=96):
+  order1=sorted(items,key=lambda r:(-items[r][0],items[r][1],r))[:n//2]
+  order2=sorted(items,key=lambda r:(-(items[r][0]-2*items[r][1]),-items[r][0],r))
+  res=list(order1)
+  for r in order2:
+   if len(res)>=n: break
+   if r not in res: res.append(r)
+  return res
+
+ pairs={}; thirds={}
+ def rec(r,v,store):
+  e,p=stats(v)
+  if e<20:
+   counts['pruned_hard_E_below_20']+=1
+   return
+  store[r]=(e,p)
+ def intersect(r):
+  z=get(r[0])
+  for a in r[1:]: z&=get(a)
+  return z
+ normal=[tuple(k) for k in combinations(inds_keep,2) if cross(*k)]
+ order=[v for v in pseed if v in normal]+[v for v in normal if v not in pseed]
+ for j,k in order:
+  for a,b in [(a,b) for a in atoms.get(j,[]) for b in atoms.get(k,[])]:
+   if counts['regular_pair_intersections']>=200000: counts['pair_cap_reached']=1; break
+   counts['regular_pair_intersections']+=1
+   rec(pack_rule((a,b)),get(a)&get(b),pairs)
+  if counts['pair_cap_reached']: break
+ for r in both_beams(fst):
+  m=intersect(r); U=unpack(m,SZ); k=r[0][0]
+  for j in inds_keep:
+   if not cross(j,k): continue
+   for d in (1,-1):
+    z=sharp(j,d,U)
+    if z:
+     counts['sharp_pair_intersections']+=1
+     out=pack_rule(r+(z,)); rec(out,m&get(z),pairs)
+ selected_beam=both_beams(pairs)
+ for r in selected_beam:
+  m=intersect(r); U=unpack(m,SZ); ak,bk=r[0][0],r[1][0]
+  for j in inds_keep:
+   if not cross(j,ak) or not cross(j,bk): continue
+   for atom in atoms.get(j,[]):
+    if counts['regular_triple_intersections']>=64000: counts['triple_cap_reached']=1; break
+    counts['regular_triple_intersections']+=1
+    rec(pack_rule(r+(atom,)),m&get(atom),thirds)
+   for d in (1,-1):
+    z=sharp(j,d,U)
+    if z:
+     counts['sharp_triple_intersections']+=1
+     rec(pack_rule(r+(z,)),m&get(z),thirds)
+ counts['pair_candidates_above_floor']=len(pairs)
+ counts['triple_candidates_above_floor']=len(thirds)
+ counts['pair_beam']=len(selected_beam)
+ candidate={**pairs,**thirds}
+ total_safe=sum(1 for v in candidate.values() if not v[1])
+ candidates={r:(e,p) for r,(e,p) in candidate.items() if not p and
+             len({NAMES[z[0]][1] for z in r}-{'catalogue_control'})>=2}
+ counts['zero_protected_total']=total_safe
+ counts['zero_protected_two_noncontrol_kinds']=len(candidates)
+ rulelist=[]
+ covered=0
+ for _ in range(8):
+  best=None
+  for r,(e,p) in candidates.items():
+   a=intersect(r); added=(a&E&~covered).bit_count(); w=85+15*len(r)
+   if best is None or  (added*best[2]>best[1]*w) or (added*best[2]==best[1]*w and (w,r)<(best[2],best[0])):
+    best=(r,added,w,e,a)
+  if not best or best[1]<10: break
+  r,added,w,e,a=best
+  rulelist.append({'r':f'R{len(rulelist)+1:02d}','atoms':[{'index':i,'column':NAMES[i][0],'kind':NAMES[i][1],
+                   'unit':NAMES[i][2],'direction':d,'oriented_threshold':h} for i,d,h in r],
+                   'train_E':e,'train_new_E':added,'train_protected':0,'standing':'not a certificate'})
+  covered|=(a&E); del candidates[r]
+ return {'seed_guide':ml,'counts':dict(counts),'eligible_columns':[NAMES[j] for j in inds_keep],
+         'train_open_E':int(y.sum()),'train_open_protected':int((~y).sum()),'selected_union_train_E':covered.bit_count(),
+         'rules':rulelist,'proof_control':proof,'search_grammar':'Frozen units; thresholds within one integer coordinate; catalogue-control kind not counted toward the required two mathematical kinds.'}
+
+if __name__=='__main__':
+ a=argparse.ArgumentParser()
+ a.add_argument('root',type=Path); a.add_argument('run',type=Path); v=a.parse_args()
+ g,fold,i=split(v.root)
+ a=np.load(v.run/'EXACT-ADVICE.npz')
+ truth=np.load(v.root/'grade/TRUTH.npy',mmap_mode='r')
+ audit=json.loads((v.run/'EXACT-AUDIT.json').read_text())
+ out=discover(a['A'],a['J'],truth,i['train'],g,audit)
+ jd(out,v.run/'FROZEN-RULES.json')
+ print('rules sealed',sha(v.run/'FROZEN-RULES.json'),out['counts'],[(r['r'],r['train_E']) for r in out['rules']],flush=True)
+

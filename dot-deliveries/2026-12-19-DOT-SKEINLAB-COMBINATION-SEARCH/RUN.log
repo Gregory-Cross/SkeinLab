@@ -1,0 +1,111 @@
+SOURCE: UTC observed clocks, primary and second-run logs.
+SOURCE: Python 3.12.16 NumPy 2.3.5 SciPy 1.17.0 sklearn 1.8.0
+SOURCE: The first split preflight failed because ROWS.i is family/size-local, not sequential globally. The corrected assertion preserves contiguous offsets and unique (family,n,i). All pinned bytes were rechecked; no input hash mismatch and no analysis result came from the failed preflight.
+
+=== advice ===
+2026-12-19T22:18:52.314458924Z
+processed 500 cost matrices
+processed 1000 cost matrices
+processed 1500 cost matrices
+processed 2000 cost matrices
+processed 2500 cost matrices
+processed 3000 cost matrices
+processed 3500 cost matrices
+processed 4000 cost matrices
+processed 4500 cost matrices
+processed 5000 cost matrices
+processed 5500 cost matrices
+processed 6000 cost matrices
+(375180, 50) exact advice, graph costs only; larger widths absent
+2026-12-19T22:19:06.992529410Z
+
+=== audit ===
+2026-12-19T22:19:52.705470959Z
+Traceback (most recent call last):
+  File "worker/audit72.py", line 196, in <module>
+    run(args.root,args.out,json.loads((args.out/'PIN70-MANIFEST.json').read_text()))
+  File "worker/audit72.py", line 170, in run
+    g,fold,i=split(root)
+             ^^^^^^^^^^^
+  File "worker/audit72.py", line 34, in split
+    assert v['i']==i and v['start']==start
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+2026-12-19T22:21:01.368620141Z
+raw 1033 60 233 1241 476
+immutable development byte seals and raw census verified
+2026-12-19T22:21:11.371844079Z
+
+=== discover ===
+2026-12-19T22:20:30.013238728Z
+Traceback (most recent call last):
+  File "worker/audit72.py", line 198, in <module>
+    exact_job(args.root,args.out)
+  File "worker/audit72.py", line 183, in exact_job
+    g,fold,i=split(root)
+             ^^^^^^^^^^^
+  File "worker/audit72.py", line 34, in split
+    assert v['i']==i and v['start']==start
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+2026-12-19T22:20:54.398542031Z
+exact 50 1 0 0 49
+rules sealed 15ed30e5bd9342e3b055d90df5a15894013b85b5a669f4ba9e1fa6f6a8ee0f70 {'duplicate_quantized_atom_masks': 34, 'pruned_atoms_hard_E_below_20': 4, 'admitted_atoms': 399, 'regular_pair_intersections': 67799, 'pruned_hard_E_below_20': 3756, 'sharp_pair_intersections': 1643, 'regular_triple_intersections': 29036, 'sharp_triple_intersections': 1625, 'pair_candidates_above_floor': 67301, 'triple_candidates_above_floor': 27746, 'pair_beam': 96, 'zero_protected_total': 2403, 'zero_protected_two_noncontrol_kinds': 2110} [('R01', 1378), ('R02', 561), ('R03', 330), ('R04', 241), ('R05', 171), ('R06', 137), ('R07', 198), ('R08', 102)]
+2026-12-19T22:21:11.775467640Z
+15ed30e5bd9342e3b055d90df5a15894013b85b5a669f4ba9e1fa6f6a8ee0f70  FROZEN-RULES.json
+
+=== evaluate ===
+2026-12-19T22:22:59.409221781Z
+comparison {'overall': {'open_edges': 20716, 'E': 4934, 'O': 4217, 'R': 11565, 'empirical_union_E': 758, 'empirical_union_O': 2, 'empirical_union_R': 1}, 'R01': {'E': 391, 'O': 0, 'R': 0}, 'R02': {'E': 148, 'O': 0, 'R': 0}, 'R03': {'E': 75, 'O': 0, 'R': 1}, 'R04': {'E': 57, 'O': 2, 'R': 0}, 'R05': {'E': 35, 'O': 0, 'R': 0}, 'R06': {'E': 28, 'O': 0, 'R': 0}, 'R07': {'E': 48, 'O': 0, 'R': 0}, 'R08': {'E': 22, 'O': 0, 'R': 0}, 'P01': {'E': 8, 'O': 0, 'R': 0}}
+tiny census [{'n': 4, 'alphabet': [1, 2, 3], 'orbit_count': 66, 'labeled_covered': 729, 'labeled_required': 729, 'exhausted': True}, {'n': 5, 'alphabet': [1, 2, 3], 'orbit_count': 792, 'labeled_covered': 59049, 'labeled_required': 59049, 'exhausted': True}, {'n': 6, 'alphabet': [1, 2], 'orbit_count': 156, 'labeled_covered': 32768, 'labeled_required': 32768, 'exhausted': True}]
+adversarial graph counts {'tiny-4-3': 66, 'tiny-5-3': 792, 'tiny-6-2': 156, 'pinned': 4, 'seed-0054': 96, 'seed-0060': 96, 'random-or-manhattan': 128, 'hill-R01': 75, 'hill-R02': 75, 'hill-R05': 75, 'hill-R06': 75, 'hill-R07': 75, 'hill-R08': 75} rules refuted from new matrices ['R04']
+2026-12-19T22:23:10.204555170Z
+proof contrast {'R01': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R02': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 9, 'strict-certificate': 3}), 'joint_exact_open': 0}, 'R03': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R04': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 8, 'strict-certificate': 4}), 'joint_exact_open': 0}, 'R05': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 7, 'open': 3, 'strict-certificate': 2}), 'joint_exact_open': 0}, 'R06': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R07': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 9, 'strict-certificate': 3}), 'joint_exact_open': 0}, 'R08': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'P01': {'forwarded': 8, 'LP': Counter({'strict-certificate': 8}), 'MAX3': Counter({'strict-certificate': 4, 'not-tried-n>8': 4}), 'joint_exact_open': 0}}
+2026-12-19T22:23:23.400971762Z
+
+=== replay ===
+2026-12-19T22:24:19.708193304Z
+independent witness recalc and 98 proof-row replay passed
+processed 500 cost matrices
+processed 1000 cost matrices
+processed 1500 cost matrices
+processed 2000 cost matrices
+processed 2500 cost matrices
+processed 3000 cost matrices
+processed 3500 cost matrices
+processed 4000 cost matrices
+processed 4500 cost matrices
+processed 5000 cost matrices
+processed 5500 cost matrices
+processed 6000 cost matrices
+(375180, 50) exact advice, graph costs only; larger widths absent
+raw 1033 60 233 1241 476
+immutable development byte seals and raw census verified
+exact 50 1 0 0 49
+rules sealed 15ed30e5bd9342e3b055d90df5a15894013b85b5a669f4ba9e1fa6f6a8ee0f70 {'duplicate_quantized_atom_masks': 34, 'pruned_atoms_hard_E_below_20': 4, 'admitted_atoms': 399, 'regular_pair_intersections': 67799, 'pruned_hard_E_below_20': 3756, 'sharp_pair_intersections': 1643, 'regular_triple_intersections': 29036, 'sharp_triple_intersections': 1625, 'pair_candidates_above_floor': 67301, 'triple_candidates_above_floor': 27746, 'pair_beam': 96, 'zero_protected_total': 2403, 'zero_protected_two_noncontrol_kinds': 2110} [('R01', 1378), ('R02', 561), ('R03', 330), ('R04', 241), ('R05', 171), ('R06', 137), ('R07', 198), ('R08', 102)]
+comparison {'overall': {'open_edges': 20716, 'E': 4934, 'O': 4217, 'R': 11565, 'empirical_union_E': 758, 'empirical_union_O': 2, 'empirical_union_R': 1}, 'R01': {'E': 391, 'O': 0, 'R': 0}, 'R02': {'E': 148, 'O': 0, 'R': 0}, 'R03': {'E': 75, 'O': 0, 'R': 1}, 'R04': {'E': 57, 'O': 2, 'R': 0}, 'R05': {'E': 35, 'O': 0, 'R': 0}, 'R06': {'E': 28, 'O': 0, 'R': 0}, 'R07': {'E': 48, 'O': 0, 'R': 0}, 'R08': {'E': 22, 'O': 0, 'R': 0}, 'P01': {'E': 8, 'O': 0, 'R': 0}}
+tiny census [{'n': 4, 'alphabet': [1, 2, 3], 'orbit_count': 66, 'labeled_covered': 729, 'labeled_required': 729, 'exhausted': True}, {'n': 5, 'alphabet': [1, 2, 3], 'orbit_count': 792, 'labeled_covered': 59049, 'labeled_required': 59049, 'exhausted': True}, {'n': 6, 'alphabet': [1, 2], 'orbit_count': 156, 'labeled_covered': 32768, 'labeled_required': 32768, 'exhausted': True}]
+adversarial graph counts {'tiny-4-3': 66, 'tiny-5-3': 792, 'tiny-6-2': 156, 'pinned': 4, 'seed-0054': 96, 'seed-0060': 96, 'random-or-manhattan': 128, 'hill-R01': 75, 'hill-R02': 75, 'hill-R05': 75, 'hill-R06': 75, 'hill-R07': 75, 'hill-R08': 75} rules refuted from new matrices ['R04']
+proof contrast {'R01': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R02': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 9, 'strict-certificate': 3}), 'joint_exact_open': 0}, 'R03': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R04': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 8, 'strict-certificate': 4}), 'joint_exact_open': 0}, 'R05': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 7, 'open': 3, 'strict-certificate': 2}), 'joint_exact_open': 0}, 'R06': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'R07': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 9, 'strict-certificate': 3}), 'joint_exact_open': 0}, 'R08': {'forwarded': 12, 'LP': Counter({'strict-certificate': 12}), 'MAX3': Counter({'not-tried-n>8': 12}), 'joint_exact_open': 0}, 'P01': {'forwarded': 8, 'LP': Counter({'strict-certificate': 8}), 'MAX3': Counter({'strict-certificate': 4, 'not-tried-n>8': 4}), 'joint_exact_open': 0}}
+independent witness recalc and 98 proof-row replay passed
+identical RAW-AUDIT.json
+identical EXACT-AUDIT.json
+identical BENCH-BYTES.json
+identical METAMORPHIC.json
+identical EXACT-ADVICE.npz
+identical FROZEN-RULES.json
+identical COMPARE.json
+identical FALSIFICATION.json
+identical FALSIFICATION-TAPE.jsonl
+identical PROOF-CONTRAST.json
+identical VERIFY.json
+2026-12-19T22:25:26.104469247Z
+
+=== followup ===
+2026-12-19T22:25:21.330253710Z
+{'R01': {'sizes': [10, 12, 12, 12, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R02': {'sizes': [8, 8, 8, 10, 10, 12], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R05': {'sizes': [8, 8, 10, 10, 10, 10], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R06': {'sizes': [12, 14, 12, 12], 'arms': 7, 'proposals': 144, 'protected_firing': [10045, 10045]}, 'R07': {'sizes': [10, 8, 8, 10, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R08': {'sizes': [14, 14, 14, 14, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}}
+2026-12-19T22:25:28.408123229Z
+supplement repeat start 2026-12-19T22:26:39.032582008Z
+{'R01': {'sizes': [10, 12, 12, 12, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R02': {'sizes': [8, 8, 8, 10, 10, 12], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R05': {'sizes': [8, 8, 10, 10, 10, 10], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R06': {'sizes': [12, 14, 12, 12], 'arms': 7, 'proposals': 144, 'protected_firing': [10045, 10045]}, 'R07': {'sizes': [10, 8, 8, 10, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}, 'R08': {'sizes': [14, 14, 14, 14, 14, 14], 'arms': 12, 'proposals': 288, 'protected_firing': None}}
+identical FOLLOWUP.json
+supplement repeat end 2026-12-19T22:26:45.830377006Z

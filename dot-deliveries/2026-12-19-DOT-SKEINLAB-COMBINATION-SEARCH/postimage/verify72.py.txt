@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Post-run audit: frozen decisions, literal protected witnesses, and verifier refusals."""
+import argparse
+import gzip
+import json
+from pathlib import Path
+import numpy as np
+from advice72 import emit
+from audit72 import jd,sha
+from check72 import check_jv,check_lp_payload,matrix,max3_literal
+
+def pair_seen_dp(C,marked):
+ n=len(C); assert 4<=n<=14
+ w=[[int(v) for v in r] for r in C]
+ MAX=(1<<(n-1))-1
+ states=[{} for _ in range(MAX+1)]; states[0][(0,0)]=0
+ for S in range(MAX):
+  rm=MAX^S
+  for (last,seen),c in states[S].items():
+   b=rm
+   while b:
+    one=b&-b; b^=one; nxt=one.bit_length()
+    flag=seen or frozenset((last,nxt))==marked
+    dest=states[S|one]; nk=(nxt,int(flag)); cand=c+w[last][nxt]
+    if cand<dest.get(nk,10**12): dest[nk]=cand
+ terminal=[10**12,10**12]
+ for (u,s),c in states[MAX].items():
+  flag=s or frozenset((u,0))==marked
+  terminal[flag]=min(terminal[flag],c+w[u][0])
+ return terminal[::-1]
+
+def read(r,p): return json.loads((r/p).read_text())
+def verify(root,run,out):
+ d=read(run,'COMPARE.json'); e=read(run,'FALSIFICATION.json')
+ f=read(run,'PROOF-CONTRAST.json'); a=read(run,'FROZEN-RULES.json')
+ sources=read(run,'SOURCE-INPUTS.json')
+ kinds={x['r']:x for x in a['rules']}
+ witness_rows=[(k,v['witness']) for k,v in d['first_protected'].items()]
+ witness_rows.extend((k,v['witness']) for s,g in e['first_protected'].items() for k,v in g.items())
+ allpairs=[]
+ for k,q in witness_rows:
+  C=matrix(q['n'],q['costs']); A=emit(C)
+  assert all(int(A[q['edge_id'],t['index']])*t['direction']>=t['oriented_threshold'] for t in kinds[k]['atoms'])
+  x=pair_seen_dp(C,frozenset(q['edge']))
+  assert x==[q['with'][0],q['without'][0]], (k,x)
+  for tag in ('with','without'):
+   value,tour=q[tag]
+   assert set(tour)==set(range(q['n'])) and len(tour)==q['n']
+   pairs=list(zip(tour,tour[1:]+tour[:1],strict=True))
+   assert (frozenset(q['edge']) in map(frozenset,pairs))==(tag=='with')
+   assert sum(int(C[i,j]) for i,j in pairs)==value
+  allpairs.append({'rule':k,'edge':q['edge'],'n':q['n'],'optima_with_without':x})
+ groups=read(root,'cost-only/inputs/ROWS.json')['groups']
+ from bisect import bisect_right
+ end=[g['end'] for g in groups]
+ need={bisect_right(end,t['row']) for t in f['rows']}
+ with gzip.open(root/'cost-only/inputs/DEV-COSTS.jsonl.gz','rt') as inp:
+  cost={i:np.asarray(json.loads(q)['matrix']) for i,q in enumerate(inp) if i in need}
+ proofrows=0
+ for t in f['rows']:
+  i=bisect_right(end,t['row'])
+  C=cost[i]
+  assert t['case']==groups[i]['id'] and t['edge_id']==t['row']-groups[i]['start']
+  check_lp_payload(C,t['edge_id'],t['forced_LP'],t['optimum'])
+  proofrows+=1
+  if len(C)<=8: assert max3_literal(C,t['edge_id'])==t['MAX3']
+ tie=np.ones((6,6),dtype=np.int64)-np.eye(6,dtype=np.int64)
+ assert check_jv(tie,0,1)[0]==0
+ first=f['rows'][0]; C=cost[bisect_right(end,first['row'])]
+ p=json.loads(json.dumps(first['forced_LP']))
+ # Mutate a recorded feasible dual by a too-large price on the forced column.
+ forced=p['dual']['forced']
+ p['dual']['forced']=[forced[0]+10**6*forced[1],forced[1]]
+ try: check_lp_payload(C,first['edge_id'],p,first['optimum'])
+ except AssertionError: pass
+ else: raise AssertionError('infeasible dual accepted')
+ q=next(x for x in e['pinned'] if x['case']=='0061-equality')
+ W=matrix(q['target']['n'],q['target']['costs'])
+ p=json.loads(json.dumps(q['forced_lp']))
+ p['primal']=[r for r in p['primal'] if r[0]!=q['target']['edge_id']]
+ try: check_lp_payload(W,q['target']['edge_id'],p,q['target']['without'][0])
+ except AssertionError: pass
+ else: raise AssertionError('unforced primal accepted')
+ jd({'independent_edge_seen_dp':allpairs,'certificate_readbacks':proofrows,
+         'refused_controls':['equal cost third-star fixture yields zero margin','infeasible inflated dual','primal missing the forced edge'],
+         'frozen_rules_sha256':sha(run/'FROZEN-RULES.json')},out)
+ print('independent witness recalc and %s proof-row replay passed'%proofrows,flush=True)
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('run',type=Path);p.add_argument('report',type=Path)
+ a=p.parse_args(); verify(a.root,a.run,a.report)
+

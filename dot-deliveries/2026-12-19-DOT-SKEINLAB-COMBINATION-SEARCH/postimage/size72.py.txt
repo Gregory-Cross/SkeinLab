@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Separately frozen falsification only: size-matched, known protected target."""
+from collections import defaultdict
+import argparse
+import gzip
+import json
+from pathlib import Path
+import numpy as np
+from advice72 import emit
+from audit72 import jd,sha,split
+from check72 import dp_pair,enumerate_pair
+from evaluate72 import fired,describe
+from verify72 import pair_seen_dp
+
+def strict_metric(C):
+ n=len(C); a,b=np.triu_indices(n,1)
+ x=C[a,b]; z=max(1,int(x.max()-2*x.min()+1))
+ W=C.copy(); W[a,b]+=z; W[b,a]+=z
+ assert np.min(W[a,b])>0
+ for i in range(n):
+  for j in range(i):
+   for k in range(j):
+    a,b,c=map(int,(W[i,j],W[i,k],W[j,k]))
+    assert max(a,b,c)<a+b+c-max(a,b,c)
+ return W,z
+
+def simp(C,k,r):
+ A=emit(C)
+ vals=[int(A[k,x['index']]) for x in r['atoms']]
+ slacks=[v*t['direction']-t['oriented_threshold'] for t,v in zip(r['atoms'],vals,strict=True)]
+ return vals,(sum(z>=0 for z in slacks),min(slacks),sum(slacks)),bool(fired(A,r)[k])
+
+def run(root,out):
+ book=json.loads((out/'FROZEN-RULES.json').read_text())
+ assert (out/'RULES.sha256').read_text().split()[0]==sha(out/'FROZEN-RULES.json')
+ assert (out/'FOLLOWUP-FREEZE.sha256').read_text().split()[0]==sha(out/'FOLLOWUP-FREEZE.md')
+ initial=json.loads((out/'COMPARE.json').read_text())
+ first=json.loads((out/'FALSIFICATION.json').read_text())['first_protected']
+ refuted=set(initial['first_protected']).union(*(set(x) for x in first.values()))
+ rules=[r for r in book['rules'] if r['r'] not in refuted]
+ assert [r['r'] for r in rules]==['R01','R02','R05','R06','R07','R08']
+ a=np.load(out/'EXACT-ADVICE.npz')['A']
+ T=np.load(root/'grade/TRUTH.npy',mmap_mode='r')
+ g,fold,ids=split(root)
+ II=ids['compare']; true=(T[II,0]==0)&(T[II,1]==0); II=II[true]; X=a[II]
+ ends=np.array([row['end'] for row in g])
+ selected={}; needed=set()
+ for r in rules:
+  rays=[]
+  seen=set()
+  for z in II[fired(X,r)]:
+   i=int(np.searchsorted(ends,z,side='right'))
+   if i in seen: continue
+   seen.add(i); needed.add(i); rays.append((i,int(z)-g[i]['start']))
+   if len(seen)==6: break
+  selected[r['r']]=rays
+ with gzip.open(root/'cost-only/inputs/DEV-COSTS.jsonl.gz','rt') as f:
+  orig={i:np.asarray(json.loads(line)['matrix'],dtype=np.int64) for i,line in enumerate(f) if i in needed}
+ rng=np.random.default_rng(720072); rec={}
+ for r in rules:
+  q=r['r']; result={'available_seeds':len(selected[q]),'visited_seeds':0,'metric_edits':0,'proposals':0,
+                    'accepted_improvements':0,'capped_arms':0,'seeds':[],'first':None}
+  for gi,k in selected[q]:
+   if result['first']: break
+   result['visited_seeds']+=1
+   C=orig[gi]
+   va,priority,on=simp(C,k,r); assert on
+   a,b=np.triu_indices(len(C),1); i,j=int(a[k]),int(b[k])
+   pair=enumerate_pair(C,k) if len(C)<=10 else dp_pair(C,k)
+   gap=pair[0][0]-pair[1][0]; assert gap>0
+   row={'case':g[gi]['id'],'family':g[gi]['family'],'n':len(C),'edge':[i,j],
+        'before_costs':C[a,b].tolist(),'before_atom_values':va,'before_with_without':[e[0] for e in pair],'arms':[]}
+   result['seeds'].append(row)
+   for o in (0,1):
+    W=C.copy(); W[i,j]-=gap+o; W[j,i]=W[i,j]
+    W,z=strict_metric(W)
+    va,priority,on=simp(W,k,r)
+    base_opt=pair[1][0]+len(W)*z
+    goal=(base_opt-o,base_opt)
+    arm={'decrement':gap+o,'uniform_shift':z,'intended_target_label':'R' if o else 'O',
+         'first_protected_values':va,'best_protected_values':va,'best_score':list(priority),'proposals':0,'itinerary':[]}
+    row['arms'].append(arm); result['metric_edits']+=1
+    if not on:
+     for u in range(24):
+      h=int(rng.integers(len(W))); z=int(rng.choice([-8,-4,-2,-1,1,2,4,8]))
+      P=W.copy(); P[h,:]+=z; P[:,h]+=z; P[h,h]=0
+      P,uniform2=strict_metric(P)
+      vv,rank,tryon=simp(P,k,r)
+      arm['proposals']+=1; result['proposals']+=1
+      if rank>priority:
+       arm['itinerary'].append([u,h,z,uniform2,vv]); arm['best_score']=list(rank)
+       arm['best_protected_values']=vv
+       rr=2*z+len(W)*uniform2
+       goal=(goal[0]+rr,goal[1]+rr)
+       W,va,priority,on=P,vv,rank,tryon
+       result['accepted_improvements']+=1
+      if on: break
+    if on:
+     got=pair_seen_dp(W,frozenset((i,j))); assert got==list(goal),(q,got,goal)
+     p=describe(W,k); assert [p[z][0] for z in ('with','without')]==got
+     result['first']={'witness':p,'atom_values':va,'seed_case':g[gi]['id'],'labelling_oracle':'edge-seen DP and independent bounded oracle'}
+     break
+    result['capped_arms']+=1
+  rec[q]=result
+ jd(rec,out/'FOLLOWUP.json')
+ print({q:{'sizes':[r['n'] for r in d['seeds']],'arms':d['metric_edits'],'proposals':d['proposals'],
+            'protected_firing':None if not d['first'] else [d['first']['witness'][k][0] for k in ('with','without')]} for q,d in rec.items()},flush=True)
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('run',type=Path)
+ a=p.parse_args();run(a.root,a.run)
+
