@@ -1,0 +1,10 @@
+2026-12-19T21:49:37.292925118Z
+4306e6e3e2c91f862ae8cc3b14372c8cc7e9bdf5664d4bd01f36c1811bf6ef71  delivery/audit65.py.txt
+Explicit opposite-parity base and repeated insertions check: PASS
+2026-12-19T21:49:37.353046+00:00 begin independent reverse census/forest replay
+2026-12-19T21:49:37.357863+00:00 t 6 reverse nodes 2037 degree leaves 762 covers 158 forest component sizes [158] isolates []
+2026-12-19T21:49:37.376659+00:00 t 8 reverse nodes 10031 degree leaves 3763 covers 415 forest component sizes [415] isolates []
+2026-12-19T21:49:37.923130+00:00 t 12 reverse nodes 254286 degree leaves 95510 covers 3184 forest component sizes [1, 3183] isolates [(137, {'not_simple_alternating_degree': 904, 'multiple_circuits': 64})]
+2026-12-19T21:49:40.880409+00:00 t 14 reverse nodes 1283637 degree leaves 482167 covers 8860 forest component sizes [1, 1, 8858] isolates [(137, {'not_simple_alternating_degree': 2064, 'multiple_circuits': 128}), (425, {'not_simple_alternating_degree': 2064, 'multiple_circuits': 128})]
+2026-12-19T21:49:40.881040+00:00 PASS evidence SHA-256 494d34824537d864827d3cd64dc38ffa20419fa7db48403a4459544f6315b616
+2026-12-19T21:49:40.891624485Z

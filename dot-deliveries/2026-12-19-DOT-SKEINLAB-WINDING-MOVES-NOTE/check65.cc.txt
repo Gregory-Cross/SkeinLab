@@ -1,0 +1,198 @@
+// Card 0065: capped, exact fixed-cylinder census and full opposite-parity pair scan.
+// c++ -x c++ -std=c++17 -Wall -Wextra -Werror -O3 check65.cc.txt -o check65
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <numeric>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using Bits = __uint128_t;
+constexpr std::uint64_t RowCap=2000000, PairCap=50000000;
+struct Limit: std::runtime_error { using std::runtime_error::runtime_error; };
+void check(bool b,const char *why) { if(!b) throw std::runtime_error(why); }
+Bits bit(int i) { return Bits{1}<<i; }
+int low(Bits m) {
+    const std::uint64_t a=static_cast<std::uint64_t>(m);
+    return a?__builtin_ctzll(a):(64+__builtin_ctzll(static_cast<std::uint64_t>(m>>64)));
+}
+int pop(Bits m) {
+    return __builtin_popcountll(static_cast<std::uint64_t>(m))+
+      __builtin_popcountll(static_cast<std::uint64_t>(m>>64));
+}
+std::string hex(Bits m) {
+    const char abc[]="0123456789abcdef";
+    std::string out;
+    do {out.push_back(abc[static_cast<unsigned>(m&15)]); m>>=4;} while(m);
+    std::reverse(out.begin(),out.end()); return out;
+}
+struct Union {
+    std::vector<int> p, s;
+    int parts;
+    explicit Union(int n): p(n),s(n,1),parts(n) {std::iota(p.begin(),p.end(),0);}
+    int leader(int a) {while(p[a]!=a) {p[a]=p[p[a]]; a=p[a];}return a;}
+    bool join(int a,int b) {
+        a=leader(a);b=leader(b); if(a==b)return false;
+        if(s[a]<s[b]) std::swap(a,b);
+        p[b]=a;s[a]+=s[b];--parts;return true;
+    }
+};
+struct Arc {int u,v,delta;};
+struct Step {int out; Bits add;};
+struct RowData {
+    int t,n,k;
+    std::vector<Arc> es;
+    std::vector<Bits> inc;
+    
+    std::vector<std::array<std::vector<Step>,16>> trans;
+    Bits seam=0, forced=0, forbidden=0;
+    std::uint64_t nodes=0,degree=0,pairs=0;
+    std::vector<Bits> good[2];
+    explicit RowData(int w):t(w),n(4*w),k(7*w),inc(n),trans(t) {
+        for(int r=0;r<t;++r) for(int j=0;j<4;++j)
+            es.push_back({j*t+r,j*t+(r+1)%t,1});
+        for(int r=0;r<t;++r) for(int j=0;j<3;++j)
+            es.push_back({j*t+r,(j+1)*t+r,0});
+        check(static_cast<int>(es.size())==k,"edge numbering");
+        for(int i=0;i<k;++i) {
+            const auto e=es[i];
+            inc[e.u]|=bit(i); inc[e.v]|=bit(i);
+        }
+        // Force the supplied suffix and forbid all its unchosen support edges.
+        // Angular IDs are 4*r+j, radial IDs are 4*t+3*r+j.
+        forced|=bit(0);
+        for(int r=3;r<t;++r) {
+            const Bits a=bit(4*r+3);
+            if(r==3||r==t-1||(r>=5 && (r&1)))forced|=a;
+            else forbidden|=a;
+        }
+        for(int r=4;r<t;++r) forced|=bit(4*t+3*r+2);
+        for(int j=0;j<4;++j)seam|=bit(4*(t-1)+j);
+        check(!(forced&forbidden),"suffix signs");
+        for(int r=0;r<t;++r) for(int in=0;in<16;++in) for(int radial=0;radial<8;++radial) {
+            int out=0;
+            bool ok=true;
+            for(int j=0;j<4;++j) {
+                int d=2-((in>>j)&1)-(j>0?((radial>>(j-1))&1):0)-
+                    (j<3?((radial>>j)&1):0);
+                if(d<0||d>1) {ok=false;break;}
+                out|=d<<j;
+            }
+            if(!ok)continue;
+            Bits bits=(Bits{static_cast<unsigned>(radial)}<<(4*t+3*r)) |
+                      (Bits{static_cast<unsigned>(out)}<<(4*r));
+            Bits affected=(Bits{7}<<(4*t+3*r))|(Bits{15}<<(4*r));
+            if ((bits&forbidden)!=0 || (bits&(forced&affected))!=(forced&affected))continue;
+            trans[r][in].push_back({out,bits});
+        }
+    }
+    bool tour(Bits m) const {
+        // Independent of pair logic; require all vertices on one cycle.
+        int u=0,prev=-1,count=0;
+        do {
+            Bits a=inc[u]&m;
+            check(pop(a)==2,"not degree two");
+            if(prev>=0) a^=bit(prev);
+            const int i=low(a);
+            const auto e=es[i];
+            u=e.u^e.v^u;prev=i;
+            ++count;
+        } while(u!=0 && count<n);
+        return u==0 && count==n;
+    }
+    void enumerate(int r,int in,int boundary,Bits mask,const std::vector<std::array<bool,16>>& reach) {
+        if(nodes==RowCap)throw Limit("row-state");
+        ++nodes;
+        if(r==t) {
+            check(in==boundary,"wrong seam");
+            ++degree;
+            if(tour(mask)) good[(pop(mask&seam&~forced)&1)].push_back(mask);
+            return;
+        }
+        for(auto step:trans[r][in])if(reach[r+1][step.out])
+            enumerate(r+1,step.out,boundary,mask|step.add,reach);
+    }
+    void census() {
+        for(int s=0;s<16;++s) {
+            std::vector<std::array<bool,16>> reach(t+1);
+            reach[t][s]=true;
+            for(int r=t-1;r>=0;--r)for(int in=0;in<16;++in)
+                for(Step q:trans[r][in])if(reach[r+1][q.out]) {reach[r][in]=true;break;}
+            if(reach[0][s])enumerate(0,s,s,0,reach);
+        }
+        for(auto& v:good) {
+            std::sort(v.begin(),v.end());
+            check(std::adjacent_find(v.begin(),v.end())==v.end(),"duplicate census row");
+        }
+    }
+    int winding(Bits a, Bits b) const {
+        Bits z=a^b;
+        int count=pop(z);
+        if(count<t || count>n || (count&1))return 0;
+        int v0=es[low(z)].u;
+        int u=v0, prev=-1, travel=0, length=0;
+        do {
+            Bits hit=inc[u]&z;
+            if(pop(hit)!=2)return 0;
+            if(prev>=0) hit ^= bit(prev);
+            const int i=low(hit);
+            const auto e=es[i];
+            travel+=(u==e.u?e.delta:-e.delta);
+            u=e.u^e.v^u;prev=i;
+            ++length;
+        }while(u!=v0 && length<count);
+        return u==v0 && length==count && (travel==t || travel==-t)?length:0;
+    }
+    void run(std::ostream& witness) {
+        census();
+        std::size_t z=good[0].size(),o=good[1].size();
+        check(z+o>0,"empty sample");
+        for(int par=0;par<2;++par)
+            for(std::size_t a=0;a<good[par].size();++a)
+                witness << t << " cover " << (par?z+a:a) << " " << hex(good[par][a]) << "\n";
+        std::vector<std::vector<std::pair<int,int>>> arc(n+1);
+        std::vector<std::uint64_t> hist(n+1);
+        for(std::size_t a=0;a<z;++a)for(std::size_t b=0;b<o;++b) {
+            if(pairs==PairCap)throw Limit("pair");
+            ++pairs;
+            int l=winding(good[0][a],good[1][b]);
+            if(!l)continue;
+            ++hist[l];
+            arc[l].emplace_back(static_cast<int>(a),static_cast<int>(z+b));
+        }
+        Union tree(static_cast<int>(z+o));
+        int conn=0;
+        for(int l=0;l<=n;++l)if(hist[l]) {
+            for(auto p:arc[l])if(tree.join(p.first,p.second))
+                witness << t << " link " << p.first << " " << p.second << " " << l << "\n";
+            if(tree.parts==1 && !conn)conn=l;
+        }
+        std::cout<<"t="<<t<<" EXHAUSTED row_states="<<nodes<<" degree_solutions="<<degree
+                 <<" parity0="<<z<<" parity1="<<o<<" pairs="<<pairs
+                 <<" components="<<tree.parts<<" threshold="<<conn
+                 <<" links_by_length";
+        for(int l=0;l<=n;++l)if(hist[l])std::cout<<" "<<l<<":"<<hist[l];
+        std::cout<<"\n";
+    }
+};
+int main(int argc,char**argv) {
+    if(argc!=2){std::cerr<<"usage: check65 FRESH-WITNESS.txt\n";return 2;}
+    try {
+        std::ofstream witness(argv[1]);
+        check(static_cast<bool>(witness),"output");
+        for(int w: {6,8,12,14}) {
+            RowData R(w);
+            try {R.run(witness);}
+            catch(const Limit& e) {
+                std::cout<<"t="<<w<<" CAPPED stage="<<e.what()<<" row_states="<<R.nodes
+                         <<" degree_solutions_seen="<<R.degree<<" parity0_seen="<<R.good[0].size()
+                         <<" parity1_seen="<<R.good[1].size()<<" pairs_seen="<<R.pairs<<"\n";
+            }
+        }
+        check(static_cast<bool>(witness),"write failed");
+    } catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+}

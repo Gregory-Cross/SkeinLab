@@ -1,0 +1,9 @@
+2026-12-19T21:48:24.616693954Z
+e08f39895f4c96d5603f59e48aa2d875f31d7346a1ee2dee6c897246954f5443  delivery/FREEZE.md
+ea2a261e191008519ccfbe5bc45701f463888ff770389078580924c581013fb3  delivery/check65.cc.txt
+t=6 EXHAUSTED row_states=2299 degree_solutions=762 parity0=75 parity1=83 pairs=6225 components=1 threshold=12 links_by_length 6:10 8:77 10:330 12:275 14:200 16:70 18:30
+t=8 EXHAUSTED row_states=11561 degree_solutions=3763 parity0=237 parity1=178 pairs=42186 components=1 threshold=16 links_by_length 10:98 12:646 14:1529 16:1170 18:716 20:234 22:57 24:4
+t=12 EXHAUSTED row_states=294120 degree_solutions=95510 parity0=2216 parity1=968 pairs=2145088 components=2 threshold=0 links_by_length 14:140 16:1640 18:10551 20:26161 22:35220 24:23098 26:11343 28:3341 30:711 32:51
+t=14 EXHAUSTED row_states=1484772 degree_solutions=482167 parity0=6668 parity1=2192 pairs=14616256 components=3 threshold=0 links_by_length 14:4 16:101 18:2604 20:18277 22:72369 24:138132 26:157174 28:96452 30:44032 32:12281 34:2471 36:169
+c674a4e0b95fab00e0129316f2cc1dc51057701fdefc9ccad45176fd4985e4db  primary-moves.txt
+2026-12-19T21:48:26.473558113Z

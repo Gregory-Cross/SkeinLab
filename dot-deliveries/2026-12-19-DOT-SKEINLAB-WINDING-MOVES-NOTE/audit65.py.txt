@@ -1,0 +1,276 @@
+"""Separate backward census, forest and isolated-vertex check for 0065."""
+from collections import Counter
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+CAP=2000000
+WIDTHS=(6,8,12,14)
+BASE={
+    0: [0,1,2,3,9,8,7,6,11,17,23,18,12,13,19,20,14,15,21,22,16,10,4,5],
+    1: [0,1,2,3,9,15,16,22,21,20,19,18,23,17,12,13,14,8,7,6,11,10,4,5],
+}
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+def pair(a,b):
+    return (a,b) if a<b else (b,a)
+
+def support(t):
+    vertices=range(4*t)
+    numbered=[]
+    for r in range(t):
+        numbered.extend(pair(c*t+r,c*t+(r+1)%t) for c in range(4))
+    for r in range(t):
+        numbered.extend((c*t+r,(c+1)*t+r) for c in range(3))
+    g=set(numbered)
+    p={e for e in g if e[1]<3*t and e!=(0,1)}
+    p|={(2*t+i,3*t+i) for i in range(4)}
+    p|={(3*t+i,3*t+i+1) for i in range(3)}
+    suffix={(0,1),(3*t,4*t-1),(3*t+3,3*t+4)}
+    suffix|={(2*t+r,3*t+r) for r in range(4,t)}
+    suffix|={(3*t+r,3*t+r+1) for r in range(5,t-1,2)}
+    assert len(g)==7*t and not p&suffix
+    # Prefix/unchosen suffix are distinguished by geometry, not bit arithmetic.
+    return vertices,numbered,p,suffix
+
+def replay_base():
+    for parity,order in BASE.items():
+        t=6
+        T={pair(i,j) for i,j in zip(order,order[1:]+order[:1])}
+        K=(0,) if parity==0 else (0,1)
+        for width in (6,8,10,12,14):  # validate the same two explicit witnesses, not a census
+            assert t==width
+            V,E,P,S=support(t)
+            assert all(x in range(4*t) for e in T for x in e)
+            assert T<=P|S and S<=T
+            A=[set() for _ in V]
+            for u,v in T:
+                A[u].add(v);A[v].add(u)
+            assert all(len(a)==2 for a in A)
+            have={0}
+            prev,u=0,min(A[0])
+            while u not in have:
+                have.add(u); w,=A[u]-{prev};prev,u=u,w
+            assert u==0 and len(have)==4*t
+            assert sum((c*t,(c+1)*t-1) in T-S for c in range(3))%2==parity
+            assert tuple(c for c in range(4) if (c*t+4,c*t+5) in T)==K
+            if width==14:
+                break
+            k=t+2
+            def rename(v):
+                r=v%t
+                return (v//t)*k+r+2*(r>=5)
+            U={pair(rename(u),rename(v)) for u,v in T if (u,v) not in
+               {(c*t+4,c*t+5) for c in K}}
+            a,b=[c*k+5 for c in range(4)],[c*k+6 for c in range(4)]
+            paths=[(4,a[0],a[1],a[2],a[3],b[3],b[2],b[1],b[0],7)] if not parity else [
+                (4,a[0],b[0],7),(k+4,a[1],a[2],a[3],b[3],b[2],b[1],k+7)]
+            U|={pair(u,v) for q in paths for u,v in zip(q,q[1:])}
+            T,t=U,k
+    print("Explicit opposite-parity base and repeated insertions check: PASS")
+
+def reversed_census(t):
+    vertices,E,p,S=support(t)
+    allowed=p|S
+    must=sum(1<<i for i,e in enumerate(E) if e in S)
+    forbid=sum(1<<i for i,e in enumerate(E) if e not in allowed)
+    incident=[0 for _ in vertices]
+    for i,(u,v) in enumerate(E):
+        incident[u]|=1<<i
+        incident[v]|=1<<i
+    xor=[u^v for u,v in E]
+    # Instead of solving outgoing bits from incoming, enumerate outgoing and
+    # radial choices and solve the incoming vector; fill the rows in reverse.
+    tr=[]
+    for r in range(t):
+        rows=[[] for _ in range(16)]
+        a,b=4*r,4*t+3*r
+        rowmask=(15<<a)|(7<<b)
+        for out in range(16):
+            for radial in range(8):
+                x=(out<<a)|(radial<<b)
+                if x&forbid or ((x^must)&must&rowmask):
+                    continue
+                d=[(out>>j)&1 for j in range(4)]
+                for j in range(3):
+                    if radial>>j&1:
+                        d[j]+=1;d[j+1]+=1
+                if min(d)<1 or max(d)>2:
+                    continue
+                before=sum((2-d[j])<<j for j in range(4))
+                rows[out].append((before,x))
+        tr.append(rows)
+    nodes=leaves=0
+    hits=set()
+    def is_cycle(mask):
+        # Stop when the component containing 0 closes.
+        n=4*t
+        v=0
+        prev=0
+        for j in range(n):
+            m=(incident[v]&mask)^prev
+            prev=m&-m
+            assert prev
+            v^=xor[prev.bit_length()-1]
+            if v==0:
+                return j+1==n
+        return False
+    for seam in range(16):
+        # Reachability from row zero selects only legal completions of reverse branches.
+        can=[{seam}]
+        for rows in tr:
+            can.append({out for out in range(16) if any(i in can[-1] for i,x in rows[out])})
+        if seam not in can[-1]:
+            continue
+        def visit(r,out,m):
+            nonlocal nodes,leaves
+            if nodes==CAP:
+                raise RuntimeError("independent reverse census reached its frozen cap")
+            nodes+=1
+            if r<0:
+                assert out==seam
+                leaves+=1
+                if is_cycle(m):
+                    assert m not in hits
+                    hits.add(m)
+                return
+            for i,x in tr[r][out]:
+                if i in can[r]:
+                    visit(r-1,i,m|x)
+        visit(t-1,seam,0)
+    return hits,nodes,leaves
+
+def winding_diff(t,E,a,b):
+    differ=a^b
+    changed=[]
+    while differ:
+        lo=differ&-differ
+        i=lo.bit_length()-1
+        changed.append((E[i],bool(a&lo)))
+        differ^=lo
+    if not max(t,4)<=len(changed)<=4*t:
+        return 0,"length"
+    adj={}
+    for (u,v),col in changed:
+        adj.setdefault(u,[]).append((v,col))
+        adj.setdefault(v,[]).append((u,col))
+    # This verifier uses an explicit colored adjacency graph and signed seam crossings.
+    if any(len(v)!=2 or v[0][1]==v[1][1] for v in adj.values()):
+        return 0,"not_simple_alternating_degree"
+    v0=min(adj)
+    prev,v=-1,v0
+    seen=set()
+    seam=0
+    while v not in seen:
+        seen.add(v)
+        adj1,adj2=adj[v]
+        w=adj1[0] if adj1[0]!=prev else adj2[0]
+        if v//t==w//t:
+            if v%t==t-1 and w%t==0:
+                seam+=1
+            if v%t==0 and w%t==t-1:
+                seam-=1
+        prev,v=v,w
+    if v!=v0 or len(seen)!=len(adj):
+        return 0,"multiple_circuits"
+    if abs(seam)!=1:
+        return 0,"not_once_winding"
+    return len(changed),"neighbor"
+
+def mask_path(t,E,m):
+    A=[set() for _ in range(4*t)]
+    for i,(u,v) in enumerate(E):
+        if m>>i&1:
+            A[u].add(v);A[v].add(u)
+    assert all(len(a)==2 for a in A)
+    q=[0,min(A[0])]
+    while True:
+        w,=A[q[-1]]-{q[-2]}
+        if w==0:
+            break
+        assert w not in q
+        q.append(w)
+    assert len(q)==4*t
+    return q
+
+def main():
+    src,out=map(Path,sys.argv[1:])
+    hash_=sha256(src.read_bytes()).hexdigest()
+    bv={t:[] for t in WIDTHS}
+    tv={t:[] for t in WIDTHS}
+    for line in src.read_text().splitlines():
+        s,k,a,b,*rest=line.split()
+        t=int(s);a=int(a)
+        if k=="cover":
+            assert a==len(bv[t]) and not rest
+            bv[t].append(int(b,16))
+        else:
+            assert k=="link" and len(rest)==1
+            tv[t].append((a,int(b),int(rest[0])))
+    replay_base()
+    rows=[]
+    print(utc(),"begin independent reverse census/forest replay")
+    for t in WIDTHS:
+        V,E,p,S=support(t)
+        checked,nodes,leaves=reversed_census(t)
+        masks=bv[t]
+        assert len(masks)==len(checked) and set(masks)==checked,("cover population",t)
+        seam=sum(1<<i for i,(u,v) in enumerate(E) if (u,v) in p and v-u==t-1 and u%t==0)
+        par=[(m&seam).bit_count()%2 for m in masks]
+        assert par==sorted(par)
+        parent=list(range(len(masks)))
+        size=[1]*len(masks)
+        def leader(j):
+            while j!=parent[j]:
+                parent[j]=parent[parent[j]]
+                j=parent[j]
+            return j
+        lengths=Counter()
+        for a,b,l in tv[t]:
+            assert par[a]==0 and par[b]==1
+            assert winding_diff(t,E,masks[a],masks[b])==(l,"neighbor"),("invalid tree edge",t,a,b)
+            a,b=leader(a),leader(b)
+            assert a!=b
+            if size[a]<size[b]:
+                a,b=b,a
+            parent[b]=a;size[a]+=size[b];lengths[l]+=1
+        blocks=Counter(leader(i) for i in range(len(masks)))
+        giant=blocks.most_common(1)[0][0]
+        assert len(blocks)==1 or sorted(blocks.values())[:-1]==[1]*(len(blocks)-1)
+        isolated=[]
+        for i,m in enumerate(masks):
+            if leader(i)==giant:
+                continue
+            tests=Counter()
+            for j,u in enumerate(masks):
+                if par[i]==par[j]:
+                    continue
+                l,why=winding_diff(t,E,m,u)
+                assert l==0,("isolate has a neighbor",t,i,j)
+                tests[why]+=1
+            isolated.append({"id":i,"prefix_parity":par[i],"completed_tour_mask_hex":hex(m)[2:],
+                             "full_tour":mask_path(t,E,m),"opposite_parity_failures":dict(tests)})
+        other=next(j for j in range(len(masks)) if leader(j)==giant)
+        row={"width":t,"reversed_row_nodes":nodes,"degree_leaves":leaves,"completing":len(masks),
+             "prefix_parity_counts":[par.count(0),par.count(1)],
+             "forest_component_sizes":sorted(blocks.values()),
+             "verified_forest_links":len(tv[t]),"forest_length_counts":dict(sorted(lengths.items())),
+             "isolates":isolated,
+             "example_large_component":{"id":other,"prefix_parity":par[other],
+                  "completed_tour_mask_hex":hex(masks[other])[2:],
+                  "full_tour":mask_path(t,E,masks[other])}}
+        rows.append(row)
+        print(utc(),"t",t,"reverse nodes",nodes,"degree leaves",leaves,"covers",len(checked),
+              "forest component sizes",row["forest_component_sizes"],
+              "isolates", [(i["id"],i["opposite_parity_failures"]) for i in isolated],flush=True)
+    assert [x["forest_component_sizes"] for x in rows]==[[158],[415],[1,3183],[1,1,8858]]
+    report={"primary_tape_sha256":hash_,"widths":rows,"reversal_and_forest_check":"PASS"}
+    out.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    print(utc(),"PASS evidence SHA-256",sha256(out.read_bytes()).hexdigest())
+
+if __name__=="__main__":
+    main()

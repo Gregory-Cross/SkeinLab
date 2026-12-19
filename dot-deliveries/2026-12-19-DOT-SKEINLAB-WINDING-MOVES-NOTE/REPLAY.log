@@ -1,0 +1,5 @@
+2026-12-19T21:50:29.740969749Z
+c674a4e0b95fab00e0129316f2cc1dc51057701fdefc9ccad45176fd4985e4db  replay-moves.txt
+494d34824537d864827d3cd64dc38ffa20419fa7db48403a4459544f6315b616  replay-evidence.json
+PASS: fresh primary tape, all summary counts, and independently emitted evidence are byte-identical.
+2026-12-19T21:50:35.432788580Z

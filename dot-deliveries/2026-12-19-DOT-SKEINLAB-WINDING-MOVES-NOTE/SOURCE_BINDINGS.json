@@ -1,0 +1,29 @@
+{
+  "accessed_utc_date": "2026-12-19",
+  "sources": [
+    {
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/REPORT.md",
+      "git_blob": "9c8c0e1393e81cba0208732506f00be37de7b471",
+      "sha256": "493ca0937b989f5c3b1bd0ac68900972e286714c85f3e5ba8ec7d275f15a2064"
+    },
+    {
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/EVIDENCE.json",
+      "git_blob": "f8b43beaaed1519ea0c2de289be825fb31d2c907",
+      "sha256": "5e1ee6c52f53e8ff5ed30013f9836dd0832ea73a521d4dc01c2915257acfd87b"
+    },
+    {
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/logs/stretch.log",
+      "git_blob": "f90a10df77d01fbbdee7d647c44ed8eaf6236248",
+      "sha256": "3b4d5a581cbdecbd1fba5c1ebc12433d68c6e377a36ddb4f67eed1b7baf7b1b2"
+    },
+    {
+      "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/REPORT.md",
+      "git_blob": "091a5e30d608ea3d129eb09e9e28928d68420413",
+      "sha256": "e1af2c138cd997e7adc926b4950d4c7185dbc31db4ea993bafdc67df7666d362"
+    }
+  ]
+}
