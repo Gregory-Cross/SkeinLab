@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "5c51399af8282e6a7235a6bab8f1be426ca0eec56afc8f2d6599cc80e5b9d0d7",
+  "card_sha256": "9c2ece4603b15b8defaa289f82c38f58c554b746c680f00c9b414c6c09c78939",
+  "accepted_at": "2026-12-19T23:33:53Z",
+  "branch": "dot/0089-fix-compiler-probes"
+}
