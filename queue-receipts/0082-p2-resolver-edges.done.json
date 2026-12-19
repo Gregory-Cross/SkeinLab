@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0082-p2-resolver-edges",
+  "head": "f7e60fd0aa1a182d8a93dfe6993b4700f72d427d",
+  "status": "SEALED",
+  "summary": "Both P2 graph cases resolve through the opt-in reader; 165 existing control results are unchanged. No production wiring or price changes.",
+  "done_at": "2026-12-19T23:10:37Z"
+}
