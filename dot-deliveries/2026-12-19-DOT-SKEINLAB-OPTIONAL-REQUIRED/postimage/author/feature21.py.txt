@@ -1,0 +1,221 @@
+"""Label-free adapters for the pinned 0019 and 0020 feature vocabularies.
+
+Only costs and optional native coordinates are inputs.  The experiment
+driver handles the cheap tie-count controls separately.  No conditioning,
+incumbent, optimum, optimal tour, label, or class eligibility is consulted.
+"""
+from fractions import Fraction
+from itertools import combinations
+from time import perf_counter_ns
+import warnings
+
+import numpy as np
+from scipy.optimize import OptimizeWarning, linprog
+from scipy.sparse import csr_matrix
+
+import bounds18
+import fit19
+import vocab20
+
+
+V1_NAMES = vocab20.V1_NAMES
+CONE_KINDS = ("kalmanson", "supnick", "demidenko")
+
+
+def _matrix(c):
+    a = np.asarray(c)
+    if (a.ndim != 2 or a.shape[0] != a.shape[1] or not 4 <= len(a) <= 16
+            or a.dtype.kind not in "iu" or np.any(a < 0)
+            or np.any(a > 10**9) or np.any(np.diag(a))
+            or not np.array_equal(a, a.T)):
+        raise ValueError("expected a symmetric nonnegative integer matrix, n=4..16")
+    return a.astype(np.int64, copy=False)
+
+
+def _exact_lp(cost, rows, x, y):
+    # Minimise t subject to A x <= b and x >= 0, with dual
+    # maximise b*y subject to A^T*y <= (0,...,0,1) and y <= 0.
+    # The first rows are cone rows; the remaining rows alternate
+    # x_e-t<=c_e and -x_e-t<=-c_e.  All checks here use Fraction.
+    m = len(cost)
+    if len(x) != m+1 or len(y) != len(rows)+2*m:
+        return False
+    t = x[-1]
+    if min(x) < 0 or max(y) > 0:
+        return False
+    if any(abs(a-b) > t for a,b in zip(x,cost)):
+        return False
+    if any(x[a]+x[b] > x[d]+x[e] for (a,b),(d,e) in rows):
+        return False
+    lhs = [Fraction(0)]*m
+    for ((a,b),(d,e)), w in zip(rows,y):
+        if w:
+            lhs[a] += w
+            lhs[b] += w
+            lhs[d] -= w
+            lhs[e] -= w
+    yp, ym = y[len(rows)::2], y[len(rows)+1::2]
+    box = [p-m for p,m in zip(yp,ym)]
+    if any(a+b > 0 for a,b in zip(lhs,box)):
+        return False
+    if -sum(yp)-sum(ym) > 1:
+        return False
+    return sum(a*b for a,b in zip(cost,box)) == t
+
+
+def _cone_distance(cost, n, kind, index):
+    rows = tuple(vocab20._ineq(n,kind,index))
+    gap = max((cost[a]+cost[b]-cost[d]-cost[e] for (a,b),(d,e) in rows),
+              default=0)
+    lower = Fraction(max(0,gap),4)
+    upper = Fraction(max(cost)-min(cost),2)
+    if not lower:
+        # All inequalities and nonnegativity were already satisfied.
+        return lower, True
+    if lower == upper:
+        # The constant off-diagonal midpoint is feasible at this radius.
+        return lower, True
+    m = len(cost)
+    data, cols, ptr, rhs = [], [], [0], []
+    for (a,b),(d,e) in rows:
+        data.extend((1,1,-1,-1))
+        cols.extend((a,b,d,e))
+        ptr.append(len(data))
+        rhs.append(0)
+    for i,v in enumerate(cost):
+        data.extend((1,-1))
+        cols.extend((i,m))
+        ptr.append(len(data))
+        rhs.append(v)
+        data.extend((-1,-1))
+        cols.extend((i,m))
+        ptr.append(len(data))
+        rhs.append(-v)
+    A = csr_matrix((np.asarray(data,dtype=float),cols,ptr),shape=(len(rhs),m+1))
+    target = [0]*m+[1]
+    for solver in ("highs-ds","highs-ipm"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore",OptimizeWarning)
+            res = linprog(target,A_ub=A,b_ub=rhs,bounds=(0,None),
+                          method=solver,options={"threads":1,"time_limit":2.0})
+        if not res.success:
+            continue
+        for cap in (64,1024,65536,1048576):
+            x = tuple(Fraction(float(s)).limit_denominator(cap) for s in res.x)
+            y = tuple(Fraction(float(s)).limit_denominator(cap)
+                      for s in res.ineqlin.marginals)
+            if lower <= x[-1] <= upper and _exact_lp(cost,rows,x,y):
+                return x[-1], True
+    # The row-gap fallback is exact as a lower bound, not an exact distance.
+    # A separate availability bit prevents it from masquerading as V1.
+    return lower, False
+
+
+def _v1(c):
+    n = len(c)
+    E = tuple(combinations(range(n),2))
+    costs = tuple(c[a][b] for a,b in E)
+    mini = min(costs)
+    declared_binary = mini == 1 and all(z in (1,2) for z in costs)
+    # Pinned executable is retained verbatim where it actually admits c.
+    if declared_binary:
+        try:
+            return vocab20.vectors(c), (True,)*3, "pinned-binary"
+        except ValueError as e:
+            if str(e) not in ("NON_TIGHT_TREE_DOMAIN","CONE_LP_SIZE_UNAVAILABLE",
+                              "CONE_LP_PIVOT_BUDGET"):
+                raise
+
+    # Extension uses the same computations and order as V0/V1, under
+    # weaker admissibility; the canonical dual is feasible, not claimed
+    # optimal unless the caller independently verifies an all-minimum tour.
+    total = sum(costs)
+    nodes = tuple(range(n))
+    ht, nr, _ = vocab20._tree(c,nodes[1:])
+    root = sorted((c[0][j],j) for j in nodes[1:])
+    one = ht+root[0][0]+root[1][0]
+    _, _, maxpath = vocab20._tree_paths(nr,nodes[1:],n-1)
+    minima = [sum(c[a][b] == mini for b in nodes if a!=b) for a in nodes]
+    _, adj, mst = vocab20._tree(c,nodes)
+    st,hops,ul = vocab20._tree_paths(adj,nodes,n)
+    G,R = vocab20._near(c)
+    ii = {e:i for i,e in enumerate(E)}
+    pairs = [_cone_distance(costs,n,k,ii) for k in CONE_KINDS]
+    cones, avail = tuple(v for v,_ in pairs), tuple(z for _,z in pairs)
+    q = Fraction(mini,2)
+    output = []
+    for a,b in E:
+        w = c[a][b]
+        # For an MST edge the exchange formula also returns zero alpha:
+        # its path inside the MST is precisely its single edge.
+        if a == 0:
+            other = root[1][0] if root[0][1] == b else root[0][0]
+            forced = ht+w+other
+        else:
+            forced = one+w-maxpath[a][b]
+        L,H,P,Q = vocab20._undirected_ranks(c,a,b)
+        kn = tuple(x for k in (1,2,3,4) for x in (int(L<k),int(H<k)))
+        f = (n,w,total,Fraction(total,len(E)),min(minima[a],minima[b]),
+             max(minima[a],minima[b]),L,H,P,Q) + kn + (
+                q,q,n*mini,w-mini,one,forced,forced-one)
+        f += vocab20._prox_profile(G,a,b)+vocab20._prox_profile(R,a,b)+(
+                int((a,b) in mst),st[a][b],hops[a][b],ul[a][b])
+        f += vocab20._undirected_ranks(st,a,b)+vocab20._undirected_ranks(ul,a,b)+cones
+        output.append(f)
+    mode = "extended-exact" if all(avail) else "extended-cone-lower-fallback"
+    return tuple(output), avail, mode
+
+
+def v1_keys(c, timings=None):
+    """48 exact rational feature coordinates in lexicographic edge order.
+
+    In the fallback only, append three exact availability bits.  The caller
+    must also report that fallback domain separately; see feature_blocks.
+    """
+    a = _matrix(c)
+    t = perf_counter_ns()
+    keys, exact, _ = _v1(tuple(tuple(map(int,row)) for row in a))
+    if timings is not None:
+        timings["v1_ns"] = perf_counter_ns()-t
+    return keys if all(exact) else tuple(k+tuple(map(int,exact)) for k in keys)
+
+
+def feature_blocks(c, coords=None):
+    """Separate controls/fits/V1 inputs, no labels.  All edges lexicographic.
+
+    Return a dictionary with controls/fits/v1 name->array maps, v1_keys
+    exact tuples, v1_mode, v1_exact (cone availability), timings (ns).
+    The optional literal hard stratum is checked independently by the
+    evaluation driver; the pinned binary mode alone does not prove a tour.
+    """
+    a = _matrix(c)
+    t = perf_counter_ns()
+    c0 = bounds18.analyze(a, None, target_budget=0)
+    controls = c0["features"]
+    if len(controls) != 20:
+        raise ArithmeticError("0019 control arity changed")
+    timings = {"controls_ns":perf_counter_ns()-t}
+    t = perf_counter_ns()
+    fits = fit19.features(a,coords=coords)
+    if len(fits) != 404:
+        raise ArithmeticError("0019 fit arity changed")
+    timings["fits_ns"] = perf_counter_ns()-t
+    t = perf_counter_ns()
+    keys, exact, mode = _v1(tuple(tuple(map(int,row)) for row in a))
+    timings["v1_ns"] = perf_counter_ns()-t
+    if any(len(k)!=48 for k in keys):
+        raise ArithmeticError("V1 coordinate arity changed")
+    X = np.asarray(keys,dtype=np.float64).T
+    num = {"v1__"+s:v for s,v in zip(V1_NAMES,X,strict=True)}
+    for s,present in zip(CONE_KINDS,exact,strict=True):
+        num["v1__"+s+"_distance_is_exact"] = np.full(len(keys),int(present),dtype=np.float64)
+    floor_keys = keys if all(exact) else tuple(k+tuple(map(int,exact)) for k in keys)
+    return {"controls":controls,"fits":fits,"v1":num,"v1_keys":floor_keys,
+            "v1_mode":mode,"v1_exact":exact,"timings":timings}
+
+
+def features(c, coords=None, timings=None):
+    out = feature_blocks(c,coords=coords)
+    if timings is not None:
+        timings.update(out["timings"])
+    return {**out["controls"],**out["fits"],**out["v1"]}

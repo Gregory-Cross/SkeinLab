@@ -1,0 +1,325 @@
+{
+  "all": {
+    "V1": {
+      "ap_ceiling": 0.9999995692700651,
+      "edges": 12385,
+      "error_floor_exact": "3838273/4114608498",
+      "error_floor_weighted": 0.0009328403909790398,
+      "error_min_edges": 9,
+      "fibres": 10592,
+      "graphs": 707,
+      "mixed": 9
+    },
+    "ap": {
+      "control": 0.9619078139200794,
+      "control_tie": 0.9922567634918212,
+      "full": 0.9931821424166124,
+      "matched": 0.9936257660350373,
+      "v1": 0.9397161997883475,
+      "v1_fit": 0.9493278346375246
+    },
+    "bootstrap_cells": 9,
+    "both_class_graphs": 317,
+    "contrast": {
+      "control_tie-control": {
+        "bounds": [
+          0.024705226417010256,
+          0.03718832925799013
+        ],
+        "delta": 0.030348949571741834,
+        "pass": true,
+        "reps": 999
+      },
+      "full-control_tie": {
+        "bounds": [
+          -0.0005683487741633519,
+          0.0025524918480313904
+        ],
+        "delta": 0.0009253789247911648,
+        "pass": false,
+        "reps": 999
+      },
+      "full-matched": {
+        "bounds": [
+          -0.001530645836314004,
+          0.0005500347775402196
+        ],
+        "delta": -0.00044362361842487097,
+        "pass": false,
+        "reps": 999
+      },
+      "full-v1": {
+        "bounds": [
+          0.04435933306746173,
+          0.06489956888715098
+        ],
+        "delta": 0.05346594262826487,
+        "pass": true,
+        "reps": 999
+      },
+      "v1_fit-v1": {
+        "bounds": [
+          0.005636523344497663,
+          0.013636811684923813
+        ],
+        "delta": 0.009611634849177042,
+        "pass": false,
+        "reps": 999
+      }
+    },
+    "edges": 12385,
+    "graphs": 707,
+    "macro_sd": 0.01165992066594215,
+    "optional": 8359,
+    "planning_mde": 0.0018336818897689731
+  },
+  "coverage": [
+    {
+      "dag_median_s": 0.00043961500023215194,
+      "duplicate": 29,
+      "family": "spokes",
+      "features_median_s": 0.06160272099987196,
+      "graphs": 163,
+      "labels": {
+        "0": 2749,
+        "1": 840,
+        "2": 975
+      },
+      "literal_n": 35,
+      "n": 8,
+      "tie_graphs": 76,
+      "v1_modes": {
+        "extended-exact": 128,
+        "pinned-binary": 35
+      }
+    },
+    {
+      "dag_median_s": 0.000990338000065094,
+      "duplicate": 19,
+      "family": "spokes",
+      "features_median_s": 0.06486127299967848,
+      "graphs": 173,
+      "labels": {
+        "0": 3640,
+        "1": 1680,
+        "2": 908
+      },
+      "literal_n": 45,
+      "n": 9,
+      "tie_graphs": 120,
+      "v1_modes": {
+        "extended-exact": 128,
+        "pinned-binary": 45
+      }
+    },
+    {
+      "dag_median_s": 0.002336758999945232,
+      "duplicate": 12,
+      "family": "spokes",
+      "features_median_s": 0.06159189699974377,
+      "graphs": 180,
+      "labels": {
+        "0": 4793,
+        "1": 2328,
+        "2": 979
+      },
+      "literal_n": 52,
+      "n": 10,
+      "tie_graphs": 137,
+      "v1_modes": {
+        "extended-exact": 128,
+        "pinned-binary": 52
+      }
+    },
+    {
+      "dag_median_s": 0.004244090000156575,
+      "duplicate": 1,
+      "family": "spokes",
+      "features_median_s": 0.058680234999883396,
+      "graphs": 95,
+      "labels": {
+        "0": 3208,
+        "1": 1459,
+        "2": 558
+      },
+      "literal_n": 31,
+      "n": 11,
+      "tie_graphs": 69,
+      "v1_modes": {
+        "extended-exact": 64,
+        "pinned-binary": 31
+      }
+    },
+    {
+      "dag_median_s": 0.01145621000000574,
+      "duplicate": 0,
+      "family": "spokes",
+      "features_median_s": 0.07030251650007813,
+      "graphs": 64,
+      "labels": {
+        "0": 2670,
+        "1": 1152,
+        "2": 402
+      },
+      "literal_n": 22,
+      "n": 12,
+      "tie_graphs": 51,
+      "v1_modes": {
+        "extended-exact": 42,
+        "pinned-binary": 22
+      }
+    },
+    {
+      "dag_median_s": 0.03393266450007104,
+      "duplicate": 0,
+      "family": "spokes",
+      "features_median_s": 0.08433957399984138,
+      "graphs": 16,
+      "labels": {
+        "0": 781,
+        "1": 374,
+        "2": 93
+      },
+      "literal_n": 6,
+      "n": 13,
+      "tie_graphs": 15,
+      "v1_modes": {
+        "extended-exact": 10,
+        "pinned-binary": 6
+      }
+    },
+    {
+      "dag_median_s": 0.08064989349986718,
+      "duplicate": 0,
+      "family": "spokes",
+      "features_median_s": 0.10360176950007371,
+      "graphs": 8,
+      "labels": {
+        "0": 446,
+        "1": 226,
+        "2": 56
+      },
+      "literal_n": 3,
+      "n": 14,
+      "tie_graphs": 5,
+      "v1_modes": {
+        "extended-exact": 5,
+        "pinned-binary": 3
+      }
+    },
+    {
+      "dag_median_s": 0.16461006050030846,
+      "duplicate": 0,
+      "family": "spokes",
+      "features_median_s": 0.10827519649978967,
+      "graphs": 4,
+      "labels": {
+        "0": 246,
+        "1": 151,
+        "2": 23
+      },
+      "literal_n": 2,
+      "n": 15,
+      "tie_graphs": 4,
+      "v1_modes": {
+        "extended-exact": 2,
+        "pinned-binary": 2
+      }
+    },
+    {
+      "dag_median_s": 0.4729736409999532,
+      "duplicate": 0,
+      "family": "spokes",
+      "features_median_s": 0.13497301500001413,
+      "graphs": 4,
+      "labels": {
+        "0": 299,
+        "1": 149,
+        "2": 32
+      },
+      "literal_n": 2,
+      "n": 16,
+      "tie_graphs": 2,
+      "v1_modes": {
+        "extended-exact": 2,
+        "pinned-binary": 2
+      }
+    }
+  ],
+  "dup_total": 61,
+  "literal": {
+    "V1": {
+      "ap_ceiling": 1.0,
+      "edges": 6138,
+      "error_floor_exact": "0",
+      "error_floor_weighted": 0.0,
+      "error_min_edges": 0,
+      "fibres": 4422,
+      "graphs": 198,
+      "mixed": 0
+    },
+    "ap": {
+      "control": 0.9990191272156721,
+      "control_tie": 0.9999315403925507,
+      "full": 0.9999396563857876,
+      "matched": 0.999993084044318,
+      "v1": 0.9990250777456412,
+      "v1_fit": 0.9992985649892553
+    },
+    "bootstrap_cells": 9,
+    "both_class_graphs": 33,
+    "contrast": {
+      "control_tie-control": {
+        "bounds": [
+          0.0004997453767985382,
+          0.0014672042834255048
+        ],
+        "delta": 0.0009124131768786237,
+        "pass": false,
+        "reps": 999
+      },
+      "full-control_tie": {
+        "bounds": [
+          -7.466430970308746e-05,
+          8.318139053935522e-05
+        ],
+        "delta": 8.115993236912367e-06,
+        "pass": false,
+        "reps": 999
+      },
+      "full-matched": {
+        "bounds": [
+          -0.00011642231749969256,
+          -8.569339598735184e-06
+        ],
+        "delta": -5.342765853033615e-05,
+        "pass": false,
+        "reps": 999
+      },
+      "full-v1": {
+        "bounds": [
+          0.00033170068983341406,
+          0.0017623129999247865
+        ],
+        "delta": 0.0009145786401464351,
+        "pass": false,
+        "reps": 999
+      },
+      "v1_fit-v1": {
+        "bounds": [
+          -2.4503309452378323e-05,
+          0.0006773896245151175
+        ],
+        "delta": 0.00027348724361409005,
+        "pass": false,
+        "reps": 999
+      }
+    },
+    "edges": 6138,
+    "graphs": 198,
+    "macro_sd": 0.0,
+    "optional": 6029,
+    "planning_mde": 0.0
+  },
+  "p": "spokes"
+}

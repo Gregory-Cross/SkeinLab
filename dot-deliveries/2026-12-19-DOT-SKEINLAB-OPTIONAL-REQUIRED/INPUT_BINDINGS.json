@@ -1,0 +1,57 @@
+{
+  "status": "matched; non-windowed read-only PowerShell SHA-256 on acer1 before cloud work",
+  "direct": [
+    {
+      "file": ".codex\\reviews\\_relay\\inputs\\owner-record-2026-12-18-dot-cards-0021-0022.json",
+      "sha256": "7b52588ab7844eca0baaedbca644e9cee8c7edfce831eadae16eb0dde954617d",
+      "match": true
+    },
+    {
+      "file": ".codex\\reviews\\_relay\\inputs\\owner-lines\\owner-record-2026-12-18-dot-cards-0021-0022.jsonl",
+      "sha256": "1d973609c597416defd17e553bdc16c5d3e8420365d8f40771fa207fe64da6da",
+      "match": true
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0019\\OUTPUT_BINDINGS.json",
+      "sha256": "ebbb83619a3f5a84dce5ade6922c80b6a4d9aff9aca2de42aedae3718696c241",
+      "match": true
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0020\\OUTPUT_BINDINGS.json",
+      "sha256": "a768ad6f6a0d5fd62915c883a989d06395f68a2cf4f4525f1cb875d99125c996",
+      "match": true
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-18-CLAUDE-A-DOT-CARDS-3\\DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "match": true
+    }
+  ],
+  "named_manifest_members": [
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0019\\DOT-CARD-0019-COMPLETE-LABELS.md",
+      "sha256": "5ba6f413da57df238ffd49a67e4438decdbc274f8fe62544cf25addbd4fb99ff",
+      "check": "Get-FileHash on acer1 matched named manifest"
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0019\\HANDOFF.md",
+      "sha256": "af291a5a6ba307e7fdc0ae1074a8d61c4428c7f1686440b0c0fd08764d41edfa",
+      "check": "Get-FileHash on acer1 matched named manifest"
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0020\\DOT-CARD-0020-OBSTRUCTIONS.md",
+      "sha256": "e9762346da858494aa02b3ba5fc1ec5615740d0af00d3be244e41707c4d1b696",
+      "check": "Get-FileHash on acer1 matched named manifest"
+    },
+    {
+      "file": ".codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0020\\HANDOFF.md",
+      "sha256": "d812ca1457239d9fefc00c5389846288ab1b6f3ad16abb67ca22475c3b13acb6",
+      "check": "Get-FileHash on acer1 matched named manifest"
+    }
+  ],
+  "public_pins": {
+    "model_parent": "2f3b328eb2790997efc613cfca0108219057e6b0",
+    "vocabulary": "e79d6077b547524aece676ca3bfebef9ab6116ef",
+    "legacy_dependencies": "6146a20060eaf7062fdb69d0acd975b55779202f"
+  }
+}

@@ -1,0 +1,123 @@
+"""Frozen fixed ridge models, paired graph bootstrap and exact V1 fibres."""
+from collections import Counter,defaultdict
+from fractions import Fraction
+from hashlib import sha256
+from math import fsum
+from pathlib import Path
+import json,pickle,sys
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+def dump(p,x):Path(p).write_text(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\n')
+def pool(x):return pickle.loads(Path(f'private/{x}.pkl').read_bytes())
+def rows(data):
+ z=[];y=[];g=[];keys=[]
+ for i,d in enumerate(data):
+  k=d['labels']>0
+  z.append(d['X'][k]);y.extend(d['labels'][k]==1);g.extend([i]*sum(k))
+  keys.extend(q for q,f in zip(d['v1_keys'],k) if f)
+ return np.concatenate(z),np.array(y,dtype=bool),np.array(g),keys
+def arms(names):
+ c={i for i,k in enumerate(names) if k.startswith('control__')}; v={i for i,k in enumerate(names) if k.startswith('v1__')}; t={i for i,k in enumerate(names) if k.startswith('tie__')}
+ assert len(c)==20 and len(v)==51 and len(t)==4,(len(c),len(v),len(t))
+ a=set(range(len(names))); f=a-c-v-t
+ assert len(f)==404
+ return {k:np.array(sorted(x)) for k,x in [('control',c),('control_tie',c|t),('v1',v),('v1_fit',v|f),('matched',c|t|v),('full',a)]}
+def ap_setup(sc,y):
+ ix=np.argsort(-sc,kind='stable');s=sc[ix];bound=np.r_[np.flatnonzero(s[1:]!=s[:-1]),len(y)-1]
+ return ix,bound,y[ix]
+def ap(pre,w):
+ ix,b,y=pre
+ a=np.cumsum(w[ix]*y)[b]; n=np.cumsum(w[ix])[b]
+ if not a[-1]:return None
+ return float(np.sum(np.diff(a,prepend=0)*np.divide(a,n,out=np.zeros_like(a),where=n>0))/a[-1])
+def scaled(X,m,s):return np.clip((X-m)/s,-12,12)
+def train():
+ names,data,_=pool('dev');X,y,g,_=rows(data);sizes=np.bincount(g)
+ w=1/sizes[g];w*=len(w)/sum(w)
+ m=np.average(X,axis=0,weights=w);s=np.sqrt(np.average((X-m)**2,axis=0,weights=w));s[s<1e-12]=1
+ T=scaled(X,m,s)
+ models={}
+ for k,ix in arms(names).items():
+  r=LogisticRegression(C=1,solver='lbfgs',max_iter=400).fit(T[:,ix],y,sample_weight=w)
+  assert r.n_iter_[0]<400
+  models[k]=(ix,r.coef_[0],r.intercept_[0])
+  print(k,int(r.n_iter_[0]),flush=True)
+ Path('model.pkl').write_bytes(pickle.dumps((names,m,s,models),protocol=5))
+ used=['model.pkl','private/dev.pkl','data21.py','stats21.py','gen21.py','label21.py','feature21.py',
+       'gen19.py','fit19.py','bounds18.py','bounds18_check.py','graph18.py','geom18.py','struct18.py','vocab20.py']
+ dump('delivery/MODEL-LOCK.json',{'files':{k:sha256(Path(k).read_bytes()).hexdigest() for k in used},
+     'development_cases':len(data),'development_edges':len(y),'feature_count':len(names),
+     'schema':{k:[names[i] for i in a[0]] for k,a in models.items()},
+     'parameters':'ridge lbfgs fixed C=1, max_iter=400; train-only weighted mean+SD and standard clipping ±12',
+     'no_literal_pools_read':True})
+def floor(y,g,keys,w):
+ F=defaultdict(lambda:[Fraction(0),Fraction(0),0,0]);m=Counter(g)
+ for q,yy,gg in zip(keys,y,g):
+  row=F[q]; k=0 if yy else 1;row[k]+=Fraction(1,m[gg]);row[k+2]+=1
+ p=sum(r[0] for r in F.values())
+ e=sum(min(a,b) for a,b,_,_ in F.values())/len(m)
+ u=fsum(float(a/(p+b)) for a,b,_,_ in F.values()) if p else None
+ return {'graphs':len(m),'edges':len(y),'fibres':len(F),'mixed':sum(bool(a and b) for a,b,_,_ in F.values()),
+         'error_floor_weighted':float(e),'error_floor_exact':str(e),'error_min_edges':sum(min(n,k) for _,_,n,k in F.values()),'ap_ceiling':u}
+def compare(data,names,X,y,g,keys,model,p,subset=None):
+ _,m,s,W=model
+ if subset is not None:
+  I=np.isin(g,subset);X=X[I];keys=[q for q,k in zip(keys,I) if k];y=y[I];g=g[I]
+ if not len(y) or not y.any():return {'status':'undefined','edges':len(y)}
+ keep=np.unique(g);z=scaled(X,m,s)
+ pre={k:ap_setup(z[:,ix]@b+a,y) for k,(ix,b,a) in W.items()}
+ w=1/np.bincount(g,minlength=len(data))[g]; point={k:ap(v,w) for k,v in pre.items()}
+ floor_stats=floor(y,g,keys,w)
+ if point['v1']>floor_stats['ap_ceiling']+1e-10:raise AssertionError('V1 numeric score exceeds exact-fibre ceiling')
+ fields=[('full','matched'),('full','control_tie'),('full','v1'),('v1_fit','v1'),('control_tie','control')]
+ cells=defaultdict(list);rowsby=defaultdict(list)
+ for j,i in enumerate(g):rowsby[i].append(j)
+ for i in keep:
+  n,_,f,*_=data[i]['meta'];cells[(f,n)].append(i)
+ rng=np.random.default_rng(int.from_bytes(sha256(f'dot-21-bootstrap:{p}:{subset is not None}'.encode()).digest()[:8],'big'))
+ arr={k:[] for k in fields};w0=np.zeros((999,len(data)),dtype=np.int16)
+ for a in cells.values():
+  B=rng.integers(len(a),size=(999,len(a)))
+  for j in range(999):w0[j,a]=np.bincount(B[j],minlength=len(a))
+ for mult in w0:
+  wt=w*mult[g]
+  score={k:ap(v,wt) for k,v in pre.items()}
+  for i,j in fields:
+   if score[i] is not None:arr[i,j].append(score[i]-score[j])
+ contrasts={}
+ for i,j in fields:
+  ff=arr[i,j]; dv=point[i]-point[j]; low,high=map(float,np.percentile(ff,[2.5,97.5])) if ff else (None,None)
+  contrasts[i+'-'+j]={'delta':dv,'bounds':[low,high],'reps':len(ff),'pass':dv>=.01 and low is not None and low>0}
+ sc={k:z[:,ix]@b+a for k,(ix,b,a) in W.items() if k in ('full','matched')}
+ macro=[]
+ for i,x in rowsby.items():
+  q=y[x]
+  if q.any() and not q.all():
+   e=np.ones(len(q))
+   macro.append(ap(ap_setup(sc['full'][x],q),e)-ap(ap_setup(sc['matched'][x],q),e))
+ sd=float(np.std(macro,ddof=1)) if len(macro)>1 else None
+ return {'graphs':len(keep),'edges':len(y),'optional':int(y.sum()),'ap':point,'contrast':contrasts,'bootstrap_cells':len(cells),
+         'both_class_graphs':len(macro),'macro_sd':sd,'planning_mde':2.8*sd/len(macro)**.5 if sd is not None else None,
+         'V1':floor_stats}
+def describe(data,dups):
+ groups=defaultdict(list)
+ for x in data:
+  n,_,f,*_=x['meta'];groups[f,n].append(x)
+ out=[]
+ for (f,n),q in sorted(groups.items()):
+  labels=Counter(k for x in q for k in map(int,x['labels']))
+  out.append({'family':f,'n':n,'graphs':len(q),'duplicate':dups.get((f,n),0),
+   'labels':{k:labels[k] for k in range(3)},'tie_graphs':sum(x['optimal_tours']>1 for x in q),
+   'literal_n':sum(x['meta'][4] for x in q),'v1_modes':dict(Counter(x['meta'][5] for x in q)),
+   'dag_median_s':float(np.median([x['label_s'] for x in q])),'features_median_s':float(np.median([x['feature_s'] for x in q]))})
+ return out
+def eval(p):
+ names,data,ds=pool(p);m=pickle.loads(Path('model.pkl').read_bytes());assert m[0]==names
+ X,y,g,keys=rows(data);L=[i for i,x in enumerate(data) if x['meta'][4]]
+ rr={'p':p,'coverage':describe(data,ds),'dup_total':sum(ds.values()),'all':compare(data,names,X,y,g,keys,m,p),
+     'literal':compare(data,names,X,y,g,keys,m,p,L)}
+ dump(f'{p}-stats.json',rr)
+ print(p,rr['all']['contrast']['full-matched'],rr['all']['both_class_graphs'],flush=True)
+if __name__=='__main__':
+ if sys.argv[1]=='train':train()
+ else:eval(sys.argv[1])

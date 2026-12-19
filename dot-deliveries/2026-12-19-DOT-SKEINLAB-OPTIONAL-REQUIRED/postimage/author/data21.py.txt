@@ -1,0 +1,69 @@
+"""Generate, deduplicate and label one declared pool; test requires public lock."""
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter
+import json,pickle,sys
+from gen21 import generate,COUNT_BY_N,fingerprint,tie_features
+from label21 import label,exhaustive
+from feature21 import feature_blocks
+import numpy as np
+
+def produce(job):
+ n,i,c,coords,f,m=job
+ start=perf_counter()
+ d=feature_blocks(c,coords)
+ controls=d['controls'];fits=d['fits'];v1=d['v1'];ties=tie_features(c)
+ names=tuple(sorted((*controls,*fits,*v1,*ties)))
+ columns={**controls,**fits,**v1,**ties}
+ assert len(names)==len(set(names)) and len(controls)==20 and len(fits)==404
+ X=np.column_stack([columns[k] for k in names]).astype(np.float64)
+ assert np.isfinite(X).all()
+ feat=perf_counter()-start
+ y=label(c); lite=(i%3==0 and d['v1_mode']=='pinned-binary' and y['opt']==n)
+ if i==0 and n<=10:
+  audit=exhaustive(c)
+  assert all(y[k]==v for k,v in audit.items())
+ y['labels']=np.array(y['labels'],dtype=np.int8)
+ y.update(meta=(n,i,f,m,lite,d['v1_mode']), feature_s=feat, label_s=perf_counter()-start-feat,
+    feature_ns=d['timings'],v1_keys=d['v1_keys'], X=X)
+ return names,y
+
+def token(p):
+ if p=='dev':return b'dot-0021-development-v1'
+ s=Path('model-remote.ok')
+ if not s.is_file():raise RuntimeError('model freeze not verified on public branch')
+ lock=json.loads(Path('delivery/MODEL-LOCK.json').read_text())
+ assert all(sha256(Path(k).read_bytes()).hexdigest()==v for k,v in lock['files'].items())
+ b=Path('.token-'+p).read_bytes()
+ expected=dict((y.split('-')[0],x) for x,y in map(str.split,Path('delivery/SEED-COMMITMENTS.txt').read_text().splitlines()))
+ assert sha256(b).hexdigest()==expected[p]
+ return b
+
+def main(p,jobs):
+ assert Path('freeze.ok').is_file()
+ tok=token(p)
+ mode=('dev','id','spokes','new')
+ P=Path('private');P.mkdir(exist_ok=True)
+ S=set()
+ for q in mode[:mode.index(p)]:
+  S.update(json.loads((P/f'{q}.fingerprints').read_text()))
+ rows=[];dups=Counter()
+ for n,sz in COUNT_BY_N.items():
+  for i in range(sz):
+   c,z,f=generate(p,n,i,tok);sig=fingerprint(c)
+   if sig in S:dups[(f,n)]+=1;continue
+   S.add(sig);rows.append((n,i,c,z,f,sig))
+ (P/f'{p}.fingerprints').write_text(json.dumps(sorted(S)))
+ with ProcessPoolExecutor(jobs) as ex:
+  data=[]; schema=None
+  for i,(names,x) in enumerate(ex.map(produce,rows,chunksize=4)):
+   assert schema is None or names==schema
+   schema=names;data.append(x)
+   if (i+1)%48==0:print(p,i+1,len(rows),flush=True)
+ assert data
+ f=P/f'{p}.pkl'
+ f.write_bytes(pickle.dumps((schema,data,dict(dups)),protocol=5))
+ print(p,len(data),'duplicates',sum(dups.values()),sha256(f.read_bytes()).hexdigest(),flush=True)
+if __name__=='__main__':main(sys.argv[1],int(sys.argv[2]))
