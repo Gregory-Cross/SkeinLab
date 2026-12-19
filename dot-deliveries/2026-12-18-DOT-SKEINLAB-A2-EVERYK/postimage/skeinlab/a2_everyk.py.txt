@@ -1,0 +1,36 @@
+"""Propose arithmetic certificates for the Card 0009 connection-rank lemmas."""
+
+from .linalg_check import is_prime_u64
+
+COUNTS = (
+    "proper-colourings-q2", "proper-colourings-q3", "proper-colourings-q4",
+    "independent-sets", "matchings", "perfect-matchings", "acyclic-orientations",
+)
+MAX_K = 64
+FIELD_LIMIT = 1 << 64
+
+
+def propose(count, k, p):
+    """Return (count, k, characteristic, partition histogram, proposed rank)."""
+    if type(count) is not str or count not in COUNTS:
+        raise ValueError("COUNT")
+    if type(k) is not int or not 0 <= k <= MAX_K:
+        raise ValueError("K")
+    if type(p) is not int or not (p == 0 or 2 <= p < FIELD_LIMIT and is_prime_u64(p)):
+        raise ValueError("FIELD")
+    if count in ("independent-sets", "matchings", "perfect-matchings"):
+        return (count, k, p, (), 1 << k)
+    row = [1] + [0] * k
+    for n in range(1, k + 1):
+        for j in range(n, 0, -1):
+            row[j] = j * row[j] + row[j - 1]
+        row[0] = 0
+    q = -1 if count == "acyclic-orientations" else int(count[-1])
+    rank, weight = 0, 1
+    for j, population in enumerate(row):
+        if weight:
+            rank += population
+        weight *= q - j
+        if p:
+            weight %= p
+    return (count, k, p, tuple(row), rank)

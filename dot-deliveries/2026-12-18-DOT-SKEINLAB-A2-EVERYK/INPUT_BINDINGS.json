@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "host": "acer1",
+  "inputs": [
+    {
+      "input": "acer1 review: 2026-12-18-CLAUDE-A-DUET-REPLY-8/OUTPUT_BINDINGS.json",
+      "sha256": "6ee28530ae4a1baead58b75cf2e3984610db80a440f22f870c75ad8821fd1c5f",
+      "verified": "acer1 Get-FileHash SHA256",
+      "sealed_members_verified": 2
+    },
+    {
+      "input": "acer1 review: 2026-12-18-CLAUDE-A-DUET-REPLY-8-BUNDLE/OUTPUT_BINDINGS.json",
+      "sha256": "62479c852898a4d16e5e0185965292c31279c18a6551a30c054944acae8b2b86",
+      "verified": "acer1 Get-FileHash SHA256",
+      "sealed_members_verified": 281
+    },
+    {
+      "input": "acer1 review: 2026-12-18-CLAUDE-MATH-DUET-8-TRIAGE/OUTPUT_BINDINGS.json",
+      "sha256": "33ab188d2c69bc0223401fe6d81b58a3cee4d22bc0ba255b19041344e59932f8",
+      "verified": "acer1 Get-FileHash SHA256",
+      "sealed_members_verified": 12
+    },
+    {
+      "input": "acer1 review: 2026-12-18-CLAUDE-SKEINREV-DOT-KRQ-R1-REVIEW/OUTPUT_BINDINGS.json",
+      "sha256": "cc9049a90d38ac1553d0f5771bf19487fdb632ed244bcdb7f6e2bd9a91ac1617",
+      "verified": "acer1 Get-FileHash SHA256",
+      "sealed_members_verified": 23
+    },
+    {
+      "input": "C:/SkeinLab/README.md",
+      "sha256": "67d40131f49478e897b0d3c9aa29fb066261f7e3609ca228a441c837541cf7d2",
+      "verified": "acer1 Get-FileHash SHA256"
+    },
+    {
+      "input": "C:/LoomLang/AGENTS.md",
+      "sha256": "219c0af0cd0d9416d5c7954d1cf7d1718e3383883442ffdd225f928a25e7ca29",
+      "verified": "acer1 Get-FileHash SHA256"
+    },
+    {
+      "input": "acer1 review: 2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "verified": "acer1 Get-FileHash SHA256"
+    }
+  ],
+  "probe_bundle_members": [
+    {
+      "path": "skeinlab-b603441-review/probes/F/09_a2_rows_by_formula.py",
+      "bytes": 2678,
+      "sha256": "c3470cd18b6f56b4d996b627bcce5bb936a43c327218760199c3b572cd975121"
+    },
+    {
+      "path": "skeinlab-b603441-review/probes/F/09_a2_rows_by_formula.out",
+      "bytes": 2559,
+      "sha256": "24c5cfe813986ad53a9bb47d22b11a48c8acf6d95cfdca41c28f308a7e02910c"
+    }
+  ],
+  "probe_use": "Probe bytes were checked in both ZIP and extracted tree against the sealed manifest, inspected as text only, never executed or imported.",
+  "repo": {
+    "url": "https://github.com/Gregory-Cross/SkeinLab",
+    "commit": "486d2876fd4bf721347b9b5ddf2496e2e5fd8305",
+    "report_sha256": "883f26c22a6033562a80d39ed0d888ff67447a6d404f7e9c97b1c9258bd5a4ea",
+    "parameters_sha256": "9fe82a026de81bf4b97ad05301c04c8cfb3be98f95b2cf5781b090de31c5c341",
+    "glue_sha256": "73b02602be2c1202cd9b42c26059c4d9400b5220530fe6a6c9204c5077f2ad70",
+    "primality_sha256": "592b59eda70fd1ffd1de328e7a6f93596b440df526f69618599756c5f4a7c753",
+    "note": "Pinned README bytes also match the checked PC input."
+  }
+}

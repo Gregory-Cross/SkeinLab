@@ -1,0 +1,73 @@
+"""Independently check the numerical specialization of the Card 0009 lemmas.
+
+The mathematical factorisations and unimodular witnesses are in LEMMAS.md.
+This checker recomputes the full integer partition histogram by inclusion-
+exclusion, not the proposer's Stirling recurrence. The finite claim binds
+to an explicit request. The caps are implementation limits, not hypotheses
+of the connection-rank theorems.
+"""
+
+from .linalg_check import is_prime_u64
+
+
+class RankRefused(ValueError):
+    """The proposed rank is not certified for the requested subject."""
+
+
+_COLOURS = ("proper-colourings-q2", "proper-colourings-q3", "proper-colourings-q4")
+_SUBSETS = ("independent-sets", "matchings", "perfect-matchings")
+_ORIENTATIONS = "acyclic-orientations"
+
+
+def _surjection_histogram(k):
+    counts = []
+    factorial = 1
+    for b in range(k + 1):
+        if b:
+            factorial *= b
+        choose, onto = 1, 0
+        for j in range(b + 1):
+            term = choose * (j ** k)
+            onto += -term if (b - j) % 2 else term
+            choose = choose * (b - j) // (j + 1)
+        counts.append(onto // factorial)
+    return tuple(counts)
+
+
+def check(count, k, p, certificate):
+    """Check and return the integer rank for 0 <= k <= 64, p=0 or prime < 2**64."""
+    if type(count) is not str or count not in _COLOURS + _SUBSETS + (_ORIENTATIONS,):
+        raise RankRefused("COUNT")
+    if type(k) is not int or not 0 <= k <= 64:
+        raise RankRefused("K")
+    if type(p) is not int or not (p == 0 or 2 <= p < (1 << 64) and is_prime_u64(p)):
+        raise RankRefused("FIELD")
+    if (type(certificate) is not tuple or len(certificate) != 5
+            or type(certificate[0]) is not str or type(certificate[1]) is not int
+            or type(certificate[2]) is not int or type(certificate[3]) is not tuple
+            or len(certificate[3]) > 65 or any(type(n) is not int for n in certificate[3])
+            or type(certificate[4]) is not int):
+        raise RankRefused("SHAPE")
+    other_count, other_k, other_p, histogram, rank = certificate
+    if other_count != count:
+        raise RankRefused("BIND_COUNT")
+    if other_k != k:
+        raise RankRefused("BIND_K")
+    if other_p != p:
+        raise RankRefused("BIND_FIELD")
+    if count in _SUBSETS:
+        expected_histogram = ()
+        expected_rank = 2 ** k
+    else:
+        expected_histogram = _surjection_histogram(k)
+        if count == _ORIENTATIONS:
+            limit = p - 1 if p else k
+        else:
+            q = int(count[-1])
+            limit = q % p if p else q
+        expected_rank = sum(expected_histogram[:limit + 1])
+    if histogram != expected_histogram:
+        raise RankRefused("HISTOGRAM")
+    if rank != expected_rank:
+        raise RankRefused("RANK")
+    return rank

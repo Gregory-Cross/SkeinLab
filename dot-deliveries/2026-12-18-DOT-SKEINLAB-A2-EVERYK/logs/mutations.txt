@@ -1,0 +1,165 @@
+start_utc 2026-12-18T21:09:37.070899+00:00 Linux-6.18.64-x86_64-with-glibc2.41 Python 3.13.5
+guard COUNT 39 40 exit 0 wall_ns 61932445
+mutant accepted 1
+test_refusal_count (test_a2_everyk.EveryK.test_refusal_count) ... FAIL
+
+======================================================================
+FAIL: test_refusal_count (test_a2_everyk.EveryK.test_refusal_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 296, in test_refusal_count
+    with self.assertRaisesRegex(RankRefused, "^COUNT$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard K 41 42 exit 0 wall_ns 51659434
+mutant accepted 36893488147419103232
+test_refusal_k (test_a2_everyk.EveryK.test_refusal_k) ... FAIL
+
+======================================================================
+FAIL: test_refusal_k (test_a2_everyk.EveryK.test_refusal_k)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 300, in test_refusal_k
+    with self.assertRaisesRegex(RankRefused, "^K$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard FIELD 43 44 exit 0 wall_ns 50908445
+mutant accepted 4
+test_refusal_field (test_a2_everyk.EveryK.test_refusal_field) ... FAIL
+
+======================================================================
+FAIL: test_refusal_field (test_a2_everyk.EveryK.test_refusal_field)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 304, in test_refusal_field
+    with self.assertRaisesRegex(RankRefused, "^FIELD$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard SHAPE 45 50 exit 0 wall_ns 68000898
+mutant accepted 4
+test_refusal_shape (test_a2_everyk.EveryK.test_refusal_shape) ... FAIL
+
+======================================================================
+FAIL: test_refusal_shape (test_a2_everyk.EveryK.test_refusal_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 308, in test_refusal_shape
+    with self.assertRaisesRegex(RankRefused, "^SHAPE$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard BIND_COUNT 52 53 exit 0 wall_ns 72628867
+mutant accepted 4
+test_refusal_bind_count (test_a2_everyk.EveryK.test_refusal_bind_count) ... FAIL
+
+======================================================================
+FAIL: test_refusal_bind_count (test_a2_everyk.EveryK.test_refusal_bind_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 312, in test_refusal_bind_count
+    with self.assertRaisesRegex(RankRefused, "^BIND_COUNT$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard BIND_K 54 55 exit 0 wall_ns 73155339
+mutant accepted 4
+test_refusal_bind_k (test_a2_everyk.EveryK.test_refusal_bind_k) ... FAIL
+
+======================================================================
+FAIL: test_refusal_bind_k (test_a2_everyk.EveryK.test_refusal_bind_k)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 316, in test_refusal_bind_k
+    with self.assertRaisesRegex(RankRefused, "^BIND_K$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard BIND_FIELD 56 57 exit 0 wall_ns 65559280
+mutant accepted 4
+test_refusal_bind_field (test_a2_everyk.EveryK.test_refusal_bind_field) ... FAIL
+
+======================================================================
+FAIL: test_refusal_bind_field (test_a2_everyk.EveryK.test_refusal_bind_field)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 320, in test_refusal_bind_field
+    with self.assertRaisesRegex(RankRefused, "^BIND_FIELD$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard HISTOGRAM 69 70 exit 0 wall_ns 49136115
+mutant accepted 2
+test_refusal_histogram (test_a2_everyk.EveryK.test_refusal_histogram) ... FAIL
+
+======================================================================
+FAIL: test_refusal_histogram (test_a2_everyk.EveryK.test_refusal_histogram)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 324, in test_refusal_histogram
+    with self.assertRaisesRegex(RankRefused, "^HISTOGRAM$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+guard RANK 71 72 exit 0 wall_ns 45728300
+mutant accepted 5
+test_refusal_rank (test_a2_everyk.EveryK.test_refusal_rank) ... FAIL
+
+======================================================================
+FAIL: test_refusal_rank (test_a2_everyk.EveryK.test_refusal_rank)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>/repo/tests/test_a2_everyk.py", line 328, in test_refusal_rank
+    with self.assertRaisesRegex(RankRefused, "^RANK$"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RankRefused not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+deletions_killed 9
+elapsed_wall_ns 542624411

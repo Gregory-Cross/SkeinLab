@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "sealed": "2026-12-18T21:10:31.435591+00:00",
+  "files": [
+    {
+      "path": "HANDOFF.md",
+      "bytes": 2240,
+      "sha256": "42494d1004ddfbb10114fe0d31512ec91bc8c6b50b6920338f583baea2c1cc71"
+    },
+    {
+      "path": "INPUT_BINDINGS.json",
+      "bytes": 2862,
+      "sha256": "bf77d5811626f11f01ccef8fa9b7a930fc7640b04543bfc45c932e57228eb687"
+    },
+    {
+      "path": "LEMMAS.md",
+      "bytes": 14766,
+      "sha256": "0a5c30d361e67e6ab3163aebad668734b7fb8c4c8eab1f69e856d86feec8359e"
+    },
+    {
+      "path": "PREDICTIONS-EXTENDED.md",
+      "bytes": 4892,
+      "sha256": "95dcb17e4b9026acac12e6c86a71fa9ab85da736ce73fc0b7cdcef163fc6be74"
+    },
+    {
+      "path": "PREDICTIONS.md",
+      "bytes": 3767,
+      "sha256": "1f6e76c412216e702561aa1e9d7479441df3024758c95e20a418ddf314eef6de"
+    },
+    {
+      "path": "RESULTS.md",
+      "bytes": 4797,
+      "sha256": "cd65e570ddbefc1aa6e62b89eb4dee683afab0103cc202a3ebefa362ea7887bb"
+    },
+    {
+      "path": "logs/direct.txt",
+      "bytes": 30649,
+      "sha256": "3a9beca5c3764d81a3297eb519ed34af85ef7f82aed0f85a1332be8a90dd74aa"
+    },
+    {
+      "path": "logs/inert-guard.txt",
+      "bytes": 700,
+      "sha256": "4ed255df205fb52fd03c402b0dc4f4eb9ef7a353940a1f3779173dc3af20ad31"
+    },
+    {
+      "path": "logs/mutations.txt",
+      "bytes": 6762,
+      "sha256": "7b17a4ce854be7d9451b1fe16285001875a56ed9ed438f3ea8a895488cfa0c88"
+    },
+    {
+      "path": "logs/prediction-seal.txt",
+      "bytes": 189,
+      "sha256": "6ec287d9008f5522646dd7afff6cebf0b3147046c54fd637d954c9ac0aa4cd14"
+    },
+    {
+      "path": "logs/source.txt",
+      "bytes": 1026,
+      "sha256": "ab5510029133f7855000f07837ab1084c3eca804649e06cff7497f6163b9cb1c"
+    },
+    {
+      "path": "logs/tests.txt",
+      "bytes": 5703,
+      "sha256": "03a64ee87ad77cd3ae4a6a57fe4ea06fe2e22a94ada0a548fe99579683753a62"
+    },
+    {
+      "path": "postimage/skeinlab/a2_everyk.py.txt",
+      "bytes": 1274,
+      "sha256": "6960a1e67f7165a49634df398ba270b10c7ae6bb48661ce9e249ad396cdccf86"
+    },
+    {
+      "path": "postimage/skeinlab/a2_everyk_check.py.txt",
+      "bytes": 2773,
+      "sha256": "c88dd7c2dbddf88b8add7a21e7836411b9332a2ea7a014e3e3cca96cc705ebcd"
+    },
+    {
+      "path": "postimage/tests/test_a2_everyk.py.txt",
+      "bytes": 13210,
+      "sha256": "fb1568a7d6d8e7dd726ad07ea152f6728fffbeea8300e2ed3bf1aeeb975aacd4"
+    },
+    {
+      "path": "run_checks.py.txt",
+      "bytes": 5536,
+      "sha256": "dd4b557c3a1b46ec5ad9e6c00fc6ae1871c11ad60c5e1960dcf595ac350211fa"
+    }
+  ]
+}

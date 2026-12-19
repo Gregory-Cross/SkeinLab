@@ -1,0 +1,63 @@
+2026-12-18T21:09:31,755460472+00:00
+Linux 6.18.64 x86_64
+Python 3.13.5
+test_ao_sinks_vs_distinct_arcs (test_a2_everyk.EveryK.test_ao_sinks_vs_distinct_arcs) ... ok
+test_authentic_wrong_k_and_field (test_a2_everyk.EveryK.test_authentic_wrong_k_and_field) ... ok
+test_literal_refinement_coordinates (test_a2_everyk.EveryK.test_literal_refinement_coordinates) ... ok
+test_original_census_contains_every_witness (test_a2_everyk.EveryK.test_original_census_contains_every_witness) ... ok
+test_published_literal_ranks (test_a2_everyk.EveryK.test_published_literal_ranks) ... ok
+test_rank_zero_boundary (test_a2_everyk.EveryK.test_rank_zero_boundary) ... ok
+test_refusal_bind_count (test_a2_everyk.EveryK.test_refusal_bind_count) ... ok
+test_refusal_bind_field (test_a2_everyk.EveryK.test_refusal_bind_field) ... ok
+test_refusal_bind_k (test_a2_everyk.EveryK.test_refusal_bind_k) ... ok
+test_refusal_count (test_a2_everyk.EveryK.test_refusal_count) ... ok
+test_refusal_field (test_a2_everyk.EveryK.test_refusal_field) ... ok
+test_refusal_histogram (test_a2_everyk.EveryK.test_refusal_histogram) ... ok
+test_refusal_k (test_a2_everyk.EveryK.test_refusal_k) ... ok
+test_refusal_rank (test_a2_everyk.EveryK.test_refusal_rank) ... ok
+test_refusal_shape (test_a2_everyk.EveryK.test_refusal_shape) ... ok
+test_single_label_gadgets_and_parallel (test_a2_everyk.EveryK.test_single_label_gadgets_and_parallel) ... ok
+test_types_composites_and_bounds (test_a2_everyk.EveryK.test_types_composites_and_bounds) ... ok
+test_committed_claims_load_strictly (test_float_guard.FloatGuard.test_committed_claims_load_strictly) ... ok
+test_guard_catches_card_d8_forms (test_float_guard.FloatGuard.test_guard_catches_card_d8_forms) ... ok
+test_guard_catches_known_bad (test_float_guard.FloatGuard.test_guard_catches_known_bad) ... ok
+test_guard_passes_card_d8_controls (test_float_guard.FloatGuard.test_guard_passes_card_d8_controls) ... ok
+test_no_float_code (test_float_guard.FloatGuard.test_no_float_code) ... ok
+test_allowed_forms_pass (test_s1.ImportClosure.test_allowed_forms_pass) ... ok
+test_b1_closure_leaves_out_the_dispatcher_and_the_report (test_s1.ImportClosure.test_b1_closure_leaves_out_the_dispatcher_and_the_report) ... ok
+test_closure_follows_every_static_form (test_s1.ImportClosure.test_closure_follows_every_static_form) ... ok
+test_run_all_reexports_the_stage_kit (test_s1.ImportClosure.test_run_all_reexports_the_stage_kit) ... ok
+test_the_source_followers_exception_is_one_file (test_s1.ImportClosure.test_the_source_followers_exception_is_one_file) ... ok
+test_unresolvable_forms_are_refused (test_s1.ImportClosure.test_unresolvable_forms_are_refused) ... ok
+test_version_moves_with_the_closure_only (test_s1.ImportClosure.test_version_moves_with_the_closure_only) ... ok
+test_a_plain_helper_is_still_followed (test_s1.SourceFollowerRefusals.test_a_plain_helper_is_still_followed) ... ok
+test_each_missed_pattern_is_refused (test_s1.SourceFollowerRefusals.test_each_missed_pattern_is_refused) ... ok
+test_a_module_name_must_match_its_file_exactly (test_s1r2.ModuleWalk.test_a_module_name_must_match_its_file_exactly) ... ok
+test_a_module_reexported_by_a_package_module_is_refused (test_s1r2.ModuleWalk.test_a_module_reexported_by_a_package_module_is_refused) ... ok
+test_a_package_folder_beside_a_module_file_is_refused (test_s1r2.ModuleWalk.test_a_package_folder_beside_a_module_file_is_refused) ... ok
+test_allowed_forms_still_pass (test_s1r2.ModuleWalk.test_allowed_forms_still_pass) ... ok
+test_an_entry_at_the_top_that_could_stand_in_for_a_standard_module_is_refused (test_s1r2.ModuleWalk.test_an_entry_at_the_top_that_could_stand_in_for_a_standard_module_is_refused) ... ok
+test_another_importable_file_for_the_same_name_is_refused (test_s1r2.ModuleWalk.test_another_importable_file_for_the_same_name_is_refused) ... ok
+test_indirect_reads_of_modules_and_attributes_are_refused (test_s1r2.ModuleWalk.test_indirect_reads_of_modules_and_attributes_are_refused) ... ok
+test_the_lists_name_only_allowed_modules (test_s1r2.ModuleWalk.test_the_lists_name_only_allowed_modules) ... ok
+test_the_package_passes_and_b1_keeps_its_files (test_s1r2.ModuleWalk.test_the_package_passes_and_b1_keeps_its_files) ... ok
+test_a_builtin_bound_to_an_object_is_refused (test_s1r2.SourceWalk.test_a_builtin_bound_to_an_object_is_refused) ... ok
+test_a_builtin_under_another_name_is_bound_by_what_it_is (test_s1r2.SourceWalk.test_a_builtin_under_another_name_is_bound_by_what_it_is) ... ok
+test_a_function_made_at_run_time_is_refused (test_s1r2.SourceWalk.test_a_function_made_at_run_time_is_refused) ... ok
+test_a_namedtuple_subclass_with_a_staticmethod_is_refused (test_s1r2.SourceWalk.test_a_namedtuple_subclass_with_a_staticmethod_is_refused) ... ok
+test_attributes_and_decorators_are_refused (test_s1r2.SourceWalk.test_attributes_and_decorators_are_refused) ... ok
+test_bases_class_attributes_and_classes_of_values_are_followed (test_s1r2.SourceWalk.test_bases_class_attributes_and_classes_of_values_are_followed) ... ok
+test_code_outside_the_standard_library_is_followed (test_s1r2.SourceWalk.test_code_outside_the_standard_library_is_followed) ... ok
+test_defaults_that_are_not_values_are_refused (test_s1r2.SourceWalk.test_defaults_that_are_not_values_are_refused) ... ok
+test_local_imports_are_refused (test_s1r2.SourceWalk.test_local_imports_are_refused) ... ok
+test_the_reviewed_sources_are_unchanged (test_s1r2.SourceWalk.test_the_reviewed_sources_are_unchanged)
+S1-R2's rules leave every reviewed source digest as its review bound it (B1's nine lemmas, A6's three ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 3.863s
+
+OK
+
+real	0m5.248s
+user	0m4.856s
+sys	0m0.389s

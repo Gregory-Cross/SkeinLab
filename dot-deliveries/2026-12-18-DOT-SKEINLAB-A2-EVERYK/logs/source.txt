@@ -1,0 +1,11 @@
+2026-12-18T21:07:51,560175318+00:00
+Linux 6.18.64 x86_64
+Python 3.13.5
+skeinlab.a2_everyk ['skeinlab/__init__.py', 'skeinlab/a2_everyk.py', 'skeinlab/linalg_check.py']
+propose ('63a43cddc07939ec82a06278348138361f5e69e42c956adae59e930081dd5dd7', ['skeinlab.a2_everyk.propose', 'skeinlab.linalg_check.is_prime_u64', 'value:skeinlab.a2_everyk.COUNTS', 'value:skeinlab.a2_everyk.FIELD_LIMIT', 'value:skeinlab.a2_everyk.MAX_K'])
+skeinlab.a2_everyk_check ['skeinlab/__init__.py', 'skeinlab/a2_everyk_check.py', 'skeinlab/linalg_check.py']
+check ('54b6c11d9e315b2440f26c6b9a9aa7a4cf1a6fe349546d702fcfd09bc2182372', ['base:skeinlab.a2_everyk_check.RankRefused:0', 'outside:builtins.ValueError', 'skeinlab.a2_everyk_check.RankRefused', 'skeinlab.a2_everyk_check._surjection_histogram', 'skeinlab.a2_everyk_check.check', 'skeinlab.linalg_check.is_prime_u64', 'value:skeinlab.a2_everyk_check._COLOURS', 'value:skeinlab.a2_everyk_check._ORIENTATIONS', 'value:skeinlab.a2_everyk_check._SUBSETS'])
+
+real	0m0.131s
+user	0m0.091s
+sys	0m0.040s

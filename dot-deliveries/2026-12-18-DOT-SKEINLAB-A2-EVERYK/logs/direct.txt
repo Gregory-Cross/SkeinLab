@@ -1,0 +1,556 @@
+start_utc 2026-12-18T21:08:25.761062+00:00 Linux-6.18.64-x86_64-with-glibc2.41 Python 3.13.5
+raw proper-colourings-q2 0 0 1 matrix 1 expected 1
+raw proper-colourings-q2 0 2 1 matrix 1 expected 1
+raw proper-colourings-q2 0 3 1 matrix 1 expected 1
+raw proper-colourings-q2 0 5 1 matrix 1 expected 1
+raw proper-colourings-q2 0 7 1 matrix 1 expected 1
+raw proper-colourings-q2 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q2 0 345018
+raw proper-colourings-q2 1 0 1 matrix 1 expected 1
+raw proper-colourings-q2 1 2 0 matrix 1 expected 0
+raw proper-colourings-q2 1 3 1 matrix 1 expected None
+raw proper-colourings-q2 1 5 1 matrix 1 expected None
+raw proper-colourings-q2 1 7 1 matrix 1 expected None
+raw proper-colourings-q2 1 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q2 1 318608
+raw proper-colourings-q2 2 0 2 matrix 2 expected 2
+raw proper-colourings-q2 2 2 0 matrix 2 expected 0
+raw proper-colourings-q2 2 3 2 matrix 2 expected None
+raw proper-colourings-q2 2 5 2 matrix 2 expected None
+raw proper-colourings-q2 2 7 2 matrix 2 expected None
+raw proper-colourings-q2 2 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns proper-colourings-q2 2 313390
+raw proper-colourings-q2 3 0 4 matrix 5 expected 4
+raw proper-colourings-q2 3 2 0 matrix 5 expected 0
+raw proper-colourings-q2 3 3 4 matrix 5 expected None
+raw proper-colourings-q2 3 5 4 matrix 5 expected None
+raw proper-colourings-q2 3 7 4 matrix 5 expected None
+raw proper-colourings-q2 3 2305843009213693951 4 matrix 5 expected 4
+case_wall_ns proper-colourings-q2 3 400982
+raw proper-colourings-q2 4 0 8 matrix 15 expected 8
+raw proper-colourings-q2 4 2 0 matrix 15 expected 0
+raw proper-colourings-q2 4 3 8 matrix 15 expected None
+raw proper-colourings-q2 4 5 8 matrix 15 expected None
+raw proper-colourings-q2 4 7 8 matrix 15 expected None
+raw proper-colourings-q2 4 2305843009213693951 8 matrix 15 expected 8
+case_wall_ns proper-colourings-q2 4 1234293
+raw proper-colourings-q2 5 0 16 matrix 52 expected 16
+raw proper-colourings-q2 5 2 0 matrix 52 expected 0
+raw proper-colourings-q2 5 3 16 matrix 52 expected 16
+raw proper-colourings-q2 5 5 16 matrix 52 expected 16
+raw proper-colourings-q2 5 7 16 matrix 52 expected 16
+raw proper-colourings-q2 5 2305843009213693951 16 matrix 52 expected 16
+case_wall_ns proper-colourings-q2 5 13796532
+raw proper-colourings-q2 6 0 32 matrix 203 expected 32
+raw proper-colourings-q2 6 2 0 matrix 203 expected 0
+raw proper-colourings-q2 6 3 32 matrix 203 expected 32
+raw proper-colourings-q2 6 5 32 matrix 203 expected 32
+raw proper-colourings-q2 6 7 32 matrix 203 expected 32
+raw proper-colourings-q2 6 2305843009213693951 32 matrix 203 expected 32
+case_wall_ns proper-colourings-q2 6 185813694
+raw proper-colourings-q3 0 0 1 matrix 1 expected 1
+raw proper-colourings-q3 0 2 1 matrix 1 expected 1
+raw proper-colourings-q3 0 3 1 matrix 1 expected 1
+raw proper-colourings-q3 0 5 1 matrix 1 expected 1
+raw proper-colourings-q3 0 7 1 matrix 1 expected 1
+raw proper-colourings-q3 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q3 0 340591
+raw proper-colourings-q3 1 0 1 matrix 1 expected 1
+raw proper-colourings-q3 1 2 1 matrix 1 expected 1
+raw proper-colourings-q3 1 3 0 matrix 1 expected None
+raw proper-colourings-q3 1 5 1 matrix 1 expected None
+raw proper-colourings-q3 1 7 1 matrix 1 expected None
+raw proper-colourings-q3 1 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q3 1 392129
+raw proper-colourings-q3 2 0 2 matrix 2 expected 2
+raw proper-colourings-q3 2 2 1 matrix 2 expected 1
+raw proper-colourings-q3 2 3 0 matrix 2 expected None
+raw proper-colourings-q3 2 5 2 matrix 2 expected None
+raw proper-colourings-q3 2 7 2 matrix 2 expected None
+raw proper-colourings-q3 2 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns proper-colourings-q3 2 300130
+raw proper-colourings-q3 3 0 5 matrix 5 expected 5
+raw proper-colourings-q3 3 2 1 matrix 5 expected 1
+raw proper-colourings-q3 3 3 0 matrix 5 expected None
+raw proper-colourings-q3 3 5 5 matrix 5 expected None
+raw proper-colourings-q3 3 7 5 matrix 5 expected None
+raw proper-colourings-q3 3 2305843009213693951 5 matrix 5 expected 5
+case_wall_ns proper-colourings-q3 3 734593
+raw proper-colourings-q3 4 0 14 matrix 15 expected 14
+raw proper-colourings-q3 4 2 1 matrix 15 expected 1
+raw proper-colourings-q3 4 3 0 matrix 15 expected None
+raw proper-colourings-q3 4 5 14 matrix 15 expected None
+raw proper-colourings-q3 4 7 14 matrix 15 expected None
+raw proper-colourings-q3 4 2305843009213693951 14 matrix 15 expected 14
+case_wall_ns proper-colourings-q3 4 2383769
+raw proper-colourings-q3 5 0 41 matrix 52 expected 41
+raw proper-colourings-q3 5 2 1 matrix 52 expected 1
+raw proper-colourings-q3 5 3 0 matrix 52 expected 0
+raw proper-colourings-q3 5 5 41 matrix 52 expected 41
+raw proper-colourings-q3 5 7 41 matrix 52 expected 41
+raw proper-colourings-q3 5 2305843009213693951 41 matrix 52 expected 41
+case_wall_ns proper-colourings-q3 5 45564033
+raw proper-colourings-q3 6 0 122 matrix 203 expected 122
+raw proper-colourings-q3 6 2 1 matrix 203 expected 1
+raw proper-colourings-q3 6 3 0 matrix 203 expected 0
+raw proper-colourings-q3 6 5 122 matrix 203 expected 122
+raw proper-colourings-q3 6 7 122 matrix 203 expected 122
+raw proper-colourings-q3 6 2305843009213693951 122 matrix 203 expected 122
+case_wall_ns proper-colourings-q3 6 1507599153
+raw proper-colourings-q4 0 0 1 matrix 1 expected 1
+raw proper-colourings-q4 0 2 1 matrix 1 expected 1
+raw proper-colourings-q4 0 3 1 matrix 1 expected 1
+raw proper-colourings-q4 0 5 1 matrix 1 expected 1
+raw proper-colourings-q4 0 7 1 matrix 1 expected 1
+raw proper-colourings-q4 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q4 0 387162
+raw proper-colourings-q4 1 0 1 matrix 1 expected 1
+raw proper-colourings-q4 1 2 0 matrix 1 expected 0
+raw proper-colourings-q4 1 3 1 matrix 1 expected None
+raw proper-colourings-q4 1 5 1 matrix 1 expected None
+raw proper-colourings-q4 1 7 1 matrix 1 expected None
+raw proper-colourings-q4 1 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns proper-colourings-q4 1 526731
+raw proper-colourings-q4 2 0 2 matrix 2 expected 2
+raw proper-colourings-q4 2 2 0 matrix 2 expected 0
+raw proper-colourings-q4 2 3 1 matrix 2 expected None
+raw proper-colourings-q4 2 5 2 matrix 2 expected None
+raw proper-colourings-q4 2 7 2 matrix 2 expected None
+raw proper-colourings-q4 2 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns proper-colourings-q4 2 365830
+raw proper-colourings-q4 3 0 5 matrix 5 expected 5
+raw proper-colourings-q4 3 2 0 matrix 5 expected 0
+raw proper-colourings-q4 3 3 1 matrix 5 expected None
+raw proper-colourings-q4 3 5 5 matrix 5 expected None
+raw proper-colourings-q4 3 7 5 matrix 5 expected None
+raw proper-colourings-q4 3 2305843009213693951 5 matrix 5 expected 5
+case_wall_ns proper-colourings-q4 3 497437
+raw proper-colourings-q4 4 0 15 matrix 15 expected 15
+raw proper-colourings-q4 4 2 0 matrix 15 expected 0
+raw proper-colourings-q4 4 3 1 matrix 15 expected None
+raw proper-colourings-q4 4 5 15 matrix 15 expected None
+raw proper-colourings-q4 4 7 15 matrix 15 expected None
+raw proper-colourings-q4 4 2305843009213693951 15 matrix 15 expected 15
+case_wall_ns proper-colourings-q4 4 3145754
+raw proper-colourings-q4 5 0 51 matrix 52 expected 51
+raw proper-colourings-q4 5 2 0 matrix 52 expected 0
+raw proper-colourings-q4 5 3 1 matrix 52 expected 1
+raw proper-colourings-q4 5 5 51 matrix 52 expected 51
+raw proper-colourings-q4 5 7 51 matrix 52 expected 51
+raw proper-colourings-q4 5 2305843009213693951 51 matrix 52 expected 51
+case_wall_ns proper-colourings-q4 5 77635632
+raw proper-colourings-q4 6 0 187 matrix 203 expected 187
+raw proper-colourings-q4 6 2 0 matrix 203 expected 0
+raw proper-colourings-q4 6 3 1 matrix 203 expected 1
+raw proper-colourings-q4 6 5 187 matrix 203 expected 187
+raw proper-colourings-q4 6 7 187 matrix 203 expected 187
+raw proper-colourings-q4 6 2305843009213693951 187 matrix 203 expected 187
+case_wall_ns proper-colourings-q4 6 5256898004
+raw independent-sets 0 0 1 matrix 1 expected 1
+raw independent-sets 0 2 1 matrix 1 expected 1
+raw independent-sets 0 3 1 matrix 1 expected 1
+raw independent-sets 0 5 1 matrix 1 expected 1
+raw independent-sets 0 7 1 matrix 1 expected 1
+raw independent-sets 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns independent-sets 0 661813
+raw independent-sets 1 0 2 matrix 2 expected 2
+raw independent-sets 1 2 2 matrix 2 expected 2
+raw independent-sets 1 3 2 matrix 2 expected None
+raw independent-sets 1 5 2 matrix 2 expected None
+raw independent-sets 1 7 2 matrix 2 expected None
+raw independent-sets 1 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns independent-sets 1 352880
+raw independent-sets 2 0 4 matrix 4 expected 4
+raw independent-sets 2 2 4 matrix 4 expected 4
+raw independent-sets 2 3 4 matrix 4 expected None
+raw independent-sets 2 5 4 matrix 4 expected None
+raw independent-sets 2 7 4 matrix 4 expected None
+raw independent-sets 2 2305843009213693951 4 matrix 4 expected 4
+case_wall_ns independent-sets 2 332209
+raw independent-sets 3 0 8 matrix 8 expected 8
+raw independent-sets 3 2 8 matrix 8 expected 8
+raw independent-sets 3 3 8 matrix 8 expected None
+raw independent-sets 3 5 8 matrix 8 expected None
+raw independent-sets 3 7 8 matrix 8 expected None
+raw independent-sets 3 2305843009213693951 8 matrix 8 expected 8
+case_wall_ns independent-sets 3 575494
+raw independent-sets 4 0 16 matrix 16 expected 16
+raw independent-sets 4 2 16 matrix 16 expected 16
+raw independent-sets 4 3 16 matrix 16 expected None
+raw independent-sets 4 5 16 matrix 16 expected None
+raw independent-sets 4 7 16 matrix 16 expected None
+raw independent-sets 4 2305843009213693951 16 matrix 16 expected 16
+case_wall_ns independent-sets 4 3770371
+raw independent-sets 5 0 32 matrix 32 expected 32
+raw independent-sets 5 2 32 matrix 32 expected 32
+raw independent-sets 5 3 32 matrix 32 expected 32
+raw independent-sets 5 5 32 matrix 32 expected 32
+raw independent-sets 5 7 32 matrix 32 expected 32
+raw independent-sets 5 2305843009213693951 32 matrix 32 expected 32
+case_wall_ns independent-sets 5 11682341
+raw independent-sets 6 0 64 matrix 64 expected 64
+raw independent-sets 6 2 64 matrix 64 expected 64
+raw independent-sets 6 3 64 matrix 64 expected 64
+raw independent-sets 6 5 64 matrix 64 expected 64
+raw independent-sets 6 7 64 matrix 64 expected 64
+raw independent-sets 6 2305843009213693951 64 matrix 64 expected 64
+case_wall_ns independent-sets 6 48129804
+raw matchings 0 0 1 matrix 1 expected 1
+raw matchings 0 2 1 matrix 1 expected 1
+raw matchings 0 3 1 matrix 1 expected 1
+raw matchings 0 5 1 matrix 1 expected 1
+raw matchings 0 7 1 matrix 1 expected 1
+raw matchings 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns matchings 0 320652
+raw matchings 1 0 2 matrix 2 expected 2
+raw matchings 1 2 2 matrix 2 expected 2
+raw matchings 1 3 2 matrix 2 expected None
+raw matchings 1 5 2 matrix 2 expected None
+raw matchings 1 7 2 matrix 2 expected None
+raw matchings 1 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns matchings 1 339369
+raw matchings 2 0 4 matrix 4 expected 4
+raw matchings 2 2 4 matrix 4 expected 4
+raw matchings 2 3 4 matrix 4 expected None
+raw matchings 2 5 4 matrix 4 expected None
+raw matchings 2 7 4 matrix 4 expected None
+raw matchings 2 2305843009213693951 4 matrix 4 expected 4
+case_wall_ns matchings 2 335985
+raw matchings 3 0 8 matrix 8 expected 8
+raw matchings 3 2 8 matrix 8 expected 8
+raw matchings 3 3 8 matrix 8 expected None
+raw matchings 3 5 8 matrix 8 expected None
+raw matchings 3 7 8 matrix 8 expected None
+raw matchings 3 2305843009213693951 8 matrix 8 expected 8
+case_wall_ns matchings 3 570176
+raw matchings 4 0 16 matrix 16 expected 16
+raw matchings 4 2 16 matrix 16 expected 16
+raw matchings 4 3 16 matrix 16 expected None
+raw matchings 4 5 16 matrix 16 expected None
+raw matchings 4 7 16 matrix 16 expected None
+raw matchings 4 2305843009213693951 16 matrix 16 expected 16
+case_wall_ns matchings 4 2058561
+raw matchings 5 0 32 matrix 32 expected 32
+raw matchings 5 2 32 matrix 32 expected 32
+raw matchings 5 3 32 matrix 32 expected 32
+raw matchings 5 5 32 matrix 32 expected 32
+raw matchings 5 7 32 matrix 32 expected 32
+raw matchings 5 2305843009213693951 32 matrix 32 expected 32
+case_wall_ns matchings 5 8337638
+raw matchings 6 0 64 matrix 64 expected 64
+raw matchings 6 2 64 matrix 64 expected 64
+raw matchings 6 3 64 matrix 64 expected 64
+raw matchings 6 5 64 matrix 64 expected 64
+raw matchings 6 7 64 matrix 64 expected 64
+raw matchings 6 2305843009213693951 64 matrix 64 expected 64
+case_wall_ns matchings 6 44650851
+raw perfect-matchings 0 0 1 matrix 1 expected 1
+raw perfect-matchings 0 2 1 matrix 1 expected 1
+raw perfect-matchings 0 3 1 matrix 1 expected 1
+raw perfect-matchings 0 5 1 matrix 1 expected 1
+raw perfect-matchings 0 7 1 matrix 1 expected 1
+raw perfect-matchings 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns perfect-matchings 0 300742
+raw perfect-matchings 1 0 2 matrix 2 expected 2
+raw perfect-matchings 1 2 2 matrix 2 expected 2
+raw perfect-matchings 1 3 2 matrix 2 expected None
+raw perfect-matchings 1 5 2 matrix 2 expected None
+raw perfect-matchings 1 7 2 matrix 2 expected None
+raw perfect-matchings 1 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns perfect-matchings 1 394142
+raw perfect-matchings 2 0 4 matrix 4 expected 4
+raw perfect-matchings 2 2 4 matrix 4 expected 4
+raw perfect-matchings 2 3 4 matrix 4 expected None
+raw perfect-matchings 2 5 4 matrix 4 expected None
+raw perfect-matchings 2 7 4 matrix 4 expected None
+raw perfect-matchings 2 2305843009213693951 4 matrix 4 expected 4
+case_wall_ns perfect-matchings 2 456646
+raw perfect-matchings 3 0 8 matrix 8 expected 8
+raw perfect-matchings 3 2 8 matrix 8 expected 8
+raw perfect-matchings 3 3 8 matrix 8 expected None
+raw perfect-matchings 3 5 8 matrix 8 expected None
+raw perfect-matchings 3 7 8 matrix 8 expected None
+raw perfect-matchings 3 2305843009213693951 8 matrix 8 expected 8
+case_wall_ns perfect-matchings 3 440191
+raw perfect-matchings 4 0 16 matrix 16 expected 16
+raw perfect-matchings 4 2 16 matrix 16 expected 16
+raw perfect-matchings 4 3 16 matrix 16 expected None
+raw perfect-matchings 4 5 16 matrix 16 expected None
+raw perfect-matchings 4 7 16 matrix 16 expected None
+raw perfect-matchings 4 2305843009213693951 16 matrix 16 expected 16
+case_wall_ns perfect-matchings 4 751529
+raw perfect-matchings 5 0 32 matrix 32 expected 32
+raw perfect-matchings 5 2 32 matrix 32 expected 32
+raw perfect-matchings 5 3 32 matrix 32 expected 32
+raw perfect-matchings 5 5 32 matrix 32 expected 32
+raw perfect-matchings 5 7 32 matrix 32 expected 32
+raw perfect-matchings 5 2305843009213693951 32 matrix 32 expected 32
+case_wall_ns perfect-matchings 5 2459283
+raw perfect-matchings 6 0 64 matrix 64 expected 64
+raw perfect-matchings 6 2 64 matrix 64 expected 64
+raw perfect-matchings 6 3 64 matrix 64 expected 64
+raw perfect-matchings 6 5 64 matrix 64 expected 64
+raw perfect-matchings 6 7 64 matrix 64 expected 64
+raw perfect-matchings 6 2305843009213693951 64 matrix 64 expected 64
+case_wall_ns perfect-matchings 6 7800632
+raw acyclic-orientations 0 0 1 matrix 1 expected 1
+raw acyclic-orientations 0 2 1 matrix 1 expected 1
+raw acyclic-orientations 0 3 1 matrix 1 expected 1
+raw acyclic-orientations 0 5 1 matrix 1 expected 1
+raw acyclic-orientations 0 7 1 matrix 1 expected 1
+raw acyclic-orientations 0 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns acyclic-orientations 0 277447
+raw acyclic-orientations 1 0 1 matrix 1 expected 1
+raw acyclic-orientations 1 2 1 matrix 1 expected 1
+raw acyclic-orientations 1 3 1 matrix 1 expected None
+raw acyclic-orientations 1 5 1 matrix 1 expected None
+raw acyclic-orientations 1 7 1 matrix 1 expected None
+raw acyclic-orientations 1 2305843009213693951 1 matrix 1 expected 1
+case_wall_ns acyclic-orientations 1 421423
+raw acyclic-orientations 2 0 2 matrix 2 expected 2
+raw acyclic-orientations 2 2 1 matrix 2 expected 1
+raw acyclic-orientations 2 3 2 matrix 2 expected None
+raw acyclic-orientations 2 5 2 matrix 2 expected None
+raw acyclic-orientations 2 7 2 matrix 2 expected None
+raw acyclic-orientations 2 2305843009213693951 2 matrix 2 expected 2
+case_wall_ns acyclic-orientations 2 310125
+raw acyclic-orientations 3 0 5 matrix 5 expected 5
+raw acyclic-orientations 3 2 1 matrix 5 expected 1
+raw acyclic-orientations 3 3 4 matrix 5 expected None
+raw acyclic-orientations 3 5 5 matrix 5 expected None
+raw acyclic-orientations 3 7 5 matrix 5 expected None
+raw acyclic-orientations 3 2305843009213693951 5 matrix 5 expected 5
+case_wall_ns acyclic-orientations 3 502054
+raw acyclic-orientations 4 0 15 matrix 15 expected 15
+raw acyclic-orientations 4 2 1 matrix 15 expected 1
+raw acyclic-orientations 4 3 8 matrix 15 expected None
+raw acyclic-orientations 4 5 15 matrix 15 expected None
+raw acyclic-orientations 4 7 15 matrix 15 expected None
+raw acyclic-orientations 4 2305843009213693951 15 matrix 15 expected 15
+case_wall_ns acyclic-orientations 4 2507815
+raw acyclic-orientations 5 0 52 matrix 52 expected 52
+raw acyclic-orientations 5 2 1 matrix 52 expected 1
+raw acyclic-orientations 5 3 16 matrix 52 expected 16
+raw acyclic-orientations 5 5 51 matrix 52 expected 51
+raw acyclic-orientations 5 7 52 matrix 52 expected 52
+raw acyclic-orientations 5 2305843009213693951 52 matrix 52 expected 52
+case_wall_ns acyclic-orientations 5 87924844
+raw acyclic-orientations 6 0 203 matrix 203 expected 203
+raw acyclic-orientations 6 2 1 matrix 203 expected 1
+raw acyclic-orientations 6 3 32 matrix 203 expected 32
+raw acyclic-orientations 6 5 187 matrix 203 expected 187
+raw acyclic-orientations 6 7 203 matrix 203 expected 203
+raw acyclic-orientations 6 2305843009213693951 203 matrix 203 expected 203
+case_wall_ns acyclic-orientations 6 8431364026
+arithmetic_extended proper-colourings-q2 16 0 32768
+arithmetic_extended proper-colourings-q2 24 0 8388608
+arithmetic_extended proper-colourings-q2 32 0 2147483648
+arithmetic_extended proper-colourings-q2 48 0 140737488355328
+arithmetic_extended proper-colourings-q2 64 0 9223372036854775808
+arithmetic_extended proper-colourings-q2 16 2 0
+arithmetic_extended proper-colourings-q2 24 2 0
+arithmetic_extended proper-colourings-q2 32 2 0
+arithmetic_extended proper-colourings-q2 48 2 0
+arithmetic_extended proper-colourings-q2 64 2 0
+arithmetic_extended proper-colourings-q2 16 3 32768
+arithmetic_extended proper-colourings-q2 24 3 8388608
+arithmetic_extended proper-colourings-q2 32 3 2147483648
+arithmetic_extended proper-colourings-q2 48 3 140737488355328
+arithmetic_extended proper-colourings-q2 64 3 9223372036854775808
+arithmetic_extended proper-colourings-q2 16 5 32768
+arithmetic_extended proper-colourings-q2 24 5 8388608
+arithmetic_extended proper-colourings-q2 32 5 2147483648
+arithmetic_extended proper-colourings-q2 48 5 140737488355328
+arithmetic_extended proper-colourings-q2 64 5 9223372036854775808
+arithmetic_extended proper-colourings-q2 16 7 32768
+arithmetic_extended proper-colourings-q2 24 7 8388608
+arithmetic_extended proper-colourings-q2 32 7 2147483648
+arithmetic_extended proper-colourings-q2 48 7 140737488355328
+arithmetic_extended proper-colourings-q2 64 7 9223372036854775808
+arithmetic_extended proper-colourings-q2 16 2305843009213693951 32768
+arithmetic_extended proper-colourings-q2 24 2305843009213693951 8388608
+arithmetic_extended proper-colourings-q2 32 2305843009213693951 2147483648
+arithmetic_extended proper-colourings-q2 48 2305843009213693951 140737488355328
+arithmetic_extended proper-colourings-q2 64 2305843009213693951 9223372036854775808
+arithmetic_extended proper-colourings-q3 16 0 7174454
+arithmetic_extended proper-colourings-q3 24 0 47071589414
+arithmetic_extended proper-colourings-q3 32 0 308836698141974
+arithmetic_extended proper-colourings-q3 48 0 13294407179478751643894
+arithmetic_extended proper-colourings-q3 64 0 572280636715418747442974848214
+arithmetic_extended proper-colourings-q3 16 2 1
+arithmetic_extended proper-colourings-q3 24 2 1
+arithmetic_extended proper-colourings-q3 32 2 1
+arithmetic_extended proper-colourings-q3 48 2 1
+arithmetic_extended proper-colourings-q3 64 2 1
+arithmetic_extended proper-colourings-q3 16 3 0
+arithmetic_extended proper-colourings-q3 24 3 0
+arithmetic_extended proper-colourings-q3 32 3 0
+arithmetic_extended proper-colourings-q3 48 3 0
+arithmetic_extended proper-colourings-q3 64 3 0
+arithmetic_extended proper-colourings-q3 16 5 7174454
+arithmetic_extended proper-colourings-q3 24 5 47071589414
+arithmetic_extended proper-colourings-q3 32 5 308836698141974
+arithmetic_extended proper-colourings-q3 48 5 13294407179478751643894
+arithmetic_extended proper-colourings-q3 64 5 572280636715418747442974848214
+arithmetic_extended proper-colourings-q3 16 7 7174454
+arithmetic_extended proper-colourings-q3 24 7 47071589414
+arithmetic_extended proper-colourings-q3 32 7 308836698141974
+arithmetic_extended proper-colourings-q3 48 7 13294407179478751643894
+arithmetic_extended proper-colourings-q3 64 7 572280636715418747442974848214
+arithmetic_extended proper-colourings-q3 16 2305843009213693951 7174454
+arithmetic_extended proper-colourings-q3 24 2305843009213693951 47071589414
+arithmetic_extended proper-colourings-q3 32 2305843009213693951 308836698141974
+arithmetic_extended proper-colourings-q3 48 2305843009213693951 13294407179478751643894
+arithmetic_extended proper-colourings-q3 64 2305843009213693951 572280636715418747442974848214
+arithmetic_extended proper-colourings-q4 16 0 178973355
+arithmetic_extended proper-colourings-q4 24 0 11728128223915
+arithmetic_extended proper-colourings-q4 32 0 768614337478306475
+arithmetic_extended proper-colourings-q4 48 0 3301173438094417768475175595
+arithmetic_extended proper-colourings-q4 64 0 14178431955039102648918961328084396715
+arithmetic_extended proper-colourings-q4 16 2 0
+arithmetic_extended proper-colourings-q4 24 2 0
+arithmetic_extended proper-colourings-q4 32 2 0
+arithmetic_extended proper-colourings-q4 48 2 0
+arithmetic_extended proper-colourings-q4 64 2 0
+arithmetic_extended proper-colourings-q4 16 3 1
+arithmetic_extended proper-colourings-q4 24 3 1
+arithmetic_extended proper-colourings-q4 32 3 1
+arithmetic_extended proper-colourings-q4 48 3 1
+arithmetic_extended proper-colourings-q4 64 3 1
+arithmetic_extended proper-colourings-q4 16 5 178973355
+arithmetic_extended proper-colourings-q4 24 5 11728128223915
+arithmetic_extended proper-colourings-q4 32 5 768614337478306475
+arithmetic_extended proper-colourings-q4 48 5 3301173438094417768475175595
+arithmetic_extended proper-colourings-q4 64 5 14178431955039102648918961328084396715
+arithmetic_extended proper-colourings-q4 16 7 178973355
+arithmetic_extended proper-colourings-q4 24 7 11728128223915
+arithmetic_extended proper-colourings-q4 32 7 768614337478306475
+arithmetic_extended proper-colourings-q4 48 7 3301173438094417768475175595
+arithmetic_extended proper-colourings-q4 64 7 14178431955039102648918961328084396715
+arithmetic_extended proper-colourings-q4 16 2305843009213693951 178973355
+arithmetic_extended proper-colourings-q4 24 2305843009213693951 11728128223915
+arithmetic_extended proper-colourings-q4 32 2305843009213693951 768614337478306475
+arithmetic_extended proper-colourings-q4 48 2305843009213693951 3301173438094417768475175595
+arithmetic_extended proper-colourings-q4 64 2305843009213693951 14178431955039102648918961328084396715
+arithmetic_extended independent-sets 16 0 65536
+arithmetic_extended independent-sets 24 0 16777216
+arithmetic_extended independent-sets 32 0 4294967296
+arithmetic_extended independent-sets 48 0 281474976710656
+arithmetic_extended independent-sets 64 0 18446744073709551616
+arithmetic_extended independent-sets 16 2 65536
+arithmetic_extended independent-sets 24 2 16777216
+arithmetic_extended independent-sets 32 2 4294967296
+arithmetic_extended independent-sets 48 2 281474976710656
+arithmetic_extended independent-sets 64 2 18446744073709551616
+arithmetic_extended independent-sets 16 3 65536
+arithmetic_extended independent-sets 24 3 16777216
+arithmetic_extended independent-sets 32 3 4294967296
+arithmetic_extended independent-sets 48 3 281474976710656
+arithmetic_extended independent-sets 64 3 18446744073709551616
+arithmetic_extended independent-sets 16 5 65536
+arithmetic_extended independent-sets 24 5 16777216
+arithmetic_extended independent-sets 32 5 4294967296
+arithmetic_extended independent-sets 48 5 281474976710656
+arithmetic_extended independent-sets 64 5 18446744073709551616
+arithmetic_extended independent-sets 16 7 65536
+arithmetic_extended independent-sets 24 7 16777216
+arithmetic_extended independent-sets 32 7 4294967296
+arithmetic_extended independent-sets 48 7 281474976710656
+arithmetic_extended independent-sets 64 7 18446744073709551616
+arithmetic_extended independent-sets 16 2305843009213693951 65536
+arithmetic_extended independent-sets 24 2305843009213693951 16777216
+arithmetic_extended independent-sets 32 2305843009213693951 4294967296
+arithmetic_extended independent-sets 48 2305843009213693951 281474976710656
+arithmetic_extended independent-sets 64 2305843009213693951 18446744073709551616
+arithmetic_extended matchings 16 0 65536
+arithmetic_extended matchings 24 0 16777216
+arithmetic_extended matchings 32 0 4294967296
+arithmetic_extended matchings 48 0 281474976710656
+arithmetic_extended matchings 64 0 18446744073709551616
+arithmetic_extended matchings 16 2 65536
+arithmetic_extended matchings 24 2 16777216
+arithmetic_extended matchings 32 2 4294967296
+arithmetic_extended matchings 48 2 281474976710656
+arithmetic_extended matchings 64 2 18446744073709551616
+arithmetic_extended matchings 16 3 65536
+arithmetic_extended matchings 24 3 16777216
+arithmetic_extended matchings 32 3 4294967296
+arithmetic_extended matchings 48 3 281474976710656
+arithmetic_extended matchings 64 3 18446744073709551616
+arithmetic_extended matchings 16 5 65536
+arithmetic_extended matchings 24 5 16777216
+arithmetic_extended matchings 32 5 4294967296
+arithmetic_extended matchings 48 5 281474976710656
+arithmetic_extended matchings 64 5 18446744073709551616
+arithmetic_extended matchings 16 7 65536
+arithmetic_extended matchings 24 7 16777216
+arithmetic_extended matchings 32 7 4294967296
+arithmetic_extended matchings 48 7 281474976710656
+arithmetic_extended matchings 64 7 18446744073709551616
+arithmetic_extended matchings 16 2305843009213693951 65536
+arithmetic_extended matchings 24 2305843009213693951 16777216
+arithmetic_extended matchings 32 2305843009213693951 4294967296
+arithmetic_extended matchings 48 2305843009213693951 281474976710656
+arithmetic_extended matchings 64 2305843009213693951 18446744073709551616
+arithmetic_extended perfect-matchings 16 0 65536
+arithmetic_extended perfect-matchings 24 0 16777216
+arithmetic_extended perfect-matchings 32 0 4294967296
+arithmetic_extended perfect-matchings 48 0 281474976710656
+arithmetic_extended perfect-matchings 64 0 18446744073709551616
+arithmetic_extended perfect-matchings 16 2 65536
+arithmetic_extended perfect-matchings 24 2 16777216
+arithmetic_extended perfect-matchings 32 2 4294967296
+arithmetic_extended perfect-matchings 48 2 281474976710656
+arithmetic_extended perfect-matchings 64 2 18446744073709551616
+arithmetic_extended perfect-matchings 16 3 65536
+arithmetic_extended perfect-matchings 24 3 16777216
+arithmetic_extended perfect-matchings 32 3 4294967296
+arithmetic_extended perfect-matchings 48 3 281474976710656
+arithmetic_extended perfect-matchings 64 3 18446744073709551616
+arithmetic_extended perfect-matchings 16 5 65536
+arithmetic_extended perfect-matchings 24 5 16777216
+arithmetic_extended perfect-matchings 32 5 4294967296
+arithmetic_extended perfect-matchings 48 5 281474976710656
+arithmetic_extended perfect-matchings 64 5 18446744073709551616
+arithmetic_extended perfect-matchings 16 7 65536
+arithmetic_extended perfect-matchings 24 7 16777216
+arithmetic_extended perfect-matchings 32 7 4294967296
+arithmetic_extended perfect-matchings 48 7 281474976710656
+arithmetic_extended perfect-matchings 64 7 18446744073709551616
+arithmetic_extended perfect-matchings 16 2305843009213693951 65536
+arithmetic_extended perfect-matchings 24 2305843009213693951 16777216
+arithmetic_extended perfect-matchings 32 2305843009213693951 4294967296
+arithmetic_extended perfect-matchings 48 2305843009213693951 281474976710656
+arithmetic_extended perfect-matchings 64 2305843009213693951 18446744073709551616
+arithmetic_extended acyclic-orientations 16 0 10480142147
+arithmetic_extended acyclic-orientations 24 0 445958869294805289
+arithmetic_extended acyclic-orientations 32 0 128064670049908713818925644
+arithmetic_extended acyclic-orientations 48 0 628919796303118415420210454071849537746015761
+arithmetic_extended acyclic-orientations 64 0 172134143357358850934369963665272571125557575184049758045339873395
+arithmetic_extended acyclic-orientations 16 2 1
+arithmetic_extended acyclic-orientations 24 2 1
+arithmetic_extended acyclic-orientations 32 2 1
+arithmetic_extended acyclic-orientations 48 2 1
+arithmetic_extended acyclic-orientations 64 2 1
+arithmetic_extended acyclic-orientations 16 3 32768
+arithmetic_extended acyclic-orientations 24 3 8388608
+arithmetic_extended acyclic-orientations 32 3 2147483648
+arithmetic_extended acyclic-orientations 48 3 140737488355328
+arithmetic_extended acyclic-orientations 64 3 9223372036854775808
+arithmetic_extended acyclic-orientations 16 5 178973355
+arithmetic_extended acyclic-orientations 24 5 11728128223915
+arithmetic_extended acyclic-orientations 32 5 768614337478306475
+arithmetic_extended acyclic-orientations 48 5 3301173438094417768475175595
+arithmetic_extended acyclic-orientations 64 5 14178431955039102648918961328084396715
+arithmetic_extended acyclic-orientations 16 7 4010090463
+arithmetic_extended acyclic-orientations 24 7 6586964947803695
+arithmetic_extended acyclic-orientations 32 7 11054080396151241531007
+arithmetic_extended acyclic-orientations 48 7 31183692910805813349740762568336671
+arithmetic_extended acyclic-orientations 64 7 87972620372329879649060717656879604941163525055
+arithmetic_extended acyclic-orientations 16 2305843009213693951 10480142147
+arithmetic_extended acyclic-orientations 24 2305843009213693951 445958869294805289
+arithmetic_extended acyclic-orientations 32 2305843009213693951 128064670049908713818925644
+arithmetic_extended acyclic-orientations 48 2305843009213693951 628919796303118415420210454071849537746015761
+arithmetic_extended acyclic-orientations 64 2305843009213693951 172134143357358850934369963665272571125557575184049758045339873395
+published 84 new_direct 84 frozen_verified 378 extended 210
+elapsed_wall_ns 15826509279

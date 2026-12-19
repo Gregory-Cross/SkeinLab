@@ -1,0 +1,133 @@
+"""Replay with the repository as cwd and the postimages applied to new files."""
+import ast
+from pathlib import Path
+import subprocess
+from sys import executable
+from time import perf_counter_ns
+from datetime import datetime, timezone
+from platform import platform, python_version
+import unittest
+
+from skeinlab.a2_everyk import propose
+from skeinlab.a2_everyk_check import check
+from test_a2_everyk import direct_rank, published, raw_matrix, _NAMES, _FIELDS
+
+
+def measured_rows():
+    expectations = published()
+    if len(expectations) != 84:
+        raise AssertionError("A2 table not completely read")
+    manifest = Path("../delivery/PREDICTIONS.md").read_text().splitlines()
+    frozen = {}
+    for line in manifest:
+        split = [v.strip() for v in line.strip("|").split("|")]
+        if split[0] in _NAMES:
+            name, p, *rs = split
+            for k, rank in zip((0, *range(5, 13)), rs, strict=True):
+                frozen[name, k, int(p)] = int(rank)
+    if len(frozen) != 378:
+        raise AssertionError("frozen ledger incomplete")
+    count84, direct_new, arithmetic = 0, 0, 0
+    for name in _NAMES:
+        for k in range(7):
+            stamp = perf_counter_ns()
+            raw = raw_matrix(name, k)
+            for p in _FIELDS:
+                direct = direct_rank(raw, p)
+                checked = check(name, k, p, propose(name, k, p))
+                expected = expectations.get((name, k, p), frozen.get((name, k, p)))
+                if direct != checked or expected is not None and direct != expected:
+                    raise AssertionError((name, k, p, direct, checked, expected))
+                if (name, k, p) in expectations:
+                    count84 += 1
+                if k >= 5:
+                    direct_new += 1
+                print("raw", name, k, p, direct, "matrix", len(raw), "expected", expected, flush=True)
+            print("case_wall_ns", name, k, perf_counter_ns() - stamp, flush=True)
+    for (name, k, p), expected in frozen.items():
+        actual = check(name, k, p, propose(name, k, p))
+        if actual != expected:
+            raise AssertionError((name, k, p, expected, actual))
+        arithmetic += 1
+    extra = 0
+    for line in Path("../delivery/PREDICTIONS-EXTENDED.md").read_text().splitlines():
+        name, *data = [v.strip() for v in line.strip("|").split("|")]
+        if name not in _NAMES:
+            continue
+        p, *numbers = map(int, data)
+        for k, expected in zip((16, 24, 32, 48, 64), numbers, strict=True):
+            actual = check(name, k, p, propose(name, k, p))
+            if actual != expected:
+                raise AssertionError((name, k, p, expected, actual))
+            extra += 1
+            print("arithmetic_extended", name, k, p, actual)
+    if extra != 210:
+        raise AssertionError("extended frozen ledger incomplete")
+    print("published", count84, "new_direct", direct_new, "frozen_verified", arithmetic, "extended", extra)
+
+
+def one_mutant(code, first, last):
+    # Replace precisely one complete if guard (lines are one-based) with blank
+    # lines. Each run is in a fresh process; the repository file is untouched.
+    child = """
+from pathlib import Path
+import sys
+import unittest
+import skeinlab.a2_everyk_check as subject
+s = Path(subject.__file__).read_text().splitlines(keepends=True)
+a, b = map(int, sys.argv[1:3])
+s[a-1:b] = ['\\n'] * (b-a+1)
+exec(compile(''.join(s), subject.__file__, 'exec'), subject.__dict__)
+from test_a2_everyk import _REFUSALS, EveryK
+code = sys.argv[3]
+try:
+    result = subject.check(*_REFUSALS[code])
+except subject.RankRefused as e:
+    print('mutant refusal', str(e), flush=True)
+    if str(e) == code:
+        raise SystemExit(3)
+else:
+    print('mutant accepted', result, flush=True)
+case = EveryK('test_refusal_' + code.lower())
+result = unittest.TextTestRunner(verbosity=2).run(case)
+if len(result.failures) != 1 or result.errors:
+    raise SystemExit(3)
+"""
+    stamp = perf_counter_ns()
+    run = subprocess.run([executable, "-B", "-c", child, str(first), str(last), code],
+                         capture_output=True, text=True, timeout=30)
+    print("guard", code, first, last, "exit", run.returncode, "wall_ns", perf_counter_ns() - stamp)
+    print(run.stdout, run.stderr, sep="")
+    if run.returncode:
+        raise AssertionError("mutant control failed " + code)
+
+
+def mutations():
+    from test_a2_everyk import _REFUSALS
+
+    source = Path("skeinlab/a2_everyk_check.py").read_text()
+    tree = ast.parse(source)
+    raises = [n for n in ast.walk(tree) if isinstance(n, ast.Raise)]
+    controls = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If) and len(node.body) == 1 and isinstance(node.body[0], ast.Raise):
+            call = node.body[0].exc
+            assert not node.orelse and isinstance(call, ast.Call) and call.func.id == "RankRefused"
+            code = call.args[0].value
+            assert code not in controls
+            controls[code] = (node.lineno, node.end_lineno)
+    assert len(raises) == len(controls) and set(controls) == set(_REFUSALS)
+    for code, (first, last) in controls.items():
+        one_mutant(code, first, last)
+    print("deletions_killed", len(controls))
+
+
+if __name__ == "__main__":
+    import sys
+    stamp = perf_counter_ns()
+    print("start_utc", datetime.now(timezone.utc).isoformat(), platform(), "Python", python_version(), flush=True)
+    if sys.argv[1:] == ["mutations"]:
+        mutations()
+    else:
+        measured_rows()
+    print("elapsed_wall_ns", perf_counter_ns() - stamp)

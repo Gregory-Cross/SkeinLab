@@ -1,0 +1,354 @@
+"""Exact, direct graph controls independent of either arithmetic implementation."""
+
+from fractions import Fraction
+import json
+from pathlib import Path
+import unittest
+
+from skeinlab.a2_everyk import propose
+from skeinlab.a2_everyk_check import RankRefused, check
+
+_NAMES = (
+    "proper-colourings-q2", "proper-colourings-q3", "proper-colourings-q4",
+    "independent-sets", "matchings", "perfect-matchings", "acyclic-orientations",
+)
+_FIELDS = (0, 2, 3, 5, 7, 2305843009213693951)
+_HEADINGS = {
+    "### Over Q": 0, "### Over GF(2)": 2, "### Over GF(2305843009213693951)": 2305843009213693951,
+}
+_GOOD = ("matchings", 2, 2, (), 4)
+_REFUSALS = {
+    "COUNT": ("mystery5", 2, 2, ("mystery5", 2, 2, (0, 1, 1), 1)),
+    "K": ("matchings", 65, 2, ("matchings", 65, 2, (), 2 ** 65)),
+    "FIELD": ("matchings", 2, 4, ("matchings", 2, 4, (), 4)),
+    "SHAPE": ("matchings", 2, 2, list(_GOOD)),
+    "BIND_COUNT": ("independent-sets", 2, 2, _GOOD),
+    "BIND_K": ("matchings", 2, 2, ("matchings", 1, 2, (), 4)),
+    "BIND_FIELD": ("matchings", 2, 2, ("matchings", 2, 3, (), 4)),
+    "HISTOGRAM": ("proper-colourings-q3", 2, 0, ("proper-colourings-q3", 2, 0, (0, 2, 0), 2)),
+    "RANK": ("matchings", 2, 2, ("matchings", 2, 2, (), 5)),
+}
+
+
+def _partitions(k):
+    rows = [()]
+    for _ in range(k):
+        rows = [a + (v,) for a in rows for v in range(max(a, default=-1) + 2)]
+    return rows
+
+
+def _multipartite(a):
+    return tuple((u, v) for v in range(len(a)) for u in range(v) if a[u] != a[v])
+
+
+def _subset_piece(name, k, mask):
+    # Each piece fits the original n <= 5 census when k <= 4.
+    labels = [u for u in range(k) if mask & (1 << u)]
+    if not labels:
+        return k, ()
+    if name == "independent-sets":
+        if len(labels) == 1:
+            return k + 1, ((labels[0], k),)
+        return k, tuple((labels[0], v) for v in labels[1:])
+    if len(labels) % 2:
+        leaf = ((labels.pop(), k),)
+    else:
+        leaf = ()
+    return k + len(leaf), tuple(zip(labels[::2], labels[1::2])) + leaf
+
+
+def _glue(k, a, b):
+    na, ea = a
+    nb, eb = b
+    remapped = tuple((u if u < k else u + na - k, v if v < k else v + na - k) for u, v in eb)
+    return na + nb - k, ea + remapped
+
+
+def _colours_visit(adj, assignment, v, q):
+    if v == len(adj):
+        return 1
+    total = 0
+    for c in range(q):
+        if all(c != assignment[u] for u in adj[v]):
+            assignment.append(c)
+            total += _colours_visit(adj, assignment, v + 1, q)
+            assignment.pop()
+    return total
+
+
+def _independent(adj, mask, memo):
+    if mask in memo:
+        return memo[mask]
+    bit = mask & -mask
+    v = bit.bit_length() - 1
+    rest = mask ^ bit
+    ans = _independent(adj, rest, memo) + _independent(adj, rest & ~adj[v], memo)
+    memo[mask] = ans
+    return ans
+
+
+def _matching(adj, mask, perfect, memo):
+    if mask in memo:
+        return memo[mask]
+    bit = mask & -mask
+    v = bit.bit_length() - 1
+    rest = mask ^ bit
+    ans = 0 if perfect else _matching(adj, rest, perfect, memo)
+    for u in adj[v]:
+        dst = 1 << u
+        if rest & dst:
+            ans += _matching(adj, rest ^ dst, perfect, memo)
+    memo[mask] = ans
+    return ans
+
+
+def _sink_counts(n, simple_edges):
+    # Every DAG has a sink. An independent nonempty subset of designated
+    # sinks forces incident edges, leaving a freely oriented induced graph.
+    adj = [0] * n
+    for u, v in simple_edges:
+        adj[u] |= 1 << v
+        adj[v] |= 1 << u
+    dags, independent = [1], [True]
+    for mask in range(1, 1 << n):
+        bit = mask & -mask
+        rest = mask ^ bit
+        independent.append(independent[rest] and not (adj[bit.bit_length() - 1] & rest))
+        sub, total = mask, 0
+        while sub:
+            if independent[sub]:
+                term = dags[mask ^ sub]
+                total += term if sub.bit_count() % 2 else -term
+            sub = (sub - 1) & mask
+        dags.append(total)
+    return dags[-1]
+
+
+def _all_assignments_ao(n, edges):
+    # Orient distinct edges separately, even if endpoints repeat.
+    count = 0
+    for code in range(1 << len(edges)):
+        incoming = [0] * n
+        for i, (u, v) in enumerate(edges):
+            if code & (1 << i):
+                u, v = v, u
+            incoming[v] |= 1 << u
+        remaining = (1 << n) - 1
+        for v in range(n):
+            unused = remaining
+            while unused:
+                bit = unused & -unused
+                if not incoming[bit.bit_length() - 1] & remaining:
+                    remaining ^= bit
+                    break
+                unused ^= bit
+            if not unused:
+                break
+        if not remaining:
+            count += 1
+    return count
+
+
+def _count(name, n, edges):
+    if name.startswith("proper-colourings"):
+        lower = [[] for _ in range(n)]
+        for u, v in set(edges):
+            lower[v].append(u)
+        return _colours_visit(lower, [], 0, int(name[-1]))
+    if name == "acyclic-orientations":
+        return _sink_counts(n, set(edges))
+    if name == "independent-sets":
+        masks = [0] * n
+        for u, v in edges:
+            masks[u] |= 1 << v
+            masks[v] |= 1 << u
+        return _independent(masks, (1 << n) - 1, {0: 1})
+    adjacent = [[] for _ in range(n)]
+    for u, v in edges:
+        adjacent[u].append(v)
+        adjacent[v].append(u)
+    return _matching(adjacent, (1 << n) - 1, name == "perfect-matchings", {0: 1})
+
+
+def raw_matrix(name, k):
+    """An actual square gluing submatrix; values counted on the glued graphs."""
+    if not 0 <= k <= 6 or name not in _NAMES:
+        raise ValueError("bounded direct definition control")
+    if name in ("independent-sets", "matchings", "perfect-matchings"):
+        pieces = [_subset_piece(name, k, mask) for mask in range(1 << k)]
+    else:
+        pieces = [(k, _multipartite(a)) for a in _partitions(k)]
+    size = len(pieces)
+    matrix, seen = [[0] * size for _ in pieces], {}
+    for i in range(size):
+        for j in range(i + 1):
+            n, edges = _glue(k, pieces[i], pieces[j])
+            key = (n, edges) if name in ("independent-sets", "matchings", "perfect-matchings") else (n, tuple(sorted(set(edges))))
+            if key not in seen:
+                seen[key] = _count(name, *key)
+            matrix[i][j] = matrix[j][i] = seen[key]
+    return matrix
+
+
+def direct_rank(matrix, p):
+    """Exact row rank on a literal matrix, with no specialization formula."""
+    a = [[x % p if p else Fraction(x) for x in row] for row in matrix]
+    r = 0
+    for col in range(len(a[0])):
+        pivot = next((i for i in range(r, len(a)) if a[i][col]), None)
+        if pivot is None:
+            continue
+        a[r], a[pivot] = a[pivot], a[r]
+        top = a[r]
+        inv = pow(top[col], -1, p) if p else Fraction(1, top[col])
+        for j in range(r + 1, len(a)):
+            row = a[j]
+            if row[col]:
+                factor = row[col] * inv
+                for h in range(col + 1, len(top)):
+                    result = row[h] - factor * top[h]
+                    row[h] = result % p if p else result
+                row[col] = 0
+        r += 1
+        if r == len(a):
+            break
+    return r
+
+
+def published():
+    """Read the first A2 tables only; keys must cover exactly the target 84."""
+    text = Path("results/REPORT.md").read_text(encoding="utf-8")
+    rows, current = {}, None
+    for line in text.splitlines():
+        if line.startswith("### "):
+            current = _HEADINGS.get(line)
+        if line.startswith("| ") and current is not None:
+            fields = [s.strip() for s in line.split("|")[1:-1]]
+            if len(fields) == 5 and fields[0] in _NAMES:
+                for k, value in enumerate(fields[1:], 1):
+                    key = (fields[0], k, current)
+                    if key not in rows:
+                        rows[key] = int(value)
+        if len(rows) == 84:
+            break
+    return rows
+
+
+class EveryK(unittest.TestCase):
+    def test_published_literal_ranks(self):
+        expected = published()
+        self.assertEqual(len(expected), 84)
+        for name in _NAMES:
+            for k in range(1, 5):
+                matrix = raw_matrix(name, k)
+                for p in (0, 2, _FIELDS[-1]):
+                    rank = direct_rank(matrix, p)
+                    self.assertEqual(rank, expected[name, k, p], (name, k, p))
+                    self.assertEqual(check(name, k, p, propose(name, k, p)), rank, (name, k, p))
+
+    def test_original_census_contains_every_witness(self):
+        totals = [119, 290, 648, 1088]
+        for k, total in enumerate(totals, 1):
+            data = json.loads(Path("results/census/k" + str(k) + ".json").read_text(encoding="utf-8"))
+            census = {(n, tuple(map(tuple, edges))) for n, edges in data["graphs"]}
+            self.assertEqual(len(census), total)
+            pieces = [(k, _multipartite(a)) for a in _partitions(k)]
+            for name in ("independent-sets", "matchings", "perfect-matchings"):
+                pieces.extend(_subset_piece(name, k, mask) for mask in range(1 << k))
+            for n, edges in pieces:
+                self.assertIn((n, tuple(sorted(edges))), census)
+
+    def test_rank_zero_boundary(self):
+        for name in _NAMES:
+            matrix = raw_matrix(name, 0)
+            self.assertEqual(matrix, [[1]])
+            for p in _FIELDS:
+                self.assertEqual(check(name, 0, p, propose(name, 0, p)), 1)
+
+    def test_single_label_gadgets_and_parallel(self):
+        self.assertEqual(raw_matrix("independent-sets", 1), [[2, 3], [3, 5]])
+        self.assertEqual(raw_matrix("matchings", 1), [[1, 2], [2, 3]])
+        self.assertEqual(raw_matrix("perfect-matchings", 1), [[0, 1], [1, 0]])
+        self.assertEqual(_count("matchings", 2, ((0, 1), (0, 1))), 3)
+        self.assertEqual(_count("perfect-matchings", 2, ((0, 1), (0, 1))), 2)
+        self.assertEqual(_all_assignments_ao(2, ((0, 1), (0, 1))), 2)
+
+    def test_ao_sinks_vs_distinct_arcs(self):
+        universe = [(u, v) for v in range(4) for u in range(v)]
+        for mask in range(1 << len(universe)):
+            edges = tuple(edge for j, edge in enumerate(universe) if mask & (1 << j))
+            doubled = edges + edges[:2]
+            self.assertEqual(_sink_counts(4, set(edges)), _all_assignments_ao(4, doubled))
+
+    def test_literal_refinement_coordinates(self):
+        for k in range(5):
+            rows = _partitions(k)
+            for rho in rows:
+                edges = _multipartite(rho)
+                for pi in rows:
+                    value = all(pi[u] != pi[v] for u, v in edges)
+                    refining = all(pi[u] != pi[v] or rho[u] == rho[v] for v in range(k) for u in range(v))
+                    self.assertEqual(value, refining)
+                    if rho == pi:
+                        self.assertTrue(value)
+
+    def test_refusal_count(self):
+        with self.assertRaisesRegex(RankRefused, "^COUNT$"):
+            check(*_REFUSALS["COUNT"])
+
+    def test_refusal_k(self):
+        with self.assertRaisesRegex(RankRefused, "^K$"):
+            check(*_REFUSALS["K"])
+
+    def test_refusal_field(self):
+        with self.assertRaisesRegex(RankRefused, "^FIELD$"):
+            check(*_REFUSALS["FIELD"])
+
+    def test_refusal_shape(self):
+        with self.assertRaisesRegex(RankRefused, "^SHAPE$"):
+            check(*_REFUSALS["SHAPE"])
+
+    def test_refusal_bind_count(self):
+        with self.assertRaisesRegex(RankRefused, "^BIND_COUNT$"):
+            check(*_REFUSALS["BIND_COUNT"])
+
+    def test_refusal_bind_k(self):
+        with self.assertRaisesRegex(RankRefused, "^BIND_K$"):
+            check(*_REFUSALS["BIND_K"])
+
+    def test_refusal_bind_field(self):
+        with self.assertRaisesRegex(RankRefused, "^BIND_FIELD$"):
+            check(*_REFUSALS["BIND_FIELD"])
+
+    def test_refusal_histogram(self):
+        with self.assertRaisesRegex(RankRefused, "^HISTOGRAM$"):
+            check(*_REFUSALS["HISTOGRAM"])
+
+    def test_refusal_rank(self):
+        with self.assertRaisesRegex(RankRefused, "^RANK$"):
+            check(*_REFUSALS["RANK"])
+
+    def test_authentic_wrong_k_and_field(self):
+        name = "acyclic-orientations"
+        one = propose(name, 1, 2)
+        two = propose(name, 2, 2)
+        self.assertEqual(one[-1], two[-1])
+        with self.assertRaisesRegex(RankRefused, "^BIND_K$"):
+            check(name, 2, 2, one)
+        pm = "perfect-matchings"
+        with self.assertRaisesRegex(RankRefused, "^BIND_FIELD$"):
+            check(pm, 2, 2, propose(pm, 2, 3))
+
+    def test_types_composites_and_bounds(self):
+        for code, args in (
+            ("SHAPE", ("matchings", 1, 2, ("matchings", True, 2, (), 2))),
+            ("SHAPE", ("matchings", 0, 2, ("matchings", 0, 2, (), True))),
+            ("K", ("matchings", -1, 2, _GOOD)),
+            ("K", ("matchings", True, 2, _GOOD)),
+            ("FIELD", ("matchings", 2, True, _GOOD)),
+            ("FIELD", ("matchings", 2, 1 << 64, _GOOD)),
+            ("FIELD", ("matchings", 2, 3215031751, _GOOD)),
+        ):
+            with self.assertRaisesRegex(RankRefused, "^" + code + "$"):
+                check(*args)
+        self.assertEqual(check("matchings", 64, 2, propose("matchings", 64, 2)), 2 ** 64)
