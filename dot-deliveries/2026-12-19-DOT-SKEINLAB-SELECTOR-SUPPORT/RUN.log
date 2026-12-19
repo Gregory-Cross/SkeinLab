@@ -1,0 +1,14 @@
+2026-12-19T21:51:28.489330+00:00 REPLAY START: fixed even widths 6 to 20
+2026-12-19T21:51:28.490755+00:00 width 6: selector and independent checks PASS; raw 5, screened 3, ranks [4, 3, 1], physical 1
+2026-12-19T21:51:28.493131+00:00 width 8: selector and independent checks PASS; raw 13, screened 8, ranks [8, 7, 1], physical 1
+2026-12-19T21:51:28.498499+00:00 width 10: selector and independent checks PASS; raw 34, screened 21, ranks [16, 15, 1], physical 1
+2026-12-19T21:51:28.514309+00:00 width 12: selector and independent checks PASS; raw 89, screened 55, ranks [32, 31, 1], physical 1
+2026-12-19T21:51:28.563798+00:00 width 14: selector and independent checks PASS; raw 233, screened 144, ranks [64, 63, 1], physical 1
+2026-12-19T21:51:28.743161+00:00 width 16: selector and independent checks PASS; raw 610, screened 377, ranks [128, 127, 1], physical 1
+2026-12-19T21:51:29.278501+00:00 width 18: selector and independent checks PASS; raw 1597, screened 987, ranks [256, 255, 1], physical 1
+2026-12-19T21:51:31.062536+00:00 width 20: selector and independent checks PASS; raw 4181, screened 2584, ranks [512, 511, 1], physical 1
+2026-12-19T21:51:31.143144+00:00 all prior exact census counts/ranks corroborate; four 0031 manifests exact
+2026-12-19T21:51:31.143575+00:00 negative control refused: wrong close
+2026-12-19T21:51:31.143615+00:00 negative control refused: missing tooth
+2026-12-19T21:51:31.144221+00:00 REPLAY END: PASS
+2026-12-19T21:51:34.937741789Z byte-identical evidence and source bindings on replay PASS

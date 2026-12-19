@@ -1,0 +1,431 @@
+"""SkeinLab 0062: replay fixed planar width-6..20 cuts, no solver or prior imports."""
+import argparse
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+
+P = 'dot-deliveries/2026-12-19-DOT-SKEINLAB-'
+P31 = ('d1e51d930ed5a58335aca705fe63bc21087eb48f', P+'WIDE-BOUNDARY/')
+P34 = ('39c49d82009fb2755a13a5d1962a3d5a25ea10f8', P+'STRIP-DEFICIENCY/')
+P44 = ('d177d692a40abe440e7912bbd05b6a9415e0b63a', P+'DEFICIENCY-BY-CUT/')
+P56 = ('cca0b595fc295e5f64aa33dda3af5e9bb7c8e8b4', P+'SELECTOR-GEOMETRY/')
+TOP = {
+    '(((': 'A0-B0 C0-D0 B0-B1 C0-C1 D0-D1 A1-A2 B1-B2 C1-C2 D1-D2 A2-A3 B2-B3 C2-C3',
+    '(()': 'A0-B0 C0-D0 B0-B1 C0-C1 D0-D1 A1-A2 B1-B2 C1-C2 D1-D2 B2-C2 A2-A3',
+    '()(': 'A0-B0 C0-D0 B0-B1 C0-C1 D0-D1 A1-B1 C1-C2 D1-D2 A2-B2 B2-C2 A2-A3',
+}
+
+def require(x, why):
+    if not x:
+        raise ValueError(why)
+
+def edge(u, v):
+    return (min(u,v), max(u,v))
+
+def digest(x):
+    return sha256(x).hexdigest()
+
+def canon(x):
+    return (json.dumps(x, sort_keys=True, separators=(',', ':'))+'\n').encode()
+
+def write_log(s):
+    print(datetime.now(timezone.utc).isoformat(timespec='microseconds'), s,
+          file=sys.stderr, flush=True)
+
+def read(repo, source, name, bindings):
+    rev, prefix = source
+    spec = rev+':'+prefix+name
+    data = subprocess.check_output(['git','-C',repo,'show',spec])
+    blob = subprocess.check_output(['git','-C',repo,'rev-parse',spec],
+                                   text=True).strip()
+    bindings[spec] = dict(blob=blob, sha256=digest(data), bytes=len(data))
+    return data
+
+def graph(t):
+    V = set(range(4*t))
+    e = tuple(sorted({(i,i+t) for i in range(3*t)} |
+                     {(i,i+1) for i in V if (i+1)%t}))
+    return V, e
+
+def adjacency(vertices, edges):
+    d = {v:set() for v in vertices}
+    for a,b in edges:
+        d[a].add(b)
+        d[b].add(a)
+    return d
+
+def selector(t):
+    V,E = graph(t)
+    adj = adjacency(V,E)
+    found, rejected, examined = [], [], 0
+    for ci, c in enumerate(E):
+        if 0 not in c:
+            continue
+        anchors = set(c)
+        events = [(v,0,v) for v in V-anchors]
+        events += [(b,1,i) for i,(a,b) in enumerate(E) if i!=ci]
+        events += [(max(adj[v]|{v}),2,v) for v in V-anchors]
+        live, old = set(c), set()
+        past = set()
+        future = set(E)-{c}
+        for i,(pos,kind,x) in enumerate(sorted(events)):
+            if kind==0:
+                live.add(x)
+            if kind==1:
+                past.add(E[x])
+                future.remove(E[x])
+            if kind==2:
+                live.remove(x)
+                old.add(x)
+            if len(live)!=t:
+                continue
+            examined+=1
+            p,u = adjacency(V,past), adjacency(V,future)
+            know,new = live|old,V-old-anchors
+            pl = [v for v in sorted(know) if len(p[v]&know)<(1 if v in live else 2)]
+            ql = [v for v in sorted(new) if len(u[v]&new)<(1 if v in live else 2)]
+            if pl or ql:
+                rejected.append((c,i,'ief'[kind],x,pl,ql))
+                continue
+            s = [len(p[v]&know) for v in live]
+            found.append(dict(close=c,index=i,kind='ief'[kind],target=x,
+                              score=(min(s),sum(s),len(old),-ci,-i),
+                              live=tuple(sorted(live)),old=tuple(sorted(old)),
+                              past=tuple(sorted(past)),future=tuple(sorted(future))))
+    return max(found,key=lambda d:d['score']), found, rejected, examined
+
+def expected(t):
+    V,E = graph(t)
+    body = {3*t+2}|set(range(2*t+3,3*t))
+    B = body|{0,1}
+    U = set(range(3*t+3,4*t))
+    F = {(2*t+r,3*t+r) for r in range(3,t)} | {
+        (3*t+r,3*t+r+1) for r in range(2,t-1)}
+    return B, U, F, V-B-U, set(E)-F-{(0,1)}
+
+def inspect_choice(t, got, admits):
+    B,U,F,I,P = expected(t)
+    require(len(admits)==2 and {a['close'] for a in admits}=={(0,1),(0,t)},
+            'selector capacity multiplicity')
+    require(all(a['score'][:3]==(1,3*t-5,2*t+3) and a['target']==3*t+1
+                and a['index']==10*t+4 and a['kind']=='f' for a in admits),
+            'admitted event shape')
+    require(got['close']==(0,1) and got['kind']=='f' and got['target']==3*t+1
+            and got['index']==10*t+4, 'selector close/event')
+    require((set(got['live']),set(got['old']),set(got['past']),set(got['future']))
+            ==(B,I,P,F), 'grid ownership shape')
+
+def dyck(n):
+    def rec(w,h):
+        if len(w)==n:
+            if not h:
+                yield w
+            return
+        if h<3:
+            yield from rec(w+'(', h+1)
+        if h:
+            yield from rec(w+')', h-1)
+    yield from rec('',0)
+
+def word_matching(word, ports):
+    m,d = {}, []
+    for ch,v in zip(word,ports):
+        if ch=='(':
+            d.append(v)
+        else:
+            u=d.pop()
+            m[u]=v
+            m[v]=u
+    require(not d and len(m)==len(ports),'unbalanced word')
+    return m
+
+def v_of(t, token):
+    return 'ABCD'.index(token[0])*t+int(token[1:])
+
+def build_cover(t, w):
+    E = [edge(*(v_of(t,z) for z in pair.split('-')))
+         for pair in TOP[w[:3]].split()]
+    h = w[:3].count('(')-w[:3].count(')')
+    for r,ch in enumerate(w[3:],3):
+        z = h + (1 if ch=='(' else -1)
+        s = min(h,z)
+        require(0<=z<=3,'row height')
+        if s==0:
+            E.append((r,t+r))
+        if s<=1:
+            E.append((t+r,2*t+r))
+        E.extend((c*t+r,c*t+r+1) for c in range(z))
+        h = z
+    require(h==0,'lower rail leaked')
+    return tuple(sorted(E))
+
+def paths(P, B, I, edges):
+    require(len(edges)==len(set(edges)) and set(edges)<=P, 'side ownership')
+    adj=adjacency(B|I,edges)
+    require(all(len(a)==(1 if v in B else 2) for v,a in adj.items()),
+            'side degrees')
+    seen,m=set(),{}
+    for u in sorted(B):
+        if u in seen:
+            continue
+        v,p=u,-1
+        while True:
+            require(v not in seen,'revisited path vertex')
+            seen.add(v)
+            nxt=adj[v]-{p}
+            if not nxt:
+                require(v in B and v!=u, 'wrong endpoint')
+                m[u],m[v]=v,u
+                break
+            p,v=v,next(iter(nxt))
+    require(seen==B|I and set(m)==B,'leftover cycle')
+    return m
+
+def components(V, edges):
+    d=adjacency(V,edges)
+    live=set(V)
+    cs=[]
+    while live:
+        root=next(iter(live))
+        seen={root}
+        todo=[root]
+        while todo:
+            u=todo.pop()
+            new=d[u]-seen
+            seen.update(new)
+            todo.extend(new)
+        live-=seen
+        cs.append(seen)
+    return cs
+
+def passes(V,F,P,closed,d):
+    positive={v for v in d if d[v]}
+    allowed=[(u,v) for u,v in F if u in positive and v in positive]
+    adj=adjacency(positive,allowed)
+    return (all(len(adj[v])>=d[v] for v in positive)
+            and all(sum(d.get(v,0) for v in x)%2==0 for x in components(V,F))
+            and len(components(V,tuple(allowed)+P+(closed,)))==1
+            and all(sum(d[v] for v in x)%2==0 for x in components(positive,allowed)))
+
+def normalize(m,order):
+    index={v:i for i,v in enumerate(order)}
+    return tuple(index[m[v]] for v in order)
+
+def columns(t):
+    for k in range(1<<(t//2-1)):
+        a=[None]*t
+        u=0
+        for j in range(t//2-1):
+            l,r=2*j+1,2*j+2
+            if not (k>>j)&1:
+                l,r=r,l
+            a[u],a[l]=l,u
+            u=r
+        a[u],a[-1]=t-1,u
+        yield tuple(a)
+
+def compatible(a,b):
+    z=0
+    steps=0
+    while True:
+        z=b[a[z]]
+        steps+=1
+        if z==0:
+            return steps==len(a)//2
+
+def row(a, X):
+    return sum(1<<i for i,b in enumerate(X) if compatible(a,b))
+
+def rank(rows, top=False):
+    piv={}
+    for r in rows:
+        while r:
+            k=r.bit_length()-1 if top else (r & -r).bit_length()-1
+            if k not in piv:
+                piv[k]=r
+                break
+            r^=piv[k]
+    return len(piv)
+
+def block(t,mask,ports):
+    m={}
+    def add(x,y):
+        x,y=ports[x],ports[y]
+        m[x],m[y]=y,x
+    start=0
+    for j in range(1,t//2+1):
+        if j==t//2 or (mask>>(j-1))&1:
+            end=2*j-1
+            add(start,end)
+            for x in range(start+1,end,2):
+                add(x,x+1)
+            start=end+1
+    return m
+
+def exact(t):
+    V,E=graph(t)
+    B,U,F,I,P=expected(t)
+    sorted_ports=tuple(sorted(B))
+    old_order=(1,0,3*t+2,*range(2*t+3,3*t))
+    rot=old_order[1:]+old_order[:1]
+    c=(0,1)
+    teeth={(2*t+r,3*t+r) for r in range(3,t)}
+    suffix=tuple(sorted(teeth|{c,(3*t+2,3*t+3)}|{
+        (3*t+r,3*t+r+1) for r in range(4,t-1,2)}))
+    q=paths(F|{c},B,U,suffix)
+    J=block(t,(1<<(t//2-1))-1,rot)
+    q_edges = {edge(rot[i],rot[(i+1)%t]) for i in range(1,t,2)}
+    require({edge(v,w) for v,w in q.items()}==q_edges and
+            compatible(normalize(J,rot),normalize(q,rot)),
+            'alternating neighbor matchings')
+    demand={v:(1 if v in B else 2) for v in (B|U)-set(c)}
+    X=tuple(columns(t))
+    K=len(X)
+    k0=K-1
+    kernel=tuple(sorted([k0^(1<<j) for j in range(t//2-1)] +
+                        ([k0] if (t//2-1)%2 else [])))
+    kvec=sum(1<<j for j in kernel)
+    require(all(compatible(normalize(J,sorted_ports),a)==
+                (i.bit_count()==1 or (not i and (t//2-1)%2)) for i,a in enumerate(X)),
+            'annihilator probe coordinates')
+    R,A,complete=[],[],[]
+    by_matching={}
+    for w in dyck(t):
+        m=word_matching(w,old_order)
+        cov=build_cover(t,w)
+        require(paths(P,B,I,cov)==m, 'constructive prefix descriptor')
+        sd=normalize(m,sorted_ports)
+        require(sd not in by_matching,'duplicate Dyck descriptor')
+        by_matching[sd]=w
+        val=row(sd,X)
+        R.append(val)
+        ok=passes(V,F,cov,c,demand)
+        require(ok==(m[0]!=1),'four-screen disposition')
+        if ok:
+            require(not compatible(normalize(m,rot),normalize(J,rot)),
+                    'noncrossing kernel probe')
+            require((val&kvec).bit_count()%2==0,'original orientation annihilator')
+            A.append(val)
+        full=compatible(sd,normalize(q,sorted_ports))
+        require(full==(len(components(V,cov+suffix))==1),'path gluing')
+        if full:
+            require(ok and m==J,'unique exact-completable matching')
+            complete.append(val)
+    require(len(complete)==1,'complete descriptor count')
+    for s in range(K):
+        m=block(t,s,rot)
+        require(normalize(m,sorted_ports) in by_matching and (m[0]!=1)==bool(s),
+                'realizable separator family')
+        measured=row(normalize(m,rot),X)
+        expect=sum(1<<b for b in range(K) if not(s&b))
+        require(measured==expect,'orientation tensor cell')
+    Jold=normalize(J,sorted_ports)
+    require(Jold in by_matching,'constructed exact-compatible witness')
+    a,b,cnt=rank(R),rank(A),rank(complete)
+    require((a,b,cnt)==(K,K-1,1) and (a,b)==(rank(R,True),rank(A,True)),
+            'rank checks')
+    d=write_case_digest(V,sorted_ports,by_matching,R,A,suffix)
+    return dict(t=t, raw_descriptors=len(R), screened_descriptors=len(A),
+                complete_descriptors=len(complete), ranks=[a,b,cnt],
+                physical_rank=1,suffix_descriptors=1,kernel_support=kernel,
+                kernel_hex=format(kvec,'x'), descriptor_digest=d,
+                full_witness_edges=sorted(build_cover(t,by_matching[Jold])+suffix))
+
+def write_case_digest(V, ports, D, R, A, suffix):
+    return digest(canon(dict(vertices=sorted(V),ports=ports,
+        matches=[(v,w) for v,w in D.items()],
+        raw_hex=[format(r,'x') for r in R], allowed_hex=[format(r,'x') for r in A],
+        suffix=suffix)))
+
+def historical(repo, bindings, rows, manifests):
+    lines=read(repo,P34,'GRID.md',bindings).decode().splitlines()
+    tab={}
+    for line in lines:
+        cell=[x.strip() for x in line.strip('|').split('|')]
+        if len(cell)==11 and cell[0].isdigit():
+            t,c,cd,actual=int(cell[0]),int(cell[3].replace(',','')),int(cell[5].replace(',','')),cell[7]
+            require(actual=='1 / 1','0034 completion cell')
+            tab[t]=(c,cd,int(cell[4]),int(cell[6]),cell[10])
+    text=read(repo,P44,'REPORT.md',bindings).decode()
+    for line in text.splitlines():
+        cell=[x.strip() for x in line.strip('|').split('|')]
+        if len(cell)==8 and cell[0] in ('16','18'):
+            r,n,k=(int(x.replace(',','')) for x in cell[3].split(' / '))
+            a,b,c=(int(x) for x in cell[5].split(' / '))
+            require(k==c==1,'0044 completion cell')
+            t=int(cell[0])
+            cited=re.search(r'[Aa]t width '+str(t)+r' (?:the (?:candidate )?support|it) is \{([0-9,]+)\}',text)
+            require(cited is not None,'0044 kernel support not found')
+            kernel=format(sum(1<<int(v) for v in cited[1].split(',')),'x')
+            tab[t]=(r,n,a,b,kernel)
+    case56=json.loads(read(repo,P56,'EVIDENCE.json',bindings))
+    read(repo,P56,'REPORT.md',bindings)
+    read(repo,P44,'ERRATA-0034.md',bindings)
+    read(repo,P31,'postimage/author/run31.py.txt',bindings)
+    read(repo,P31,'postimage/author/feasible29.py.txt',bindings)
+    for case in case56['cases']:
+        t=case['t']
+        ranks=case['ranks_and_nullities']
+        s=ranks['necessary_CKN'][2][0]
+        require(tuple(s)==rows[t]['kernel_support'],'0056 kernel')
+        require(ranks['physical'][0]==ranks['exact_completable_CKN'][0]==1,'0056 true ranks')
+        d=(case['prefix_descriptors'],case['necessary_descriptors'],ranks['raw_CKN'][0],
+           ranks['necessary_CKN'][0],rows[t]['kernel_hex'])
+        require(t not in tab or tab[t]==d,'0044/0056 comparison')
+        tab[t]=d
+    require(set(tab)==set(rows),'no historical width omitted')
+    for t,l in rows.items():
+        require(tab[t]==(l['raw_descriptors'],l['screened_descriptors'],
+                         *l['ranks'][:2],l['kernel_hex']),'historical census mismatch')
+    for t,fresh in manifests.items():
+        z=json.loads(read(repo,P31,f'logs/inputs-t{t}.json',bindings))
+        old=next(x for x in z if x['name']==f'strip-grid-t{t}')
+        for k,v in [('close','close'),('boundary','live'),('interior','old'),('past','past')]:
+            require(canon(old[k])==canon(fresh[v]),'0031 selected '+k)
+        for k,v in [('index','index'),('kind','kind'),('target','target'),('criterion','score')]:
+            require(canon(old['stage'][k])==canon(fresh[v]),'0031 selected '+k)
+        require(old['capacity_ok']==2,'0031 capacity count')
+    return sorted(tab)
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('public_git_store')
+    cli.add_argument('output_directory',type=Path)
+    a=cli.parse_args()
+    out, sel, bindings={},{},{}
+    write_log('REPLAY START: fixed even widths 6 to 20')
+    for t in range(6,21,2):
+        c,admitted,rejected,checked=selector(t)
+        inspect_choice(t,c,admitted)
+        if t>=14:
+            sel[t]=c
+        x=exact(t)
+        x.update(event=c['index'],score=c['score'],close=c['close'],boundary=c['live'],
+                 admitted_count=len(admitted),checked_count=checked)
+        out[t]=x
+        write_log(f'width {t}: selector and independent checks PASS; '
+                  f'raw {x["raw_descriptors"]}, screened {x["screened_descriptors"]}, '
+                  f'ranks {x["ranks"]}, physical 1')
+    hist=historical(a.public_git_store,bindings,out,sel)
+    write_log('all prior exact census counts/ranks corroborate; four 0031 manifests exact')
+    c,stages,_,_=selector(6)
+    for bad,why in [(dict(c,close=(0,6)),'wrong close'),
+                    (dict(c,future=c['future'][1:]),'missing tooth')]:
+        try:
+            inspect_choice(6,bad,stages)
+        except ValueError:
+            write_log('negative control refused: '+why)
+        else:
+            raise ValueError('mutation survived: '+why)
+    a.output_directory.mkdir(parents=True,exist_ok=True)
+    (a.output_directory/'EVIDENCE.json').write_bytes(canon(
+        dict(status='exact fixed-width corroboration', historical_widths=hist,cases=out)))
+    (a.output_directory/'SOURCE_BINDINGS.json').write_bytes(canon(bindings))
+    write_log('REPLAY END: PASS')
+
+if __name__=='__main__':
+    main()
