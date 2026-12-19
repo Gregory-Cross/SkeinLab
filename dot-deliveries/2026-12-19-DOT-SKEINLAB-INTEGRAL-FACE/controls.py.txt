@@ -1,0 +1,37 @@
+import json
+import sys
+from panel import F, labels, lp, structure
+
+def run(path):
+    c=[10,10,9,14,14,10,14,4,12,14,12,4,10,10,10]
+    e=structure(6)[0].index((0,3))
+    opt, forced, marks=labels(6,c)
+    w={edge:v for edge,v in zip(structure(6)[0],c)}
+    prism=[2 if v<10 else 1 if v==10 else 0 for v in c]
+    assert sum((v-10)*p for v,p in zip(c,prism))==-26
+    assert sum(v-10 for v in c if v<10)==-13
+    E,rows,deg,tours=structure(6)
+    assert all(sum(a*x for a,x in zip(row,prism))<=2*b for row,b in rows)
+    assert all(sum(a*x for a,x in zip(row,prism))==4 for row in deg)
+    assert opt==48 and forced[e]==49 and e in marks and prism[e]==2
+    assert all(w[i,j]<=w[min(i,k),max(i,k)]+w[min(j,k),max(j,k)]
+               for i,j in E for k in range(6) if k not in (i,j))
+    print('0038 prism: OPT=48, OPT_e=49, e in X2, LP=LP_e=47 by identical feasible prism point and cap-only bound')
+
+    with open(path,encoding='utf-8') as f:
+        r=next(r for s in f if (r:=json.loads(s))['n']==7 and r['cohort']=='u5' and r['draw']==3)
+    n=r['n']; c=r['c']; E, rows, deg, tours=structure(n); e=E.index((3,6))
+    opt, forced, marks=labels(n,c)
+    cert=next(row['cert'] for row in r['rows'] if row['j']==e)
+    val,_=lp(n,c,e,cert)
+    ones={(0,2),(1,5),(2,4),(3,6)}
+    halves={(0,1),(0,3),(1,3),(4,5),(4,6),(5,6)}
+    assert all(F(x,cert['d'])==(1 if ij in ones else F(1,2) if ij in halves else 0)
+               for ij,x in zip(E,cert['x']))
+    assert opt==6 and forced[e]==13 and val==13 and e in marks
+    tour={(0,2),(2,4),(1,4),(1,5),(5,6),(3,6),(0,3)}
+    assert any(set(E[i] for i in es)==tour for es,_ in tours)
+    assert sum(c[i] for i,ij in enumerate(E) if ij in tour)==13
+    print('0046 mixed optimum: X2; integral tour and fractional vertex both achieve forced cost 13 > OPT 6')
+if __name__=='__main__': run(sys.argv[1])
+

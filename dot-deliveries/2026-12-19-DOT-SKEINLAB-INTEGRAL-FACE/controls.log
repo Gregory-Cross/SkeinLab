@@ -1,0 +1,2 @@
+0038 prism: OPT=48, OPT_e=49, e in X2, LP=LP_e=47 by identical feasible prism point and cap-only bound
+0046 mixed optimum: X2; integral tour and fractional vertex both achieve forced cost 13 > OPT 6

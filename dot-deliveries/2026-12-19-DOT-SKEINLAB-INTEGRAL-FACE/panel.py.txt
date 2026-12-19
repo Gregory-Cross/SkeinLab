@@ -1,0 +1,148 @@
+import itertools as it
+import json
+import math
+import random
+import signal
+import sys
+import time
+from fractions import Fraction as F
+from functools import lru_cache
+
+@lru_cache(None)
+def structure(n):
+    E=list(it.combinations(range(n),2))
+    ei={e:i for i,e in enumerate(E)}
+    ix=lambda a,b:ei[min(a,b),max(a,b)]
+    rows=[]
+    for mask in range(1,(1<<n)-1,2):
+        rows.append(([-int(((mask>>a)^(mask>>b))&1) for a,b in E],-2))
+    for j in range(len(E)): rows.append(([int(j==i) for i in range(len(E))],1))
+    deg=[[int(v in e) for e in E] for v in range(n)]
+    tours=[]
+    for tail in it.permutations(range(1,n)):
+        if tail[0]>tail[-1]: continue
+        p=(0,*tail)
+        cyc=[ix(p[i],p[(i+1)%n]) for i in range(n)]
+        moves=[]
+        for a in range(n):
+            for b in range(a+2,n):
+                if not a and b==n-1: continue
+                moves.append((cyc[a],cyc[b],ix(p[a],p[b]),ix(p[a+1],p[(b+1)%n])))
+        tours.append((cyc,moves))
+    return E,rows,deg,tours
+
+def labels(n,c):
+    E,rows,deg,tours=structure(n)
+    local=set()
+    opt, forced=math.inf,[math.inf]*len(E)
+    marked=[0]*len(E)
+    for cyc, moves in tours:
+        v=sum(c[i] for i in cyc)
+        opt=min(opt,v)
+        for i in cyc: forced[i]=min(forced[i],v); marked[i]+=1
+        if not any(c[a]+c[b]>c[d]+c[e] for a,b,d,e in moves):
+            local.update(cyc)
+    assert len(tours)==math.factorial(n-1)//2
+    assert set(marked)=={math.factorial(n-2)}
+    return opt,forced,[i for i in range(len(E)) if i not in local]
+
+def dot(x,y): return sum(a*b for a,b in zip(x,y))
+def lp(n,c,j,cert=None):
+    E,rows,deg,tours=structure(n)
+    A=[a for a,b in rows]; b=[b for a,b in rows]
+    if j is not None:
+        A=A+[[-int(k==j) for k in range(len(E))]]; b=b+[-1]
+    if cert is None:
+        from scipy.optimize import linprog
+        raw=linprog(c,A_ub=A,b_ub=b,A_eq=deg,b_eq=[2]*n,bounds=(0,None),
+                    method='highs-ds',options={'time_limit':50.0})
+        if not raw.success: raise RuntimeError(raw.message)
+        values=[F(float(v)).limit_denominator(10000) for part in
+                (raw.x,raw.ineqlin.marginals,raw.eqlin.marginals) for v in part]
+        den=math.lcm(*(v.denominator for v in values))
+        nums=[int(v*den) for v in values]; m=len(E); k=len(A)
+        x=nums[:m]; y=nums[m:m+k]; z=nums[m+k:]
+        cert=dict(d=den,x=x,y=[[i,v] for i,v in enumerate(y) if v],z=z,a=dot(x,c))
+    d,x,z,a=map(cert.get,('d','x','z','a'))
+    ymap=dict(cert['y']); y=[ymap.get(i,0) for i in range(len(A))]
+    assert d>0 and len(x)==len(E) and len(z)==n
+    assert all(type(v) is int for v in [d,a]+x+y+z)
+    assert len(ymap)==len(cert['y']) and ymap.keys()<=set(range(len(A)))
+    assert min(x)>=0 and max(y)<=0
+    assert all(dot(row,x)<=bound*d for row,bound in zip(A,b))
+    assert all(dot(row,x)==2*d for row in deg)
+    assert all(dot(col,y)+dot(z,[row[i] for row in deg])<=d*c[i]
+               for i,col in enumerate(zip(*A)))
+    assert dot(x,c)==a==dot(y,b)+2*sum(z)
+    return F(a,d),cert
+
+def panel():
+    rng=random.Random(4607)
+    grid=list(it.product(range(10),repeat=2))
+    for n in (7,8,9):
+        for cohort in ('u5','u25','metric'):
+            for draw in range(12):
+                points=list(map(list,rng.sample(grid,n))) if cohort=='metric' else None
+                c=[sum(abs(x-y) for x,y in zip(points[i],points[j]))
+                   if points else rng.randrange(6 if cohort=='u5' else 26)
+                   for i,j in it.combinations(range(n),2)]
+                yield n,cohort,draw,points,c
+
+class Timeout(Exception): pass
+def alarm(sig,frame): raise Timeout('60-second matrix cap')
+signal.signal(signal.SIGALRM,alarm)
+
+def generate():
+    for n,cohort,draw,points,c in panel():
+        start=time.monotonic()
+        r=dict(n=n,cohort=cohort,draw=draw,points=points,c=c,labels=None,rows=[])
+        signal.alarm(60)
+        try:
+            opt,forced,marks=labels(n,c)
+            r['labels']=[opt,forced,marks]
+            for j in marks:
+                row=dict(j=j)
+                r['rows'].append(row)
+                try:
+                    val,cert=lp(n,c,j)
+                    row['cert']=cert
+                except (AssertionError,ArithmeticError,RuntimeError) as e:
+                    row['failure']=repr(e)
+        except Timeout as e:
+            r['failure']=str(e)
+        finally:
+            signal.alarm(0)
+        r['seconds']=time.monotonic()-start
+        print(json.dumps(r,separators=(',',':')),flush=True)
+
+def replay(path):
+    from collections import defaultdict
+    stats=defaultdict(lambda:[0]*9)
+    with open(path,encoding='utf-8') as f:
+        for (n,cohort,draw,points,c),s in zip(panel(),f,strict=True):
+            r=json.loads(s)
+            assert [r[k] for k in ('n','cohort','draw','points','c')]==[n,cohort,draw,points,c]
+            opt,forced,marks=labels(n,c)
+            group=stats[n,cohort]
+            group[0]+=1;group[1]+=len(marks)
+            assert [opt,forced,marks]==r['labels'] or r.get('failure') and r['labels'] is None
+            rows={row['j']:row for row in r['rows']}
+            assert len(rows)==len(r['rows']) and rows.keys()<=set(marks)
+            for j in marks:
+                assert forced[j]>opt
+                row=rows.get(j,{})
+                cert=row.get('cert')
+                if cert is None:
+                    group[2]+=1;continue
+                val,_=lp(n,c,j,cert)
+                assert val<=forced[j]
+                group[3 if val<opt else 4 if val==opt else 5]+=1
+                group[6 if val==forced[j] else 7]+=1
+                group[8]+=val==forced[j] and any(x%cert['d'] for x in cert['x'])
+    print('columns: matrices, X2, unresolved, LP<OPT, LP=OPT, LP>OPT, has integral optimum, lacks integral optimum, has integral optimum but proposal fractional')
+    for key,data in sorted(stats.items()): print(*key,*data)
+    print('TOTAL',*[sum(col) for col in zip(*stats.values())])
+if __name__=='__main__':
+    if len(sys.argv)==1: generate()
+    else: replay(sys.argv[1])
+

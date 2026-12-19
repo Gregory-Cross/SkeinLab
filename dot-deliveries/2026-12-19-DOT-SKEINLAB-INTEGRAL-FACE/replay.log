@@ -1,0 +1,11 @@
+columns: matrices, X2, unresolved, LP<OPT, LP=OPT, LP>OPT, has integral optimum, lacks integral optimum, has integral optimum but proposal fractional
+7 metric 12 108 0 0 0 108 106 2 0
+7 u25 12 127 0 0 0 127 123 4 1
+7 u5 12 120 0 0 0 120 118 2 4
+8 metric 12 149 0 0 0 149 147 2 5
+8 u25 12 178 0 0 0 178 171 7 4
+8 u5 12 137 0 0 0 137 133 4 5
+9 metric 12 184 0 0 0 184 169 15 7
+9 u25 12 229 0 0 0 229 207 22 2
+9 u5 12 184 0 0 0 184 169 15 7
+TOTAL 108 1416 0 0 0 1416 1343 73 35
