@@ -1,0 +1,86 @@
+"""Independent exact labels for three anchored TSP objectives."""
+from itertools import permutations
+
+
+def labels(C, kind, P):
+    n = len(C)
+    rem_full = (1 << n) - 2
+    pred = {i: tuple(a for a, b in P if b == i) for i in range(n)}
+
+    def children(x, R):
+        for y in range(1, n):
+            if R & (1 << y) and not any(R & (1 << z) for z in pred[y]) and not (kind == 'path' and y == n - 1 and R != 1 << y):
+                yield y, R ^ (1 << y)
+
+    def backward_inner(x, R):
+        if not R:
+            if kind == 'path':
+                return (0, 1) if x == n - 1 else (None, 0)
+            return C[x][0], 1
+        best, count = None, 0
+        for y, S in children(x, R):
+            w, q = backward(y, S)
+            if w is None:
+                continue
+            cost = C[x][y] + w
+            if best is None or cost < best:
+                best, count = cost, q
+            elif cost == best:
+                count += q
+        return best, count
+
+    cache = {}
+
+    def backward(x, R):
+        key = x, R
+        if key not in cache:
+            cache[key] = backward_inner(x, R)
+        return cache[key]
+
+    opt, total = backward(0, rem_full)
+    if opt is None:
+        raise ValueError('empty oracle domain')
+    count = [[0] * n for _ in range(n)]
+    prefixes = {(0, rem_full): 1}
+    for remaining in range(n - 1, -1, -1):
+        next_prefixes = {}
+        for (x, R), p in prefixes.items():
+            if R.bit_count() != remaining:
+                raise ValueError('oracle step')
+            if not R:
+                if kind != 'path':
+                    count[x][0] += p
+                continue
+            w, _ = backward(x, R)
+            for y, S in children(x, R):
+                q, ways = backward(y, S)
+                if q is None or w != C[x][y] + q:
+                    continue
+                count[x][y] += p * ways
+                next_prefixes[y, S] = next_prefixes.get((y, S), 0) + p
+        prefixes = next_prefixes
+    if sum(sum(row) for row in count) != total * (n - 1 if kind == 'path' else n):
+        raise ValueError('oracle edge total')
+    return opt, total, tuple(tuple(row) for row in count)
+
+
+def brute(C, kind, P):
+    n = len(C)
+    best, opt = None, []
+    for p in permutations(range(1, n)):
+        if kind == 'path' and p[-1] != n - 1:
+            continue
+        t = (0,) + p
+        if any(t.index(a) > t.index(b) for a, b in P):
+            continue
+        A = tuple(zip(t, t[1:])) + (() if kind == 'path' else ((t[-1], 0),))
+        w = sum(C[x][y] for x, y in A)
+        if best is None or w < best:
+            best, opt = w, [A]
+        elif w == best:
+            opt.append(A)
+    g = [[0] * n for _ in range(n)]
+    for A in opt:
+        for x, y in A:
+            g[x][y] += 1
+    return best, len(opt), tuple(tuple(row) for row in g)

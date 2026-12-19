@@ -1,0 +1,57 @@
+"""Handwritten traps and refusal checks for the adapted reuse lane."""
+from fractions import Fraction
+
+from reuse import propose, check_proposals, solve
+from reuse_oracle import labels, brute
+from reuse_check import verify, binding
+
+
+def refuse(C, kind, P, edge, arm='safe', cert=None):
+    if cert is None:
+        cert = ('TSP-REUSE-1', binding(C, kind, P, arm), edge)
+    return verify(C, kind, P, edge, arm, cert)
+
+
+def main():
+    A = ((0, 1, 0, 0), (9, 0, 1, 0), (9, 9, 0, 1), (1, 9, 20, 0))
+    H = ((0, 1, 1, 9), (1, 0, 9, 1), (1, 9, 0, 1), (9, 1, 1, 0))
+    C = ((0, 1, 0, 1), (1, 0, 1, 0), (0, 1, 0, 1), (1, 0, 1, 0))
+    P = ((1, 2), (2, 3))
+    U = tuple(tuple(int(a != b) for b in range(4)) for a in range(4))
+    # ATSP with two distinct controls: true protected reversed-segment case;
+    # undirected-both-reconnects mismatch is a different test applied below.
+    from reuse import _feasible
+    assert _feasible(A, 'atsp', (), (0, 1), 'safe')[0]
+    assert not _feasible(A, 'atsp', (), (0, 1), 'mismatch')[0]
+    assert refuse(A, 'atsp', (), (0, 1)) == 'LIVE'
+    assert labels(A, 'atsp', ()) == brute(A, 'atsp', ())
+    assert labels(A, 'atsp', ())[2][0][1] == 1
+    assert refuse(H, 'path', (), (1, 2)) == 'LIVE'
+    assert not _feasible(H, 'path', (), (1, 2), 'mismatch')[0]
+    assert labels(H, 'path', ())[2][1][2] == 1
+    assert refuse(C, 'precedence', P, (0, 1)) == 'LIVE'
+    assert not _feasible(C, 'precedence', P, (0, 1), 'mismatch')[0]
+    assert labels(C, 'precedence', P)[2][0][1] == 1
+    assert refuse(U, 'atsp', (), (0, 1)) == 'LIVE'
+    T = ('TSP-REUSE-1', binding(U, 'atsp', (), 'safe'), (0, 1))
+    assert refuse(U, 'atsp', (), (0, 1), cert=T[:2]) == 'ENVELOPE'
+    assert refuse(U, 'atsp', (), (0, 1), cert=('old', *T[1:])) == 'VERSION'
+    assert refuse(U, 'atsp', (), (0, 1), cert=(T[0], T[1] + 'bad', T[2])) == 'BIND'
+    assert refuse(U, 'atsp', (), (0, 2), cert=T) == 'TARGET'
+    assert refuse(U, 'atsp', (), (0, 1), arm='mismatch') == 'UNSOUND_CONTROL'
+    assert refuse(U, 'atsp', (), (0, 1), arm='nope') == 'RULE'
+    assert refuse(U, 'precedence', ((1, 2), (2, 1)), (0, 1)) == 'PRECEDENCE_CYCLE'
+    assert refuse(A, 'path', (), (0, 1)) == 'SYMMETRY'
+    F = tuple(tuple(Fraction(z, 7) for z in row) for row in H)
+    for kind, M, p in (('atsp', A, ()), ('path', H, ()), ('path', F, ()), ('precedence', C, P), ('atsp', U, ())):
+        best, total, freq = labels(M, kind, p)
+        assert (best, total, freq) == brute(M, kind, p)
+        for arm in ('safe', 'feasibility'):
+            banned = check_proposals(M, kind, p, arm, propose(M, kind, p, arm)[0])
+            assert not any(freq[u][v] for u, v in banned)
+            assert solve(M, kind, p, banned)[0] == best
+    print('refusals, ties, exact and mismatch traps: PASS')
+
+
+if __name__ == '__main__':
+    main()

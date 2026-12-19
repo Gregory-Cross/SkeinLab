@@ -1,0 +1,178 @@
+"""Author proposer and exact cost DP; chooser cannot exclude without replay."""
+from reuse_check import binding, domain, verify
+
+
+def _blocks(C, kind, P, u, v, arm):
+    n = len(C)
+    if arm == 'feasibility':
+        return set()
+    if kind == 'atsp' or arm == 'mismatch':
+        skew = max(C[i][j] - C[j][i] for i in range(n) for j in range(n))
+        extra = (n - 3) * skew if kind == 'atsp' and arm == 'safe' else 0
+        D = set()
+        for x in range(n):
+            for y in range(n):
+                if len({u, v, x, y}) != 4:
+                    continue
+                improves = C[u][v] + C[x][y] > C[u][x] + C[v][y] + extra
+                flips = C[u][v] + C[x][y] > C[u][y] + C[v][x]
+                if improves and (arm != 'mismatch' or kind != 'atsp' or flips):
+                    D.add((x, y))
+        return D
+    if not v:
+        return set()
+    ancestors = set(P)
+    for i in range(n):
+        ancestors.update((a, c) for a, b in list(ancestors) for j, c in list(ancestors) if b == i == j)
+    D = set()
+    for x in range(n):
+        for y in range(n):
+            if len({u, v, x, y}) != 4 or x == 0 or C[u][v] + C[x][y] <= C[u][x] + C[v][y]:
+                continue
+            sup = {v, x}
+            sup.update(z for z in range(1, n) if z not in (u, v, x, y) and (z, v) not in ancestors and (x, z) not in ancestors)
+            if kind != 'precedence' or not any(a in sup and b in sup for a, b in ancestors):
+                D.add((x, y))
+    return D
+
+
+def _feasible(C, kind, P, target, arm):
+    n = len(C)
+    u, v = target
+    N = (1 << n) - 1
+    D = _blocks(C, kind, P, u, v, arm)
+    attempts = 0
+    if kind == 'atsp' or (kind == 'path' and arm == 'mismatch'):
+        rest = N ^ (1 << u) ^ (1 << v)
+
+        return _reach_free(D, rest, n)
+    if kind == 'path' and (u == n - 1 or v == 0):
+        return False, attempts
+    pre = [0] * n
+    for a, b in P:
+        pre[b] |= 1 << a
+
+    def constrained(mask, x):
+        nonlocal attempts
+        key = mask, x
+        if key in cache:
+            return cache[key]
+        if mask == N:
+            if kind == 'path':
+                ans = x == n - 1
+            else:
+                ans = (x == u) == (v == 0) and (x, 0) not in D
+        else:
+            T = N ^ mask
+            ans = False
+            while T:
+                b = T & -T
+                T ^= b
+                y = b.bit_length() - 1
+                if pre[y] & ~mask or (kind == 'path' and y == n - 1 and mask | b != N):
+                    continue
+                if (x == u and y != v) or (y == v and x != u):
+                    continue
+                attempts += 1
+                if mask & (1 << u) and mask & (1 << v) and (x, y) in D:
+                    continue
+                if constrained(mask | b, y):
+                    ans = True
+                    break
+        cache[key] = ans
+        return ans
+
+    cache = {}
+    ans = constrained(1, 0)
+    return ans, attempts
+
+
+def _reach_free(D, rest, n):
+    cache = {}
+    attempts = 0
+
+    def walk(x, remaining):
+        nonlocal attempts
+        key = x, remaining
+        if key in cache:
+            return cache[key]
+        T = remaining
+        while T:
+            b = T & -T
+            T ^= b
+            y = b.bit_length() - 1
+            attempts += 1
+            if (x, y) not in D and walk(y, remaining ^ b):
+                cache[key] = True
+                return True
+        cache[key] = not remaining
+        return cache[key]
+
+    for x in range(n):
+        if rest & (1 << x) and walk(x, rest ^ (1 << x)):
+            return True, attempts
+    return False, attempts
+
+
+def propose(C, kind, P, arm):
+    err = domain(C, kind, P)
+    if err is not None:
+        raise ValueError(err)
+    if arm not in ('safe', 'feasibility', 'mismatch'):
+        raise ValueError('ARM')
+    n = len(C)
+    key = binding(C, kind, P, arm)
+    proposals, attempts = [], 0
+    for u in range(n):
+        for v in range(n):
+            if u != v:
+                live, steps = _feasible(C, kind, P, (u, v), arm)
+                attempts += steps
+                if not live:
+                    proposals.append(('TSP-REUSE-1', key, (u, v)))
+    return tuple(proposals), attempts
+
+
+def check_proposals(C, kind, P, arm, proposals):
+    banned = set()
+    for cert in proposals:
+        target = cert[2]
+        refuse = verify(C, kind, P, target, arm, cert)
+        if refuse is not None:
+            raise ValueError(refuse)
+        banned.add(target)
+    return frozenset(banned)
+
+
+def solve(C, kind, P, banned=frozenset()):
+    """Exact anchored cost DP. 0 to n−1 path, else cycle starting at 0."""
+    n = len(C)
+    N = (1 << n) - 1
+    pre = [0] * n
+    for a, b in P:
+        pre[b] |= 1 << a
+    T = [{} for _ in range(1 << n)]
+    T[1][0] = 0
+    transitions = 0
+    for mask in range(1, N):
+        if not T[mask]:
+            continue
+        for y in range(1, n):
+            b = 1 << y
+            if mask & b or pre[y] & ~mask or (kind == 'path' and y == n - 1 and (mask | b) != N):
+                continue
+            d = T[mask | b]
+            cur = d.get(y)
+            for x, val in T[mask].items():
+                if (x, y) in banned:
+                    continue
+                transitions += 1
+                cost = val + C[x][y]
+                if cur is None or cost < cur:
+                    cur = cost
+            if cur is not None:
+                d[y] = cur
+    if kind == 'path':
+        return T[N].get(n - 1), transitions
+    candidates = [val + C[x][0] for x, val in T[N].items() if (x, 0) not in banned]
+    return min(candidates, default=None), transitions + len(candidates)

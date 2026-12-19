@@ -1,0 +1,151 @@
+"""Independent exact checker for the three 0024 adapted exchange screens."""
+from fractions import Fraction
+
+KINDS = ('atsp', 'path', 'precedence')
+RULES = ('safe', 'feasibility', 'mismatch')
+MAX_N = 14
+
+
+def domain(C, kind, P):
+    if kind not in KINDS:
+        return 'KIND'
+    if type(C) is not tuple or not 4 <= len(C) <= MAX_N:
+        return 'MATRIX'
+    n = len(C)
+    if any(type(row) is not tuple or len(row) != n for row in C):
+        return 'ROW'
+    if any(type(z) not in (int, Fraction) or z < 0 for row in C for z in row):
+        return 'COST'
+    if any(C[i][i] for i in range(n)):
+        return 'DIAGONAL'
+    if kind != 'atsp' and any(C[i][j] != C[j][i] for i in range(n) for j in range(i)):
+        return 'SYMMETRY'
+    if type(P) is not tuple or (kind != 'precedence' and P):
+        return 'PRECEDENCE'
+    if any(type(e) is not tuple or len(e) != 2 or any(type(i) is not int or not 0 < i < n for i in e) or e[0] == e[1] for e in P):
+        return 'PRECEDENCE'
+    if tuple(sorted(set(P))) != P:
+        return 'PRECEDENCE'
+    pred = predecessors(n, P)
+    if any(M & (1 << i) for i, M in enumerate(pred)):
+        return 'PRECEDENCE_CYCLE'
+    return None
+
+
+def predecessors(n, P):
+    pred = [0] * n
+    for a, b in P:
+        pred[b] |= 1 << a
+    for a in range(n):
+        for b in range(n):
+            if pred[b] & (1 << a):
+                pred[b] |= pred[a]
+    return tuple(pred)
+
+
+def binding(C, kind, P, rule):
+    return 'TSP-REUSE-1\n' + kind + '\n' + rule + '\n' + repr(P) + '\n' + '\n'.join(','.join(str(Fraction(z)) for z in row) for row in C)
+
+
+def arc(e, n):
+    return type(e) is tuple and len(e) == 2 and all(type(i) is int and 0 <= i < n for i in e) and e[0] != e[1]
+
+
+def verify(C, kind, P, target, rule, certificate):
+    """None means excluded; recompute reachability from the original matrix."""
+    err = domain(C, kind, P)
+    if err is not None:
+        return err
+    if type(rule) is not str or rule not in RULES:
+        return 'RULE'
+    if rule == 'mismatch':
+        return 'UNSOUND_CONTROL'
+    n = len(C)
+    if not arc(target, n):
+        return 'TARGET'
+    if type(certificate) is not tuple or len(certificate) != 3:
+        return 'ENVELOPE'
+    if certificate[0] != 'TSP-REUSE-1':
+        return 'VERSION'
+    if certificate[1] != binding(C, kind, P, rule):
+        return 'BIND'
+    if not arc(certificate[2], n) or certificate[2] != target:
+        return 'TARGET'
+    live = _atsp(C, target, rule == 'safe') if kind == 'atsp' else _constrained(C, kind, P, target, rule == 'safe')
+    return 'LIVE' if live else None
+
+
+def _atsp(C, target, use_cost):
+    u, v = target
+    n = len(C)
+    W = tuple(i for i in range(n) if i not in target)
+    delta = (n - 3) * max(C[b][a] - C[a][b] for a in range(n) for b in range(n))
+    incoming = []
+    for y in W:
+        B = 0
+        for j, x in enumerate(W):
+            if x != y and (not use_cost or C[u][v] + C[x][y] <= C[u][x] + C[v][y] + delta):
+                B |= 1 << j
+        incoming.append(B)
+    T = [0] * (1 << len(W))
+    for j in range(len(W)):
+        T[1 << j] = 1 << j
+    for S in range(1, len(T)):
+        for j in range(len(W)):
+            b = 1 << j
+            if S & b and T[S ^ b] & incoming[j]:
+                T[S] |= b
+    return bool(T[-1])
+
+
+def _constrained(C, kind, P, target, use_cost):
+    n = len(C)
+    u, v = target
+    pred = predecessors(n, P)
+    stop = n - 1
+    M = (1 << n) - 1
+    if kind == 'path' and (u == stop or v == 0):
+        return False
+    forbid = set()
+    if use_cost and v:
+        for x in range(1, n):
+            if x in target:
+                continue
+            for y in range(n):
+                if len({u, v, x, y}) != 4:
+                    continue
+                if kind == 'precedence':
+                    possible = {v, x}
+                    for z in range(1, n):
+                        if z not in (u, v, x, y) and not (pred[v] & (1 << z) or pred[z] & (1 << x)):
+                            possible.add(z)
+                    if any(pred[b] & (1 << a) for a in possible for b in possible):
+                        continue
+                if C[u][v] + C[x][y] > C[u][x] + C[v][y]:
+                    forbid.add((x, y))
+    reachable = [0] * (1 << n)
+    reachable[1] = 1
+    for mask in range(1, M):
+        for x in range(n):
+            if not reachable[mask] & (1 << x):
+                continue
+            for y in range(1, n):
+                by = 1 << y
+                if mask & by or pred[y] & ~mask:
+                    continue
+                if kind == 'path' and y == stop and mask | by != M:
+                    continue
+                if (x == u and y != v) or (y == v and x != u):
+                    continue
+                if mask & (1 << u) and mask & (1 << v) and (x, y) in forbid:
+                    continue
+                reachable[mask | by] |= by
+    if kind == 'path':
+        return bool(reachable[M] & (1 << stop))
+    for x in range(1, n):
+        if reachable[M] & (1 << x):
+            if (x == u) != (v == 0):
+                continue
+            if (x, 0) not in forbid:
+                return True
+    return False

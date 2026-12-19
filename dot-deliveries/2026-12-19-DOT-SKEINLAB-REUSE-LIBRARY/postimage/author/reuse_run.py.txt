@@ -1,0 +1,155 @@
+"""0024-A author runner: frozen paired exact screen and replay comparison."""
+import hashlib
+import json
+import random
+import sys
+from pathlib import Path
+from time import monotonic_ns
+
+from reuse import check_proposals, propose, solve
+from reuse_oracle import brute, labels
+
+KINDS = ('atsp', 'path', 'precedence')
+STYLES = ('independent', 'ties', 'planted')
+SIZES = (6, 8, 10)
+ARMS = ('base', 'feasibility', 'safe')
+REPS = 6
+COMMON_BUDGET_NS = 100_000_000
+DEV_SALT = 'd24-reuse-dev-v1'
+FRESH_SHA = 'e5769c84c276ed43a25306d935a5b28746ac42d1dcba1c959e979f5439891059'
+
+
+def encoded(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()
+
+
+def sha2(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def one(salt, kind, family, n, i, redraw):
+    seed = int(sha2(encoded((salt, kind, family, n, i, redraw))), 16)
+    r = random.Random(seed)
+    route = list(range(1, n - 1 if kind == 'path' else n))
+    r.shuffle(route)
+    route = [0] + route + ([n - 1] if kind == 'path' else [])
+    edges = set(zip(route, route[1:]))
+    if kind != 'path':
+        edges.add((route[-1], 0))
+    C = [[0] * n for _ in range(n)]
+    for a in range(n):
+        for b in range(n):
+            if a == b or (kind != 'atsp' and b < a):
+                continue
+            w = r.randint(1, 5 if family == 'ties' else 30)
+            if family == 'planted' and ((a, b) in edges or (kind != 'atsp' and (b, a) in edges)):
+                w = r.randint(1, 4)
+            C[a][b] = w
+            if kind != 'atsp':
+                C[b][a] = w
+    P = ()
+    if kind == 'precedence':
+        # Chain orientation not leaked to the solver; all relations agree with
+        # the generator's hidden total order. At least one comparable pair.
+        pairs = [(a, b) for j, a in enumerate(route[1:], 1) for b in route[j + 1:]]
+        P = tuple(sorted(e for k, e in enumerate(pairs) if k == 0 or r.randrange(5) == 0))
+    return tuple(tuple(row) for row in C), P
+
+
+def fingerprint(C, kind):
+    # Conservative invariant under permutation even when root/labels fixed.
+    outward = tuple(sorted(tuple(sorted(row)) for row in C))
+    inward = tuple(sorted(tuple(sorted(col)) for col in zip(*C)))
+    return sha2(encoded((kind, outward, inward)))
+
+
+def panel(salt, name, seen):
+    for kind in KINDS:
+        for family in STYLES:
+            for n in SIZES:
+                for rep in range(REPS):
+                    for redraw in range(50):
+                        C, P = one(salt, kind, family, n, rep, redraw)
+                        fp = fingerprint(C, kind)
+                        if fp not in seen:
+                            seen.add(fp)
+                            break
+                    else:
+                        raise ValueError('DEDUP_BUDGET')
+                    ident = f'{name}-{kind}-{family}-{n}-{rep}'
+                    yield ident, kind, family, C, P, fp, redraw
+
+
+def timemeas(C, kind, P, arm):
+    tick = monotonic_ns()
+    if arm == 'base':
+        proposals, attempts, banned = (), 0, frozenset()
+        after_proposals = after_replay = tick
+    else:
+        proposals, attempts = propose(C, kind, P, arm)
+        after_proposals = monotonic_ns()
+        banned = check_proposals(C, kind, P, arm, proposals)
+        after_replay = monotonic_ns()
+    opt, transitions = solve(C, kind, P, banned)
+    end = monotonic_ns()
+    return opt, banned, {
+        'total_ns': end - tick, 'propose_ns': after_proposals - tick,
+        'replay_ns': after_replay - after_proposals, 'solve_ns': end - after_replay,
+        'proposer_transition_trials': attempts, 'dp_transitions': transitions,
+        'receipts_replayed': len(proposals), 'by_common_deadline': end - tick <= COMMON_BUDGET_NS,
+    }
+
+
+def run(out, seed_file):
+    seed = seed_file.read_bytes()
+    if len(seed) != 65 or not seed.endswith(b'\n') or sha2(seed) != FRESH_SHA:
+        raise ValueError('fresh seed commitment mismatch')
+    fresh = seed[:-1].decode('ascii')
+    seen = set()
+    out.mkdir(exist_ok=True, parents=True)
+    with (out / 'reuse-results.jsonl').open('x', encoding='utf8') as f, (out / 'reuse-cases.jsonl').open('x', encoding='utf8') as g:
+        for pool, salt in (('development', DEV_SALT), ('fresh', fresh)):
+            for k, (ident, kind, family, C, P, fp, redraw) in enumerate(panel(salt, pool, seen)):
+                n = len(C)
+                labs = labels(C, kind, P)
+                if n == 6 and labs != brute(C, kind, P):
+                    raise ValueError('oracle mismatch: ' + ident)
+                opt, count, freq = labs
+                banned = {}
+                row = {'pool': pool, 'id': ident, 'target': kind, 'family': family, 'n': n, 'opt': opt, 'optimum_count': count, 'arms': {}}
+                timed_arms = ARMS[k % len(ARMS):] + ARMS[:k % len(ARMS)]
+                for arm in timed_arms:
+                    val, banned[arm], ns = timemeas(C, kind, P, arm)
+                    if val != opt or any(freq[u][v] for u, v in banned[arm]):
+                        raise ValueError('WRONG SAFE RESULT: ' + ident + ' ' + arm)
+                    row['arms'][arm] = ns
+                unsafe, unsafe_steps = propose(C, kind, P, 'mismatch')
+                mismatched = sorted(cert[2] for cert in unsafe)
+                failures = [e for e in mismatched if freq[e[0]][e[1]]]
+                if not banned['feasibility'] <= banned['safe']:
+                    raise ValueError('MATCHED CONTROL LOST CLOSURES')
+                row.update({
+                    'directed_arcs': n * (n - 1), 'true_excluded': sum(not freq[u][v] for u in range(n) for v in range(n) if u != v),
+                    'true_optional': sum(0 < freq[u][v] < count for u in range(n) for v in range(n) if u != v),
+                    'true_required': sum(freq[u][v] == count for u in range(n) for v in range(n) if u != v),
+                    'safe_closed': len(banned['safe']), 'feasibility_closed': len(banned['feasibility']),
+                    'cost_increment': len(banned['safe'] - banned['feasibility']),
+                    'mismatch_would_drop': len(mismatched), 'mismatch_protected': len(failures),
+                    'mismatch_trials': unsafe_steps, 'input_fp': fp, 'redraw': redraw,
+                })
+                g.write(encoded({
+                    'id': ident, 'target': kind, 'costs': C, 'precedence': P, 'optimal_tour_or_path_count': count,
+                    'optimum': opt, 'arc_counts': freq, 'safe_certified_arcs': sorted(banned['safe']),
+                    'feasibility_certified_arcs': sorted(banned['feasibility']), 'mismatch_protected': failures,
+                }).decode() + '\n')
+                f.write(encoded(row).decode() + '\n')
+                if k % 18 == 17:
+                    f.flush()
+                    g.flush()
+                    print(pool, k + 1, flush=True)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        raise SystemExit('usage: reuse_run.py OUTDIR SEED_FILE')
+    run(Path(sys.argv[1]), Path(sys.argv[2]))
