@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0070-new-kinds-1",
+  "head": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+  "status": "SEALED",
+  "summary": "Added 33 statistics; polyhedral features lifted development AP by 0.01072 (11.34% of headroom), while tropical and algebraic did not pass.",
+  "done_at": "2026-12-19T22:14:16.136293512Z"
+}
