@@ -1,0 +1,43 @@
+{
+  "pointer_sha256": "6d56cf1f04c3ff88edf0c5bd03c2c77846240c848a0447b3db23d09b67a7ad17",
+  "card_sha256": "70dea0925aa92ecbdca7f02c01c89ee6c4eb8abb088942cd08b5092f421ca4c8",
+  "direction_record_sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "inputs": [
+    {
+      "name": "inputs/owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-lines/owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "inputs/owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-A-DOT-QUEUE-RULES-R3/DOT-QUEUE-RULES-R3.md",
+      "sha256": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707"
+    },
+    {
+      "name": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-STRIP-DEFICIENCY/REPORT.md",
+      "sha256": "fb886a6ea6ee4fe663c946a2c70251304819428ed8e90b4c97cb42a1493d4101"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/REPORT.md",
+      "sha256": "49a9d795acf02b18250c2b50ac57b7211faa6c501d1551a425e45646936ce667"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/REPORT.md",
+      "sha256": "192aa5ca78f3b6a8e27f150dd075b2369591bbecbd3884dddbc8346b8c69fb2c"
+    }
+  ]
+}

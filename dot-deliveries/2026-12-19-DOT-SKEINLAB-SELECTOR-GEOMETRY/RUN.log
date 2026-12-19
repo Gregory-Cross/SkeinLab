@@ -1,0 +1,13 @@
+build start 2026-12-19T21:29:04.738294763Z
+c++ (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+build ok; replay start 2026-12-19T21:29:06.007943740Z
+2026-12-19T21:29:06.038754+00:00 t=20 geometry START
+2026-12-19T21:29:06.040409+00:00 t=20 prefix census START
+2026-12-19T21:29:06.354748+00:00 t=20 prefix census END exhausted; nodes=5326498 covers=1309342 descriptors=4181
+2026-12-19T21:29:07.468470+00:00 t=20 checked END raw=512 necessary=511 exact=1 physical=1
+2026-12-19T21:29:07.470987+00:00 t=18 geometry START
+2026-12-19T21:29:07.472310+00:00 t=18 prefix census START
+2026-12-19T21:29:07.551160+00:00 t=18 prefix census END exhausted; nodes=1220209 covers=299948 descriptors=1597
+2026-12-19T21:29:07.828886+00:00 t=18 checked END raw=256 necessary=255 exact=1 physical=1
+replay complete 2026-12-19T21:29:07.838829225Z

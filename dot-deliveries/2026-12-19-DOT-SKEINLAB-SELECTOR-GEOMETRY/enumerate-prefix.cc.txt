@@ -1,0 +1,194 @@
+/*
+ * Card 0056. Exhaust all degree-legal, acyclic prefix covers of the two
+ * fixed P4 x P_t strips (t=18 or 20). This is not a tour optimizer.
+ * Input: t, prefix edge count, n=4t vertex quotas, t port labels,
+ *        then the endpoint pair for every allowed prefix edge.
+ * Output: status/node and cover counts, then one edge witness per descriptor.
+ */
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+using Edge = std::pair<int,int>;
+using U = std::uint64_t;
+
+static void check(bool ok, const char* msg) {
+  if (!ok) throw std::runtime_error(msg);
+}
+
+struct Step { int out; std::vector<int> pick; };
+struct Entry { U count = 0; std::vector<int> witness; };
+
+struct Census {
+  static constexpr U cap = 10'000'000;
+  int t = 0, n = 0, m = 0;
+  std::vector<int> quota, boundary, root, active_edges;
+  std::vector<Edge> edges;
+  std::vector<std::array<std::vector<Step>,16>> table;
+  std::vector<int> undo;
+  std::map<std::string,Entry> hits;
+  U nodes = 0, leaves = 0;
+  bool stopped = false;
+
+  int find(int u) const {
+    while (root[u] != u) u = root[u];
+    return u;
+  }
+
+  void read() {
+    check(bool(std::cin >> t >> m), "missing header");
+    check((t == 18 || t == 20) && m >= 0 && m <= 7*t-4,
+          "scope: only fixed-width strip inputs");
+    n = 4*t;
+    quota.resize(n);
+    root.resize(n);
+    boundary.resize(t);
+    for (int i = 0; i < n; ++i) {
+      check(bool(std::cin >> quota[i]) && quota[i] >= 0 && quota[i] <= 2,
+            "invalid quota");
+      root[i] = i;
+    }
+    int prior = -1;
+    for (int& b : boundary) {
+      check(bool(std::cin >> b) && b > prior && b < n && quota[b] == 1,
+            "invalid sorted boundary");
+      prior = b;
+    }
+    check(std::count(quota.begin(),quota.end(),1) == t, "unbound degree-one ports");
+    std::vector<std::vector<int>> index(n,std::vector<int>(n,-1));
+    for (int j = 0; j < m; ++j) {
+      int u = -1, v = -1;
+      check(bool(std::cin >> u >> v) && 0 <= u && u < v && v < n,
+            "invalid edge");
+      check(quota[u] > 0 && quota[v] > 0, "edge outside prefix-owned vertices");
+      check((v-u == t && u%t == v%t) ||
+            (v-u == 1 && u/t == v/t), "non-grid prefix edge");
+      check(edges.empty() || edges.back() < Edge(u,v), "unsorted or duplicate edge");
+      index[u][v] = j;
+      edges.emplace_back(u,v);
+    }
+    std::string junk;
+    check(!(std::cin >> junk), "trailing input");
+    table.resize(t);
+    for (int r = 0; r < t; ++r) {
+      std::vector<std::pair<int,int>> h;
+      for (int c = 0; c < 3; ++c) {
+        int k = index[c*t+r][(c+1)*t+r];
+        if (k >= 0) h.emplace_back(c,k);
+      }
+      for (int incoming = 0; incoming < 16; ++incoming) {
+        for (int mask = 0; mask < (1 << h.size()); ++mask) {
+          std::array<int,4> degree{};
+          Step step{0,{}};
+          for (int c = 0; c < 4; ++c) degree[c] = (incoming >> c) & 1;
+          for (std::size_t j = 0; j < h.size(); ++j) {
+            if ((mask >> j) & 1) {
+              auto [c,k] = h[j];
+              ++degree[c];
+              ++degree[c+1];
+              step.pick.push_back(k);
+            }
+          }
+          bool ok = true;
+          for (int c = 0; c < 4; ++c) {
+            int u = c*t+r;
+            int deficit = quota[u]-degree[c];
+            int down = r+1 < t ? index[u][u+1] : -1;
+            if (deficit == 1 && down >= 0) {
+              step.pick.push_back(down);
+              step.out |= 1 << c;
+            } else if (deficit != 0) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) table[r][incoming].push_back(std::move(step));
+        }
+      }
+    }
+  }
+
+  void leaf() {
+    std::string mate(t,'\0');
+    std::vector<int> endpoint(n,-1);
+    int pair_count = 0;
+    for (int p = 0; p < t; ++p) {
+      int g = find(boundary[p]);
+      if (endpoint[g] == -1) {
+        endpoint[g] = p;
+      } else {
+        int q = endpoint[g];
+        check(q >= 0, "three boundary ports in one path");
+        mate[p] = static_cast<char>(q);
+        mate[q] = static_cast<char>(p);
+        endpoint[g] = -2;
+        ++pair_count;
+      }
+    }
+    check(2*pair_count == t, "unpaired boundary");
+    auto& row = hits[mate];
+    if (row.count == 0) {
+      row.witness = active_edges;
+      std::sort(row.witness.begin(),row.witness.end());
+    }
+    ++row.count;
+    ++leaves;
+  }
+
+  void visit(int row, int in) {
+    if (nodes >= cap) { stopped = true; return; }
+    ++nodes;
+    if (row == t) { check(in == 0, "outgoing at end"); leaf(); return; }
+    for (const Step& step : table[row][in]) {
+      std::size_t old = undo.size();
+      bool ok = true;
+      for (int k : step.pick) {
+        auto [u,v] = edges[k];
+        int a = find(u), b = find(v);
+        if (a == b) { ok = false; break; } // irrevocable cycle
+        root[b] = a;
+        undo.push_back(b);
+        active_edges.push_back(k);
+      }
+      if (ok) visit(row+1,step.out);
+      while (undo.size() > old) {
+        root[undo.back()] = undo.back();
+        undo.pop_back();
+        active_edges.pop_back();
+      }
+      if (stopped) break;
+    }
+  }
+
+  void emit() const {
+    std::cout << (stopped ? "capped" : "exhausted") << ' '
+              << nodes << ' ' << leaves << ' ' << hits.size() << ' ' << cap << '\n';
+    for (const auto& [mate,entry] : hits) {
+      std::cout << entry.count;
+      for (int v : mate) std::cout << ' ' << v;
+      std::cout << ' ' << entry.witness.size();
+      for (int k : entry.witness) std::cout << ' ' << k;
+      std::cout << '\n';
+    }
+  }
+};
+
+int main() {
+  try {
+    Census census;
+    census.read();
+    census.visit(0,0);
+    census.emit();
+    return 0;
+  } catch (const std::exception& exc) {
+    std::cerr << "fatal: " << exc.what() << '\n';
+    return 1;
+  }
+}

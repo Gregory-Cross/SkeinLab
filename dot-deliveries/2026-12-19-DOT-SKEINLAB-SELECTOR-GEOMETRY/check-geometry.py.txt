@@ -1,0 +1,338 @@
+"""Replay only SkeinLab Card 0056's two publicly frozen strip-grid cuts.
+
+Inputs: the compiled enumerate-prefix postimage, 0031's inputs-t20.json,
+        and 0031's inputs-t18.json in that order. Stdout: JSON evidence.
+No imports from earlier proposers, no costs and no tour optimizer.
+"""
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+MANIFEST = {
+    20: "cc4bbda66da995e482f19a8abded17e9cc081a6703c3c518631f26aa7dddc899",
+    18: "e1dd96c0a13e7c73d19bd1d018ba259f405df1573842ee04feafea30eabf7efa",
+}
+
+
+def check(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+
+def stamp():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def canon(data):
+    return (json.dumps(data, separators=(",", ":"), sort_keys=True) + "\n").encode()
+
+
+def first_edge(actual, want, context):
+    delta = sorted(actual ^ want)
+    if delta:
+        edge = delta[0]
+        state = "unexpected edge" if edge in actual else "missing edge"
+        raise ValueError(f"{context}: {state} {edge}; stop before prefix census")
+
+
+def frozen_case(t, source):
+    raw = Path(source).read_bytes()
+    check(digest(raw) == MANIFEST[t], "historical manifest not byte-identical")
+    cuts = json.loads(raw)
+    found = [c for c in cuts if c.get("name") == f"strip-grid-t{t}"]
+    check(len(found) == 1, "unique named selection missing")
+    row = found[0]
+    check(row["family"] == "strip-grid" and row["status"] == "ready" and row["t"] == t,
+          "fixed grid cut status")
+    return row
+
+
+def geometry(t, row):
+    n = row["n"]
+    check(n == 4*t and t % 2 == 0 and t >= 6, "grid dimensions")
+    E = set(map(tuple, row["edges"]))
+    P = set(map(tuple, row["past"]))
+    close = tuple(row["close"])
+    B = tuple(row["boundary"])
+    I = set(row["interior"])
+    check(len(E) == len(row["edges"]) and len(P) == len(row["past"]) and
+          len(I) == len(row["interior"]), "duplicate manifest items")
+    check(row["edge_count"] == len(E), "support edge count")
+    expected_grid = {(v, v+t) for v in range(3*t)} | {
+        (v, v+1) for v in range(n-1) if (v+1) % t
+    }
+    first_edge(E, expected_grid, "not the public four-column grid")
+    check(close == (0, 1), "reserved edge mismatch")
+    check(P <= E and close not in P, "past/close partition")
+    T = {(2*t+r, 3*t+r) for r in range(3,t)}
+    L = {(3*t+r, 3*t+r+1) for r in range(2,t-1)}
+    F = E - P - {close}
+    first_edge(F,T | L,"future teeth/path geometry")
+    check(B == (0,1,*range(2*t+3,3*t),3*t+2),"boundary geometry mismatch")
+    U = set(range(n)) - set(B) - I
+    check(I.isdisjoint(B) and U == set(range(3*t+3,4*t)), "unseen/retired mismatch")
+    check(all(a in I or a in B for e in P for a in e), "past ownership")
+
+    # Forced leaf incidences, forbidden saturated path edge, then the
+    # residual path matching. These equations do not use the stage index.
+    required = set(B) | U
+    s = T | {close,(3*t+2,3*t+3)} | {(v,v+1) for v in range(3*t+4,4*t-1,2)}
+    suffix = tuple(sorted(s))
+    check(s <= F | {close}, "forced suffix is outside future")
+    check(len(suffix) == 3*t//2-3, "suffix edge count")
+    return n, tuple(sorted(P)), F, close, B, I, required, suffix
+
+
+def cover_match(n, edges, boundary, required):
+    """Check concrete cover, independently of the enumerator's disjoint sets."""
+    if len(edges) != len(set(edges)):
+        raise ValueError("duplicate cover edge")
+    adj = [[] for _ in range(n)]
+    for u,v in edges:
+        check(u in required and v in required, "cover vertex outside its side")
+        adj[u].append(v)
+        adj[v].append(u)
+    ports = {v:i for i,v in enumerate(boundary)}
+    check(all(len(adj[v]) == (1 if v in ports else 2)
+              for v in required), "wrong cover degree")
+    mate = [-1]*len(boundary)
+    seen = set()
+    for i,v in enumerate(boundary):
+        if v in seen:
+            continue
+        prev = -1
+        while True:
+            check(v not in seen,"cycle in walked path")
+            seen.add(v)
+            if len(adj[v]) == 1 and prev >= 0:
+                j = ports[v]
+                mate[i],mate[j] = j,i
+                break
+            nxt = next(w for w in adj[v] if w != prev)
+            prev,v = v,nxt
+    check(seen == required and min(mate) >= 0,"unwalked interior cycle or open port")
+    return tuple(mate)
+
+
+def connected(n, edges):
+    adj = [[] for _ in range(n)]
+    for u,v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    seen = {0}
+    todo = [0]
+    while todo:
+        for w in adj[todo.pop()]:
+            if w not in seen:
+                seen.add(w)
+                todo.append(w)
+    return len(seen) == n
+
+
+def paired(mate):
+    return [(i,j) for i,j in enumerate(mate) if i < j]
+
+
+def orbit(a,b):
+    """One alternating cycle iff the two-edge-step orbit has t//2 points."""
+    v = 0
+    for i in range(1,len(a)//2+1):
+        v = b[a[v]]
+        if v == 0:
+            return i == len(a)//2
+    raise ValueError("unclosed orbit for pair of perfect matchings")
+
+
+def columns(t):
+    """0031's column orientation, without importing its implementation."""
+    for code in range(1 << (t//2-1)):
+        m = [-1]*t
+        left = 0
+        for i in range(t//2-1):
+            a,b = 2*i+1,2*i+2
+            if not (code >> i) & 1:
+                a,b = b,a
+            m[left],m[a] = a,left
+            left = b
+        m[left],m[t-1] = t-1,left
+        yield tuple(m)
+
+
+def basis(rows, descending):
+    out = {}
+    for word in rows:
+        while word:
+            i = (word.bit_length()-1 if descending else
+                 (word & -word).bit_length()-1)
+            if i in out:
+                word ^= out[i]
+            else:
+                out[i] = word
+                break
+    return out
+
+
+def rank_kernel(rows, K):
+    low = basis(rows,False)
+    check(len(low) == len(basis(rows,True)), "pivot order disagrees")
+    kdim = K-len(low)
+    kernel = []
+    if kdim <= 1:
+        for j in range(K):
+            if j in low:
+                continue
+            w = 1 << j
+            for i in sorted(low,reverse=True):
+                if (w & low[i]).bit_count() % 2:
+                    w |= 1 << i
+            check(all(not (w & r).bit_count() % 2 for r in rows),"kernel orthogonality")
+            kernel.append([i for i in range(K) if (w>>i)&1])
+    return len(low),kdim,kernel if kdim <= 1 else None
+
+
+def projected(match, cols):
+    return sum(1 << i for i,col in enumerate(cols) if orbit(match,col))
+
+
+def verify_width(t, exe, src):
+    print(f"{stamp()} t={t} geometry START",file=sys.stderr,flush=True)
+    row = frozen_case(t,src)
+    n,P,F,close,B,I,required,suffix = geometry(t,row)
+    suffix_mate = cover_match(n,suffix,B,required)
+    # Necessary capacity and parity. F touches every positive-demand vertex in
+    # one component. Check that and the demand sum, then compare the remaining
+    # connectivity screen independently on every prefix representative.
+    fp = {v for e in F for v in e}
+    demand_vertices = required - set(close)
+    check(fp == demand_vertices, "future support/demand mismatch")
+    deg = {v:0 for v in fp}
+    for u,v in F:
+        deg[u] += 1
+        deg[v] += 1
+    check(all(deg[v] >= (1 if v in B else 2) for v in fp), "capacity fails")
+    check(sum(1 if v in B else 2 for v in fp) % 2 == 0, "suffix demand parity")
+    relabel = {v:i for i,v in enumerate(sorted(fp))}
+    check(connected(len(relabel), [(relabel[u],relabel[v]) for u,v in F]),"future disconnected")
+
+    print(f"{stamp()} t={t} prefix census START",file=sys.stderr,flush=True)
+    quotas = [int(v in B)+2*int(v in I) for v in range(n)]
+    data = [f"{t} {len(P)}"," ".join(map(str,quotas))," ".join(map(str,B))]
+    data.extend(f"{u} {v}" for u,v in P)
+    out = subprocess.run([exe],input=("\n".join(data)+"\n").encode(),check=True,capture_output=True)
+    lines = out.stdout.splitlines()
+    head = lines[0].decode().split()
+    status = head[0]
+    nodes,count,distinct,cap = map(int,head[1:])
+    check(status in ("capped","exhausted") and cap == 10_000_000 and nodes <= cap
+          and (status != "capped" or nodes == cap) and distinct == len(lines)-1,
+          "unexpected census header")
+    print(f"{stamp()} t={t} prefix census END {status}; nodes={nodes} covers={count} descriptors={distinct}",
+          file=sys.stderr,flush=True)
+
+    K = 1 << (t//2-1)
+    cols = list(columns(t))
+    raw, necessary, true, actual = [], [], [], []
+    required_prefix = set(B) | I
+    totals, actual_covers = 0,0
+    previous = None
+    completion = None
+    for line in lines[1:]:
+        values = list(map(int,line.split()))
+        mult = values[0]
+        m = tuple(values[1:1+t])
+        cover_count = values[t+1]
+        ix = values[t+2:]
+        check(mult > 0 and len(ix) == cover_count and tuple(sorted(set(ix))) == tuple(ix)
+              and all(0 <= j < len(P) for j in ix), "malformed cover receipt")
+        check(previous is None or previous < m,"duplicate/unsorted descriptor")
+        previous = m
+        cover = tuple(P[j] for j in ix)
+        check(m == cover_match(n,cover,B,required_prefix),"emitted descriptor is not its cover's")
+        w = projected(m,cols)
+        check(w,"unexpected zero CKN coordinate row")
+        raw.append(w)
+        keep = connected(n, (*F, *cover, close))
+        check(keep == (m[0] != 1), "necessary connectivity not anchor-pair criterion")
+        if keep:
+            necessary.append(w)
+        tours = orbit(m,suffix_mate)
+        check(tours == connected(n,(*cover,*suffix)),"path-orbit/physical graph disagree")
+        actual.append(int(tours))
+        if tours:
+            check(keep,"true completion rejected")
+            true.append(w)
+            actual_covers += mult
+            if completion is None:
+                completion = {"prefix_matching":paired(m),"prefix_edges":cover,
+                              "full_cover":tuple(sorted(cover+suffix))}
+        totals += mult
+    check(totals == count,"cover multiplicities")
+
+    mr = {"raw_CKN":rank_kernel(raw,K),"necessary_CKN":rank_kernel(necessary,K),
+          "exact_completable_CKN":rank_kernel(true,K),"physical":rank_kernel(actual,1),
+          "suffix_CKN":rank_kernel([projected(suffix_mate,cols)],K)}
+    q = t//2-1
+    proposed = sorted([K-1-(1<<i) for i in range(q)] + ([K-1] if q % 2 else []))
+    pred = sum(1<<i for i in proposed)
+    ctr = next((format(w,"x") for w in necessary if (w & pred).bit_count() % 2),None)
+    print(f"{stamp()} t={t} checked END raw={mr['raw_CKN'][0]} necessary={mr['necessary_CKN'][0]}"
+          f" exact={mr['exact_completable_CKN'][0]} physical={mr['physical'][0]}",
+          file=sys.stderr,flush=True)
+    return {
+        "t":t, "index":row["stage"]["index"], "target":row["stage"]["target"], "scope":"public selected cut; no selector rerun",
+        "manifest_sha256":MANIFEST[t], "selected_row_normalized_sha256":digest(canon(row)),
+        "boundary":B, "close":close, "future_edges":sorted(F), "suffix_edges":suffix,
+        "unseen_vertices":sorted(required-set(B)), "suffix_descriptors":1,
+        "suffix_matching_port_indices":paired(suffix_mate),
+        "suffix_CKN_row_hex":format(projected(suffix_mate,cols),"x"),
+        "prefix_status":status, "prefix_nodes":nodes,"prefix_limit":cap,"prefix_covers":count,
+        "prefix_descriptors":distinct,"necessary_descriptors":len(necessary),
+        "connectivity_rejections":distinct-len(necessary),"true_descriptors":len(true),
+        "compatible_concrete_prefix_covers":actual_covers,
+        "ranks_and_nullities":mr, "ckn_columns":K,
+        "proposed_support":proposed, "first_proposed_support_counterexample_row_hex":ctr,
+        "proposed_support_is_full_kernel":status == "exhausted" and ctr is None and mr["necessary_CKN"][1]==1,
+        "prefix_stdout_sha256":digest(out.stdout),
+        "necessary_rows_hex_lf_sha256":digest(("".join(format(x,"x")+"\n" for x in necessary)).encode()),
+        "completion_witness":completion,
+    }
+
+
+def negative(t,src):
+    row = frozen_case(t,src)
+    e = (2*t+3,3*t+3)
+    altered = dict(row, past=row["past"]+[list(e)])
+    try:
+        geometry(t,altered)
+    except ValueError as exc:
+        check(str(exc) == f"future teeth/path geometry: missing edge {e}; stop before prefix census",
+              "geometry mutation refused for wrong reason")
+        return str(exc)
+    raise ValueError("missing tooth mutation passed")
+
+
+def main():
+    check(len(sys.argv)==4, "usage: check-geometry.py ./enum inputs-t20.json inputs-t18.json")
+    exe,s20,s18 = sys.argv[1:]
+    a = verify_width(20,exe,s20)  # a shape discrepancy raises before any control
+    b = verify_width(18,exe,s18)
+    if b["prefix_status"] == "exhausted":
+        check([b["prefix_descriptors"],b["necessary_descriptors"],b["true_descriptors"]]
+              == [1597,987,1], "0044 t18 descriptor counts disagree")
+        check([b["ranks_and_nullities"][f][0] for f in ("raw_CKN","necessary_CKN",
+               "exact_completable_CKN","physical")] == [256,255,1,1], "0044 t18 ranks disagree")
+        check(b["ranks_and_nullities"]["necessary_CKN"][2]
+              == [[127,191,223,239,247,251,253,254]], "0044 t18 kernel disagrees")
+    print(json.dumps({"cases":[a,b],"negative_control":{"width":20,"verdict":negative(20,s20)}},
+                     indent=2,sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
