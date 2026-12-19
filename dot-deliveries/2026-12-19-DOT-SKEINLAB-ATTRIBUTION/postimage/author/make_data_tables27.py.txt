@@ -1,0 +1,64 @@
+"""Public aggregate data tables only. Does not read tokens, features or scores."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+POOLS = ("id", "annulus", "ripple", "checkerboard")
+
+
+def write(path, rows):
+    with path.open("w", newline="") as f:
+        wr = csv.DictWriter(f, rows[0].keys())
+        wr.writeheader()
+        wr.writerows(rows)
+
+
+def run(reveal, out):
+    data, shift = [], []
+    for name in POOLS:
+        here = reveal / name
+        complete = json.loads((here / "complete.json").read_text())
+        with (here / "cohort-census.tsv").open(newline="") as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        assert sum(int(float(r["cases"])) for r in rows) == complete["admitted"]
+        assert sum(int(float(r["edges"])) for r in rows) == complete["rows"]
+        for r in rows:
+            def ii(k):
+                return int(float(r[k]))
+            n = ii("cases")
+            data.append(dict(pool=name, family=r["family"], n=r["n"], cases=n, edges=ii("edges"),
+                             native_geometry_cases=ii("native"), metric_cases=ii("metric_cases"),
+                             triangle_violation_mean=round(float(r["mean_triangle_violation_numerator"])/n, 12),
+                             exact_E=ii("raw_excluded"), exact_O=ii("raw_optional"), exact_R=ii("raw_required"),
+                             excl_both_classes=ii("excluded_both_class"), or_both_classes=ii("optional_both_class"),
+                             difficulty_both_classes=ii("difficulty_both_class"),
+                             hard_open_edges=ii("open_old"), hard_excl_positive=ii("excluded_positive"),
+                             hard_excl_negative=ii("excluded_negative"),
+                             hard_or_positive=ii("optional_positive"), hard_or_negative=ii("optional_negative"),
+                             independent_n8_controls=ii("original_exact_perm_audits")))
+            enter, leave = ii("open_shift_only"), ii("open_old_only")
+            old, new = ii("open_old"), ii("open_shift")
+            assert old + enter - leave == new
+            inter, union = old - leave, old + enter
+            shift.append(dict(pool=name, family=r["family"], n=r["n"], cases=n,
+                              unchanged_matrices=ii("unchanged_matrices"),
+                              old_metric_cases=ii("metric_cases"), shifted_metric_cases=ii("shift_metric_cases"),
+                              original_triangle_violation_mean=round(float(r["mean_triangle_violation_numerator"])/n, 12),
+                              shifted_triangle_violation_mean=round(float(r["shift_mean_triangle_violation_numerator"])/n, 12),
+                              mean_optimum_constant_increment=round(2*ii("sum_potentials")/n, 9),
+                              original_open=old, shifted_open=new, entered=enter, departed=leave,
+                              intersection=inter, union=union,
+                              open_Jaccard=round(inter/union,12) if union else None,
+                              independent_shift_DP_audits=ii("shift_exact_DP_audits")))
+    out.mkdir(exist_ok=True)
+    write(out / "DATA-CENSUS.csv", data)
+    write(out / "SHIFT-DATA-CENSUS.csv", shift)
+
+
+if __name__ == "__main__":
+    a=argparse.ArgumentParser()
+    a.add_argument("--reveal", type=Path, default=Path("/tmp/d27/reveal"))
+    a.add_argument("--out", type=Path, default=Path("/tmp/d27/final"))
+    p=a.parse_args()
+    run(p.reveal,p.out)

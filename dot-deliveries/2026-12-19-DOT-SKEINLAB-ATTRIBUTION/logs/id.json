@@ -1,0 +1,1031 @@
+{
+  "NPZ_validation": "PASS",
+  "edge_rows": 161965,
+  "graphs": 2814,
+  "independent_comparison": {
+    "checks": {
+      "CTSF_delta_high": 815,
+      "CTSF_delta_low": 815,
+      "CTSF_original": 815,
+      "CTSF_shift": 815,
+      "CT_delta_high": 815,
+      "CT_delta_low": 815,
+      "CT_original": 815,
+      "CT_shift": 815,
+      "MDE_significance": 7170,
+      "both_class_graphs": 6150,
+      "clears": 7350,
+      "contrast_change": 815,
+      "contrast_change_high": 815,
+      "contrast_change_low": 815,
+      "contrast_original": 815,
+      "contrast_shift": 815,
+      "delta": 7350,
+      "eligible_edges": 6150,
+      "fraction_headroom": 7350,
+      "headroom": 7350,
+      "high": 7350,
+      "low": 7350,
+      "macro": 6150,
+      "mask_entries": 82,
+      "mask_exits": 82,
+      "mask_intersection": 82,
+      "mask_jaccard": 82,
+      "mask_original_hard": 82,
+      "mask_shifted_hard": 82,
+      "mask_union": 82,
+      "pooled": 6150,
+      "positive_edges": 6150,
+      "positive_graphs": 6150,
+      "positive_graphs_AP": 6150,
+      "shuffle": 6150
+    },
+    "ratio_conditioning": {
+      "amplified_only_cells_over_absolute_tolerance": 1,
+      "cells_checked": 7350,
+      "largest_ratio_roundoff": 9.199307982044047e-12,
+      "smallest_positive_headroom": 1.1808390174450345e-05
+    },
+    "scalar_checks": 111639,
+    "status": "PASS"
+  },
+  "instance_table_checks": 633150,
+  "score_files": [
+    {
+      "score_file": "chunk-0000.npz",
+      "sha256": "ba1e97369cadf505d852aea1615613aaf8e22d89c931d7794afb413093327395"
+    },
+    {
+      "score_file": "chunk-0001.npz",
+      "sha256": "b603822cf57695b2e33b03274b8e2d3a3cceadde546cd180d4b5b1ef97611490"
+    },
+    {
+      "score_file": "chunk-0002.npz",
+      "sha256": "5e71aac7a573f5da4541431d99515f79f71dbd3eb355fd2571f94bda8106748e"
+    },
+    {
+      "score_file": "chunk-0003.npz",
+      "sha256": "b3b9f0b844e826d2ed6ad67ce47445a3d82a74ad6651aec1c415151a8286cc89"
+    },
+    {
+      "score_file": "chunk-0004.npz",
+      "sha256": "1191bc74cdde8b89b29c209ef7035a427ad5c019e264cf18ba71b086c19ee242"
+    },
+    {
+      "score_file": "chunk-0005.npz",
+      "sha256": "ddc1102d421c851f353f8f2956324b73ecf1e80dd1eaa22f39f1017903a3adb7"
+    },
+    {
+      "score_file": "chunk-0006.npz",
+      "sha256": "3458c5d5decf89cb343f1a2843182ecb497180324fa6ab78b8344801d2aad19d"
+    },
+    {
+      "score_file": "chunk-0007.npz",
+      "sha256": "60c7f897cfce0a0097544997c24c9831945e913a1f2a71e2993150f4c2af7351"
+    },
+    {
+      "score_file": "chunk-0008.npz",
+      "sha256": "ba09ac19c9bf5aa18914000db25b742f3223c722eeb4814c819e727762538b0a"
+    },
+    {
+      "score_file": "chunk-0009.npz",
+      "sha256": "55d78f24dd889c36948995af595b43ebafb03b43eb8e2daf59d645c0439c58e2"
+    },
+    {
+      "score_file": "chunk-0010.npz",
+      "sha256": "8ee30f3e80ebd0808de8ada7fe007b8a6c0e011b39eb9313006fc739410e1771"
+    },
+    {
+      "score_file": "chunk-0011.npz",
+      "sha256": "b69da3f0b2e3e135624cdb5d0a8adcaf5810bd7ec7768afd2e7c979cf3550af5"
+    },
+    {
+      "score_file": "chunk-0012.npz",
+      "sha256": "7cd44201b6877d16473c2f00ffcf3b251d7d2938fc78a89b946cec6be627402d"
+    },
+    {
+      "score_file": "chunk-0013.npz",
+      "sha256": "59f38a8be7a399bbb4c6bfb9e91293b309a155c7d03ec0055690b374eb3089cb"
+    },
+    {
+      "score_file": "chunk-0014.npz",
+      "sha256": "d2478d8253277775470a2faa032174199a7845b86c6342608b58888cd0028958"
+    },
+    {
+      "score_file": "chunk-0015.npz",
+      "sha256": "3e833d7d8f4ffd9038fc2753f6b30dc97ad1d052e8aa8bb4009fbdf995a64b4a"
+    },
+    {
+      "score_file": "chunk-0016.npz",
+      "sha256": "35c8935bbf1fb2c72b922aed5f75862efea956df6784ef5989f32912533c133e"
+    },
+    {
+      "score_file": "chunk-0017.npz",
+      "sha256": "3180d69ccfcc43b9f2e936d66950662d919ef45b33a059c600455dc3180515d7"
+    },
+    {
+      "score_file": "chunk-0018.npz",
+      "sha256": "9d8730ed84aacbc76d7131d390eecae433f8849aae48f85f241b581252b6f5c7"
+    },
+    {
+      "score_file": "chunk-0019.npz",
+      "sha256": "8c0f0903bff54c054fab38156bf6fb2a08b4fcd3cc2975bb5942ad0908b66aa7"
+    },
+    {
+      "score_file": "chunk-0020.npz",
+      "sha256": "3dc6e0abac43c6ff8ab427e3c304a6c2b6f3d4d061bd04250b45391907249a48"
+    },
+    {
+      "score_file": "chunk-0021.npz",
+      "sha256": "f564d0da602a113ca25bb77af2d10317c456e7d26dc3ceeb7c5e7f27e4a6dfb3"
+    },
+    {
+      "score_file": "chunk-0022.npz",
+      "sha256": "5ad3fcb048642f6fd0379b67a66c27f01606e27533dfbad886fdd3b8b3c4c423"
+    },
+    {
+      "score_file": "chunk-0023.npz",
+      "sha256": "eff79ae07659a2227b650804f358a2bfab1fe63001944147574c75036a80bc0e"
+    },
+    {
+      "score_file": "chunk-0024.npz",
+      "sha256": "edabec0221531e545ddfd2ed0b1405688275e8f61f038763293988a1d5cac9e6"
+    },
+    {
+      "score_file": "chunk-0025.npz",
+      "sha256": "68e7f293b0a37653f11fa18a655c34fa7f7b7955ccff579ee55719bb061a3017"
+    },
+    {
+      "score_file": "chunk-0026.npz",
+      "sha256": "9f47cb30ca3c416bd99fff11c0b8c64d56776c06ecb8c4256338781adf154010"
+    },
+    {
+      "score_file": "chunk-0027.npz",
+      "sha256": "7533da56244786d31995409a792c1ef09caaf6af1a129600295b9f0dd90f0bc9"
+    },
+    {
+      "score_file": "chunk-0028.npz",
+      "sha256": "dff8d4861fc26119c72608a3992c70da40937e97b3d7fd018e6b93f163bf2e52"
+    },
+    {
+      "score_file": "chunk-0029.npz",
+      "sha256": "204a489de5b071b3f12a1b20318d932a6432003f5fb9f84f1ce9d26cad1df22e"
+    },
+    {
+      "score_file": "chunk-0030.npz",
+      "sha256": "d67e12287dcb33f82f1b5451449639ca7cc1422be4685be4af76cc4b0b8e9c94"
+    },
+    {
+      "score_file": "chunk-0031.npz",
+      "sha256": "70e3ac92ebcd01a898c56f138bf474de85e1aae5ebd6e25276babd53a9bd3086"
+    },
+    {
+      "score_file": "chunk-0032.npz",
+      "sha256": "f9a0f59eb521aa0a8bf048bc204a0cdee0596a4af5cd2b8d30861e5c8edfd3b7"
+    },
+    {
+      "score_file": "chunk-0033.npz",
+      "sha256": "25e4a059232abc8270211775690b283a1f240da851c18f6e338097337ad6ce3d"
+    },
+    {
+      "score_file": "chunk-0034.npz",
+      "sha256": "4246b5914e0cae6c210dacc099d026e8cc7ac0c8f3692b97250c41779ba7f374"
+    },
+    {
+      "score_file": "chunk-0035.npz",
+      "sha256": "4c93923c2ab84c8f4cfbaa193d1e86ec334461f07c310911add072616a67464b"
+    },
+    {
+      "score_file": "chunk-0036.npz",
+      "sha256": "d4ee1f7dbca8091446acf0e9813606e536b7446e94f2a3ac221878d1e04bdee5"
+    },
+    {
+      "score_file": "chunk-0037.npz",
+      "sha256": "57de0b13156ff4eee11951c47ed2b444841706bd0d42ef1bad3a2d1f6e81f5e9"
+    },
+    {
+      "score_file": "chunk-0038.npz",
+      "sha256": "aee34b85840e6d12f095373f0b50e9ed775aca490fe3775e242a6f2bbb995985"
+    },
+    {
+      "score_file": "chunk-0039.npz",
+      "sha256": "90aa91a71b05e0be0156a45853b0af06b0831d4f6f28175b9f2883fca3ccb84b"
+    },
+    {
+      "score_file": "chunk-0040.npz",
+      "sha256": "f4c94dd8ce2afd0e9d059d16ec7c1d1fe50debdfa4d523c599141f2d2545548a"
+    },
+    {
+      "score_file": "chunk-0041.npz",
+      "sha256": "23e46170b6001259ef147a1c0df443b6db47d753985e9acf09234e988b09e2ba"
+    },
+    {
+      "score_file": "chunk-0042.npz",
+      "sha256": "d1f5d27cf680c7b9fc6028cf318b28258cf049d31c941bd1cc882519618d3fb3"
+    },
+    {
+      "score_file": "chunk-0043.npz",
+      "sha256": "492c1250a1efae93ad541f27fba874c4bfbef56443d3590625a9016240b3708b"
+    },
+    {
+      "score_file": "chunk-0044.npz",
+      "sha256": "3772c02ebc01ea6e40a5fa567730c4217a6a83769190b72d07bee656fc45371e"
+    },
+    {
+      "score_file": "chunk-0045.npz",
+      "sha256": "a3e16876bea4de880b3dc64ee5a20a65e0dddc63e26efc8bf10e4e24413825c0"
+    },
+    {
+      "score_file": "chunk-0046.npz",
+      "sha256": "51dca3efb1ec4719988d5d0aa0da3f3bf3a2d1f2a8522db9531caf1f9d33b8cc"
+    },
+    {
+      "score_file": "chunk-0047.npz",
+      "sha256": "19399b8f6838205054b33942aa5ae32908cff721c954d364976da413b95bdde7"
+    },
+    {
+      "score_file": "chunk-0048.npz",
+      "sha256": "716b833815c0bc6221f0c92149a4282433e19881157d470b1af74f8ff8246b2f"
+    },
+    {
+      "score_file": "chunk-0049.npz",
+      "sha256": "3729e1b9fceff32543e7256ae0c770f63dd53db7aa864a86c2c6d9f8c2e3254c"
+    },
+    {
+      "score_file": "chunk-0050.npz",
+      "sha256": "5e5bdc57d79171927cfd204cd8f3953993f3558d4d15ab187752b46a7e951f36"
+    },
+    {
+      "score_file": "chunk-0051.npz",
+      "sha256": "36a9eab12ae070c6cd4fc817d70b5055bec585f46d00f1ddd594afd02bf5cb8a"
+    },
+    {
+      "score_file": "chunk-0052.npz",
+      "sha256": "7d793c2d9138ce6ba5c6ddf1981eb2b2e5fbe68c19d0b242f92b44b312927ffc"
+    },
+    {
+      "score_file": "chunk-0053.npz",
+      "sha256": "99e88c654f2737fac7e9a74761ccf5c45b6508b5badec16315b57e93b23599ad"
+    },
+    {
+      "score_file": "chunk-0054.npz",
+      "sha256": "cf608daeba1ac2b4a18879cffe97b40ff0f8b07a5abeb51702e8c4767cc9e85c"
+    },
+    {
+      "score_file": "chunk-0055.npz",
+      "sha256": "7cf7d56969548ab79353be782351613cf771986313aae66dda4e1d1571502b8a"
+    },
+    {
+      "score_file": "chunk-0056.npz",
+      "sha256": "850f0274ae2147fca6c6fdac6d238207b59de42307e90bb5e2b7d827e56084ef"
+    },
+    {
+      "score_file": "chunk-0057.npz",
+      "sha256": "c99b055cd70516d2add52aa82bcc39490378582b8b1a6e506a788111dec2aff6"
+    },
+    {
+      "score_file": "chunk-0058.npz",
+      "sha256": "cac212e3e1ef6f9778eedf7590ccf579503d04ac821c0fa79fb964e9aeab412a"
+    }
+  ],
+  "shift_cohort": {
+    "all": {
+      "entries": 2350,
+      "exits": 2523,
+      "intersection": 45093,
+      "jaccard": 0.9024736821038306,
+      "original_hard": 47616,
+      "shifted_hard": 47443,
+      "union": 49966
+    },
+    "family:circle": {
+      "entries": 75,
+      "exits": 21,
+      "intersection": 2108,
+      "jaccard": 0.956442831215971,
+      "original_hard": 2129,
+      "shifted_hard": 2183,
+      "union": 2204
+    },
+    "family:circle:n:10": {
+      "entries": 6,
+      "exits": 1,
+      "intersection": 472,
+      "jaccard": 0.9853862212943633,
+      "original_hard": 473,
+      "shifted_hard": 478,
+      "union": 479
+    },
+    "family:circle:n:12": {
+      "entries": 15,
+      "exits": 3,
+      "intersection": 570,
+      "jaccard": 0.9693877551020408,
+      "original_hard": 573,
+      "shifted_hard": 585,
+      "union": 588
+    },
+    "family:circle:n:14": {
+      "entries": 51,
+      "exits": 14,
+      "intersection": 685,
+      "jaccard": 0.9133333333333333,
+      "original_hard": 699,
+      "shifted_hard": 736,
+      "union": 750
+    },
+    "family:circle:n:8": {
+      "entries": 3,
+      "exits": 3,
+      "intersection": 381,
+      "jaccard": 0.9844961240310077,
+      "original_hard": 384,
+      "shifted_hard": 384,
+      "union": 387
+    },
+    "family:clustered": {
+      "entries": 437,
+      "exits": 387,
+      "intersection": 3028,
+      "jaccard": 0.7860851505711319,
+      "original_hard": 3415,
+      "shifted_hard": 3465,
+      "union": 3852
+    },
+    "family:clustered:n:10": {
+      "entries": 89,
+      "exits": 72,
+      "intersection": 671,
+      "jaccard": 0.8064903846153846,
+      "original_hard": 743,
+      "shifted_hard": 760,
+      "union": 832
+    },
+    "family:clustered:n:12": {
+      "entries": 120,
+      "exits": 148,
+      "intersection": 814,
+      "jaccard": 0.7523105360443623,
+      "original_hard": 962,
+      "shifted_hard": 934,
+      "union": 1082
+    },
+    "family:clustered:n:14": {
+      "entries": 176,
+      "exits": 119,
+      "intersection": 1000,
+      "jaccard": 0.7722007722007722,
+      "original_hard": 1119,
+      "shifted_hard": 1176,
+      "union": 1295
+    },
+    "family:clustered:n:8": {
+      "entries": 52,
+      "exits": 48,
+      "intersection": 543,
+      "jaccard": 0.8444790046656299,
+      "original_hard": 591,
+      "shifted_hard": 595,
+      "union": 643
+    },
+    "family:drill": {
+      "entries": 323,
+      "exits": 399,
+      "intersection": 3919,
+      "jaccard": 0.8444300797241974,
+      "original_hard": 4318,
+      "shifted_hard": 4242,
+      "union": 4641
+    },
+    "family:drill:n:10": {
+      "entries": 54,
+      "exits": 86,
+      "intersection": 886,
+      "jaccard": 0.8635477582846004,
+      "original_hard": 972,
+      "shifted_hard": 940,
+      "union": 1026
+    },
+    "family:drill:n:12": {
+      "entries": 93,
+      "exits": 104,
+      "intersection": 1070,
+      "jaccard": 0.8445146014206788,
+      "original_hard": 1174,
+      "shifted_hard": 1163,
+      "union": 1267
+    },
+    "family:drill:n:14": {
+      "entries": 146,
+      "exits": 160,
+      "intersection": 1265,
+      "jaccard": 0.8052196053469128,
+      "original_hard": 1425,
+      "shifted_hard": 1411,
+      "union": 1571
+    },
+    "family:drill:n:8": {
+      "entries": 30,
+      "exits": 49,
+      "intersection": 698,
+      "jaccard": 0.8983268983268984,
+      "original_hard": 747,
+      "shifted_hard": 728,
+      "union": 777
+    },
+    "family:gaussian": {
+      "entries": 171,
+      "exits": 153,
+      "intersection": 2465,
+      "jaccard": 0.8838293295087845,
+      "original_hard": 2618,
+      "shifted_hard": 2636,
+      "union": 2789
+    },
+    "family:gaussian:n:10": {
+      "entries": 17,
+      "exits": 15,
+      "intersection": 529,
+      "jaccard": 0.9429590017825312,
+      "original_hard": 544,
+      "shifted_hard": 546,
+      "union": 561
+    },
+    "family:gaussian:n:12": {
+      "entries": 32,
+      "exits": 47,
+      "intersection": 674,
+      "jaccard": 0.8950863213811421,
+      "original_hard": 721,
+      "shifted_hard": 706,
+      "union": 753
+    },
+    "family:gaussian:n:14": {
+      "entries": 117,
+      "exits": 79,
+      "intersection": 854,
+      "jaccard": 0.8133333333333334,
+      "original_hard": 933,
+      "shifted_hard": 971,
+      "union": 1050
+    },
+    "family:gaussian:n:8": {
+      "entries": 5,
+      "exits": 12,
+      "intersection": 408,
+      "jaccard": 0.96,
+      "original_hard": 420,
+      "shifted_hard": 413,
+      "union": 425
+    },
+    "family:grid": {
+      "entries": 101,
+      "exits": 75,
+      "intersection": 2257,
+      "jaccard": 0.9276613234689683,
+      "original_hard": 2332,
+      "shifted_hard": 2358,
+      "union": 2433
+    },
+    "family:grid:n:10": {
+      "entries": 7,
+      "exits": 21,
+      "intersection": 496,
+      "jaccard": 0.9465648854961832,
+      "original_hard": 517,
+      "shifted_hard": 503,
+      "union": 524
+    },
+    "family:grid:n:12": {
+      "entries": 25,
+      "exits": 19,
+      "intersection": 607,
+      "jaccard": 0.9324116743471582,
+      "original_hard": 626,
+      "shifted_hard": 632,
+      "union": 651
+    },
+    "family:grid:n:14": {
+      "entries": 64,
+      "exits": 32,
+      "intersection": 761,
+      "jaccard": 0.8879813302217037,
+      "original_hard": 793,
+      "shifted_hard": 825,
+      "union": 857
+    },
+    "family:grid:n:8": {
+      "entries": 5,
+      "exits": 3,
+      "intersection": 393,
+      "jaccard": 0.9800498753117207,
+      "original_hard": 396,
+      "shifted_hard": 398,
+      "union": 401
+    },
+    "family:kalmanson": {
+      "entries": 92,
+      "exits": 119,
+      "intersection": 2515,
+      "jaccard": 0.9225972120322817,
+      "original_hard": 2634,
+      "shifted_hard": 2607,
+      "union": 2726
+    },
+    "family:kalmanson:n:10": {
+      "entries": 18,
+      "exits": 18,
+      "intersection": 568,
+      "jaccard": 0.9403973509933775,
+      "original_hard": 586,
+      "shifted_hard": 586,
+      "union": 604
+    },
+    "family:kalmanson:n:12": {
+      "entries": 26,
+      "exits": 23,
+      "intersection": 685,
+      "jaccard": 0.9332425068119891,
+      "original_hard": 708,
+      "shifted_hard": 711,
+      "union": 734
+    },
+    "family:kalmanson:n:14": {
+      "entries": 40,
+      "exits": 74,
+      "intersection": 796,
+      "jaccard": 0.8747252747252747,
+      "original_hard": 870,
+      "shifted_hard": 836,
+      "union": 910
+    },
+    "family:kalmanson:n:8": {
+      "entries": 8,
+      "exits": 4,
+      "intersection": 466,
+      "jaccard": 0.9748953974895398,
+      "original_hard": 470,
+      "shifted_hard": 474,
+      "union": 478
+    },
+    "family:metric": {
+      "entries": 219,
+      "exits": 216,
+      "intersection": 4036,
+      "jaccard": 0.9027063296801611,
+      "original_hard": 4252,
+      "shifted_hard": 4255,
+      "union": 4471
+    },
+    "family:metric:n:10": {
+      "entries": 34,
+      "exits": 49,
+      "intersection": 912,
+      "jaccard": 0.9165829145728643,
+      "original_hard": 961,
+      "shifted_hard": 946,
+      "union": 995
+    },
+    "family:metric:n:12": {
+      "entries": 79,
+      "exits": 59,
+      "intersection": 1107,
+      "jaccard": 0.8891566265060241,
+      "original_hard": 1166,
+      "shifted_hard": 1186,
+      "union": 1245
+    },
+    "family:metric:n:14": {
+      "entries": 81,
+      "exits": 81,
+      "intersection": 1391,
+      "jaccard": 0.8956857694784288,
+      "original_hard": 1472,
+      "shifted_hard": 1472,
+      "union": 1553
+    },
+    "family:metric:n:8": {
+      "entries": 25,
+      "exits": 27,
+      "intersection": 626,
+      "jaccard": 0.9233038348082596,
+      "original_hard": 653,
+      "shifted_hard": 651,
+      "union": 678
+    },
+    "family:nonmetric": {
+      "entries": 107,
+      "exits": 121,
+      "intersection": 2571,
+      "jaccard": 0.9185423365487674,
+      "original_hard": 2692,
+      "shifted_hard": 2678,
+      "union": 2799
+    },
+    "family:nonmetric:n:10": {
+      "entries": 29,
+      "exits": 19,
+      "intersection": 552,
+      "jaccard": 0.92,
+      "original_hard": 571,
+      "shifted_hard": 581,
+      "union": 600
+    },
+    "family:nonmetric:n:12": {
+      "entries": 11,
+      "exits": 45,
+      "intersection": 682,
+      "jaccard": 0.924119241192412,
+      "original_hard": 727,
+      "shifted_hard": 693,
+      "union": 738
+    },
+    "family:nonmetric:n:14": {
+      "entries": 62,
+      "exits": 54,
+      "intersection": 919,
+      "jaccard": 0.8879227053140096,
+      "original_hard": 973,
+      "shifted_hard": 981,
+      "union": 1035
+    },
+    "family:nonmetric:n:8": {
+      "entries": 5,
+      "exits": 3,
+      "intersection": 418,
+      "jaccard": 0.9812206572769953,
+      "original_hard": 421,
+      "shifted_hard": 423,
+      "union": 426
+    },
+    "family:obstacle": {
+      "entries": 100,
+      "exits": 123,
+      "intersection": 2274,
+      "jaccard": 0.9106928313976772,
+      "original_hard": 2397,
+      "shifted_hard": 2374,
+      "union": 2497
+    },
+    "family:obstacle:n:10": {
+      "entries": 31,
+      "exits": 23,
+      "intersection": 518,
+      "jaccard": 0.9055944055944056,
+      "original_hard": 541,
+      "shifted_hard": 549,
+      "union": 572
+    },
+    "family:obstacle:n:12": {
+      "entries": 30,
+      "exits": 35,
+      "intersection": 615,
+      "jaccard": 0.9044117647058824,
+      "original_hard": 650,
+      "shifted_hard": 645,
+      "union": 680
+    },
+    "family:obstacle:n:14": {
+      "entries": 36,
+      "exits": 47,
+      "intersection": 744,
+      "jaccard": 0.8996372430471584,
+      "original_hard": 791,
+      "shifted_hard": 780,
+      "union": 827
+    },
+    "family:obstacle:n:8": {
+      "entries": 3,
+      "exits": 18,
+      "intersection": 397,
+      "jaccard": 0.9497607655502392,
+      "original_hard": 415,
+      "shifted_hard": 400,
+      "union": 418
+    },
+    "family:road": {
+      "entries": 279,
+      "exits": 269,
+      "intersection": 3513,
+      "jaccard": 0.8650578675203152,
+      "original_hard": 3782,
+      "shifted_hard": 3792,
+      "union": 4061
+    },
+    "family:road:n:10": {
+      "entries": 91,
+      "exits": 102,
+      "intersection": 753,
+      "jaccard": 0.7959830866807611,
+      "original_hard": 855,
+      "shifted_hard": 844,
+      "union": 946
+    },
+    "family:road:n:12": {
+      "entries": 81,
+      "exits": 51,
+      "intersection": 1008,
+      "jaccard": 0.8842105263157894,
+      "original_hard": 1059,
+      "shifted_hard": 1089,
+      "union": 1140
+    },
+    "family:road:n:14": {
+      "entries": 81,
+      "exits": 86,
+      "intersection": 1143,
+      "jaccard": 0.8725190839694656,
+      "original_hard": 1229,
+      "shifted_hard": 1224,
+      "union": 1310
+    },
+    "family:road:n:8": {
+      "entries": 26,
+      "exits": 30,
+      "intersection": 609,
+      "jaccard": 0.9157894736842105,
+      "original_hard": 639,
+      "shifted_hard": 635,
+      "union": 665
+    },
+    "family:sphere": {
+      "entries": 126,
+      "exits": 116,
+      "intersection": 2376,
+      "jaccard": 0.907563025210084,
+      "original_hard": 2492,
+      "shifted_hard": 2502,
+      "union": 2618
+    },
+    "family:sphere:n:10": {
+      "entries": 17,
+      "exits": 8,
+      "intersection": 502,
+      "jaccard": 0.952561669829222,
+      "original_hard": 510,
+      "shifted_hard": 519,
+      "union": 527
+    },
+    "family:sphere:n:12": {
+      "entries": 49,
+      "exits": 47,
+      "intersection": 664,
+      "jaccard": 0.8736842105263158,
+      "original_hard": 711,
+      "shifted_hard": 713,
+      "union": 760
+    },
+    "family:sphere:n:14": {
+      "entries": 54,
+      "exits": 51,
+      "intersection": 818,
+      "jaccard": 0.886240520043337,
+      "original_hard": 869,
+      "shifted_hard": 872,
+      "union": 923
+    },
+    "family:sphere:n:8": {
+      "entries": 6,
+      "exits": 10,
+      "intersection": 392,
+      "jaccard": 0.9607843137254902,
+      "original_hard": 402,
+      "shifted_hard": 398,
+      "union": 408
+    },
+    "family:supnick": {
+      "entries": 87,
+      "exits": 303,
+      "intersection": 4687,
+      "jaccard": 0.9231829820760291,
+      "original_hard": 4990,
+      "shifted_hard": 4774,
+      "union": 5077
+    },
+    "family:supnick:n:10": {
+      "entries": 16,
+      "exits": 64,
+      "intersection": 868,
+      "jaccard": 0.9156118143459916,
+      "original_hard": 932,
+      "shifted_hard": 884,
+      "union": 948
+    },
+    "family:supnick:n:12": {
+      "entries": 17,
+      "exits": 73,
+      "intersection": 1363,
+      "jaccard": 0.93805918788713,
+      "original_hard": 1436,
+      "shifted_hard": 1380,
+      "union": 1453
+    },
+    "family:supnick:n:14": {
+      "entries": 44,
+      "exits": 138,
+      "intersection": 1922,
+      "jaccard": 0.9134980988593155,
+      "original_hard": 2060,
+      "shifted_hard": 1966,
+      "union": 2104
+    },
+    "family:supnick:n:8": {
+      "entries": 10,
+      "exits": 28,
+      "intersection": 534,
+      "jaccard": 0.9335664335664335,
+      "original_hard": 562,
+      "shifted_hard": 544,
+      "union": 572
+    },
+    "family:tie-rich": {
+      "entries": 0,
+      "exits": 0,
+      "intersection": 4617,
+      "jaccard": 1.0,
+      "original_hard": 4617,
+      "shifted_hard": 4617,
+      "union": 4617
+    },
+    "family:tie-rich:n:10": {
+      "entries": 0,
+      "exits": 0,
+      "intersection": 953,
+      "jaccard": 1.0,
+      "original_hard": 953,
+      "shifted_hard": 953,
+      "union": 953
+    },
+    "family:tie-rich:n:12": {
+      "entries": 0,
+      "exits": 0,
+      "intersection": 1285,
+      "jaccard": 1.0,
+      "original_hard": 1285,
+      "shifted_hard": 1285,
+      "union": 1285
+    },
+    "family:tie-rich:n:14": {
+      "entries": 0,
+      "exits": 0,
+      "intersection": 1758,
+      "jaccard": 1.0,
+      "original_hard": 1758,
+      "shifted_hard": 1758,
+      "union": 1758
+    },
+    "family:tie-rich:n:8": {
+      "entries": 0,
+      "exits": 0,
+      "intersection": 621,
+      "jaccard": 1.0,
+      "original_hard": 621,
+      "shifted_hard": 621,
+      "union": 621
+    },
+    "family:torus": {
+      "entries": 154,
+      "exits": 94,
+      "intersection": 2403,
+      "jaccard": 0.9064503960769521,
+      "original_hard": 2497,
+      "shifted_hard": 2557,
+      "union": 2651
+    },
+    "family:torus:n:10": {
+      "entries": 24,
+      "exits": 18,
+      "intersection": 518,
+      "jaccard": 0.925,
+      "original_hard": 536,
+      "shifted_hard": 542,
+      "union": 560
+    },
+    "family:torus:n:12": {
+      "entries": 48,
+      "exits": 34,
+      "intersection": 708,
+      "jaccard": 0.8962025316455696,
+      "original_hard": 742,
+      "shifted_hard": 756,
+      "union": 790
+    },
+    "family:torus:n:14": {
+      "entries": 75,
+      "exits": 41,
+      "intersection": 781,
+      "jaccard": 0.8706800445930881,
+      "original_hard": 822,
+      "shifted_hard": 856,
+      "union": 897
+    },
+    "family:torus:n:8": {
+      "entries": 7,
+      "exits": 1,
+      "intersection": 396,
+      "jaccard": 0.9801980198019802,
+      "original_hard": 397,
+      "shifted_hard": 403,
+      "union": 404
+    },
+    "family:uniform": {
+      "entries": 79,
+      "exits": 127,
+      "intersection": 2324,
+      "jaccard": 0.9185770750988143,
+      "original_hard": 2451,
+      "shifted_hard": 2403,
+      "union": 2530
+    },
+    "family:uniform:n:10": {
+      "entries": 10,
+      "exits": 24,
+      "intersection": 524,
+      "jaccard": 0.9390681003584229,
+      "original_hard": 548,
+      "shifted_hard": 534,
+      "union": 558
+    },
+    "family:uniform:n:12": {
+      "entries": 39,
+      "exits": 46,
+      "intersection": 638,
+      "jaccard": 0.8824343015214384,
+      "original_hard": 684,
+      "shifted_hard": 677,
+      "union": 723
+    },
+    "family:uniform:n:14": {
+      "entries": 22,
+      "exits": 47,
+      "intersection": 760,
+      "jaccard": 0.916767189384801,
+      "original_hard": 807,
+      "shifted_hard": 782,
+      "union": 829
+    },
+    "family:uniform:n:8": {
+      "entries": 8,
+      "exits": 10,
+      "intersection": 402,
+      "jaccard": 0.9571428571428572,
+      "original_hard": 412,
+      "shifted_hard": 410,
+      "union": 420
+    },
+    "gate": {
+      "entries": 2243,
+      "exits": 2402,
+      "intersection": 42522,
+      "jaccard": 0.9015201305997838,
+      "original_hard": 44924,
+      "shifted_hard": 44765,
+      "union": 47167
+    },
+    "n:10": {
+      "entries": 443,
+      "exits": 520,
+      "intersection": 9722,
+      "jaccard": 0.9098736546560598,
+      "original_hard": 10242,
+      "shifted_hard": 10165,
+      "union": 10685
+    },
+    "n:12": {
+      "entries": 665,
+      "exits": 734,
+      "intersection": 12490,
+      "jaccard": 0.8992728058175534,
+      "original_hard": 13224,
+      "shifted_hard": 13155,
+      "union": 13889
+    },
+    "n:14": {
+      "entries": 1049,
+      "exits": 1023,
+      "intersection": 15597,
+      "jaccard": 0.8827324692965081,
+      "original_hard": 16620,
+      "shifted_hard": 16646,
+      "union": 17669
+    },
+    "n:8": {
+      "entries": 193,
+      "exits": 246,
+      "intersection": 7284,
+      "jaccard": 0.943156804350641,
+      "original_hard": 7530,
+      "shifted_hard": 7477,
+      "union": 7723
+    },
+    "nonmetric": {
+      "entries": 107,
+      "exits": 121,
+      "intersection": 2571,
+      "jaccard": 0.9185423365487674,
+      "original_hard": 2692,
+      "shifted_hard": 2678,
+      "union": 2799
+    }
+  }
+}

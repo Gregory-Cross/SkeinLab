@@ -1,0 +1,145 @@
+{
+  "NPZ_validation": "PASS",
+  "edge_rows": 483000,
+  "graphs": 8400,
+  "independent_comparison": {
+    "checks": {
+      "CTSF_delta_high": 100,
+      "CTSF_delta_low": 100,
+      "CTSF_original": 100,
+      "CTSF_shift": 100,
+      "CT_delta_high": 100,
+      "CT_delta_low": 100,
+      "CT_original": 100,
+      "CT_shift": 100,
+      "MDE_significance": 900,
+      "both_class_graphs": 750,
+      "clears": 900,
+      "contrast_change": 100,
+      "contrast_change_high": 100,
+      "contrast_change_low": 100,
+      "contrast_original": 100,
+      "contrast_shift": 100,
+      "delta": 900,
+      "eligible_edges": 750,
+      "fraction_headroom": 900,
+      "headroom": 900,
+      "high": 900,
+      "low": 900,
+      "macro": 750,
+      "mask_entries": 10,
+      "mask_exits": 10,
+      "mask_intersection": 10,
+      "mask_jaccard": 10,
+      "mask_original_hard": 10,
+      "mask_shifted_hard": 10,
+      "mask_union": 10,
+      "pooled": 750,
+      "positive_edges": 750,
+      "positive_graphs": 750,
+      "positive_graphs_AP": 750,
+      "shuffle": 750
+    },
+    "ratio_conditioning": {
+      "amplified_only_cells_over_absolute_tolerance": 0,
+      "cells_checked": 900,
+      "largest_ratio_roundoff": 1.1646239528317892e-13,
+      "smallest_positive_headroom": 0.0001400560224089631
+    },
+    "scalar_checks": 13670,
+    "status": "PASS"
+  },
+  "instance_table_checks": 1890000,
+  "shift_cohort": {
+    "all": {
+      "entries": 4186,
+      "exits": 4400,
+      "intersection": 101286,
+      "jaccard": 0.9218545216251638,
+      "original_hard": 105686,
+      "shifted_hard": 105472,
+      "union": 109872
+    },
+    "family:annulus": {
+      "entries": 4186,
+      "exits": 4400,
+      "intersection": 101286,
+      "jaccard": 0.9218545216251638,
+      "original_hard": 105686,
+      "shifted_hard": 105472,
+      "union": 109872
+    },
+    "family:annulus:n:10": {
+      "entries": 713,
+      "exits": 844,
+      "intersection": 22614,
+      "jaccard": 0.9355839642546854,
+      "original_hard": 23458,
+      "shifted_hard": 23327,
+      "union": 24171
+    },
+    "family:annulus:n:12": {
+      "entries": 1166,
+      "exits": 1178,
+      "intersection": 27588,
+      "jaccard": 0.9216891621007617,
+      "original_hard": 28766,
+      "shifted_hard": 28754,
+      "union": 29932
+    },
+    "family:annulus:n:14": {
+      "entries": 1864,
+      "exits": 1908,
+      "intersection": 33305,
+      "jaccard": 0.8982657712328398,
+      "original_hard": 35213,
+      "shifted_hard": 35169,
+      "union": 37077
+    },
+    "family:annulus:n:8": {
+      "entries": 443,
+      "exits": 470,
+      "intersection": 17779,
+      "jaccard": 0.9511555745773593,
+      "original_hard": 18249,
+      "shifted_hard": 18222,
+      "union": 18692
+    },
+    "n:10": {
+      "entries": 713,
+      "exits": 844,
+      "intersection": 22614,
+      "jaccard": 0.9355839642546854,
+      "original_hard": 23458,
+      "shifted_hard": 23327,
+      "union": 24171
+    },
+    "n:12": {
+      "entries": 1166,
+      "exits": 1178,
+      "intersection": 27588,
+      "jaccard": 0.9216891621007617,
+      "original_hard": 28766,
+      "shifted_hard": 28754,
+      "union": 29932
+    },
+    "n:14": {
+      "entries": 1864,
+      "exits": 1908,
+      "intersection": 33305,
+      "jaccard": 0.8982657712328398,
+      "original_hard": 35213,
+      "shifted_hard": 35169,
+      "union": 37077
+    },
+    "n:8": {
+      "entries": 443,
+      "exits": 470,
+      "intersection": 17779,
+      "jaccard": 0.9511555745773593,
+      "original_hard": 18249,
+      "shifted_hard": 18222,
+      "union": 18692
+    }
+  }
+}

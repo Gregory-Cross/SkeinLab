@@ -1,0 +1,28 @@
+{
+  "bytes": 546878854,
+  "edges": 748465,
+  "file": "SkeinLab-0027-heldout-scores.npz",
+  "float64_logits": 56134875,
+  "float64_shift_logits": 14969300,
+  "graphs": 13014,
+  "pool_rows": {
+    "annulus": [
+      483000,
+      8400
+    ],
+    "checkerboard": [
+      34500,
+      600
+    ],
+    "id": [
+      161965,
+      2814
+    ],
+    "ripple": [
+      69000,
+      1200
+    ]
+  },
+  "sha256": "50c8698b2a0a675caad8ebe08bf0483de1bf64f7b1423673bbee980ec4d39287",
+  "source_chunks": 272
+}

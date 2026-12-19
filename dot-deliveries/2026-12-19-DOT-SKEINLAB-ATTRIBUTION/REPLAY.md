@@ -1,0 +1,6 @@
+# Replay map
+
+- SOURCE: `logs/AP-{id,annulus,ripple}.npz` hold public, anonymized per-instance APs. Open with `numpy.load(path, allow_pickle=False)`. Arrays `targets`, `arms`, `salts` name the axes of `AP[graph,target,salt,arm]`; `classes[graph,target,:]` gives the two class counts. Filter to both-class rows; for the ID gate also omit the `nonmetric` family. Per-instance AP is not sufficient to reproduce pooled AP.
+- SOURCE: `logs/FAMILY-SIZE.csv` gives family and size comparisons; `logs/SHIFT-COMPARISONS.csv` gives shifted comparisons; full precision and salt-by-salt tables plus the exact training aliases are in the private full-audit ZIP. See `STATS.md` for the two AP definitions and `AUDIT-RESULTS.md` for independent replay.
+- SOURCE: Owner-private attachments contain the consolidated exact logits, binary labels and eligibility masks, and a separate replay ZIP with exact instances, the 15 frozen models, training/evaluation receipts and full private input bindings. The public branch contains digests, not the private files or private links. See `PRIVATE-ARCHIVES.md` for reconstruction and the private chat for the files.
+- SOURCE: Checkerboard APs are the equivalent public readable CSVs in `logs/AP-checkerboard/`, split into six 100-graph slices. Three target class-pairs and every salt/arm AP appear in named columns; a blank AP is unavailable, not zero.

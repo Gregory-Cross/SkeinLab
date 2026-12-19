@@ -1,0 +1,64 @@
+"""Read measured score-only summaries; no generator/feature access."""
+import argparse
+import csv
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
+
+
+def rows(path):
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def fmt(x):
+    return ("NA" if x is None else f"{x:+.5f}")
+
+
+def flex(rs, field):
+    return [float(r[field]) for r in rs if r[field] not in ("", "nan")]
+
+
+def med(rs, field):
+    xs = flex(rs, field)
+    return median(xs) if xs else None
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("summaries", type=Path)
+    a = p.parse_args()
+    for pool, default in (("id","gate"), ("annulus","all"), ("ripple","all"), ("checkerboard","all")):
+        paths = [a.summaries/f"{t}-{pool}.csv" for t in ("ARMS","CONTRASTS","SHIFTS")]
+        if not all(p.exists() for p in paths):
+            continue
+        ars, ctrs, sts = [rows(p) for p in paths]
+        print(f"## {pool}: {default}")
+        for target in ("excluded","optional","difficulty"):
+            print(target)
+            br = [r for r in ars if r["slice"]==default and r["target"]==target]
+            d = {k: br[0][k] for k in ("graphs","graphs_eligible","graphs_both","edges_positive","edges_negative")}
+            print("  ", d)
+            for arm in ("CT","CTF","CTS","CTSF","CTSF_dup"):
+                vr = [r for r in br if r["arm"]==arm]
+                assert len(vr)==5
+                print(f"   {arm}: median graph AP {fmt(med(vr,'macro'))}; pooled {fmt(med(vr,'pooled'))}; shuffled graph AP {fmt(med(vr,'shuffle_mean'))}")
+            dr = [r for r in ctrs if r["slice"]==default and r["target"]==target]
+            for c in ("F|T","S|T","F|S","S|F","F+S|T","F_replication|F"):
+                vr = [r for r in dr if r["contrast"]==c]
+                assert len(vr)==5
+                ds=flex(vr,"delta")
+                text = f"{fmt(min(ds))}…{fmt(max(ds))}" if ds else "NA"
+                mde=max(flex(vr,"mde"), default=None)
+                high=max(flex(vr,"high"), default=None)
+                low=min(flex(vr,"low"), default=None)
+                passed=[r["salt"] for r in vr if r["clears"]=="True"]
+                print(f"   {c}: delta range {text}; median {fmt(med(vr,'delta'))}; CI extrema [{fmt(low)}, {fmt(high)}]; max MDE {fmt(mde)}; median headroom fraction {fmt(med(vr,'fraction_headroom'))}; passing salts {','.join(passed) or 'none'}")
+            sr = [r for r in sts if r["slice"]==default and r["target"]==target]
+            if sr:
+                ch=flex(sr,"contrast_change")
+                print(f"   Shift: median CT orig/shift {fmt(med(sr,'CT_original'))}/{fmt(med(sr,'CT_shift'))}; CTSF {fmt(med(sr,'CTSF_original'))}/{fmt(med(sr,'CTSF_shift'))}; paired lift change min/max {fmt(min(ch))}…{fmt(max(ch))}")
+
+
+if __name__ == "__main__":
+    main()

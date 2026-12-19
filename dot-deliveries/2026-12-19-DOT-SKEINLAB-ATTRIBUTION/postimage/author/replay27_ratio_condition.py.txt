@@ -1,0 +1,80 @@
+"""Ratio-conditioned overlay for the independent audit, not for the experiment.
+
+Leave frozen producer and frozen base-audit files unchanged. An absolute
+5e-12 comparison of delta/headroom is ill-conditioned as headroom vanishes.
+Verify both decompositions directly, and verify raw delta and denominator
+against the ordinary strict tolerance. Keep the original independent ratio
+in the delivered JSON; only the compare shim gets a validated common ratio.
+"""
+import argparse
+import csv
+import json
+from math import isfinite
+from pathlib import Path
+
+import replay27_independent as algo
+
+
+def compare(r, directory, pool, do_boot, shuffles):
+    rows = {(a["scope"], a["target"], str(a["salt"]), a["contrast"]): a
+            for a in r["paired_contrasts"]}
+    resolved = {}
+    worst = 0.
+    min_h = 1.
+    over = 0
+    with (directory/f"CONTRASTS-{pool}.csv").open(newline="") as f:
+        for x in csv.DictReader(f):
+            k = (x["slice"], x["target"], x["salt"], x["contrast"])
+            if k not in rows:
+                if not x["fraction_headroom"]:
+                    continue
+                raise ValueError(f"ratio exists without matching record {k}")
+            q = rows[k]
+            if not x["fraction_headroom"]:
+                if q["headroom_fraction"] is not None:
+                    raise ValueError(f"mismatched zero-headroom standing {k}")
+                resolved[k] = None
+                continue
+            pd, ph, pf = (float(x[t]) for t in ("delta", "headroom", "fraction_headroom"))
+            qd, qh, qf = (q[t] for t in ("delta", "headroom", "headroom_fraction"))
+            if qf is None or not all(isfinite(v) for v in (pd,ph,pf,qd,qh,qf)) or min(ph,qh)<=0:
+                raise ValueError(f"invalid ratio operands {k}")
+            raw_tol = algo.SAME_TOL
+            if abs(pd-qd)>raw_tol or abs(ph-qh)>raw_tol:
+                raise ValueError(f"ratio inputs disagree at raw precision {k}")
+            if max(abs(pd-ph*pf),abs(qd-qh*qf)) > 2e-15:
+                raise ValueError(f"ratio is inconsistent with its actual inputs {k}")
+            # Triangle inequality after putting terms over one denominator.
+            allowance = (abs(pd-qd) + abs(qf)*abs(ph-qh) + 4e-15) / ph
+            diff = abs(pf-qf)
+            if diff > allowance:
+                raise ValueError(f"ratio disagreement exceeds conditioning allowance {k}")
+            worst = max(worst,diff)
+            min_h = min(min_h,ph,qh)
+            over += diff > raw_tol
+            resolved[k] = pf
+    replaced = [{**a,"headroom_fraction":resolved.get((a["scope"],a["target"],str(a["salt"]),a["contrast"]),
+                                                       a["headroom_fraction"])}
+                 for a in r["paired_contrasts"]]
+    all_checks = algo.compare({**r,"paired_contrasts":replaced},directory,pool,do_boot,shuffles)
+    all_checks["ratio_conditioning"] = {
+        "cells_checked": len(resolved), "amplified_only_cells_over_absolute_tolerance": over,
+        "largest_ratio_roundoff": worst, "smallest_positive_headroom": min_h}
+    return all_checks
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--pool",required=True)
+    p.add_argument("--scores",nargs="+",required=True,type=Path)
+    p.add_argument("--compare-with",required=True,type=Path)
+    p.add_argument("--out",required=True,type=Path)
+    a=p.parse_args()
+    r=algo.summarize(a.scores,a.pool,"maker",199,19,a.compare_with)
+    r["independent_comparison"]=compare(r,a.compare_with,a.pool,199,19)
+    a.out.write_text(json.dumps(r,sort_keys=True,allow_nan=False,indent=2)+"\n")
+    print("PASS",a.pool,r["graphs"],r["edge_rows"],r["instance_table_checks"],r["independent_comparison"])
+
+
+if __name__=="__main__":
+    main()

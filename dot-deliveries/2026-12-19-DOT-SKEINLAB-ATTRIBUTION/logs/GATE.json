@@ -1,0 +1,17 @@
+{
+  "difficulty": {
+    "common_pass": false,
+    "common_salts": [],
+    "qualifies": false
+  },
+  "excluded": {
+    "common_pass": false,
+    "common_salts": [],
+    "qualifies": false
+  },
+  "optional": {
+    "common_pass": false,
+    "common_salts": [],
+    "qualifies": false
+  }
+}

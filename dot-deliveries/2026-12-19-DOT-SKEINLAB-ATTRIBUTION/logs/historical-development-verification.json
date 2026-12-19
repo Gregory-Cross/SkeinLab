@@ -1,0 +1,61 @@
+{
+  "byte_comparison": {
+    "study/dev/X.npy": {
+      "actual": {
+        "bytes": 1500720128,
+        "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+      },
+      "historical": {
+        "bytes": 1500720128,
+        "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+      },
+      "match": true
+    },
+    "study/dev/cost-matrices.jsonl.gz": {
+      "actual": {
+        "bytes": 1740133,
+        "sha256": "e211a52e3999198b21c82704bd52baf55554fd8065c9239a6f24dfea39f75664"
+      },
+      "historical": {
+        "bytes": 1740133,
+        "sha256": "e211a52e3999198b21c82704bd52baf55554fd8065c9239a6f24dfea39f75664"
+      },
+      "match": true
+    },
+    "study/dev/index.json": {
+      "actual": {
+        "bytes": 26542141,
+        "sha256": "c7fe22ed6b585671b754bd277c939074f8997a6201444a5f2d0b2e06c8500327"
+      },
+      "historical": {
+        "bytes": 26572292,
+        "sha256": "d423f123e61606777c46641a609819f5dac70a7b2cdda57e34153646cc72796e"
+      },
+      "match": false
+    },
+    "study/dev/targets.npy": {
+      "actual": {
+        "bytes": 1125668,
+        "sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+      },
+      "historical": {
+        "bytes": 1125668,
+        "sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+      },
+      "match": true
+    }
+  },
+  "index_note": "Historical index.json contains perf_counter_ns in timing and total_ns; a differently measured index cannot be expected to match byte-for-byte. The immutable exact matrix bytes bind the original IDs/order/row offsets/family/size independently.",
+  "label_and_eligibility_audit": {
+    "cases": 6360,
+    "decoded_dedup_inputs": 6360,
+    "edges_array_sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+    "exact_tour_edge_census": {
+      "0": 291364,
+      "1": 21716,
+      "2": 62100
+    },
+    "first_per_family_n8_oracle_and_checker_controls": 15,
+    "targets_vs_source_receipts_checked": 375180
+  }
+}

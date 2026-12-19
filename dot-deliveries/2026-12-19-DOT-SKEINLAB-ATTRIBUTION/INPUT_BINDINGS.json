@@ -1,0 +1,13 @@
+{
+  "claim": "SOURCE",
+  "scope": "public binding; exact private paths and all expected/observed SHA-256 values are in the owner-private binding carried in the replay ZIP",
+  "private_binding_sha256": "3fc864c85855c0f24aeab67715901d42e43faaecb6a1ad2e548aa63839953995",
+  "windows_input_hashes": {"named_files_matched": 8, "binding_named_review_members_matched": 2},
+  "public_base_0025": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+  "freeze": "0890d8903ca560245b451bbfa460f0e659a967e2",
+  "training_code_lock": "33bdbcfcf039049f7793628858e0c47741270345",
+  "execution_lock": "50ffff90216a40c22ae9e65c1913743069086254",
+  "training_input_lock": "0e6c085fbb3f7fe863f26a1ed650e6fb0f4ab039",
+  "model_lock_before_reveal": "2d3fd6095b7054592f16b680e1edcd7116488931",
+  "bound_sources": ["COLUMN-BLOCKS.tsv", "SEED-COMMITMENTS.txt", "EXECUTION-DIGESTS.json", "TRAINING-INPUT-DIGESTS.json", "MODEL-DIGESTS.json"]
+}

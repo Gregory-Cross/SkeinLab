@@ -1,0 +1,21 @@
+{
+  "files": 15,
+  "fits": 300,
+  "max_duplicate_columns": 230,
+  "max_fit_aliases_to_nonfit": 3,
+  "max_grad_inf": 0.0003701830044738187,
+  "max_refit_grad_inf": 0.0003701830044738187,
+  "min_duplicate_columns": 222,
+  "refit_choices": {
+    "0.001": 75
+  },
+  "refit_statuses": {
+    "0": 27,
+    "1": 48
+  },
+  "statuses": {
+    "0": 204,
+    "1": 96
+  },
+  "training_phase_max_n": 118063
+}

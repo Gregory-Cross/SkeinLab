@@ -1,0 +1,79 @@
+[
+  {
+    "file": "SkeinLab-0027-scores-01.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part01",
+    "sha256": "198834266196e4daa8da5f23c00d531aa87069076f1528c670faf21cc6c40a26",
+    "chunk_sha256": "17b26df7b554df79c3feea48a38e24d9de148786b76a358196c5db973bd252d8",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-02.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part02",
+    "sha256": "5adbf4d9032011fa4187ea1cfc6d6b7100842ef7a0636c4eef9d1e430450b67f",
+    "chunk_sha256": "badc034b6828762c46a3a07617c09f11c19955a1910b697c905f59cc3683e1e4",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-03.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part03",
+    "sha256": "981795b8be9aff23c515b2d1ae2be4242d14dc239a0f335281fc17c845139035",
+    "chunk_sha256": "f29666408a6927e41fc31584a50c663529328384032e8ae61e1ca60e72a9cb74",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-04.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part04",
+    "sha256": "d4b78a4f0cf48fdbeb4f8072611a32a003c809386c09100a8434bfb179d882ba",
+    "chunk_sha256": "6c82c5641c1ee508c471409a53b4abc6f4838d5efafd1f6b749c3b78435026d0",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-05.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part05",
+    "sha256": "eb28a8eac9470c3ef0d44c5b602796d637b548e91048228f112ed0849403e060",
+    "chunk_sha256": "b4a86d0a18d55c042525a5fc925b0bc47c4d2fd472665975c4eebee90515a110",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-06.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part06",
+    "sha256": "ad6530c000625df755842c0ff43415c57f378909816f09507a14ee734457ddde",
+    "chunk_sha256": "7059bb0efb78d845fd14edbb499b738f4965f9dae81fbfcfa484993a0b05d5bb",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-07.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part07",
+    "sha256": "3b8d83c4659eda9e3b4a34360c4e31336d0c3ee2a08e724c21705bdfc9c13ccd",
+    "chunk_sha256": "873bacca43a46e0a3bb8d3a0f4b2d245bdf3c86cb380dd94363b342325948116",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-08.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part08",
+    "sha256": "16408f6f9c04936af2f1bd4e1c90bab0793556891f55dbc6c089084dc18df4da",
+    "chunk_sha256": "303cfab6ec6f3e811d245941a0f739a714fc7b37d17cbf3690492d2a1e4089ec",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-09.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part09",
+    "sha256": "d86bcae1439d254e9aa5044191b6d2ba027f9ebbc3e0674c953aa7214c3f21d3",
+    "chunk_sha256": "c4b593e0e00a70badc63fe7bdd53c1359364d2b94bdca74ce3263e8fa176d13c",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-10.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part10",
+    "sha256": "e7258a238c7cb78b6952c25804bbb7a087e44fb23b0dba35db1bbdf549f24bf9",
+    "chunk_sha256": "f7d2c35638d04d7e8a7a4b6018459797738710e066012cefbf326e0687407de2",
+    "bytes": 50331824
+  },
+  {
+    "file": "SkeinLab-0027-scores-11.zip",
+    "member": "SkeinLab-0027-heldout-scores.npz.part11",
+    "sha256": "925e06070bf7bdf41f13c0d4601630cdcde65fb1b2c56f79a5440e7df086cb5f",
+    "chunk_sha256": "f79fb0285e6210541b7957978d1470839245ddec8e5aa0ae881a5eed3d1292a7",
+    "bytes": 43562550
+  }
+]

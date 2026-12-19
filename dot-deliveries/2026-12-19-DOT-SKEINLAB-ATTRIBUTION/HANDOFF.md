@@ -1,0 +1,11 @@
+# Status: complete; frozen gain gate not met, no symbolic run
+
+**SOURCE.** Start (owner card arrival): 2026-12-19T05:49:29Z. Training: 05:57:24–06:02:19Z; first fresh generation through last score: 06:03:28–06:10:34Z. Evidence packaging closed: 2026-12-19T06:14:14Z (UTC; branch and attachment delivery follow). The eight required PC-file hashes and two review section source bindings matched. The public freeze, execution locks, private model custody and fresh tokens were ordered as described in DATA.md and INPUT_BINDINGS.json.
+
+**SOURCE.** Private subagents, by responsibility and reasoning effort: setup and historical data reconstruction (Ultra); column attribution and conditional symbolic protocol (Max); fresh generation, exact labeling and paired shift (Ultra); same-learner arm fitting and statistical summaries (Ultra); independently implemented model/data/statistics replay (Max). Exact independent conditional labels and public AP were checked separately from the producing fitter. See AUDIT-RESULTS.md and the public receipt summaries.
+
+**SOURCE.** No changes to existing SkeinLab exact modules, run_all.py, claims, gate or KR-Q held-out log; only the named delivery folder in the approved 0027 branch. No Codex or Work tasks. Private replay files were kept off GitHub.
+
+Lessons: **INFERENCE.** Check the attainable AP headroom before declaring an absolute AP hurdle, and preserve both pooled and within-graph estimands. Exact training aliases are worth checking, but eliminating them does not identify why earlier nonlinear gains arose. A convergence check should be frozen before scoring full versus small arms.
+
+New ideas: **PROPOSED.** If following up on the ribbed/ripple signal, predeclare a harder label/cohort with more headroom and compare optima of the same fit procedure before any new reveal. Add a separate objective-gauge control: with row sums r_i, total R and D=(n−1)(n−2), the edge transform Q_ij=D c_ij−(n−1)(r_i+r_j)+R is invariant to vertex potentials by direct substitution; tour differences scale by D. This may distinguish true TSP signal from dependence on an arbitrary cost representative. It is signed and not automatically metric, so test it as a new arm, not as a reinterpretation of these results.

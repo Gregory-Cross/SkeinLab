@@ -1,0 +1,65 @@
+"""Condense verified 0027 sensitivity and frozen common-salt decisions."""
+import argparse
+import json
+from pathlib import Path
+from statistics import NormalDist
+
+TARGETS=("excluded","optional","difficulty")
+MACHINE=("id","annulus","ripple","checkerboard")
+KAPPA=NormalDist().inv_cdf(.975)+NormalDist().inv_cdf(.8)
+
+
+def audit_table(audit_base):
+    rows=[]
+    clears={}
+    for p in MACHINE:
+        d=json.loads((audit_base/(p+".json")).read_bytes())
+        scope="gate" if p=="id" else "all"
+        if d["independent_comparison"]["status"]!="PASS":
+            raise ValueError("not verified against published metrics")
+        for t in TARGETS:
+            aa=[q for q in d["paired_contrasts"] if
+                (q["scope"],q["target"],q["contrast"])==(scope,t,"F|S")]
+            if not aa:
+                rows.append({"pool":p,"target":t,"both_class_graphs":0,"status":"no both-class graphs"})
+                clears[p,t]=set()
+                continue
+            if len(aa)!=5 or len({a["n"] for a in aa})!=1:
+                raise ValueError("unpaired salt or graph data")
+            n=aa[0]["n"]
+            qmin,qmax=sorted(aa,key=lambda r:r["delta"])[::4]
+            sm=next(a for a in d["scope_metrics"] if
+                    (a["scope"],a["target"])==(scope,t))
+            r=dict(pool=p,target=t,both_class_graphs=n,by_n=sm["by_n_both_class"],
+                   min_delta=qmin["delta"],max_delta=qmax["delta"],
+                   min_headroom=min(x["headroom"] for x in aa),
+                   max_headroom=max(x["headroom"] for x in aa),
+                   salts_with_observed_point_hurdle_headroom=sum(x["headroom"]>=.01 for x in aa),
+                   salts_with_observed_compound_MDE_headroom=sum(
+                       x["mde80_gate"] is not None and x["headroom"]>=x["mde80_gate"]
+                       for x in aa),
+                   lowest_ci_low=min(x["ci_low"] for x in aa), highest_ci_high=max(x["ci_high"] for x in aa),
+                   cc_upper_below_001=sum(x["ci_high"]<.01 for x in aa),
+                   worst_n80_significance=max((q["n80_significance"] or 0) for q in aa),
+                   worst_mde80_gate=max((q["mde80_gate"] or 0) for q in aa),
+                   worst_mde80_significance=KAPPA*max(q["se_adjusted"] for q in aa),
+                   least_nominal_power_001=min((q["power_true001_significance"] or 0) for q in aa),
+                   salts_clearing=[x["salt"] for x in aa if x["pass_cell"]])
+            for rekey in ("worst_n80_significance","worst_mde80_gate","worst_mde80_significance",
+                          "least_nominal_power_001"):
+                if not r[rekey]:
+                    r[rekey]=None
+            clears[p,t]=set(r["salts_clearing"])
+            rows.append(r)
+    common={}
+    for t in TARGETS:
+        z=sorted(clears["id",t]&clears["annulus",t])
+        common[t]={"common_salts":z,"qualifies":len(z)>=4 and t!="difficulty"}
+    return {"scope":"fixed per-graph paired empirical normal sensitivity; point-and-CI compound gate",
+            "pool_targets":rows,"decision":common}
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("audit_dir",type=Path)
+    a=p.parse_args()
+    print(json.dumps(audit_table(a.audit_dir),indent=2,sort_keys=True,allow_nan=False))

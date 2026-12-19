@@ -1,0 +1,247 @@
+{
+  "NPZ_validation": "PASS",
+  "edge_rows": 69000,
+  "graphs": 1200,
+  "independent_comparison": {
+    "checks": {
+      "CTSF_delta_high": 100,
+      "CTSF_delta_low": 100,
+      "CTSF_original": 100,
+      "CTSF_shift": 100,
+      "CT_delta_high": 100,
+      "CT_delta_low": 100,
+      "CT_original": 100,
+      "CT_shift": 100,
+      "MDE_significance": 900,
+      "both_class_graphs": 750,
+      "clears": 900,
+      "contrast_change": 100,
+      "contrast_change_high": 100,
+      "contrast_change_low": 100,
+      "contrast_original": 100,
+      "contrast_shift": 100,
+      "delta": 900,
+      "eligible_edges": 750,
+      "fraction_headroom": 900,
+      "headroom": 900,
+      "high": 900,
+      "low": 900,
+      "macro": 750,
+      "mask_entries": 10,
+      "mask_exits": 10,
+      "mask_intersection": 10,
+      "mask_jaccard": 10,
+      "mask_original_hard": 10,
+      "mask_shifted_hard": 10,
+      "mask_union": 10,
+      "pooled": 750,
+      "positive_edges": 750,
+      "positive_graphs": 750,
+      "positive_graphs_AP": 750,
+      "shuffle": 750
+    },
+    "ratio_conditioning": {
+      "amplified_only_cells_over_absolute_tolerance": 0,
+      "cells_checked": 900,
+      "largest_ratio_roundoff": 3.441691376337985e-14,
+      "smallest_positive_headroom": 0.0016039075562882532
+    },
+    "scalar_checks": 13670,
+    "status": "PASS"
+  },
+  "instance_table_checks": 270000,
+  "score_files": [
+    {
+      "score_file": "chunk-0000.npz",
+      "sha256": "7e67dff33c2a60b5f745839964441fe4d416c3feb5639a32411ef5caccc49fc6"
+    },
+    {
+      "score_file": "chunk-0001.npz",
+      "sha256": "1ed4baf51518b06e914c63dd8f76d2a2c7c21e57e673b44f3fd9bc0894bad018"
+    },
+    {
+      "score_file": "chunk-0002.npz",
+      "sha256": "2d60ce94db83f68e4ea86898891cd10a7ba9a6491bd661019250615df3c3de8d"
+    },
+    {
+      "score_file": "chunk-0003.npz",
+      "sha256": "d1bb70580cfc114dc29b18c907d554cc6dc4510536b4f20971ed06feb18e5766"
+    },
+    {
+      "score_file": "chunk-0004.npz",
+      "sha256": "f8078c18a0824a81520e303b2439b7c33f011c8b39fec0670a93fc33218820bf"
+    },
+    {
+      "score_file": "chunk-0005.npz",
+      "sha256": "86a2231f2a7906999d60184a2e71a7ec2a710072fff7a63ee23e69ae0e88d06e"
+    },
+    {
+      "score_file": "chunk-0006.npz",
+      "sha256": "6c50bf5401e60882522434527f1612394f9f93f94e0c4bab713f7a69b51c5c13"
+    },
+    {
+      "score_file": "chunk-0007.npz",
+      "sha256": "674e57edb0dc3e13072f086909e1724c000472d6a079fef0c0faf40084f46cd1"
+    },
+    {
+      "score_file": "chunk-0008.npz",
+      "sha256": "c838e15b6cb6cd1139e2fa5113ccf222efd610869832af0e38622dd171a09c0b"
+    },
+    {
+      "score_file": "chunk-0009.npz",
+      "sha256": "2f357da933b4867252d84dcc9b94ef852450450f9e36de503c486d67e1d5299c"
+    },
+    {
+      "score_file": "chunk-0010.npz",
+      "sha256": "830a1f5ba31253acbb27e004177091ddd45a90213d002254787d7f8ddb54a31b"
+    },
+    {
+      "score_file": "chunk-0011.npz",
+      "sha256": "aa82ece6d23677d6386516d99b3b73eff2069167930d003495b62f2bbc03a096"
+    },
+    {
+      "score_file": "chunk-0012.npz",
+      "sha256": "845c09ff5e4084d64243be9e376ed705fc20120cd498d2e0759526ccc1267d94"
+    },
+    {
+      "score_file": "chunk-0013.npz",
+      "sha256": "2659cede27f25d95fd21f0a0637b3898acc7b8c20b0ce15def5b37882404f198"
+    },
+    {
+      "score_file": "chunk-0014.npz",
+      "sha256": "a967488aa96eb5618cf9a62c5b5841a770aaa4b05571cd9a25490096e7dbcd56"
+    },
+    {
+      "score_file": "chunk-0015.npz",
+      "sha256": "d9ef410bf2fc9863dd6fd9319460d82391810715a06d8692001f0d67b735f2f8"
+    },
+    {
+      "score_file": "chunk-0016.npz",
+      "sha256": "7a598066d25d609dd8f70390131bc7b391ce2d4fadfab1a48343969a1173377b"
+    },
+    {
+      "score_file": "chunk-0017.npz",
+      "sha256": "413ae52dca468af7263c41f1f1a73890c1d1c3a93fdb2d8d61804f433adb0aea"
+    },
+    {
+      "score_file": "chunk-0018.npz",
+      "sha256": "5cdf8f76309e04699f8be8ed5d7c00ea03ac32a737963094ad04eb4bd1862884"
+    },
+    {
+      "score_file": "chunk-0019.npz",
+      "sha256": "8c42e19ce4561e101a75e07b3a6fdc97ef497efc41897c056e8c4a9908d152da"
+    },
+    {
+      "score_file": "chunk-0020.npz",
+      "sha256": "d24893d7ca2fcc1571d1e4f7bc5b9a3857b912227c23621b7903175f402001fe"
+    },
+    {
+      "score_file": "chunk-0021.npz",
+      "sha256": "fc129d68742e3f6aa89fc14f8c741f3c548db2d67588861dbe4e5c03c7e8e48b"
+    },
+    {
+      "score_file": "chunk-0022.npz",
+      "sha256": "8f5067ab7487bb0383867fa622415eb3ce69d839f26c8fbf9b11906840276d0d"
+    },
+    {
+      "score_file": "chunk-0023.npz",
+      "sha256": "4786c88d19429e5789fe77025dfb92eb62991a64d43f63cc5b01d9bc384a20d1"
+    },
+    {
+      "score_file": "chunk-0024.npz",
+      "sha256": "e0d9a42b238bcc83b4b8482e33c33cb86a2563b0d33aefdb6ec2dc8e96a9753f"
+    }
+  ],
+  "shift_cohort": {
+    "all": {
+      "entries": 1845,
+      "exits": 2024,
+      "intersection": 22597,
+      "jaccard": 0.8538124386004685,
+      "original_hard": 24621,
+      "shifted_hard": 24442,
+      "union": 26466
+    },
+    "family:ripple": {
+      "entries": 1845,
+      "exits": 2024,
+      "intersection": 22597,
+      "jaccard": 0.8538124386004685,
+      "original_hard": 24621,
+      "shifted_hard": 24442,
+      "union": 26466
+    },
+    "family:ripple:n:10": {
+      "entries": 327,
+      "exits": 362,
+      "intersection": 5006,
+      "jaccard": 0.8790166812993854,
+      "original_hard": 5368,
+      "shifted_hard": 5333,
+      "union": 5695
+    },
+    "family:ripple:n:12": {
+      "entries": 473,
+      "exits": 609,
+      "intersection": 6196,
+      "jaccard": 0.8513327837317944,
+      "original_hard": 6805,
+      "shifted_hard": 6669,
+      "union": 7278
+    },
+    "family:ripple:n:14": {
+      "entries": 863,
+      "exits": 824,
+      "intersection": 7785,
+      "jaccard": 0.8218961148648649,
+      "original_hard": 8609,
+      "shifted_hard": 8648,
+      "union": 9472
+    },
+    "family:ripple:n:8": {
+      "entries": 182,
+      "exits": 229,
+      "intersection": 3610,
+      "jaccard": 0.8977866202437205,
+      "original_hard": 3839,
+      "shifted_hard": 3792,
+      "union": 4021
+    },
+    "n:10": {
+      "entries": 327,
+      "exits": 362,
+      "intersection": 5006,
+      "jaccard": 0.8790166812993854,
+      "original_hard": 5368,
+      "shifted_hard": 5333,
+      "union": 5695
+    },
+    "n:12": {
+      "entries": 473,
+      "exits": 609,
+      "intersection": 6196,
+      "jaccard": 0.8513327837317944,
+      "original_hard": 6805,
+      "shifted_hard": 6669,
+      "union": 7278
+    },
+    "n:14": {
+      "entries": 863,
+      "exits": 824,
+      "intersection": 7785,
+      "jaccard": 0.8218961148648649,
+      "original_hard": 8609,
+      "shifted_hard": 8648,
+      "union": 9472
+    },
+    "n:8": {
+      "entries": 182,
+      "exits": 229,
+      "intersection": 3610,
+      "jaccard": 0.8977866202437205,
+      "original_hard": 3839,
+      "shifted_hard": 3792,
+      "union": 4021
+    }
+  }
+}

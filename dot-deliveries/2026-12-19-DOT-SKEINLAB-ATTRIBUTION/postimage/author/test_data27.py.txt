@@ -1,0 +1,73 @@
+"""Old-data-only QA: safe before fresh code and model reveal."""
+import gzip
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+import data27
+import model27
+import run27
+
+
+class DataRefusals(unittest.TestCase):
+    def test_no_grant(self):
+        with self.assertRaisesRegex(ValueError, "public reveal grant"):
+            next(data27.iter_chunks("id", None, set(), jobs=1))
+
+    def test_declared_sizes(self):
+        self.assertEqual([sum(1 for _ in data27.new_specs(k)) for k in data27.POOLS],
+                         [2820, 8400, 1200, 600])
+
+    def test_bad_model_stops_without_reading_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            (p / "manifest").write_text("".join("0" * 64 + "  " + j + "\n" for j in data27.POOLS))
+            (p / "lock").write_text(json.dumps({"commit": "0" * 40, "files": {"model": "0" * 64}}))
+            (p / "model").write_text("different bytes")
+            with self.assertRaisesRegex(ValueError, "model differs"):
+                data27.RevealGrant(p / "lock", "0" * 40, p, p / "manifest", p / "missing")
+
+    def test_older_pinned_fixture_through_stream(self):
+        # A previously public 0025 development case, not a substitute held-out draw.
+        seed = data27.generate25.DEV_SEED
+        f, n, j = "uniform", 8, 0
+        c, _ = data27.generate25.generate(seed, "dev", f, n, j)
+        caseid = data27.run25._case_id(c)
+        row, x, xs, y, raw, sh, costs, xy = data27._worker((seed, "dev", f, n, j, caseid))
+        self.assertEqual(row["truth_audit"], "both-DPs+permutation")
+        self.assertGreater(sum(row["pi"]), 0)
+        self.assertEqual(x.shape, (n * (n - 1) // 2, 1004))
+        self.assertEqual(x.shape, xs.shape)
+        row["lo"], row["hi"] = 0, len(y)
+        inp = {"id": row["id"], "cost": costs, "xy": xy, "pi": row["pi"]}
+        chunk = {"x": x, "xs": xs, "y": y, "raw_labels": raw, "shift_hard": sh,
+                 "names": data27.NAMES, "cases": [row], "inputs": [inp], "skipped": []}
+        weights = np.zeros((len(data27.NAMES) + 1,
+                            len(model27.SALTS) * len(model27.ARMS) * len(model27.TARGETS)))
+        weights[1, :] = 1
+        shift = [i for i, (_, target, arm) in enumerate(
+            (s, t, a) for s in model27.SALTS for t in model27.TARGETS for a in model27.ARMS)
+            if target != "difficulty" and arm in ("CT", "CTSF")]
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(data27, "iter_chunks", lambda *a, **k: iter((chunk,))), \
+             patch.object(data27, "new_specs", lambda pool: ((f, n, j),)):
+            actual = run27.run_pool("id", None, set(), (list(data27.NAMES), weights, shift), tmp, 1, 1)
+            self.assertEqual((actual["admitted"], actual["rows"]), (1, 28))
+            p = Path(tmp) / "id"
+            z = np.load(p / "score" / "chunk-0000.npz", allow_pickle=False)
+            self.assertEqual(z["y"].shape, (28, 3))
+            self.assertEqual(z["shifted_hard"].tolist(), sh.tolist())
+            got = json.loads(gzip.decompress((p / "edges-and-inputs.jsonl.gz").read_bytes()))
+            self.assertEqual(got["raw_labels"], raw.tolist())
+            self.assertEqual(got["pi"], list(row["pi"]))
+            self.assertEqual(got["cost"], [list(x) for x in c])
+            self.assertEqual(got["shift_open"], sh.tolist())
+            self.assertEqual(got["target_rows"], y.tolist())
+
+
+if __name__ == "__main__":
+    unittest.main()

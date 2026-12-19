@@ -1,0 +1,89 @@
+"""Consolidate the frozen lossless numeric per-edge score file without refitting."""
+import argparse,hashlib,json
+from pathlib import Path
+from zipfile import ZipFile,ZIP_DEFLATED,ZipInfo
+import numpy as np
+
+POOLS=('id','annulus','ripple','checkerboard')
+SHIFTS=('excluded','optional')
+ARMS_SHIFT=('CT','CTSF')
+
+def digest(p):
+    h=hashlib.sha256()
+    with p.open('rb') as f:
+        for b in iter(lambda:f.read(1<<20),b''):h.update(b)
+    return h.hexdigest()
+
+def main(src,p):
+    p.mkdir(parents=True,exist_ok=False)
+    R=0;groups=0; by={}; files=[]
+    for name in POOLS:
+        pool=src/name
+        o=json.loads((pool/'complete.json').read_text())
+        rows=o['rows'];cases=o['admitted']
+        R+=rows;groups+=cases;by[name]=(rows,cases)
+        files.extend((name,q) for q in sorted((pool/'score').glob('*.npz')))
+    schema={}
+    def new(name,shape,dtype):
+        k=p/(name+'.npy');schema[name]=k
+        return np.lib.format.open_memmap(k,mode='w+',dtype=dtype,shape=shape)
+    log=new('logits',(R,5,3,5),'<f8')
+    sh=new('shifted_logits',(R,5,2,2),'<f8')
+    y=new('target_labels',(R,3),'i1')
+    raw=new('exact_labels',(R,),'i1')
+    hard=new('shifted_hard',(R,),'i1')
+    ends=new('endpoints',(R,2),'u1')
+    sizes=new('size_by_case',(groups,),'u1')
+    ids=new('immutable_case_id',(groups,),'S64')
+    ns=new('family_by_case',(groups,),'S40')
+    ps=new('pool_by_case',(groups,),'S16')
+    off=new('case_edge_offsets',(groups+1,),'<i8')
+    off[0]=0
+    i=j=0;qty={name:[0,0] for name in POOLS}
+    axes=None
+    for name,f in files:
+        with np.load(f,allow_pickle=False) as q:
+            fields=[tuple(q[k].tolist()) for k in ('salts','targets','arms')]
+            if axes is None:axes=fields
+            if fields!=axes:raise ValueError('axes changed')
+            x=q['logits']; z=q['shifted_logits'];raw1=q['raw_labels']; reach=q['shifted_hard']
+            C=json.loads(q['cases_json'].item());l=len(x)
+            if l<1 or len(C)<1:raise ValueError('empty chunk')
+            log[i:i+l]=x
+            for a,t in enumerate(SHIFTS):
+                for b,arm in enumerate(ARMS_SHIFT):
+                    sh[i:i+l,:,a,b]=z[:,:,axes[1].index(t),axes[2].index(arm)]
+            y[i:i+l]=q['y'];raw[i:i+l]=raw1;hard[i:i+l]=reach
+            at=0
+            for c in C:
+                n=c['n'];m=n*(n-1)//2
+                if c['lo']!=at or c['hi']!=at+m or c['pool']!=name:
+                    raise ValueError('case-edge join changed')
+                ends[i+at:i+at+m]=np.stack(np.triu_indices(n,1),axis=1)
+                off[j+1]=i+at+m;sizes[j]=n;ids[j]=c['id'];ns[j]=c['family'];ps[j]=name
+                at+=m;j+=1
+            if at!=l:raise ValueError('missing edges')
+            qty[name][0]+=l;qty[name][1]+=len(C);i+=l
+    assert i==R and j==groups
+    assert {k:tuple(v) for k,v in qty.items()}==by
+    assert all(np.isfinite(a).all() for a in (log,sh))
+    for a in (log,sh,y,raw,hard,ends,sizes,ids,ns,ps,off):a.flush()
+    for n,v in zip(('salts','targets','arms','shifted_targets','shifted_arms'),[*axes,SHIFTS,ARMS_SHIFT]):
+        np.save(p/(n+'.npy'),np.asarray(v),allow_pickle=False);schema[n]=p/(n+'.npy')
+    f=p/'SkeinLab-0027-heldout-scores.npz'
+    with ZipFile(f,'w',compression=ZIP_DEFLATED,compresslevel=3,allowZip64=True) as z:
+        for name,k in sorted(schema.items()):z.write(k,name+'.npy')
+    with np.load(f,allow_pickle=False) as z:
+        for name,k in schema.items():
+            a=np.load(k,mmap_mode='r',allow_pickle=False);b=z[name]
+            assert a.dtype==b.dtype and a.shape==b.shape and np.array_equal(a,b),name
+            del b
+    data=dict(file=f.name,bytes=f.stat().st_size,sha256=digest(f),graphs=groups,edges=R,
+              pool_rows=by,float64_logits=int(R)*75,float64_shift_logits=int(R)*20,
+              source_chunks=len(files))
+    (p/'SCORE-INDEX.json').write_text(json.dumps(data,sort_keys=True,indent=2)+'\n')
+    print(json.dumps(data),flush=True)
+
+if __name__=='__main__':
+    a=argparse.ArgumentParser();a.add_argument('private',type=Path);a.add_argument('new_out',type=Path)
+    b=a.parse_args();main(b.private,b.new_out)
