@@ -1,0 +1,27 @@
+{
+  "base_multi": 283,
+  "base_status": {
+    "finite-survivor": 1,
+    "killed": 2,
+    "vacuous-fixed-corpora": 6
+  },
+  "base_surviving_multi": 31,
+  "case_ledger_sha256": "92e0a9492810034266f2fde6155c71bbe5720a22915b3196b6220fcddf3229c6",
+  "development_cases": 6360,
+  "development_rows": 375180,
+  "expanded_multi": 310,
+  "expanded_status": {
+    "finite-survivor": 9,
+    "killed": 1,
+    "vacuous-fixed-corpora": 3
+  },
+  "expanded_surviving_multi": 190,
+  "expanded_wins_ties_losses": [
+    222,
+    6057,
+    81
+  ],
+  "hard_E": 26506,
+  "headroom_delta": "9/8741",
+  "new_column_rules": 13
+}

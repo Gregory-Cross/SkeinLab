@@ -1,0 +1,75 @@
+{
+  "bindings": {
+    "Parent freeze text": {
+      "bytes": 6440,
+      "sha256": "234f4db0123af6399cbda3067aefbb4f417bc76d020f43cc7151a71a4b329ef9"
+    },
+    "T0/base/COLUMN-BLOCKS.tsv": {
+      "bytes": 45982,
+      "sha256": "552d4f5937a8cf420ed11bce4884a655fafbf2882b2b3de91a37fc22c6fff14b"
+    },
+    "T0/dev/READY.json": {
+      "bytes": 1864,
+      "sha256": "a9cdab7fa84fb5906033f47509060049944688b6d1548278370d02a281523e04"
+    },
+    "T0/dev/SCHEMA.json": {
+      "bytes": 29394,
+      "sha256": "bcee2de68391ca87de0eccb47298825eb0399919480e27cecf0cbaf8ebd02bfa"
+    },
+    "T0/dev/X.npy": {
+      "bytes": 1500720128,
+      "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+    },
+    "T0/dev/bench.npz": {
+      "bytes": 1145628,
+      "sha256": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819"
+    },
+    "T0/pinned bounds18_check.py": {
+      "bytes": 8126,
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+    },
+    "T0/pinned label19.py": {
+      "bytes": 18655,
+      "sha256": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b"
+    },
+    "T2/base/rules-frozen.json": {
+      "bytes": 51259,
+      "sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472"
+    },
+    "T2/expanded/rules-frozen.json": {
+      "bytes": 42971,
+      "sha256": "2b0eef8759b4522b1773db62fd30e4900662e20a9fa39618156f5ffd5763bf27"
+    },
+    "T5A/development feature array": {
+      "bytes": 120057728,
+      "sha256": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662"
+    },
+    "T5A/emitter.py": {
+      "bytes": 16694,
+      "sha256": "48b15c36002ed9745bd826945985453e26cce45027d8703bb17be826269b935c"
+    },
+    "T5A/metadata": {
+      "bytes": 9358,
+      "sha256": "d2569e66b84da5de01d6e3875ec1c1d08e0ca142bad1e84cae1a43e8e8d33e64"
+    },
+    "T5B/development feature array": {
+      "bytes": 48023168,
+      "sha256": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1"
+    },
+    "T5B/emitter.py": {
+      "bytes": 10378,
+      "sha256": "67c45ab011bd9be16c011838d6966d98507705688164c79d00ec0b760ce005fa"
+    },
+    "T5B/metadata": {
+      "bytes": 8070,
+      "sha256": "da4e95640ef59bb541526be727ff42ad6277ec3fb46d9b5ac77b534eccd0796d"
+    }
+  },
+  "claim": "SOURCE",
+  "note": "Owner/R2 on-PC bindings were checked at the card level by the coordinator. This per-track file binds later frozen data and software; the X.npy digest is the T0 checked historical value, carried here from its READY envelope, not a new independent hash.",
+  "public_pins": {
+    "0025": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+    "0027": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+    "freeze": "b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7"
+  }
+}

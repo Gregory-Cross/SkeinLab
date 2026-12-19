@@ -1,0 +1,54 @@
+"""Replay all archive members by SHA-256, ignoring decompressor packet boundaries."""
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter_ns
+import json
+import subprocess
+import sys
+import tarfile
+
+def expected(stage):
+    refs={}
+    for p in sorted(stage.rglob('*')):
+        if p.is_dir():
+            if p.is_symlink():
+                for q in sorted(p.rglob('*')):
+                    if q.is_file():
+                        refs[q.relative_to(stage).as_posix()]=q
+            continue
+        if not p.is_file():raise ValueError('bad member '+str(p))
+        refs[p.relative_to(stage).as_posix()]=p
+    return refs
+
+def sha(f):
+    h=sha256();N=0
+    for b in iter(lambda:f.read(1<<20),b''):
+        h.update(b);N+=len(b)
+    return N,h.hexdigest()
+
+def main(root,path):
+    t=perf_counter_ns()
+    refs=expected(root/'stage')
+    seen=set();members={}
+    D=subprocess.Popen(['zstd','-dc'], stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+    C=subprocess.Popen([sys.executable,'-B',str(Path(__file__).with_name('archive_zip30.py')),'emit',str(root)],stdout=D.stdin)
+    D.stdin.close()
+    with tarfile.open(fileobj=D.stdout,mode='r|') as arc:
+        for e in arc:
+            if e.isdir():continue
+            if not e.isfile() or e.name not in refs or e.name in seen:
+                raise ValueError('unexpected archive member '+e.name)
+            seen.add(e.name)
+            f=arc.extractfile(e)
+            with refs[e.name].open('rb') as v:
+                got=sha(f);want=sha(v)
+                if got!=want or got[0]!=e.size:raise ValueError('archive member changed '+e.name)
+            members[e.name]={'bytes':got[0],'sha256':got[1]}
+    while D.stdout.read(1<<20): pass
+    D.stdout.close()
+    if C.wait()!=0 or D.wait()!=0 or seen!=set(refs):
+        raise ValueError(('decompression or membership error',len(seen),len(refs)))
+    path.write_text(json.dumps(members,sort_keys=True,separators=(',',':'))+'\n',encoding='utf-8')
+    print({'verified_archive_members':len(members),'wall_ns':perf_counter_ns()-t})
+
+if __name__=='__main__':main(Path(sys.argv[1]),Path(sys.argv[2]))

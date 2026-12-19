@@ -1,0 +1,67 @@
+"""Independent integer roll-up for the public T5B score receipt."""
+import argparse,csv,json,math
+from collections import defaultdict
+from fractions import Fraction
+from pathlib import Path
+import statistics
+
+def rows(path):
+    return csv.DictReader(path.open())
+
+def emit(path,head,vals):
+    with path.open("w") as f:
+        w=csv.writer(f,lineterminator="\n");w.writerow(head);w.writerows(vals)
+
+def main(raw,out):
+    out.mkdir(parents=True,exist_ok=True)
+    ap=defaultdict(lambda:[0]*9)
+    for r in rows(raw/"INSTANCE-AP.csv"):
+        for fac,n in (("*","*"),(r["family"],r["n"])):
+            for arm,s in (("hi",r["ap_hi_1e12"]),("lo",r["ap_lo_1e12"])):
+                a=ap[r["column"],arm,fac,n]
+                a[0]+=1;a[1]+=int(r["valid"])
+                if s:
+                    c=int(r["control_ap_1e12"]);s=int(s)
+                    a[2]+=1;a[3]+=s;a[4]+=c;a[5]+=s>c;a[6]+=s==c;a[7]+=s<c;a[8]+=1
+    emit(out/"AP-COUNTS.csv",["column","direction","family","n","cases_seen","edge_rows_available_unscreened","cases_scored","ap_sum_1e12","control_ap_sum_1e12","wins","ties","losses","paired_cases"],((*k,*v) for k,v in sorted(ap.items())))
+    lookup={(r["column"],r["direction"]):r for r in rows(raw/"SUMMARY.csv")}
+    for (col,arm,fac,n),v in ap.items():
+        if fac=="*" and v[2]:
+            a=lookup[col,arm]
+            assert int(a["scored_instances"])==v[2] and v[5]+v[6]+v[7]==v[2]
+            assert all(int(a[k])==v[i] for k,i in (("wins",5),("ties",6),("losses",7)))
+            assert math.isclose(float(a["macro_ap"]), v[3]/(v[2]*10**12),abs_tol=1e-14)
+            assert math.isclose(float(a["control_ap"]), v[4]/(v[2]*10**12),abs_tol=1e-14)
+    names=["E_protected_concordant","E_protected_tied","E_protected_total","O_R_concordant","O_R_tied","O_R_total"]
+    phys=defaultdict(lambda:[0]*10)
+    for r in rows(raw/"PHYSICS.csv"):
+        for n in ("*",r["n"]):
+            a=phys[n,r["q"]];a[0]+=1
+            for j,key in enumerate(names,1):a[j]+=int(r[key])
+            a[7]+=int(r["E_protected_total"])>0
+            a[8]+=int(r["E_protected_total"])>0 and int(r["E_protected_total"])==int(r["E_protected_concordant"])
+            a[9]+=int(r["O_R_total"])>0 and int(r["O_R_total"])==int(r["O_R_concordant"])
+    emit(out/"PHYSICS-COUNTS.csv",["n","q","instances",*names,"E_protected_informative","E_protected_strictly_separated_cases","O_R_strictly_separated_cases"],((*k,*v) for k,v in sorted(phys.items())))
+    timed=list(rows(raw/"TIMING.csv"));n=len(timed)
+    for k in range(0,n,640):
+        subset=timed[k:k+640]; emit(out/f"CASES-{k//640:02}.csv",list(subset[0]),(r.values() for r in subset))
+    times=[int(r["emit_ns"]) for r in timed]
+    stat=dict(instances=n,emit_ns_sum=sum(times),emit_ns_median=statistics.median(times),orbit_completed=sum(r["orbit_completed"]=="True" for r in timed),landscape_applicable=sum(r["landscape_applicable"]=="True" for r in timed),cones_applicable=sum(r["cones_applicable"]=="True" for r in timed))
+    (out/"COMPLETION.json").write_text(json.dumps(stat,indent=2)+"\n")
+    for k in ("symmetry_ns","landscape_ns","cones_ns"):
+        v=[int(r[k]) for r in timed];stat[k+"_sum"]=sum(v);stat[k+"_median"]=statistics.median(v)
+    pt=[int(r["emit_ns"]) for r in rows(raw/"PHYSICS.csv") if r["q"]=="1/1"];stat["physics_ns_sum"]=sum(pt);stat["physics_ns_median"]=statistics.median(pt)
+    (out/"COMPLETION.json").write_text(json.dumps(stat,indent=2)+"\n")
+    for fname in ("OLD-CORRELATIONS.csv","PHYSICS-OLD-CORRELATIONS.csv"):
+        if not (raw/fname).exists():continue
+        data=list(rows(raw/fname));first=tuple(data[0])[0]; peaks=[]
+        for k,r in enumerate(data):
+            v=[(key,float(x)) for key,x in r.items() if key!=first and x!="" and math.isfinite(float(x))]
+            peaks.append((r[first],*max(v,key=lambda z:abs(z[1]))) if v else (r[first],"",""))
+        emit(out/("PEAKS-"+fname),[first,"old_column","r"],peaks)
+        for k in range(0,len(data),2):
+            emit(out/(fname[:-4]+f"-{k//2:02}.csv"),list(data[0]),(r.values() for r in data[k:k+2]))
+    print(json.dumps(stat,sort_keys=True))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("raw",type=Path);p.add_argument("public",type=Path);a=p.parse_args();main(a.raw,a.public)

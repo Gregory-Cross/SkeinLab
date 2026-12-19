@@ -1,0 +1,54 @@
+{
+  "verification": "PowerShell Get-FileHash SHA256 on acer1, then comparison before use. DIRECTION matched the verified binding member. No private content posted.",
+  "acer1_review_root_relative": [
+    {
+      "path": "_relay/inputs/owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "path": "_relay/inputs/owner-lines/owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "path": "_relay/inputs/owner-record-2026-12-19-skeinlab-b2-mostly-dot.json",
+      "sha256": "eb2772df0ebb0412833d77793b3bf6210ddc5d40d6196f74efebf22b6637d41a"
+    },
+    {
+      "path": "_relay/inputs/owner-lines/owner-record-2026-12-19-skeinlab-b2-mostly-dot.jsonl",
+      "sha256": "237e82450e335ea538fe3733188ce8fd6666e1aee95d46c2bf44cedd4255e3cd"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-SKEINLAB-B2-DIRECTION/OUTPUT_BINDINGS.json",
+      "sha256": "65a63d3974b869e320a3a01a12e5b88504c9cc084e995344521f65b1e19eb731"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-SKEINLAB-B2-DIRECTION/DIRECTION.md",
+      "sha256": "ad98e47e2b5ae9ef93534e21881bed37522b04d30f197fd01801f9eb8aebd7ca"
+    },
+    {
+      "path": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "path": "2026-12-16-CLAUDE-A-DOT-CODING-1-R1/DOT-RULES-R1.md",
+      "sha256": "23ab8e785c72841739f0368435deff21624eb6c4d25f1bd53ca015d16345491d"
+    }
+  ],
+  "pinned_commits": {
+    "dot/0025-full-catalogue": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+    "dot/0027-attribution": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+    "dot/0030-b2-program:frozen": "b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7"
+  },
+  "freeze_sha256": "234f4db0123af6399cbda3067aefbb4f417bc76d020f43cc7151a71a4b329ef9",
+  "bench_manifest_sha256": {
+    "dev/READY.json": "a9cdab7fa84fb5906033f47509060049944688b6d1548278370d02a281523e04",
+    "tiny/READY.json": "e60b7cfb38621ca97b5540c502d5a9690cc8b674fa3382dff9cac7bbd4ab53c8",
+    "random/READY.json": "e27958de72b736ca8096523dd6b73051cb017a0df29ebdccc7872eec0a72a62c",
+    "tiny/FEATURES-READY.json": "6982bdced1705a25e44613aed607bb1b3b6e50b1ac06c6d058ff975ebea8b3a2",
+    "random/FEATURES-READY.json": "8e7fa67c87ce2350dfefd838aa867093f24ed98387dec9b6a9e4a8076200cf28"
+  },
+  "local_track_input_manifest": {
+    "path": "TRACK_INPUTS.json",
+    "sha256": "dee8c199672e3da190ee9dcc7db66bdcdd9b7780282c45cbba8be58d2c1f0cb6"
+  }
+}

@@ -1,0 +1,201 @@
+"""Independent finite checker. Does not import proposer or scoring."""
+from itertools import combinations, permutations, product
+from time import perf_counter_ns
+
+def require(yes, name):
+    if not yes:
+        raise ValueError(name)
+
+def signature(deg, pairs, boundary):
+    # The DSU operates on *all touched vertices*. A component with zero
+    # degree-one endpoints is a cycle (even if it touches the boundary).
+    parent = list(range(len(deg)))
+
+    def find(v):
+        while parent[v] != v:
+            v = parent[v]
+        return v
+
+    for i, j in pairs:
+        parent[find(j)] = find(i)
+    groups = {}
+    for v, d in enumerate(deg):
+        if d:
+            x = groups.setdefault(find(v), [])
+            if d == 1:
+                x.append(v)
+    if any(len(x) != 2 for x in groups.values()):
+        return None
+    return (tuple(deg[v] for v in boundary),
+            tuple(sorted(map(tuple, groups.values()))))
+
+def side_minima(C,E,S,V,owner):
+    # Instead of proposer DFS over ordered edges, choose the two incident
+    # edges of each interior vertex and independently enumerate the
+    # boundary-only subset. Incident choices must agree on overlaps.
+    n = len(C)
+    K = len(owner)
+    owned = [E[p] for p in owner]
+    marks = tuple(1 << q for q in range(K))
+    inc = [[q for q, ep in enumerate(owned) if i in ep] for i in V]
+    internal = sum(set(marks[j] for block in inc for j in block))
+    leftover = [q for q in range(K) if not marks[q] & internal]
+    opts = [[marks[a] | marks[b] for a,b in combinations(T,2)] for T in inc]
+    local = {}
+    total = 0
+    # Bound owned edges separately; the product is pruned by full mutual
+    # agreement with all earlier interior vertices.
+    forbidden = [sum(marks[q] for q in T) for T in inc]
+
+    def commit(mand, bad, i):
+        nonlocal total
+        if i != len(V):
+            for selected in opts[i]:
+                reject = forbidden[i] ^ selected
+                if not ((selected & bad) or (reject & mand)):
+                    commit(mand | selected, bad | reject, i + 1)
+            return
+        for flag in range(1 << len(leftover)):
+            combo = mand
+            for bit, q in enumerate(leftover):
+                if flag & (1 << bit):
+                    combo |= marks[q]
+            degree = [0] * n
+            pairs = []
+            cost = 0
+            for q, (a,b) in enumerate(owned):
+                if combo & marks[q]:
+                    degree[a] += 1
+                    degree[b] += 1
+                    cost += C[a][b]
+                    pairs.append((a,b))
+            if any(degree[s] > 2 for s in S):
+                continue
+            descriptor = signature(degree,pairs,S)
+            if descriptor is None:
+                continue
+            total += 1
+            if descriptor not in local:
+                local[descriptor] = [[None]*K,[None]*K,cost]
+            item = local[descriptor]
+            item[2] = min(item[2],cost)
+            for q in range(K):
+                vals = item[int(bool(combo & marks[q]))]
+                if vals[q] is None or cost < vals[q]:
+                    vals[q] = cost
+    commit(0,0,0)
+    return local,total
+
+def admissible(S,p,q):
+    ds, ms = p
+    dt, mt = q
+    if len(ms) == 0 or len(mt) == 0 or any(a+b != 2 for a,b in zip(ds,dt)):
+        return False
+    parts = [{v} for v,d in zip(S,ds) if d == 1]
+    for a,b in ms+mt:
+        P = next(X for X in parts if a in X)
+        Q = next(X for X in parts if b in X)
+        if P != Q:
+            parts.remove(P)
+            parts.remove(Q)
+            parts.append(P|Q)
+    return len(parts) == 1
+
+def rank_replay(compat):
+    rt = rf = 0
+    for d, p in compat.items():
+        I = sorted({a for a,b in p})
+        J = sorted({b for a,b in p})
+        require(len(I) <= 3 and len(J) <= 3, "rank block exceeds three")
+        # Row/column additive offsets leave the number of finite transversals
+        # equal to the number of minima in the weighted block.
+        sub = 0
+        for k in range(1,min(len(I),len(J))+1):
+            for lc in combinations(I,k):
+                for rc in combinations(J,k):
+                    cnt = sum(all((a,b) in p for a,b in zip(lc,t))
+                              for t in permutations(rc))
+                    if cnt == 1:
+                        sub = max(sub,k)
+        rt += sub
+        rectangles = []
+        for i in range(1,len(I)+1):
+            for j in range(1,len(J)+1):
+                for a in combinations(I,i):
+                    for b in combinations(J,j):
+                        z = set(product(a,b))
+                        if z <= p:
+                            rectangles.append(z)
+        for k in range(1,min(len(I),len(J))+1):
+            if any(set.union(*cs) == p for cs in combinations(rectangles,k)):
+                rf += k
+                break
+        else:
+            raise ValueError("no rectangle cover")
+    return [rt,rf]
+
+def verify(C,E,proof):
+    # E is a caller-verified allowed support. It is not inferred from labels.
+    t = perf_counter_ns()
+    n = len(C)
+    require(4 <= n <= 12 and all(len(row)==n for row in C), "matrix shape")
+    require(all(type(C[i][j]) is int and C[i][j] == C[j][i] and
+                (i != j or C[i][j] == 0) for i in range(n) for j in range(n)),
+            "not symmetric integral costs")
+    require(E == tuple(sorted(set(E))) and
+            all(0 <= a < b < n for a,b in E), "malformed support")
+    S,L,R = map(tuple,proof["separator"])
+    require(1 <= len(S) <= 4 and L and R and
+            tuple(sorted(S+L+R)) == tuple(range(n)) and
+            list(S) == sorted(S) and list(L) == sorted(L) and list(R) == sorted(R),
+            "disjoint separator with two nonempty interiors required")
+    require(not any((a in L and b in R) or (a in R and b in L) for a,b in E),
+            "edge crosses the separator")
+    oo = [[],[]]
+    for i,(a,b) in enumerate(E):
+        oo[int(a in R or b in R)].append(i)
+    require(oo == proof["owned"] and all(len(s) <= 18 for s in oo),
+            "wrong or over-budget edge ownership")
+    A,B = [side_minima(C,E,S,V,O) for V,O in zip((L,R),oo)]
+    allA, countA = A
+    allB, countB = B
+    require([countA,countB]==proof["part_paths"],"missing or forged path count")
+    replay = []
+    for ALL in (allA,allB):
+        replay.append([[list(d), [list(p) for p in m], *ALL[d,m]]
+                       for d,m in sorted(ALL)])
+    require(replay == proof["tables"], "path table is incomplete or incorrect")
+    compatible_pairs = []
+    compat = {}
+    for a,b in product(allA,allB):
+        if admissible(S,a,b):
+            compatible_pairs.append((a,b))
+            compat.setdefault(a[0],set()).add((a,b))
+    require(len(compatible_pairs) == proof["compatible_pairs"],
+            "compatibility count")
+    require(rank_replay(compat) == proof["rank"],"rank evidence mismatch")
+    opt = min((allA[a][2] + allB[b][2] for a,b in compatible_pairs),default=None)
+    require(opt == proof["opt"] and opt is not None, "common optimum infeasible/wrong")
+    rows = []
+    for i, owned in enumerate(oo):
+        my, oth = (allA,allB) if not i else (allB,allA)
+        actual = compatible_pairs if not i else [(b,a) for a,b in compatible_pairs]
+        for j,p in enumerate(owned):
+            minus = min([my[a][0][j]+oth[b][2] for a,b in actual
+                         if my[a][0][j] is not None],default=None)
+            plus = min([my[a][1][j]+oth[b][2] for a,b in actual
+                        if my[a][1][j] is not None],default=None)
+            strict = minus is not None and (plus is None or plus > minus)
+            independent = strict and not any(el[1][j] is not None and
+                            (el[0][j] is None or el[0][j] >= el[1][j])
+                            for el in my.values())
+            pointwise = strict
+            for b in oth:
+                aclass = [my[a] for a,t in actual if t == b]
+                in_values = [entry[1][j] for entry in aclass if entry[1][j] is not None]
+                if in_values and not any(entry[0][j] is not None and
+                                         entry[0][j] < min(in_values) for entry in aclass):
+                    pointwise = False
+            rows.append([p,minus,plus,int(independent),int(pointwise),int(strict)])
+    require(sorted(rows) == proof["rows"], "missing/forged strict conclusion")
+    return perf_counter_ns()-t

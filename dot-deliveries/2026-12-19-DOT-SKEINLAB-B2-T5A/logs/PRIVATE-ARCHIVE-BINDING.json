@@ -1,0 +1,31 @@
+{
+  "archive_name": "SkeinLab-0030-T5A-replay.zip",
+  "bytes": 34240758,
+  "sha256": "97cf83ce2586c11a1699e397c1156f9fa94641312dfaff117c923ec006b6b0ab",
+  "entries": {
+    "dev_features.npy": {
+      "bytes": 120057728,
+      "sha256": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662"
+    },
+    "ap_by_case.npz": {
+      "bytes": 1321687,
+      "sha256": "cced282c8e2b4b2e7c84dfcf47259fba20613616dbd0481ed8f500d51ff692e4"
+    },
+    "correlations.npz": {
+      "bytes": 225778,
+      "sha256": "6769ca3198fd01ab6f15c9064fd7bbed7b9245c5a9a3eb82cf06dabedb580e09"
+    },
+    "CORRELATIONS.csv": {
+      "bytes": 802676,
+      "sha256": "2fb62bf4d200fca8620d4c21c9e0b06ddf0141336cf279c25945dfe348a3c685"
+    },
+    "LP-LEAKAGE-AUDIT.csv": {
+      "bytes": 585630,
+      "sha256": "00d48bbbfa035db3c6f6524b74776ce10889ce5a1b404b97d4cc07556cf819fa"
+    }
+  },
+  "public_shards": {
+    "EMIT-CASES.csv": 16,
+    "AP-TOTALS.csv": 2
+  }
+}

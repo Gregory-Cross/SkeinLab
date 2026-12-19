@@ -1,0 +1,11 @@
+**STATUS: COMPLETE, author evidence only.** Synthetic PASS; development prototypes produced finite hypotheses, not certified rule exclusions. The base/expanded headroom comparison was 283→310 hard-E hits out of 26,506; no held-out was opened.
+
+**SOURCE.** T2 used one private Ultra-effort subagent for the search, check and packaging, delegated and checked by the Dot. Working entry opened the card workspace at 2026-12-19T09:36:30Z; implementation receipt began 2026-12-19T09:38:53Z; comparisons/readback completed 2026-12-19T09:46:22Z. Cloud Linux, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, scikit-learn 1.8.0; single-thread numerical settings. No project source changes or other agents contacted.
+
+**SOURCE.** The initial falsifier runs completed the search and locked both rule JSON files, then stopped when an adversary's NumPy int64 action could not serialize. Input conversion and JSON scalar serialization only were fixed; both unchanged lock SHAs were checked before rerunning falsification, and neither search was rerun. The two status strings for no fixed-corpus trigger are now reported honestly as vacuous, not as an absent attempted test.
+
+**SOURCE.** All killed edges independently re-enumerated on n≤8. Three representative named dev case/edge entries per finite survivor were checked using existing exact forced-subtour and exchange checkers; forced-S accepted all 30 rule-case entries. All 375,180 endpoint context index pairs and the 6,360 partner tables matched T0. Code, documented input hashes, rule locks, tables and archive digest are in this delivery.
+
+Lessons: The 392 old nonconstant duplicate slots are 168 groups, so 224 disappear when retaining one representative. Two different rules can die on the same tied edge; report witnesses and independent cases, not just failed rule multiplicity. Typed contextual atoms can change meaning when the support changes: do not transfer exclusions to residual contexts as if their original rule conditions survived.
+
+New ideas: Train fits to nominate checked certificate ingredients (which forced LP cut or exact exchange pattern to verify) instead of targeting final E labels. Before a proof task, require a nonvacuous trigger in positive-cost tied instances at each development scale, and include holdback families with different nearest-neighbour and relaxation structure.

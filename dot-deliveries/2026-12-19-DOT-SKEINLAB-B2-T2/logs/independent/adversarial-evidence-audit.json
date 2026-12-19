@@ -1,0 +1,12 @@
+{
+  "all_entries": 2432,
+  "checked_per_arm": {
+    "base": 896,
+    "expanded": 1536
+  },
+  "distinct_cost_matrices": 934,
+  "every_seed_move_acceptance_and_hash_reconstructed": true,
+  "exact_protected_sets_recomputed_via_direct_tour_enumeration": true,
+  "nonrestart_evaluator_margin_reemission": "NOT RUN",
+  "restart_scores_reemitted_on_audited_finite_pool": 152
+}

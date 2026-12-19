@@ -1,0 +1,127 @@
+{
+  "archive": "SkeinLab-0030-T3-Full-Receipts.zip",
+  "bytes": 811351,
+  "members": {
+    "logs/SUMMARY.json": {
+      "bytes": 65117,
+      "sha256": "30dcb9b6be381ace049d42c41316bfd95d5c57902d4bdc7f30814c9735d24f67"
+    },
+    "logs/cases-00.jsonl": {
+      "bytes": 103410,
+      "sha256": "95b3d935578639637f37fd06bccf226fd15c52eb337ed79cf186742fb311fb3d"
+    },
+    "logs/cases-01.jsonl": {
+      "bytes": 118580,
+      "sha256": "a7a13ccb2082e1641f6df5f2cd0d925df483813ad5b3d3ba489660c7bafd6e8a"
+    },
+    "logs/cases-02.jsonl": {
+      "bytes": 110160,
+      "sha256": "bffd21d9b0574544973cbb9dd87781eca4dace554add6634cc1f16ee1fa999ad"
+    },
+    "logs/cases-03.jsonl": {
+      "bytes": 105892,
+      "sha256": "9e61bf07cc03d0a19069f6dc8c7a120a8dadb5875936cd288222e6cc1b4b1bc1"
+    },
+    "logs/cases-04.jsonl": {
+      "bytes": 126497,
+      "sha256": "f1be8e8e32e1befbd57b664f42c50fbccf7a9bb0f599a40a6b42e324db9195f0"
+    },
+    "logs/cases-05.jsonl": {
+      "bytes": 104704,
+      "sha256": "f2f59ab5038d8fada1648cf4ca99890fd917b968c46e1c32530c4da786ba95b7"
+    },
+    "logs/cases-06.jsonl": {
+      "bytes": 115739,
+      "sha256": "2949e99e832331ac31d7fcaae2c7ea778e5eb64aca298276b3638003ec8f2628"
+    },
+    "logs/cases-07.jsonl": {
+      "bytes": 127650,
+      "sha256": "af430b67d5eb24c2342d75eaf231c47cf3d04d53727c20588b40fe01591424aa"
+    },
+    "logs/cases-08.jsonl": {
+      "bytes": 115747,
+      "sha256": "aa6230add3130b5720bab7528627299016c68cd99e6c66bdd6da6f9e5b607097"
+    },
+    "logs/cases-09.jsonl": {
+      "bytes": 121589,
+      "sha256": "8e156da5e07399f69382e3e84d3d0dfb61ee8089eba6f62535acd82dce34fbe8"
+    },
+    "logs/cases-10.jsonl": {
+      "bytes": 102178,
+      "sha256": "27d06ab42621308b6569aec803c35d5ba86bac4bf0383f4f060b4d065df5241f"
+    },
+    "logs/cases-11.jsonl": {
+      "bytes": 102259,
+      "sha256": "50e6094c28b87dab503cfdb76597873354fd55430eaba83810ddb5ee75a0daf0"
+    },
+    "logs/cases-12.jsonl": {
+      "bytes": 88470,
+      "sha256": "88fe282f9aec903b6ebfd13f268d4ba122bcc7a533b52a118f34730431c2e8d1"
+    },
+    "logs/cases-13.jsonl": {
+      "bytes": 103101,
+      "sha256": "638be4a45f5b058368a39923204a87f382d5f8840e59b2bff2ee15fb458c75f7"
+    },
+    "logs/cases-14.jsonl": {
+      "bytes": 130592,
+      "sha256": "b8f69488daac684e5bc56770140af1a41ca504bd155600fa835d0176fd208838"
+    },
+    "logs/cases-15.jsonl": {
+      "bytes": 82369,
+      "sha256": "38629158d2ca7f327f4f0b9ba2c81a024f9ad5f7973b1f47577631e1ae03c958"
+    },
+    "logs/cases-16.jsonl": {
+      "bytes": 88251,
+      "sha256": "d16fa43e141e86633af9c8d4c7276733d1507c990f2ee678baa13989751ffd3f"
+    },
+    "logs/cases-17.jsonl": {
+      "bytes": 72455,
+      "sha256": "810fe56811b205d85e87f4dc94cd813a50af4b9c4cb87d86a3c795af7635e02e"
+    },
+    "logs/cases-18.jsonl": {
+      "bytes": 87118,
+      "sha256": "048eaba95a4c1bdac432b6d22fed8ebc27da533b2b64ea13739e5cb2c9f66da1"
+    },
+    "logs/cases-19.jsonl": {
+      "bytes": 102226,
+      "sha256": "bbcda710d8cfcde4d19d8671f57695fcab6149b67cfd442c05a12d9ce7884a57"
+    },
+    "logs/cases-20.jsonl": {
+      "bytes": 105589,
+      "sha256": "0321018d51727884843b0b4e5855fce61a1cf3416e8d182184d53a3a86e99d37"
+    },
+    "logs/cases-21.jsonl": {
+      "bytes": 136212,
+      "sha256": "93b5a5b8d57d0397d8585627d4bf519663d59556c90ac29bf626b034ffefb0d9"
+    },
+    "logs/cases-22.jsonl": {
+      "bytes": 65686,
+      "sha256": "d10eb94c0610c789a39468baa98fbaeb4f5df554e9382f663b620dc8ec37b6a3"
+    },
+    "logs/cases-23.jsonl": {
+      "bytes": 58081,
+      "sha256": "573d292d0b663fb58450ed62826e8df97f6ea66c9a3e51833b7f42648e8e97f7"
+    },
+    "logs/cases-24.jsonl": {
+      "bytes": 52715,
+      "sha256": "d943bd991052d58a1648912a8c428d643e97500eb966b45306814944ed1725f2"
+    },
+    "logs/seeds-00.jsonl": {
+      "bytes": 46584,
+      "sha256": "670403c141780aa0dbc85ad8ea7c9fa9dae292c0cafcc3914a4fd2460b320050"
+    },
+    "logs/seeds-01.jsonl": {
+      "bytes": 41087,
+      "sha256": "98b141d194004d666b2a4d1f4d0b62808b16f62d9a13bd4edb6e99b783454a5d"
+    },
+    "logs/seeds-02.jsonl": {
+      "bytes": 5607,
+      "sha256": "6abba5b3913e807b12e16e0dcfd72ba411c75a2eb9df0a11b662ecc9bcc906bc"
+    },
+    "state_mask.npz": {
+      "bytes": 86896,
+      "sha256": "d2c9a6425484fc2668e83dac16d815843f41e19b2d3591d058438a72235a122e"
+    }
+  },
+  "sha256": "100f41d6c21e34787fb9d858ea55d734c55b46f34011ce30e0a49d2725c234ff"
+}

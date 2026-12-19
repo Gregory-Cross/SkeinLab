@@ -1,0 +1,314 @@
+{
+  "any-02": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "any-03": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 23
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 3
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "any-05": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 18
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 51
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "any-06": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 7
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "any-08": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 31
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 1
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-01": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 7014,
+          "graphs_applicable": 312,
+          "graphs_attempted": 330,
+          "triggered_edges": 40
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 32
+        }
+      }
+    },
+    "counterexample_relabelled": true,
+    "status": "killed"
+  },
+  "multi-02": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 23
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 1
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-03": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-04": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-05": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 18
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 15
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-06": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 24
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 1
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-07": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 25
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 41
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-08": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12110,
+          "graphs_applicable": 494,
+          "graphs_attempted": 512,
+          "triggered_edges": 21
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 3060,
+          "graphs_applicable": 302,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  }
+}

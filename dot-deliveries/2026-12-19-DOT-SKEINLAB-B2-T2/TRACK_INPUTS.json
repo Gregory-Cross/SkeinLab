@@ -1,0 +1,141 @@
+{
+  "claim": "SOURCE",
+  "members": [
+    {
+      "bytes": 8926,
+      "name": "card-text-read-copy",
+      "sha256": "11b1495082e00e5dda60f5e3de1fcd9f8fdd71e29a99959819f91ac292c38391",
+      "source": "CARD.md"
+    },
+    {
+      "bytes": 10495,
+      "name": "direction-read-copy",
+      "sha256": "6e8ea759c7c7b606bb002973bfb2793ebd344bb25c6001913f9d6cee76390abe",
+      "source": "DIRECTION.md"
+    },
+    {
+      "bytes": 41,
+      "name": "verified-remote-freeze-pointer",
+      "sha256": "f656c093e70086ca3b9c84d099255a0ad0a07a3cf96ca016050542c24bf7999c",
+      "source": "REMOTE_FREEZE"
+    },
+    {
+      "bytes": 1864,
+      "name": "T0 complete manifest",
+      "sha256": "a9cdab7fa84fb5906033f47509060049944688b6d1548278370d02a281523e04",
+      "source": "bench/dev/READY.json"
+    },
+    {
+      "bytes": 1145628,
+      "name": "T0 dev instances and edge labels",
+      "sha256": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+      "source": "bench/dev/bench.npz"
+    },
+    {
+      "bytes": 1500720128,
+      "name": "T0 pinned X",
+      "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+      "source": "bench/dev/X.npy"
+    },
+    {
+      "bytes": 4985612,
+      "name": "T0 dev context indices",
+      "sha256": "b5a5ecf49b1480427ead814b227f8badbad765616ba0fde58fc4ec57702f6347",
+      "source": "bench/dev/context.npz"
+    },
+    {
+      "bytes": 58495,
+      "name": "T0 tiny inputs and exact labels",
+      "sha256": "aa5425f851d9b5b58f3121bb357101c14110e62e55017b21a68380c924eeb9bc",
+      "source": "bench/tiny/bench.npz"
+    },
+    {
+      "bytes": 41040128,
+      "name": "T0 tiny fit tape",
+      "sha256": "cf40bc963ed0c389fe125034a0050c5b63d80ee19eb11f48d05364c1596c83cd",
+      "source": "bench/tiny/X.npy"
+    },
+    {
+      "bytes": 44244,
+      "name": "T0 random inputs and exact labels",
+      "sha256": "9b89fe09b43d57f57e9199e84b3c1d723ecca04b4428dea8bb8e94581a9bfd05",
+      "source": "bench/random/bench.npz"
+    },
+    {
+      "bytes": 50176128,
+      "name": "T0 random fit tape",
+      "sha256": "f624f241eae219833faf13e6ac2c337c4b973855cbe3863f1889dd5198b01c23",
+      "source": "bench/random/X.npy"
+    },
+    {
+      "bytes": 3072,
+      "name": "T0 independent exact adversary",
+      "sha256": "4f15db4a66922cf00ec8aee8be04db78c6c0f6f74545fb5da48b4724112347f8",
+      "source": "bench/adversary30.py"
+    },
+    {
+      "bytes": 45982,
+      "name": "0027 provenance",
+      "sha256": "552d4f5937a8cf420ed11bce4884a655fafbf2882b2b3de91a37fc22c6fff14b",
+      "source": "work/T2/input/column-blocks.tsv"
+    },
+    {
+      "bytes": 16406,
+      "name": "0025 provenance duplicate list",
+      "sha256": "c6230ef51d47ed92be620bac86ff5d972e4edfac1b1689cf32b6c59eb785394b",
+      "source": "work/T2/input/prior-duplicates.json"
+    },
+    {
+      "bytes": 120057728,
+      "name": "T5A emitted values",
+      "sha256": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+      "source": "work/T5A/private/dev_features.npy"
+    },
+    {
+      "bytes": 16694,
+      "name": "T5A source code",
+      "sha256": "48b15c36002ed9745bd826945985453e26cce45027d8703bb17be826269b935c",
+      "source": "work/T5A/emitter.py"
+    },
+    {
+      "bytes": 9358,
+      "name": "T5A metadata",
+      "sha256": "d2569e66b84da5de01d6e3875ec1c1d08e0ca142bad1e84cae1a43e8e8d33e64",
+      "source": "work/T5A/feature_metadata.json"
+    },
+    {
+      "bytes": 48023168,
+      "name": "T5B emitted values",
+      "sha256": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1",
+      "source": "work/T5B/logs/features5b.npy"
+    },
+    {
+      "bytes": 10378,
+      "name": "T5B source code",
+      "sha256": "67c45ab011bd9be16c011838d6966d98507705688164c79d00ec0b760ce005fa",
+      "source": "work/T5B/emit5b.py"
+    },
+    {
+      "bytes": 8070,
+      "name": "T5B metadata",
+      "sha256": "da4e95640ef59bb541526be727ff42ad6277ec3fb46d9b5ac77b534eccd0796d",
+      "source": "work/T5B/logs/features5b-metadata.json"
+    },
+    {
+      "bytes": 5358,
+      "name": "T1 literal checker",
+      "sha256": "1bcaa75310113081ddc2a703283fcd870d6e6783ddd21e27ece3ae8fee4c4b87",
+      "source": "work/T1/scratch/check_t1.py"
+    },
+    {
+      "bytes": 15416,
+      "name": "T1 author runner",
+      "sha256": "742f256899068fda01b982db701d5a19529b77f705b9b6a25ba67daef474fc48",
+      "source": "work/T1/scratch/run_t1.py"
+    }
+  ],
+  "note": "Card/DIRECTION digests here describe the cloud read copies. The original Windows input digests are reported in the parent delivery. No held-out inputs.",
+  "public_freeze": "b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7",
+  "upstream_attribution_id": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+  "upstream_full_catalogue_id": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2"
+}

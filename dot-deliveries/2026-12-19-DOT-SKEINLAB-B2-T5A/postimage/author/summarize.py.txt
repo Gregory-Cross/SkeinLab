@@ -1,0 +1,103 @@
+"""Re-derive small public T5A headline tables from the logged sufficient data."""
+import csv
+from collections import Counter
+from statistics import median
+from pathlib import Path
+import argparse
+import json
+
+def read(p):
+    paths=[p] if p.is_file() else sorted(p.parent.glob(p.stem+".part-*"+p.suffix))
+    if not paths: raise FileNotFoundError(p)
+    rows=[]
+    for part in paths:
+        with part.open(newline="",encoding="utf-8") as f:
+            rows.extend(csv.DictReader(f))
+    return rows
+
+def exists(p):
+    return p.is_file() or any(p.parent.glob(p.stem+".part-*"+p.suffix))
+def main(args):
+    p=args.directory
+    m=json.loads((p/"feature_metadata.json").read_text())
+    refs=json.loads(args.schema.read_text())["names"]
+    L=p/"logs" if (p/"logs").is_dir() and not exists(p/"EMIT-CASES.csv") else p
+    E=read(L/"EMIT-CASES.csv")
+    A=read(L/"AP-TOTALS.csv")
+    if len(E)!=6360 or len(refs)!=1000:
+        raise ValueError("wrong evidence cardinality")
+    D={}
+    if exists(L/"CORRELATIONS.csv"):
+        R=read(L/"CORRELATIONS.csv")
+        if len(R)!=40: raise ValueError("wrong full correlations cardinality")
+        for r in R:
+            vals=[(abs(float(r[f"old_{i}"])),i,float(r[f"old_{i}"])) for i in range(1000) if r[f"old_{i}"]]
+            j=max(vals,key=lambda v:(v[0],-v[1])) if vals else None
+            D[r["new_feature"]]=None if j is None else (j[0],refs[j[1]],j[2])
+    else:
+        R=read(L/"CORRELATION-BLOCK-MAX.csv")
+        if len(R)!=40*10: raise ValueError("wrong summaries cardinality")
+        for r in R:
+            name=r["feature"]
+            curr=D.setdefault(name,None)
+            if r["best_legacy_index"]:
+                j=int(r["best_legacy_index"]); v=float(r["signed_r"])
+                cand=(abs(v),j,v)
+                if curr is None or (cand[0],-cand[1])>(curr[0],-curr[1]):
+                    D[name]=cand
+        D={name:(None if v is None else (v[0],refs[v[1]],v[2])) for name,v in D.items()}
+    by=Counter(x["lp_status"] for x in E)
+    aud=[x for x in E if x["lp_audit_requested"]=="True"]
+    verified=sum(x["lp_rational_verified"]=="True" for x in aud)
+    frac=sum(x["is_metric"]=="1" for x in E)
+    times={s:median(int(x[s]) for x in E)/1e6 for s in ("emit_ns","polyhedral_ns","proximity_ns","tropical_ns","algebraic_ns","tropical_pivot_ns","tropical_witness_ns","svd_ns","nmf_ns","lune_ns","knn_ns","triangle_ns")}
+    print("**SOURCE.**",len(E),"development cases; metric",frac,", LP status",dict(by),", rational witness",
+          verified,"/",len(aud),"requested cases; median per-case milliseconds",times,".")
+    if exists(L/"LP-LEAKAGE-AUDIT.csv"):
+        solved=[r for r in read(L/"LP-LEAKAGE-AUDIT.csv") if r["lp_done"]=="1"]
+        nn,ex,integral,posit,zprotect=(len(solved),
+          sum(r["value_agrees_with_exact_optimum_within_1e-5"]=="1" for r in solved),
+          sum(r["integral_primal"]=="1" for r in solved),
+          sum(int(r["primal_positive_E"]) for r in solved),
+          sum(int(r["primal_zero_protected"]) for r in solved))
+    else:
+        z=[x for x in read(L/"LP-AUDIT-TOTALS.csv") if x["cohort"]=="all"]
+        if len(z)!=1 or int(z[0]["graphs"])!=6360: raise ValueError("bad LP audit totals")
+        nn,ex,integral,posit,zprotect=(int(z[0][k]) for k in
+              ("lp_done","value_agrees_to_1e-5","integral","positive_on_E","zero_on_protected"))
+    print("**SOURCE.** Post-score only: LP objective agrees approximately with the exact optimum on",
+          ex,"/",nn,"available cases; integral-primal cases",integral,"; positive-on-E edges",posit,
+          "; zero-on-protected edges",zprotect,".")
+    for r in A:
+        n=int(r["matched_cases"])
+        if int(r["wins"])+int(r["ties"])+int(r["losses"])!=n:
+            raise AssertionError("paired win/tie/loss denominator")
+        if n:
+            a=float(r["sum_ap"])/n
+            c=float(r["sum_cost_ap"])/n
+            if abs(a-float(r["mean_ap"]))>1e-12 or abs(c-float(r["mean_cost_ap"]))>1e-12 or abs(a-c-float(r["raw_lift"]))>1e-12:
+                raise AssertionError("AP totals do not rederive")
+            if c < 1 and abs((a-c)/(1-c)-float(r["headroom_lift"]))>1e-10:
+                raise AssertionError("headroom not reproducible")
+    dd={str(x["name"]):str(x["family"]) for x in m}
+    totals={}
+    for cohort in ("all","metric","nonmetric"):
+        print("\n###",cohort)
+        print("| Family | Descriptive best feature/sign | AP / cost | Raw / headroom lift | W/T/L | Paired cases | nearest legacy abs(r) |")
+        print("|---|---|---|---|---|---:|---|")
+        for fam in dict.fromkeys(dd.values()):
+            rows=[r for r in A if dd[r["feature"]]==fam and r["cohort"]==cohort and r["matched_cases"]!="0"]
+            if not rows: continue
+            r=max(rows,key=lambda r:float(r["mean_ap"]))
+            co=D[r["feature"]]
+            co=("constant" if co is None else f"{co[0]:.6f} ({co[1]})")
+            hr=("undefined" if not r["headroom_lift"] else f"{float(r['headroom_lift']):+.6f}")
+            print(f"| {fam} | {r['feature']} {r['sign']} | {float(r['mean_ap']):.6f} / {float(r['mean_cost_ap']):.6f} | {float(r['raw_lift']):+.6f} / {hr} | {r['wins']}/{r['ties']}/{r['losses']} | {r['matched_cases']} | {co} |")
+    C=[(r,D[r["feature"]]) for r in A if r["cohort"]=="all" and r["headroom_lift"] and D[r["feature"]] is not None]
+    good=[(r,co) for r,co in C if co[0]<.98 and float(r["headroom_lift"])>=.01]
+    print("\n**SOURCE.** Frozen development display gate (AP headroom >=.01 plus max |r|<.98):",len(good),"sign-specific scores.")
+    for r,co in sorted(good,key=lambda q:float(q[0]["headroom_lift"]),reverse=True):
+        print(f"- {r['feature']} {r['sign']}: {float(r['headroom_lift']):+.6f} headroom, max |r| {co[0]:.6f} ({co[1]}), {r['wins']}/{r['ties']}/{r['losses']} W/T/L.")
+if __name__=="__main__":
+    p=argparse.ArgumentParser(); p.add_argument("directory",type=Path); p.add_argument("--schema",type=Path,required=True)
+    main(p.parse_args())

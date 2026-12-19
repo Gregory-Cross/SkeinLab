@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 3 ]]; then echo 'usage: archive30.sh BENCH NEW_OUTPUT PUBLIC_MANIFEST'; exit 2; fi
+bench="$(realpath "$1")"
+out="$2"
+manifest="$3"
+mkdir "$out"
+out="$(realpath "$out")"
+stage="$out/stage"
+mkdir "$stage"
+for cohort in dev tiny random; do
+  mkdir "$stage/$cohort"
+  test -s "$bench/$cohort/READY.json"
+  for item in "$bench/$cohort"/*; do
+    [[ -f "$item" ]] || continue
+    name="$(basename "$item")"
+    case "$name" in
+      X.npy|targets.npy|index.json|cost-matrices.jsonl.gz|SCHEMA.json|bench.npz|context*.npz|CASE-CENSUS.csv|*COUNTS.json|*READY.json|DIGEST-CHECK.json|AUDIT-KEY-CHECK.json|plan.json)
+        ln -s "$(realpath "$item")" "$stage/$cohort/$name";;
+    esac
+  done
+done
+ln -s "$(realpath "$bench/dev/receipts")" "$stage/dev/receipts"
+author="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+tar -C "$stage" --dereference --hard-dereference --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cf - dev tiny random \
+  | zstd -T1 -3 -q \
+  | python -B "$author/archive_zip30.py" pack "$out" "$out/ARCHIVES.json"
+if [[ "$(realpath "$manifest")" != "$out/ARCHIVES.json" ]]; then
+  cp "$out/ARCHIVES.json" "$manifest"
+fi

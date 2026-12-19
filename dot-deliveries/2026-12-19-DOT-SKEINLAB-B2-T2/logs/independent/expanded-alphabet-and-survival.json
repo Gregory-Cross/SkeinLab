@@ -1,0 +1,51 @@
+{
+  "base": {
+    "invariance_passed": 440,
+    "multi_scope_union": [
+      283,
+      31
+    ],
+    "near_correlations_rechecked": 164,
+    "new_exact_aliases": [],
+    "rule_lock_before_numbered_trial_files": true,
+    "states": {
+      "admitted": 178,
+      "constant": 53,
+      "exact-development-duplicate": 224,
+      "near-development-duplicate": 164,
+      "no-invariant-emitter": 381
+    },
+    "status_counts": {
+      "finite-survivor": 1,
+      "killed": 2,
+      "vacuous-fixed-corpora": 6
+    }
+  },
+  "expanded": {
+    "invariance_passed": 468,
+    "multi_scope_union": [
+      310,
+      190
+    ],
+    "near_correlations_rechecked": 166,
+    "new_exact_aliases": [
+      [
+        "b2a_metric_status",
+        "c18__hyperdelta__metric_triangle_check"
+      ]
+    ],
+    "rule_lock_before_numbered_trial_files": true,
+    "states": {
+      "admitted": 204,
+      "constant": 53,
+      "exact-development-duplicate": 225,
+      "near-development-duplicate": 166,
+      "no-invariant-emitter": 408
+    },
+    "status_counts": {
+      "finite-survivor": 9,
+      "killed": 1,
+      "vacuous-fixed-corpora": 3
+    }
+  }
+}

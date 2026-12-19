@@ -1,0 +1,10 @@
+{
+  "freeze_commit": "b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7",
+  "benchmark_sha256": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+  "dev_features_sha256": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+  "feature_count": 40,
+  "development_cases": 6360,
+  "development_rows": 375180,
+  "jobs": 2,
+  "emitter_sha256": "48b15c36002ed9745bd826945985453e26cce45027d8703bb17be826269b935c"
+}

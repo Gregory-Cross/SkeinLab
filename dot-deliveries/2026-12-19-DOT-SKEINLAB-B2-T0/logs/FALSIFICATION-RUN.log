@@ -1,0 +1,22 @@
+2026-12-19T09:39:45Z
+tiny {"E": 3103, "O": 4386, "R": 2771, "begin": "2026-12-19T09:39:46Z", "brute_force_crosschecks": 948, "end": "2026-12-19T09:39:46Z", "graphs": 948, "groups": [{"actual": 792, "colors": 3, "cycle_histogram": {"2": 24, "3": 50, "4": 20, "6": 15, "7": 10, "10": 1}, "labelled": 59049, "n": 5, "orbits": 792}, {"actual": 156, "colors": 2, "cycle_histogram": {"3": 264, "5": 340, "7": 40, "9": 60, "11": 15, "15": 1}, "labelled": 32768, "n": 6, "orbits": 156}], "hard_E": 0, "rows": 10260, "screen_available": false, "screen_excluded": 0}
+random {"E": 7492, "O": 2225, "R": 2827, "begin": "2026-12-19T09:39:46Z", "brute_force_crosschecks": 512, "end": "2026-12-19T09:39:47Z", "graphs": 512, "groups": [{"exact_duplicate_ids": 0}], "hard_E": 0, "rows": 12544, "screen_available": false, "screen_excluded": 0}
+tiny 1 948
+tiny 101 948
+tiny 201 948
+tiny 301 948
+tiny 401 948
+tiny 501 948
+tiny 601 948
+tiny 701 948
+tiny 801 948
+tiny 901 948
+tiny 948 948
+random 1 512
+random 101 512
+random 201 512
+random 301 512
+random 401 512
+random 501 512
+random 512 512
+2026-12-19T09:40:31Z

@@ -1,0 +1,162 @@
+from collections import defaultdict
+from decimal import Decimal
+from fractions import Fraction
+from hashlib import sha256
+from pathlib import Path
+import csv
+import json
+import sys
+from zipfile import ZipFile, ZIP_DEFLATED
+from shutil import copy2
+
+here=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parent
+out=here/"delivery"
+(out/"logs").mkdir(parents=True,exist_ok=True)
+(out/"postimage"/"author").mkdir(parents=True,exist_ok=True)
+for f in (here/"postimage"/"author").glob("*.py.txt"):
+    copy2(f,out/"postimage"/"author"/f.name)
+for f in (here/"logs").glob("*"):
+    if f.is_file() and f.name not in ("certificates.jsonl","edges.csv","scan.csv"):
+        copy2(f,out/"logs"/f.name)
+for f in ["METHOD.md"]:
+    copy2(here/f,out/f)
+copy2(here/"chain-smoke-capsule.jsonl",out/"logs"/"chain-smoke-capsule.jsonl")
+copy2(here/"render30.py",out/"postimage"/"author"/"render30.py.txt")
+
+def q(x):
+    return f"{x:,}"
+
+def ms(x):
+    return f"{Decimal(x)/Decimal(1000000):.3f}"
+
+def pc(a,b):
+    return ("undefined (zero headroom)" if not b else
+            f"{a}/{b} ({Decimal(100)*Decimal(a)/Decimal(b):.1f}%)")
+
+def jpath(folder):
+    return json.loads(Path(folder).read_text())
+
+s=jpath(out/"logs"/"summary.json")
+tot=s["totals"]
+with (out/"logs"/"cases.csv").open() as f:
+    rs=list(csv.DictReader(f))
+with (here/"logs"/"edges.csv").open() as f:
+    edge=list(csv.DictReader(f))
+assert s["completed"]==len(rs)
+assert sum(int(r["fixed_complement"]) for r in edge)==tot["new_context"]
+assert sum(int(r["fixed_piece"]) for r in edge)==tot["new_global"]
+assert sum(int(r["same_state"]) for r in edge)==tot["new_same"]
+assert not any(r["original_label"]!="E" for r in edge if int(r["fixed_complement"]))
+rank=s["by_rank"]
+same_rank=[]
+for key in rank:
+    a,b=map(int,key.split(":"))
+    cohort=[r for r in rs if int(r["minor_rank"])==a and int(r["factor_rank"])==b]
+    changed={int(r["new_global"]) for r in cohort}
+    if len(changed)>1:
+        lo=min(cohort,key=lambda p:int(p["new_context"]))
+        hi=max(cohort,key=lambda p:int(p["new_context"]))
+        same_rank.append((key,lo,hi))
+r=["# T4 results: checked min-plus separator joins","",
+   ("**SOURCE — Verdict.** On the frozen eligible prefix, "
+    f"{q(s['completed'])} complete case certificates replayed. "
+    f"Fixed-complement gluing proved {q(tot['new_context'])} new exclusions "
+    f"and strict same-state comparison proved {q(tot['new_same'])}. The complete fixed-piece join, which may change both forests, proved {q(tot['new_global'])}. "
+    f"All arms protected all {q(tot['optional']+tot['required'])} labelled O/R edges. "
+    "This is a scoped weighted dynamic-programming experiment, not a new rank theorem or a general speedup."),"",
+   "## Applicability and held-fixed comparison","",
+   f"**SOURCE.** The scan inspected {q(s['scanned'])} cases from a pool of {q(s['data_available'])}, in the original pinned order"
+   + (" and stopped at the frozen 96-eligible cap." if s["completed"]==96 else " and exhausted the scan below the eligible cap."),
+   f"Skip counts: n cap {q(s['selection_counts']['n-above-cap'])}, combined edge cap {q(s['selection_counts']['edges-above-combined-cap'])}, no allowed cut meeting all constraints {q(s['selection_counts']['no-budgeted-cut'])}. In the eligible cohort there were {q(tot['hard'])} hard E, {q(tot['optional'])} O and {q(tot['required'])} R.",
+   f"Cases where the fixed-complement arm improved the screen: {q(s['screen_wins'])}/{q(s['completed'])}; fixed-complement wins vs same-state: {q(s['context_vs_same_wins'])}, ties {q(s['completed']-s['context_vs_same_wins'])}, losses 0. The complete fixed-piece reference won against the fixed-complement arm on {q(s['global_vs_context_wins'])} of {q(s['completed'])} cases.",
+   f"Additional coverage in the eligible hard-E headroom: fixed-complement {pc(tot['new_context'],tot['hard'])}; same-state {pc(tot['new_same'],tot['hard'])}; complete fixed-piece reference {pc(tot['new_global'],tot['hard'])}. No corpus applicability rate was measured: every inspected case qualified, but the rest of the pool was not screened for separators by T4.",
+   f"Of the complete fixed-piece exclusions, {q(tot['impossible_with_edge'])} edge attempts had no residual feasible tour through the edge, rather than merely a higher-cost tour. This counts edges, not instances.",
+   f"Predicted no cut on complete support (synthetic controls confirm); predicted some cuts on screened support ({q(s['completed'])} found).","",
+   "| k | cases | hard E | same-state | fixed complement | fixed piece |",
+   "|---:|---:|---:|---:|---:|---:|"]
+for k,z in sorted(s["by_k"].items()):
+    r.append("| "+" | ".join(q(x) for x in [int(k),z["cases"],z["hard"],z["new_same"],z["new_context"],z["new_global"]])+" |")
+r.extend(["","| Family | cases | hard E | same-state | fixed complement | fixed piece |",
+          "|---|---:|---:|---:|---:|---:|"])
+for k,z in sorted(s["by_family"].items()):
+    r.append("| "+k+" | "+" | ".join(q(z[x]) for x in ("cases","hard","new_same","new_context","new_global"))+" |")
+dif=[e for e in edge if int(e["fixed_piece"])>int(e["fixed_complement"])]
+if dif:
+    bycase=defaultdict(list)
+    for e in dif:
+        bycase[e["case"]].append(e)
+    r.extend(["","**SOURCE — Exact separation.** The complete fixed-piece reference alone closed these edges; the universal pointwise test failed for at least one compatible right state:"])
+    for case,pairs in sorted(bycase.items()):
+        r.append("- `"+case+"`: "+"; ".join(
+            "edge "+x["u"]+"–"+x["v"]+" (avoid "+x["avoid_cost"]+", force "+x["force_cost"]+")"
+            for x in pairs)+".")
+r.extend(["","**SOURCE — Cost and replay.** "
+          f"T4 proposal total was {ms(tot['proposal_ns'])} ms; independent boundary replay {ms(tot['replay_ns'])} ms; inherited cheap-screen replay {ms(tot['screen_ns'])} ms. "
+          f"The sum of these is {ms(tot['proposal_ns']+tot['replay_ns']+tot['screen_ns'])} ms. "
+          "Timing excludes cohort selection, scoring, disk, serialized standalone replay, and Python startup; no runtime baseline or speed claim. "
+          f"The original and residual optimum and every residual conditional force/avoid minimum were independently checked by enumerating tours for {q(s['brute_checked'])} tiny eligible cases. "
+          "Every other completed case also checked all E/O/R labels and the original optimum against the pinned exact development scorer. "
+          "All cases, named by matrix ID, and every evaluated residual edge are in `logs/cases.csv` and `logs/edges-*.csv`. ","",
+          "## Does tropical rank explain closures?", "",
+          "| (minor, factor) rank | cases | hard E | same-state | fixed complement | fixed piece |",
+          "|---|---:|---:|---:|---:|---:|"])
+for k,z in sorted(rank.items(),key=lambda p:tuple(map(int,p[0].split(":")))):
+    r.append("| "+k.replace(":",", ")+" | "+" | ".join(q(z[x]) for x in ("cases","hard","new_same","new_context","new_global"))+" |")
+r.extend(["","**INFERENCE.** Descriptor-sample rank is structural and omits the cost of competing alternatives. Our fixed-support tie/strict control kept rank (1,1) while exclusions changed from 0 to 2."])
+if same_rank:
+    key,lo,hi=max(same_rank,key=lambda v:int(v[2]["new_global"])-int(v[1]["new_global"]))
+    r.append(f"**SOURCE.** Even the eligible development sample varied within rank {key.replace(':',', ')}: "
+       f"{lo['case']} had {lo['new_global']} complete fixed-piece exclusions while {hi['case']} had {hi['new_global']}. "
+       "This is a separating example, not a broad statistical correlation estimate.")
+else:
+    r.append("**SOURCE.** This development slice did not show two different closure counts within the same reported rank pair. It does not test general predictive value.")
+r.extend(["","**PROPOSED.** Treat gluing as an after-screen, only-if-a-cut-exists proof arm. "
+         "To learn anything beyond replay fidelity, compare certificate cost and availability on an independently frozen family-matched panel and isolate cases where fixed complement materially outperforms cheap same-state checks. "
+         "Do not substitute field ranks or use this exact scorer as a fit feature.",""])
+(out/"RESULTS.md").write_text("\n".join(r))
+digest = sha256((here/"logs"/"certificates.jsonl").read_bytes()).hexdigest()
+before=(out/"logs"/"start-utc").read_text().strip()
+after=(out/"logs"/"end-utc").read_text().strip()
+(out/"HANDOFF.md").write_text(
+   f"**COMPLETE — SOURCE.** {s['completed']} T4 certificates independently replayed; fixed-complement {tot['new_context']}, same-state {tot['new_same']}, zero protected exclusions. Development only.\n\n"
+   f"**SOURCE.** Trial task start {before} UTC; complete {after} UTC. "
+   "Agent T4 ran at Ultra (inherited GPT-6.2 Sol); stand-alone checker shares only the receipt convention and checked input with the proposer. These are author-side experiments, not an independent external review. "
+   f"Private replay certificate stream SHA-256 `{digest}`. Literature, ownership and tie proofs in METHOD.md.\n\n"
+   "Lessons: **INFERENCE.** Applicability lives in the certified residual support, and least cost alone does not imply substitute compatibility.\n"
+   "New ideas: **PROPOSED.** Make topology an abstention gate and measure replay cost against simpler local certificates on the same eligible strata.\n")
+def shards(file):
+    with (here/"logs"/file).open("rb") as f:
+        head = f.readline()
+        num = 0
+        size = 0
+        dst = None
+        for line in f:
+            if size==0 or size+len(line)>80000:
+                if dst is not None:
+                    dst.close()
+                num += 1
+                dst = (out/"logs"/f"{Path(file).stem}-{num:02}.csv").open("wb")
+                dst.write(head)
+                size = len(head)
+            dst.write(line)
+            size += len(line)
+        if dst is not None:
+            dst.close()
+
+for file in ("edges.csv","scan.csv"):
+    shards(file)
+arc=here/"T4-private-replay.zip"
+private=["certificates.jsonl","cases.csv","edges.csv","scan.csv","summary.json"]
+raw={}
+with ZipFile(arc,"w",compression=ZIP_DEFLATED,compresslevel=7) as z:
+    for file in private:
+        p=here/"logs"/file
+        z.write(p.as_posix(),arcname=file)
+        raw[file]={"bytes":p.stat().st_size,"sha256":sha256(p.read_bytes()).hexdigest()}
+with ZipFile(arc) as z:
+    assert z.testzip() is None
+    assert all(sha256(z.read(f)).hexdigest()==raw[f]["sha256"] for f in private)
+manifest={"filename":arc.name,"bytes":arc.stat().st_size,"sha256":sha256(arc.read_bytes()).hexdigest(),
+          "members":raw}
+(out/"logs"/"PRIVATE-REPLAY-BINDINGS.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
+# Root adds card and freeze seals.

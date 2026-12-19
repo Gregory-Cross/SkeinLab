@@ -1,0 +1,134 @@
+"""Build public readable T0 evidence and seal after private archive verification."""
+from datetime import datetime, timezone
+from pathlib import Path
+from hashlib import sha256
+import csv
+import json
+import shutil
+import subprocess
+import sys
+
+from bench30 import hash_file, read, utc
+from replay_counts30 import inspect
+
+def write(path,obj):
+    path.write_text(json.dumps(obj,indent=2,sort_keys=True)+'\n',encoding='utf-8')
+
+def shard_csv(src,dst,name,limit=90000):
+    paths=[]
+    def dump(h,body):
+        p=dst/f'{name}-CENSUS-{len(paths)+1:03}.csv'
+        p.write_text(h+''.join(body),encoding='utf-8')
+        paths.append(p)
+    with src.open('r',encoding='utf8') as inp:
+        h=inp.readline();size=len(h.encode());body=[]
+        for line in inp:
+            n=len(line.encode())
+            if body and size+n>limit:
+                dump(h,body);body=[];size=len(h.encode())
+            size+=n;body.append(line)
+        if body:dump(h,body)
+    return paths
+
+def split_members(items,out,limit=90000):
+    paths=[];body=[];L=0
+    def dump():
+        p=out/f'ARCHIVE-MEMBERS-{len(paths)+1:03}.jsonl'
+        p.write_text(''.join(body),encoding='utf-8')
+        paths.append(p)
+    for k,v in sorted(items.items()):
+        s=json.dumps({'path':k,**v},sort_keys=True,separators=(',',':'))+'\n'
+        if body and L+len(s.encode())>limit:
+            dump();body=[];L=0
+        body.append(s);L+=len(s.encode())
+    if body:dump()
+    return paths
+
+def copy(s,d):
+    if d.exists():raise ValueError('refused delivery overwrite '+str(d))
+    return shutil.copy2(s,d)
+
+def ver(r):
+    return subprocess.check_output(r,text=True).splitlines()[0].strip()
+
+def main(here,root,out,archives):
+    logs=out/'logs';logs.mkdir(exist_ok=True)
+    post=out/'postimage'/'author';post.mkdir(parents=True,exist_ok=True)
+    srcfiles=('setup30.py','bench30.py','feature_bridge.py','adversary30.py','controls30.py','replay_counts30.py',
+              'archive30.sh','archive_zip30.py','archive_verify30.py','deliver30.py')
+    for n in srcfiles:copy(here/n,post/(n+'.txt'))
+    for n in ('DEV-RUN.log','FALSIFICATION-RUN.log','CONTROLS.log','setup.log','ARCHIVE-VERIFY.log'):
+        if n=='DEV-RUN.log':
+            # Keep the complete diagnostics, replacing only ephemeral local path prefixes.
+            (logs/n).write_text((here/n).read_text().replace(str(here)+'/', '<scratch>/'),encoding='utf-8')
+        else:copy(here/n,logs/n)
+    for n in ('ARCHIVES.json',):copy(archives/n,logs/n)
+    check=read(root/'dev'/'DIGEST-CHECK.json')
+    copy(root/'dev'/'DIGEST-CHECK.json',logs/'DEV-DIGEST-CHECK.json')
+    copy(root/'dev'/'AUDIT-KEY-CHECK.json',logs/'DEV-AUDIT-KEY-CHECK.json')
+    copy(root/'dev'/'SCHEMA.json',out/'SCHEMA.json')
+    bound=read(here/'base'/'PINNED.json')
+    write(out/'INPUT_BINDINGS.json',{'claim':'SOURCE','bound_parent_inputs':
+        'Owner records, DIRECTION.md, R2/R1 and freeze verified by card coordinator; see card-level INPUT_BINDINGS.json.',
+        'public_dev_sources':bound,'scope':'Only development data were scored or admitted; no prior holdout inputs, per-edge labels, per-edge scores or private archives opened.'})
+    allcounts={}
+    rs={}
+    for c in ('dev','tiny','random'):
+        cs=shard_csv(root/c/'CASE-CENSUS.csv',logs,c.upper())
+        allcounts[c]=inspect(cs)
+        for f in ('READY.json','BENCH-COUNTS.json','FEATURES-READY.json','FEATURES-COUNTS.json'):
+            if (root/c/f).exists():copy(root/c/f,logs/(c.upper()+'-'+f))
+        rs[c]=read(root/c/'BENCH-COUNTS.json')
+        for k in ('graphs','rows','E','O','R','screen_excluded','hard_E'):
+            if rs[c][k]!=allcounts[c]['total'][k]:raise ValueError((c,k,'public bench replay disagreement'))
+    write(logs/'REPLAY-COUNTS.json',allcounts)
+    members=read(archives/'ARCHIVE-MEMBERS.json')
+    shards=split_members(members,logs)
+    write(logs/'ARCHIVE-MEMBERS-SEAL.json',{'claim':'SOURCE','member_count':len(members),
+        'all_members_json':hash_file(archives/'ARCHIVE-MEMBERS.json'),
+        'readable_shards':{p.name:hash_file(p) for p in shards}})
+    D=rs['dev'];T=rs['tiny'];R=rs['random']
+    tool_versions={tool:ver(cmd) for tool,cmd in {
+        'Python':['python','--version'],'git':['git','--version'],'zstd':['zstd','--version'],
+        'tar':['tar','--version'],'platform':['uname','-smr']}.items()}
+    import numpy,scipy,sklearn
+    tool_versions.update(NumPy=numpy.__version__,SciPy=scipy.__version__,scikit_learn=sklearn.__version__)
+    a=read(archives/'ARCHIVES.json')
+    start=(logs/'DEV-RUN.log').read_text().splitlines()[0]
+    end=utc()
+    (out/'RESULTS.md').write_text(f"""# T0 results
+
+**Verdict: development bytes reproduced and finite falsification bench ready.** All three deterministic published digests matched. All {T['graphs']+R['graphs']:,} tiny/random exact records agreed with enumerating every anchored undirected tour.
+
+| SOURCE | graphs | edge rows | E | O | R | cheap screen E | hard E |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0025 development | {D['graphs']:,} | {D['rows']:,} | {D['E']:,} | {D['O']:,} | {D['R']:,} | {D['screen_excluded']:,} | {D['hard_E']:,} |
+| tiny exhaustive up to vertex relabelling | {T['graphs']:,} | {T['rows']:,} | {T['E']:,} | {T['O']:,} | {T['R']:,} | unavailable | unavailable |
+| generated random n=7 and 8 | {R['graphs']:,} | {R['rows']:,} | {R['E']:,} | {R['O']:,} | {R['R']:,} | unavailable | unavailable |
+
+**SOURCE.** Development sources were the 0025 final and historical code-lock commits plus twelve individually bound legacy libraries. The exact published X.npy, targets.npy, and the original compressed matrix file all match. Original index byte-match: {check['index.json']['byte_match']} (time metadata; case fields independently cross-checked). Public development census logs identify all completed cases and reconstruct every displayed count. Zero protected losses in the cheap screen. An initial comparison of the audit objects failed only on Python integer class keys versus their historical JSON string encoding. The canonicalized dictionaries match exactly (logs/DEV-AUDIT-KEY-CHECK.json), without changing any data. The pinned audit matched on all {D['rows']:,} target/receipt positions and its independent exact-vs-permutation/cheap checker controls covered {D['upstream_audit']['first_per_family_n8_oracle_and_checker_controls']} development cases.
+
+**SOURCE.** The exhaustive bench covers 59,049 labelled n=5 costs 1..3 and 32,768 labelled n=6 costs 1..2, giving 792 and 156 representatives, respectively. These exactly match the independent Burnside census. The seeded random set contains {R['graphs']} labelled samples, with {R['groups'][0]['exact_duplicate_ids']} duplicate raw-matrix IDs. No test pool is hidden; this is finite development/falsification evidence only. All historical and generated features have the original 1,000-column order; screen status is intentionally unavailable on the generated falsification panels.
+
+**SOURCE.** Fixture tests checked 40,272 graph-local partner/reconnection entries, six DP-vs-brute tests, the feature and screen bridge, three malformed refusals, the planted false exclusion and repeatable no-kill budget exit. The adversary is available, capped, reproducible, and was exercised on fixtures here; rule-specific search and results are T2's responsibility. No rule is proved by this bench.
+
+**SOURCE.** Private archive: {len(members):,} checked members, {len(a['parts'])} named segments, {a['bytes']:,} transmitted bytes. Join by filename order; check private segment hashes and joined digest in logs/ARCHIVES.json. The member seals and public replay commands are included. No large archive or private link is in git.
+
+Start of frozen computation: {start}. End of T0 assembly: {end}.
+""",encoding='utf-8')
+    (out/'HANDOFF.md').write_text(f"""# T0 handoff
+
+**COMPLETE — author evidence.** 0025 development digests reproduced, all finite-label controls passed, and readable logs include every named case. Rebuild from the hash-bound setup script and FORMAT.md; no hidden data opened.
+
+- **SOURCE:** Track worker: one private subagent at Ultra. Code artifacts were checked through synthetic, public digest, normalized index, legacy receipt/target, exhaustive-oracle, census and full archive-member replays. Team reviewer is separate.
+- **SOURCE:** Frozen computation start {start}; final assembly {end}. Runtime tools: {json.dumps(tool_versions,sort_keys=True)}. No local PC write, no repository integration, and no external project-agent communications.
+- **SOURCE:** Direct third-party exact/held-out comparison NOT RUN because the card forbids held-out access. Old dynamic index timing and pretrain log bytes are not benchmark identity.
+- **Lessons:** Treat cheap exclusion, exact E, and unavailable screen as separate fields. Definition-shrinking orbits can preserve a fully exhaustive finite panel without pretending the much larger q=4 family was tested.
+- **New ideas:** Add the smallest coloured counterexample orbit representative to future per-rule test decks, tagged by the move that found it; distinguish coordinate-free counterexamples from a fit's explicit native-coordinate domain.
+""",encoding='utf-8')
+    filehashes={p.relative_to(out).as_posix():hash_file(p) for p in sorted(out.rglob('*')) if p.is_file()}
+    write(out/'OUTPUT_BINDINGS.json',{'claim':'SOURCE','sealed_utc':end,'files':filehashes})
+    print({'files':len(filehashes),'members':len(members),'parts':len(a['parts']),
+           'start':start,'end':end,'dev':allcounts['dev']['total']})
+
+if __name__=='__main__':main(*map(Path,sys.argv[1:]))

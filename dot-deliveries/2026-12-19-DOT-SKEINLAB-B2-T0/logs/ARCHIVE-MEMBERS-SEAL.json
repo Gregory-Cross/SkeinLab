@@ -1,0 +1,66 @@
+{
+  "all_members_json": {
+    "bytes": 1136729,
+    "sha256": "4f7376aa0bc519cb6e0c5bd6537bac9de3caf1ed7d4ebef5d372372366e30835"
+  },
+  "claim": "SOURCE",
+  "member_count": 6401,
+  "readable_shards": {
+    "ARCHIVE-MEMBERS-001.jsonl": {
+      "bytes": 89852,
+      "sha256": "af0c246d7fdc352f591978528ae7408164389a6a2329ef336002d097f6152770"
+    },
+    "ARCHIVE-MEMBERS-002.jsonl": {
+      "bytes": 89910,
+      "sha256": "a6943b45b089ef8df973d40958cfb796d265b3f8d69fdbc3c267e31e184d8798"
+    },
+    "ARCHIVE-MEMBERS-003.jsonl": {
+      "bytes": 89910,
+      "sha256": "dd5172159aade22282e4000bff3218a009bcfb4c4497c21fa1ddb3ae07c46b46"
+    },
+    "ARCHIVE-MEMBERS-004.jsonl": {
+      "bytes": 89910,
+      "sha256": "62c4d9daba40be621db6d0833f0a0f2007a2aa1f7838573eacea86e3e141bddd"
+    },
+    "ARCHIVE-MEMBERS-005.jsonl": {
+      "bytes": 89910,
+      "sha256": "b4ac884418b16439c0ba4379921ca9645084f9d0a1d9e05cce0ca006d229ff8f"
+    },
+    "ARCHIVE-MEMBERS-006.jsonl": {
+      "bytes": 89910,
+      "sha256": "9040a362c219e8a62e04bdfb68a042a0f9b933f0a4bf1b3984dab01ac1c67ce5"
+    },
+    "ARCHIVE-MEMBERS-007.jsonl": {
+      "bytes": 89910,
+      "sha256": "5ef47eca01a76db325f0354215e376084fb2fb9d8034ef3579908847bab71dc9"
+    },
+    "ARCHIVE-MEMBERS-008.jsonl": {
+      "bytes": 89910,
+      "sha256": "2a1c741d6707f2743cabbe09fbc780fce508296a9561b0fdf5e3783c59349867"
+    },
+    "ARCHIVE-MEMBERS-009.jsonl": {
+      "bytes": 89910,
+      "sha256": "fe774e8a1ec224c1faefaaedd0d8792eeabeeb58740d2a317a4433c54576f6d4"
+    },
+    "ARCHIVE-MEMBERS-010.jsonl": {
+      "bytes": 89910,
+      "sha256": "c62f79a5ea4b6f39492de0c2f8bcb5c022feaecbe541c7e97a324beefab9df85"
+    },
+    "ARCHIVE-MEMBERS-011.jsonl": {
+      "bytes": 89910,
+      "sha256": "fd435de95836e9f9799327d93df070b42b43761fb328a1df87bf9d186881fdd0"
+    },
+    "ARCHIVE-MEMBERS-012.jsonl": {
+      "bytes": 89910,
+      "sha256": "2c7a6c76325a32fc8bd2d8297ea70477aa3f1ca65ed6c9e57dbc891b2ff1bc39"
+    },
+    "ARCHIVE-MEMBERS-013.jsonl": {
+      "bytes": 89910,
+      "sha256": "80070b0eb3696b3c5c6167fc7107370aad6d7d47fcbb75a17cc72f60ffa63df6"
+    },
+    "ARCHIVE-MEMBERS-014.jsonl": {
+      "bytes": 12762,
+      "sha256": "ce08d7d416d8ee2c1ac3ad26523c3c648ed38fcc3254bac8e244eccc4d0e528e"
+    }
+  }
+}

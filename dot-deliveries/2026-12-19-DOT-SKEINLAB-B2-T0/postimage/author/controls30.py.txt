@@ -1,0 +1,54 @@
+"""Handwritten fixture-only checks of the card 0030 bench APIs."""
+from itertools import combinations
+from math import factorial
+from pathlib import Path
+
+import numpy as np
+from bench30 import BASE, brute, configure, dense, edges, topology
+from adversary30 import falsify
+from feature_bridge import emit, characterize
+
+def main():
+    configure(BASE)
+    from labels25 import label
+    count=0
+    for n in (4,5,6,7,8,10,12,14,16,18):
+        K=edges(n); au,av,ip,ps,rs=topology(n)
+        for k,(u,v) in enumerate(K):
+            assert [j for j,(a,b) in enumerate(K) if j!=k and u in (a,b)]==list(au[k])
+            assert [j for j,(a,b) in enumerate(K) if j!=k and v in (a,b)]==list(av[k])
+            assert len(au[k])==len(av[k])==n-2
+            assert [j for j,p in enumerate(K) if u not in p and v not in p]==list(ps[ip[k]:ip[k+1]])
+            for h,j in enumerate(ps[ip[k]:ip[k+1]],start=ip[k]):
+                a,b=K[j]
+                expected={frozenset((tuple(sorted((u,x))),tuple(sorted((v,y))))) for x,y in ((a,b),(b,a))}
+                assert {frozenset(K[l] for l in rr) for rr in rs[h]}==expected
+                count+=1
+    for n in range(4,9):
+        C=dense(n,[3]*len(edges(n)))
+        B=brute(C);Y=label(C)
+        assert Y==B and B['opt']==3*n and B['count']==factorial(n-1)//2
+        assert set(B['counts'])=={factorial(n-2)} and set(B['labels'])=={1}
+    C=dense(5,[1,2,3,4,2,3,4,2,3,4])
+    assert label(C)==brute(C)
+    assert emit(C).shape==(10,1000) and characterize(C)['features'].shape==(10,1000)
+    got=falsify([C],lambda c: [1]*10,seed=1,budget=8)
+    assert got['status']=='KILLED' and got['proposals']==1
+    assert got['edge_label'] in (1,2) and got['event_log'][0]['named_protected']
+    clean=falsify([C],lambda c: [-1]*10,seed=1,budget=8)
+    assert clean['status']=='NO COUNTEREXAMPLE THIS BUDGET' and clean['proposals']==8
+    rerun=falsify([C],lambda c: [-1]*10,seed=1,budget=8)
+    assert clean['event_log']==rerun['event_log']
+    errors=0
+    for f in (lambda:falsify([C],lambda c: [0],seed=1,budget=8),
+              lambda:falsify([C],lambda c: [1]*10,seed=1,budget=257),
+              lambda:emit(np.asarray(C)+0.5)):
+        try: f()
+        except ValueError: errors+=1
+    assert errors==3
+    print({'checked_partner_reconnection_entries':count,'uniform_independent_label_cases':5,
+           'nonuniform_independent_label_cases':1,'feature_and_screen_bridge_cases':1,
+           'adversary_killed_control':1,'adversary_budget_completion_and_replay_control':1,
+           'refused_malformed':errors})
+
+if __name__=='__main__':main()

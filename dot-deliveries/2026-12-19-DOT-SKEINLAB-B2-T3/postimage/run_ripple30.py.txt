@@ -1,0 +1,161 @@
+"""Run the frozen development-only logical-propagation and intervention census."""
+import argparse,csv,hashlib,json,random
+from collections import defaultdict,deque
+from pathlib import Path
+import numpy as np
+from ripple30 import setup,propagate
+from ripplecheck30 import replay
+
+FIT_COLUMN="c17__additive_tree__nj_nnls_absres"
+N_GRAPHS=192
+N_SEEDS=6000
+QUEUE_SALT=300300
+ORDERS=("lex","rev","random")
+
+def obj(p):
+    return json.loads(p.read_text())
+def jline(value):
+    return json.dumps(value,separators=(",",":"),allow_nan=False)+"\n"
+def hexmask(xs):
+    return format(sum(1<<j for j in xs),"x")
+
+def stratified(family,n,ids):
+    by=defaultdict(list)
+    for i, (f,k,s) in enumerate(zip(family,n,ids)):
+        by[str(f),int(k)].append((str(s),i))
+    qq=[deque(i for _,i in sorted(z)) for _,z in sorted(by.items())]
+    sample=[]
+    while len(sample)<N_GRAPHS and any(qq):
+        for q in qq:
+            if q:
+                sample.append(q.popleft())
+            if len(sample)==N_GRAPHS:
+                break
+    return sample
+
+def seeding(sample,candidates):
+    qq=[deque(candidates[i]) for i in sample]
+    steps=[]
+    while len(steps)<N_SEEDS and any(qq):
+        for i,q in zip(sample,qq):
+            if q:
+                steps.append((i,q.popleft()))
+            if len(steps)==N_SEEDS:
+                break
+    return steps
+
+def run(bench,logs,statepath):
+    if not (bench/"READY.json").is_file():
+        raise RuntimeError("T0 development bench not sealed")
+    logs.mkdir(exist_ok=True,parents=True)
+    original=bench/"bench.npz"
+    source=np.load(original,allow_pickle=False)
+    n, ids, fam, u,v, off,labels,screen,hard,protected,costs=[source[k] for k in
+        ["n","ids","families","u","v","offsets","labels","screen","hard","protected","costs"]]
+    if len(set(ids.tolist()))!=len(ids) or len(n)!=len(ids):
+        raise ValueError("unexpected development graph identity")
+    if any(z.shape!=labels.shape for z in (u,v,screen,hard,protected,costs)):
+        raise ValueError("wrong input shapes")
+    if not np.all(np.isin(labels,(0,1,2))) or np.any(screen&protected) or not np.array_equal(
+        protected,labels!=0) or not np.array_equal(hard,(labels==0)&~screen):
+        raise ValueError("trust boundary violation")
+    A=np.load(bench/"X.npy",mmap_mode="r",allow_pickle=False)
+    schema=bench/"SCHEMA.json" if (bench/"SCHEMA.json").is_file() else bench.parent/"SCHEMA.json"
+    q=obj(schema)["names"].index(FIT_COLUMN)
+    fit=A[:,q]
+    if not np.all(np.isfinite(fit)):
+        raise ValueError("nonfinite advisory fit")
+    allowed=~screen.copy()
+    unknown=allowed.copy()
+    sample=stratified(fam,n,ids)
+    outcomes={}
+    versions={}
+    candidates={}
+    basepath=logs/"CASES.csv"
+    with basepath.open("w",newline="") as fd:
+        fields=["id","family","n","m","opt","screen","initial_deg2","true_E","true_O","true_R","added_out","forced",
+                "allowed_final","unknown","hardE_final","logic_f","logic_d","logic_p","allq_f","allq_d","allq_p","same_facts",
+                "O_or_R_excluded","E_or_O_forced"]
+        tab=csv.DictWriter(fd,fieldnames=fields,lineterminator="\n")
+        tab.writeheader()
+        for i,(s,k,famk,a,b) in enumerate(zip(ids,n,fam,off,off[1:])):
+            a,b,k,s,famk=int(a),int(b),int(k),str(s),str(famk)
+            es,_,around=setup(k)
+            if es!=tuple(zip(u[a:b],v[a:b])):
+                raise ValueError("edge order drift for "+s)
+            y=labels[a:b]
+            d0=tuple(map(int,np.flatnonzero(screen[a:b])))
+            P0,P1,P2=(tuple(map(int,np.flatnonzero(y==j))) for j in (0,1,2))
+            receipts=[]
+            for order in ORDERS:
+                d,f,trace=propagate(k,d0,(),order,QUEUE_SALT+i)
+                refd,reff=replay(k,d0,(),trace)
+                if (d,f)!=(refd,reff):
+                    raise ValueError("checker disagrees with proposer")
+                if d.intersection(P1+P2) or f.intersection(P0+P1):
+                    raise ValueError("attempt changed protected or nonrequired edge "+s)
+                receipts.append([d,f,trace])
+            d,f,tr=receipts[0]
+            if any((p[0],p[1])!=(d,f) for p in receipts):
+                raise ValueError("confluence violation "+s)
+            for e in d:
+                allowed[a+e]=False
+            for e in f|d:
+                unknown[a+e]=False
+            hard_i=tuple(e for e in P0 if e not in d)
+            row=dict(zip(fields,[s,famk,k,b-a,int(source["opt"][i]),len(d0),sum(len(set(e)-set(d0))==2 for e in around),len(P0),len(P1),len(P2),
+                len(d)-len(d0),len(f),b-a-len(d),b-a-len(d)-len(f),len(hard_i),
+                sum(t[0]=="f" for t in tr),sum(t[0]=="d" for t in tr),sum(t[0]=="p" for t in tr),
+                sum(t[0]=="f" for _,_,tr0 in receipts for t in tr0),
+                sum(t[0]=="d" for _,_,tr0 in receipts for t in tr0),
+                sum(t[0]=="p" for _,_,tr0 in receipts for t in tr0),1,0,0]))
+            tab.writerow(row)
+            shard=logs/("cases-%02d.jsonl"%(i//256))
+            with shard.open("a") as c:
+                c.write(jline([s,k,hexmask(d0),hexmask(P1),hexmask(P2),[p[2] for p in receipts]]))
+            if i in sample:
+                candidates[i]=hard_i
+                outcomes[i]=(d,f)
+                versions[i]=(around,es)
+    np.savez_compressed(statepath,allowed=allowed,unknown=unknown)
+    seedlist=seeding(sample,candidates)
+    tabfields=["id","family","n","edge","u","v","out","forced","live_min","live_sum","orig_cost",
+        "max_end_midrank_twice","additive_fit","logic_f","logic_d","logic_p","terminal","O_or_R_excluded","E_or_O_forced"]
+    with (logs/"CASCADES.csv").open("w",newline="") as fd:
+        tab=csv.DictWriter(fd,fieldnames=tabfields,lineterminator="\n")
+        tab.writeheader()
+        for j,(i,e) in enumerate(seedlist):
+            a,b=int(off[i]),int(off[i+1])
+            s,k,famk=str(ids[i]),int(n[i]),str(fam[i])
+            d,f=outcomes[i]; around,es=versions[i]
+            U,V=es[e]
+            seed=d|{e}
+            dd,ff,tr=propagate(k,seed,f)
+            if replay(k,seed,f,tr)!=(dd,ff):
+                raise ValueError("singleton independent replay disagreement")
+            ci=costs[a:b]
+            if any(labels[a+x]!=0 for x in dd) or any(labels[a+x]!=2 for x in ff):
+                raise ValueError("singleton protected or optional edge lost "+s)
+            live=[len(set(around[x])-d) for x in (U,V)]
+            def mr(V):
+                return sum(2*int(ci[x]<ci[e])+int(ci[x]==ci[e]) for x in around[V])
+            values=[s,famk,k,e,U,V,len(dd)-len(seed),len(ff)-len(f),min(live),sum(live),
+                    int(ci[e]),max(mr(U),mr(V)),float(fit[a+e]),sum(t[0]=="f" for t in tr),
+                    sum(t[0]=="d" for t in tr),sum(t[0]=="p" for t in tr),int(len(dd)+len(ff)==b-a),0,0]
+            tab.writerow(dict(zip(tabfields,values)))
+            with (logs/("seeds-%02d.jsonl"%(j//512))).open("a") as fs:
+                fs.write(jline([s,e,tr]))
+    (logs/"SAMPLE.json").write_text(jline({
+        "cohort":[[str(ids[i]),str(fam[i]),int(n[i]),len(candidates[i])] for i in sample],
+        "seed_cap":N_SEEDS,"query_count":len(seedlist),"queue_salt":QUEUE_SALT,"fit_column":FIT_COLUMN,
+        "bench_npz_sha256":hashlib.sha256(original.read_bytes()).hexdigest()}))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("bench",type=Path,help="path to sealed T0 dev, never held-out")
+    p.add_argument("logdir",type=Path)
+    p.add_argument("state_mask_npz",type=Path)
+    a=p.parse_args()
+    if list(a.logdir.glob("cases-*.jsonl")) or list(a.logdir.glob("seeds-*.jsonl")):
+        raise SystemExit("refuse to overwrite or append to existing receipts")
+    run(a.bench,a.logdir,a.state_mask_npz)

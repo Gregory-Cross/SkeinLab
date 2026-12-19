@@ -1,0 +1,226 @@
+"""Independently check every public logical receipt and rederive the T3 measurements."""
+import argparse,csv,json
+from collections import Counter,defaultdict
+from fractions import Fraction
+from pathlib import Path
+from statistics import median
+from itertools import zip_longest
+from fixturecheck30 import verify as verify_fixture
+from ripplecheck30 import index,replay
+
+def documents(logs,prefix):
+    for p in sorted(logs.glob(prefix+"-*.jsonl")):
+        with p.open() as src:
+            for line in src:
+                yield json.loads(line)
+def fromhex(s):
+    a=int(s,16)
+    return {i for i in range(a.bit_length()) if a>>i&1}
+def rows(path):
+    parts=[path] if path.exists() else sorted(path.parent.glob(path.stem+"-*.csv"))
+    if not parts:
+        raise ValueError("missing numerical receipts")
+    for part in parts:
+        with part.open() as f:
+            yield from csv.DictReader(f)
+
+def check_counts(tab,calc):
+    for k,v in calc.items():
+        if int(tab[k])!=v:
+            raise ValueError(f"wrong {k} for {tab['id']}")
+
+def macro_advisory(cascades):
+    predictors={"min_residual_degree":("live_min",False),"sum_residual_degree":("live_sum",False),
+                "original_cost":("orig_cost",True),"max_endpoint_cost_midrank":("max_end_midrank_twice",True),
+                "additive_tree_absolute_residual":("additive_fit",True)}
+    groups=defaultdict(list)
+    for row in cascades:
+        groups[row["id"]].append(row)
+    metrics={}
+    for name,(field,large) in predictors.items():
+        A=Fraction(); B=Fraction(); C=Counter(); outcomes=[]
+        for case,vv in groups.items():
+            total=sum(int(x["out"])>0 for x in vv)
+            if not 0<total<len(vv):
+                continue
+            scores=defaultdict(list)
+            for row in vv:
+                scores[Fraction(row[field])].append(int(row["out"])>0)
+            hits=seen=0; ap=Fraction()
+            for score in sorted(scores,reverse=large):
+                cohort=scores[score]
+                q=sum(cohort); hits+=q; seen+=len(cohort)
+                ap+=Fraction(q,total)*Fraction(hits,seen)
+            control=Fraction(total,len(vv))
+            flag="win" if ap>control else "loss" if ap<control else "tie"
+            A+=ap; B+=control; C[flag]+=1; outcomes.append([case,str(ap),str(control),flag])
+        d=sum(C.values())
+        metrics[name]={"n":d,"win":C["win"],"loss":C["loss"],"tie":C["tie"],
+                      "mean_AP":str(A/d) if d else None,"baseline":str(B/d) if d else None,
+                      "AP_approx":float(A/d) if d else None,"baseline_approx":float(B/d) if d else None,
+                      "headroom_approx":float((A-B)/(d-B)) if d and d>B else None,
+                      "cases":outcomes}
+    return metrics
+
+def main(logs,public=False):
+    from itertools import repeat
+    cases={}
+    base=Counter()
+    by=defaultdict(Counter)
+    by_d2=defaultdict(Counter)
+    rule_print=Counter()
+    nq=0; groups_limit=[]
+    case_data=rows(logs/"CASES.csv")
+    case_docs=zip(case_data,repeat(None)) if public else zip_longest(case_data,documents(logs,"cases"))
+    for j,(tab,doc) in enumerate(case_docs):
+        if not tab or (not public and not doc):
+            raise ValueError("case count mismatch")
+        s,n=tab["id"],int(tab["n"])
+        m=n*(n-1)//2
+        if s in cases:
+            raise ValueError("nonunique case")
+        if public:
+            counts=("m","screen","initial_deg2","true_E","true_O","true_R","added_out","forced",
+                "allowed_final","unknown","hardE_final","logic_f","logic_d","logic_p",
+                "allq_f","allq_d","allq_p","same_facts","O_or_R_excluded","E_or_O_forced")
+            calc={k:int(tab[k]) for k in counts}
+            deg2=calc["initial_deg2"]
+            added=calc["added_out"]
+            unknown=calc["unknown"]
+            forced=calc["forced"]
+            initial=calc["screen"]
+            if not (0<=deg2<=n and calc["m"]==m and calc["true_E"]+calc["true_O"]+calc["true_R"]==m
+                    and m-initial-added==calc["allowed_final"]
+                    and unknown==calc["allowed_final"]-forced
+                    and calc["hardE_final"]==calc["true_E"]-initial-added
+                    and calc["logic_d"]+calc["logic_p"]==added and calc["logic_f"]==forced
+                    and calc["allq_d"]+calc["allq_p"]==3*added and calc["allq_f"]==3*forced
+                    and calc["same_facts"]==1 and calc["O_or_R_excluded"]==calc["E_or_O_forced"]==0):
+                raise ValueError("inconsistent public numerical receipt")
+            cases[s]=(n,None,None,None,None)
+        else:
+            ss,nn,m0,oo,rr,traces=doc
+            if ss!=s or nn!=n or len(traces)!=3:
+                raise ValueError("case mismatch")
+            d0=fromhex(m0); opt=fromhex(oo); req=fromhex(rr)
+            if opt & req or (opt|req)&d0 or not (opt|req|d0)<=set(range(m)):
+                raise ValueError("bad labels or seeds")
+            visited=set(); all_rules=Counter()
+            for receipt in traces:
+                d,f=replay(n,d0,(),receipt)
+                visited.add((d,f))
+                if (opt|req).intersection(d) or f-req:
+                    raise ValueError("certificate breaks label protection")
+                all_rules.update(event[0] for event in receipt)
+            if len(visited)!=1:
+                raise ValueError("orders disagree")
+            added=len(d)-len(d0); E=m-len(opt)-len(req); unknown=m-len(d)-len(f)
+            hard=E-len(d)
+            forced=len(f)
+            initial=len(d0)
+            deg2=sum(len(around-d0)==2 for around in index(n)[2])
+            calc={"m":m,"screen":initial,"initial_deg2":deg2,"true_E":E,"true_O":len(opt),"true_R":len(req),
+                 "added_out":added,"forced":forced,"allowed_final":m-len(d),"unknown":unknown,"hardE_final":hard,
+                 "logic_f":sum(t[0]=="f" for t in traces[0]),"logic_d":sum(t[0]=="d" for t in traces[0]),
+                 "logic_p":sum(t[0]=="p" for t in traces[0]),"same_facts":1,
+                 "allq_f":all_rules["f"],"allq_d":all_rules["d"],"allq_p":all_rules["p"],
+                 "O_or_R_excluded":0,"E_or_O_forced":0}
+            check_counts(tab,calc)
+            cases[s]=(n,d,f,opt,req)
+        if (unknown==m-initial)!=(deg2==0):
+            raise ValueError("degree predictability theorem violated")
+        rule_print.update({k:calc["allq_"+k] for k in ("f","d","p")})
+        nq+=sum(calc["allq_"+k] for k in ("f","d","p"))
+        groups_limit.append([s,unknown,added,forced])
+        for agg in (base,by[tab["family"],n]):
+            agg.update(calc)
+            agg["graphs"]+=1; agg["closed_graphs"]+=int(unknown==0)
+            agg["any_exclusion_graphs"]+=int(added>0); agg["any_forced_graphs"]+=int(bool(forced))
+            agg["no_initial_screen_graphs"]+=int(not initial)
+            agg["screen_kernel_exact_graphs"]+=int(deg2==0)
+        by_d2[deg2].update({"graphs":1,"unknown":unknown,
+                           "deductions":added+forced,"excluded":added,
+                           "forced":forced,"initial_allowed":m-initial})
+    ca=Counter(); seeds=[]; max_rows=[]; uniq=set(); changed=set()
+    seed_data=rows(logs/"CASCADES.csv")
+    seed_docs=zip(seed_data,repeat(None)) if public else zip_longest(seed_data,documents(logs,"seeds"))
+    for tab,doc in seed_docs:
+        if not tab or (not public and not doc):
+            raise ValueError("singleton count mismatch")
+        s,e=tab["id"],int(tab["edge"])
+        if (s,e) in uniq:
+            raise ValueError("seed identity duplicate")
+        uniq.add((s,e))
+        n,d,f,opt,req=cases[s]
+        if int(tab["n"])!=n or tuple(map(int,(tab["u"],tab["v"])))!=index(n)[0][e]:
+            raise ValueError("singleton endpoint mismatch")
+        if public:
+            c={k:int(tab[k]) for k in ("out","forced","logic_f","logic_d","logic_p","terminal",
+                                      "O_or_R_excluded","E_or_O_forced")}
+            ex=c["out"]; fo=c["forced"]; terminal=c["terminal"]
+            if (ex!=c["logic_d"]+c["logic_p"] or fo!=c["logic_f"] or
+                c["O_or_R_excluded"]!=0 or c["E_or_O_forced"]!=0 or terminal not in (0,1)):
+                raise ValueError("bad public singleton counts")
+        else:
+            ss,ee,tr=doc
+            if (s,e)!=(ss,ee) or e in d|f|opt|req:
+                raise ValueError("oracle seed not a residual E")
+            dd,ff=replay(n,d|{e},f,tr)
+            if dd.intersection(opt|req) or ff-req:
+                raise ValueError("singleton receipt unsafe")
+            ex=len(dd-d)-1
+            fo=len(ff-f)
+            terminal=int(len(dd)+len(ff)==n*(n-1)//2)
+            check_counts(tab,{"out":ex,"forced":fo,"logic_f":sum(t[0]=="f" for t in tr),
+                             "logic_d":sum(t[0]=="d" for t in tr),"logic_p":sum(t[0]=="p" for t in tr),
+                             "terminal":terminal,"O_or_R_excluded":0,"E_or_O_forced":0})
+        live_min=int(tab["live_min"])
+        if bool(ex or fo)!=(live_min==3) or (bool(ex) and not bool(fo)):
+            raise ValueError("single-seed onset property failed")
+        ca["n"]+=1
+        ca["positive_exclusion"]+=int(ex>0)
+        ca["positive_forcing"]+=int(fo>0)
+        ca["positive_both"]+=int(fo>0 and ex>0)
+        ca["sum_extra_exclusions"]+=ex
+        ca["sum_extra_forces"]+=fo
+        ca["replayed_steps"]+=ex+fo
+        ca["no_action"]+=int(not ex and not fo)
+        ca["complete_kernel"]+=terminal
+        ca["min_degree_three"]+=int(live_min==3)
+        if ex:
+            changed.add(s)
+        seeds.append(tab)
+        max_rows.append([s,e,ex,fo])
+    case_order=sorted(groups_limit,key=lambda t:(t[2],t[3],t[0]),reverse=True)
+    max_seed=sorted(max_rows,key=lambda t:(t[2],t[3],t[0],t[1]),reverse=True)
+    sample=json.loads((logs/"SAMPLE.json").read_text())
+    if sample["query_count"]!=len(seeds):
+        raise ValueError("seed summary count mismatch")
+    target_case_ids={r[0] for r in sample["cohort"]}
+    if not {row["id"] for row in seeds} <= target_case_ids:
+        raise ValueError("wrong sample identities")
+    fixtures=json.loads((logs/"BOUND-FIXTURES.json").read_text())
+    for key,val in fixtures.items():
+        adaptive=key=="adaptive_uncapped_K5"
+        cap=1 if key=="one_query_K4" else None
+        for arm in val["arms"]:
+            assert verify_fixture(4 if cap else 5,val["costs"],arm["log"],arm["query_order"],adaptive,cap)
+    out={"baseline":dict(base),"all_queue_steps":nq,"all_queue_steps_by_rule":dict(rule_print),
+         "kernel_min_median_max":[min(r[1] for r in groups_limit),median(r[1] for r in groups_limit),
+                                  max(r[1] for r in groups_limit)],
+         "top_added_exclusions":case_order[:8],"singleton":dict(ca),
+         "singleton_graphs":len({r["id"] for r in seeds}),"singleton_exclusion_graphs":len(changed),
+         "largest_singleton_cascades":max_seed[:8],
+         "by_family_and_size":[[fam,n,dict(v)] for (fam,n),v in sorted(by.items())],
+         "by_initial_degree2":[[k,dict(v)] for k,v in sorted(by_d2.items())],
+         "advisory_AP":macro_advisory(seeds),
+         "small_fixture_verified_arm_count":sum(len(r["arms"]) for r in fixtures.values())}
+    print(json.dumps(out,sort_keys=True,separators=(",",":")))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("logs",type=Path)
+    p.add_argument("--public-numbers",action="store_true",
+                   help="Recompute numerical tables from public CSV receipts, not individual deductions.")
+    q=p.parse_args()
+    main(q.logs,q.public_numbers)

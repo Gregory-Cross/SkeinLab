@@ -1,0 +1,249 @@
+"""Bounded exact separator experiment, n<=12 and <=18 owned edges/side.
+
+Costs outside allowed support are not used by this module. The caller binds
+that support to an independently checked screen, never to score labels.
+"""
+from itertools import combinations
+from time import perf_counter_ns
+
+MAX_N = 12
+MAX_PART_EDGES = 18
+
+def full_edges(n):
+    return tuple(combinations(range(n), 2))
+
+def has(mask, j):
+    return bool(mask & (1 << j))
+
+def bits(mask):
+    while mask:
+        bit = mask & -mask
+        yield bit.bit_length() - 1
+        mask ^= bit
+
+def split(n, edges):
+    if not 4 <= n <= MAX_N or len(edges) > 2 * MAX_PART_EDGES:
+        return None
+    full = (1 << n) - 1
+    adj = [0] * n
+    for a, b in edges:
+        adj[a] |= 1 << b
+        adj[b] |= 1 << a
+    for k in range(1, min(4, n - 2) + 1):
+        best = None
+        for boundary in combinations(range(n), k):
+            s = sum(1 << v for v in boundary)
+            remaining = full ^ s
+            components = []
+            while remaining:
+                front = remaining & -remaining
+                comp = 0
+                while front:
+                    comp |= front
+                    neighbors = 0
+                    for v in bits(front):
+                        neighbors |= adj[v]
+                    front = neighbors & remaining & ~comp
+                components.append(comp)
+                remaining ^= comp
+            if len(components) < 2:
+                continue
+            for d in range(0, len(components) - 1):
+                for more in combinations(components[1:], d):
+                    l = components[0] | sum(more)
+                    r = full ^ (l | s)
+                    # All boundary-boundary edges owned by side A.
+                    L = tuple(j for j, (a, b) in enumerate(edges)
+                              if not has(r, a) and not has(r, b))
+                    R = tuple(j for j in range(len(edges)) if j not in L)
+                    if max(len(L), len(R)) > MAX_PART_EDGES:
+                        continue
+                    key = (abs(l.bit_count() - r.bit_count()),
+                           boundary, tuple(bits(l)))
+                    z = (key, (boundary, tuple(bits(l)), tuple(bits(r))), (L, R))
+                    if best is None or z < best:
+                        best = z
+        if best is not None:
+            return best[1], best[2]
+    return None
+
+def tighten(arr, i, cost):
+    if arr[i] is None or cost < arr[i]:
+        arr[i] = cost
+
+def enumerate_paths(C, edges, boundary, inside, owned):
+    # DFS over local edge-subsets. Upper/lower degree checks do not select
+    # any route or use any oracle. Reject cycles independently at each leaf.
+    n = len(C)
+    degree = [0] * n
+    remain = [0] * n
+    selected = []
+    for j in owned:
+        u, v = edges[j]
+        remain[u] += 1
+        remain[v] += 1
+    table = {}
+    total = 0
+    stack_visits = 0
+    size = len(owned)
+    local = tuple(edges[j] for j in owned)
+    const = tuple(C[a][b] for a, b in local)
+
+    def visit(i, cost, mask):
+        nonlocal total, stack_visits
+        stack_visits += 1
+        if i == size:
+            # All interior degrees are exactly 2 by the partial-degree tests.
+            adj = [[] for _ in range(n)]
+            for a, b in selected:
+                adj[a].append(b)
+                adj[b].append(a)
+            ends = tuple(v for v in boundary if degree[v] == 1)
+            seen = set()
+            match = []
+            for v in ends:
+                if v in seen:
+                    continue
+                current, before = v, -1
+                seen.add(v)
+                while True:
+                    forward = tuple(w for w in adj[current] if w != before)
+                    if not forward:
+                        break
+                    before, current = current, forward[0]
+                    seen.add(current)
+                match.append((v, current))
+            if len(seen) != sum(int(bool(ds)) for ds in degree):
+                return
+            sig = (tuple(degree[v] for v in boundary), tuple(match))
+            cell = table.setdefault(sig, ([None] * size, [None] * size, [None]))
+            tighten(cell[2], 0, cost)
+            for q in range(size):
+                tighten(cell[1] if has(mask, q) else cell[0], q, cost)
+            total += 1
+            return
+        a, b = local[i]
+        remain[a] -= 1
+        remain[b] -= 1
+        if (all(degree[v] + remain[v] >= 2 for v in inside)):
+            visit(i + 1, cost, mask)
+        if degree[a] < 2 and degree[b] < 2:
+            degree[a] += 1
+            degree[b] += 1
+            if (all(degree[v] + remain[v] >= 2 for v in inside)):
+                selected.append((a, b))
+                visit(i + 1, cost + const[i], mask | (1 << i))
+                selected.pop()
+            degree[a] -= 1
+            degree[b] -= 1
+        remain[a] += 1
+        remain[b] += 1
+
+    if all(remain[v] >= 2 for v in inside):
+        visit(0, 0, 0)
+    return table, total, stack_visits
+
+def compatible(a,b):
+    da, ma = a
+    db, mb = b
+    if any(x + y != 2 for x, y in zip(da, db)) or not ma or not mb:
+        return False
+    g = {v: set() for p in ma for v in p}
+    for u, v in (*ma,*mb):
+        g[u].add(v)
+        g[v].add(u)
+    stack = [next(iter(g))]
+    seen = set()
+    while stack:
+        v = stack.pop()
+        if v not in seen:
+            seen.add(v)
+            stack.extend(g[v] - seen)
+    return len(seen) == len(g)
+
+def serialize(table):
+    return [[list(d), [list(p) for p in m], minus, plus, best[0]]
+            for (d,m), (minus,plus,best) in sorted(table.items())]
+
+def min_fin(values):
+    return min((v for v in values if v is not None), default=None)
+
+def analyze(tables, owned):
+    result = []
+    result_ranks = []
+    opt = None
+    result_compatible_pairs = 0
+    for ix in range(2):
+        A, B = tables[ix], tables[1 - ix]
+        Arows = tuple(sorted(A))
+        Bcols = tuple(sorted(B))
+        ker = [[compatible(a,b) for b in Bcols] for a in Arows]
+        if not ix:
+            result_compatible_pairs = sum(sum(row) for row in ker)
+            result_ranks = ranks(Arows, Bcols, ker)
+        comp = [min_fin(B[b][2][0] for b,yes in zip(Bcols,row) if yes) for row in ker]
+        opt = min_fin(A[a][2][0] + v for a,v in zip(Arows,comp) if v is not None)
+        for qi, ej in enumerate(owned[ix]):
+            out = min_fin(A[a][0][qi] + v for a,v in zip(Arows,comp)
+                          if v is not None and A[a][0][qi] is not None)
+            present = min_fin(A[a][1][qi] + v for a,v in zip(Arows,comp)
+                              if v is not None and A[a][1][qi] is not None)
+            all_same = all(A[a][1][qi] is None or
+                           (A[a][0][qi] is not None and A[a][0][qi] < A[a][1][qi])
+                           for a in Arows)
+            # An absent side plus infinity comparison is legal only with a
+            # feasible avoiding tour. Never bulk-exclude an infeasible input.
+            join = out is not None and (present is None or out < present)
+            all_context = True
+            for col, b in enumerate(Bcols):
+                # Keep the particular other forest unchanged: the cost b_t
+                # cancels; only the compatible A alternatives are compared.
+                own = [A[a] for a, row in zip(Arows, ker) if row[col]]
+                cp = min_fin(x[1][qi] for x in own)
+                cm = min_fin(x[0][qi] for x in own)
+                if cp is not None and (cm is None or cp <= cm):
+                    all_context = False
+                    break
+            result.append([ej, out, present, int(all_same and join),
+                           int(all_context and join), int(join)])
+    return opt, sorted(result), result_compatible_pairs, result_ranks
+
+def ranks(arows, bcols, kernel):
+    """Exact extended tropical minor rank and min-plus factor rank, k<=4."""
+    blocks = {}
+    for i, (d, _) in enumerate(arows):
+        for j, (q, _) in enumerate(bcols):
+            if kernel[i][j]:
+                pos = blocks.setdefault(d, set())
+                pos.add((i,j))
+    # At k<=4, only the four-exposed-ends block exceeds 1x1. Its 3x3 support
+    # is recognizable as complete off-diagonal; every other nonempty block
+    # is <=3x3 without a 3x3. Dimension of a nonsingular minor is then at
+    # most 2; testing the two permutations suffices for size 2.
+    rt = rf = 0
+    for d, pos in blocks.items():
+        I = sorted({a for a,b in pos})
+        J = sorted({b for a,b in pos})
+        two = any(((a,c) in pos and (b,e) in pos) !=
+                  ((a,e) in pos and (b,c) in pos)
+                  for a,b in combinations(I,2) for c,e in combinations(J,2))
+        rt += 1 + int(two)
+        if not two:
+            rf += 1
+        else:
+            rf += 3 if len(I) == len(J) == 3 else 2
+    return [rt, rf]
+
+def propose_region(C, edges, selected):
+    coords, owned = selected
+    S, L, R = coords
+    t = perf_counter_ns()
+    a, ca, va = enumerate_paths(C, edges, S, L, owned[0])
+    b, cb, vb = enumerate_paths(C, edges, S, R, owned[1])
+    opt, results, joins, rr = analyze((a,b), owned)
+    return {"separator": [list(S),list(L),list(R)],
+            "tables": [serialize(a),serialize(b)],
+            "owned": [list(p) for p in owned],
+            "part_paths": [ca,cb], "enumeration_visits":[va,vb],
+            "opt":opt, "rows":results, "compatible_pairs":joins,
+            "rank":[*rr],"proposal_ns":perf_counter_ns() - t}

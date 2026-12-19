@@ -1,0 +1,83 @@
+"""Handmade separation controls for certificate and strict comparison semantics."""
+from copy import deepcopy
+from fractions import Fraction as Q
+from itertools import combinations, permutations
+from pathlib import Path
+import sys
+
+import numpy as np
+from check_t1 import edges,price,row,verify_lp,verify_tree,verify_opt_tree,_all_cuts
+from run_t1 import install25,force_s,candidate_combs,tree_opt_from_s,tree_value_from_kruskal
+
+
+def reject(f,reason):
+    try:
+        f()
+    except ValueError as exc:
+        if str(exc)!=reason:
+            raise
+    else:
+        raise AssertionError("expected checker refusal "+reason)
+
+
+def ct_of(c):
+    return tuple(tuple(map(int,z)) for z in c)
+
+
+def main(base):
+    c=np.full((6,6),9,dtype=np.int64)
+    np.fill_diagonal(c,0)
+    for a,b in edges(6):
+        if (a<3)==(b<3):
+            c[a,b]=c[b,a]=1
+    for a,b,z in ((0,3,0),(1,4,0),(2,5,1)):
+        c[a,b]=c[b,a]=z
+    ct=ct_of(c)
+    e=(2,5)
+    j=edges(6).index(e)
+    tour=(0,3,5,4,1,2)
+    assert price(ct,tour)==4
+    ts=[(0,)+p for p in permutations(range(1,6)) if p[0]<p[-1]]
+    def et(t):
+        return set(tuple(sorted(x)) for x in zip(t,t[1:]+t[:1]))
+    assert len(ts)==60
+    assert min(price(ct,t) for t in ts)==4
+    assert min(price(ct,t) for t in ts if e in et(t))==5
+    s,x,status,solves,rows=force_s(c,ct,tour,j,[])
+    assert status=="exact-full-subtour" and verify_lp(ct,e,tour,s)=={"strict":False,"full":True,"bound":Q(4)}
+    comb=("C",7,(9,18,36))
+    assert comb in candidate_combs(6,x)
+    sc,xc,cstatus,cs,cr=force_s(c,ct,tour,j,rows+[comb],24-len(solves))
+    assert cstatus=="exact-full-subtour" and verify_lp(ct,e,tour,sc,comb=True)=={"strict":True,"full":True,"bound":Q(5)}
+    G,W,B,K=install25(base)
+    p=tree_opt_from_s(6,s)
+    L=tree_value_from_kruskal(B,c,e,p)
+    assert verify_opt_tree(ct,e,tour,s,p,L)=={"strict":False,"bound":Q(4)}
+    reject(lambda:row(6,("C",7,(9,17,36))),"COMB_TOOTH")
+    reject(lambda:row(6,("C",7,(3,20,40))),"COMB_TOOTH")
+    reject(lambda:verify_lp(ct,e,tour,sc),"ROW_MULTIPLICITY")
+    corrupt=deepcopy(sc);corrupt["bound"]="6"
+    reject(lambda:verify_lp(ct,e,tour,corrupt,comb=True),"DUAL_PRICE")
+    corrupt=deepcopy(sc);corrupt["primal"][j]="0"
+    reject(lambda:verify_lp(ct,e,tour,corrupt,comb=True),"PRIMAL_BOX")
+    reject(lambda:verify_tree(ct,e,tour,p,Q(5)),"TREE_PRICE")
+    reject(lambda:verify_opt_tree(ct,e,tour,{**s,"primal":None},p,L),"TREE_NOT_OPTIMAL")
+    # Every cycle satisfies hand-checked classical tooth patterns; the RHS
+    # must not silently drop to an odd-set count with a 3-vertex tooth.
+    counts=[]
+    for n,r in ((6,comb),(7,("C",7,(18,36,73)))):
+        coeff,k=row(n,r)
+        costs=tuple(tuple(0 if a==b else 1 for b in range(n)) for a in range(n))
+        alln=[(0,)+z for z in permutations(range(1,n)) if z[0]<z[-1]]
+        vals=[sum(a for e,a in zip(edges(n),coeff) if e in et(t)) for t in alln]
+        assert min(vals)==k and len(alln)==(60 if n==6 else 360) and price(costs,alln[0])==n
+        counts.append(len(alln))
+    # Disconnected exact 2-factor, accepted by degrees/box but not by full S.
+    bad=tuple(Q(int((a<3)==(b<3))) for a,b in edges(6))
+    reject(lambda:_all_cuts(6,bad),"PRIMAL_SUBTOUR")
+    print("handmade 6-vertex prism: OPT 4, forced OPT 5, exact forced S=HK=4 (tie refuses), exact forced S+C=5 (strict accepts)")
+    print("comb valid on all",counts,"handmade n6,n7 tour sets; 8 malformed/mispriced objects refused")
+
+
+if __name__=="__main__":
+    main(Path(sys.argv[1]))

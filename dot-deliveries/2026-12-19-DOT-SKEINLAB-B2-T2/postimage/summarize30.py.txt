@@ -1,0 +1,169 @@
+from argparse import ArgumentParser
+from collections import Counter
+from fractions import Fraction as Q
+import csv
+import json
+from pathlib import Path
+import numpy as np
+from rules30 import bytesha, dump
+
+def load(p):return json.loads(Path(p).read_text(encoding='utf-8'))
+def read(p):
+    with open(p,encoding='utf-8',newline='') as f:return list(csv.DictReader(f))
+
+def arm(S,D):
+    res=load(S/'rules-frozen.json')
+    cert=load(S/'CERTIFICATE-OVERLAP.json')
+    fals=load(S/'falsification.json')
+    audit=load(S/'alphabet.json')
+    meta={c['name']:c for c in audit['columns']}
+    info=load(S/'invariance.json')
+    retained={r['id']:r for r in res['locked_multi_rules']+res['locked_any_rules']}
+    ledger=read(S/'dev-firing.csv')
+    unique={k:set() for k in fals['records']}
+    for line in ledger:
+        rid=line['rule']; i=int(line['row'])
+        assert int(D['labels'][i])==int(line['edge_label'])==0, (rid,i)
+        assert int(D['hard'][i])==int(line['hard_E']), (rid,i)
+        if line['hard_E']=='1':
+            assert i not in unique[rid]
+            unique[rid].add(i)
+    for rid,observed in unique.items():
+        assert len(observed)==retained[rid]['hard'],(rid,len(observed),retained[rid]['hard'])
+    for rr in fals['records'].values():
+        for p,st in rr['pools'].items():
+            rows=read(S/'trial-ledgers'/f'{p}-{rr["rule"]["id"]}.csv')
+            count=Counter()
+            count['attempted']=len(rows)
+            count['applicable']=sum(int(q['eligible_rows'])>0 for q in rows)
+            count['eligible']=sum(int(q['eligible_rows']) for q in rows)
+            count['triggered']=sum(int(q['triggered_edges']) for q in rows)
+            assert count==Counter(attempted=st['graphs_attempted'],applicable=st['graphs_applicable'],
+              eligible=st['eligible_rows'],triggered=st['triggered_edges'])
+        if rr['status']=='finite-survivor':assert rr['adversary']['proposals']==128
+        if rr['status']=='killed':assert rr['rule']['id'] in cert['independent_bruteforce_counterexamples']
+    multi_set=set();any_set=set();filtered=set()
+    seen_ids={json.dumps(x['atoms'],sort_keys=True):k for k,x in retained.items() if k in unique}
+    for key, bag in [('locked_multi_rules',multi_set),('locked_any_rules',any_set)]:
+        for r in res[key]:
+            tag=json.dumps(r['atoms'],sort_keys=True)
+            rid=seen_ids[tag]
+            bag.update(unique[rid])
+            if key=='locked_multi_rules' and fals['records'][rid]['status']=='finite-survivor':
+                filtered.update(unique[rid])
+    assert len(multi_set)==res['coverage_multi_edges']
+    assert len(any_set)==res['coverage_any_edges']
+    return res,audit,info,fals,cert,multi_set,any_set,filtered,meta
+
+def fact(x,n):
+    return '0/0 (undefined)' if not n else f'{x:,}/{n:,} ({float(Q(100*x,n)):.3f}%)'
+
+def render(p,D,A,W):
+    r,au,i,fa,c,m,a,f,meta=A
+    h=r['hard']; counts=Counter(z['status'] for z in fa['records'].values())
+    kept=[z for z in fa['records'].values() if z['status']=='finite-survivor']
+    lines=[f'## {p}',
+       f'**SOURCE.** {i["admitted"]} columns passed the finite source-invariance gate; '
+       f'{au["constant"]} constant and {au["exact"]} exact-duplicate columns removed; '
+       f'{au["near"]} further confirmed near-duplicates removed. '
+       f'{au.get("no_invariant",0)} other representatives were ineligible or failed the admission gate; '
+       f'{au.get("kept",0)} representatives remained before bounded search.',
+       '',
+       f'**SOURCE.** {len(fa["records"])} distinct rules across both shortlists: '
+       f'{counts["killed"]} killed, {counts["finite-survivor"]} finite survivor(s), '
+       f'{sum(x for y,x in counts.items() if y not in ("killed","finite-survivor"))} inconclusive or inapplicable. '
+       f'Development hard-E coverage: multi-fit **{fact(len(m),h)}**, any-fit/control **{fact(len(a),h)}**. '
+       f'After falsification, surviving multi-fit union: {fact(len(f),h)} of those same development edges. '
+       f'This is not a held-out estimate.','',
+       '| Search stage | Count |','|---|---:|']
+    lines.extend(f'| {x.replace("_"," ")} | {y:,} |' for x,y in sorted(r['stats'].items()))
+    lines+=['','List of all unique locked rules, with their strongest bounded conclusions:','']
+    if not fa['records']:lines+=['**SOURCE.** No positive-coverage, zero-protected-trigger rule passed this search budget.', '']
+    for rid,z in fa['records'].items():
+        ins=z['rule']
+        expr=' ∧ '.join(f'\x60{s["left"][1]}({s["left"][0]})'
+             +(f' − {s["right"][1]}({s["right"][0]})' if s.get('right') else '')
+             +f' {s["op"]} {s["cut"]}\x60' for s in ins['atoms'])
+        extra=[x for x in ins['columns'] if str(meta[x]['name']).startswith(('b2a_','b2b_'))
+               or 'NEW' in ins.get('provenance',[])]
+        lines.append(f'- **SOURCE, {rid}, {z["status"]}.** {expr}. '
+                    f'{len(ins["fit_families"])} fit families ({", ".join(ins["fit_families"]) or "none"}); '
+                    f'{len(ins["fit_kinds"])} kinds ({", ".join(ins["fit_kinds"]) or "none"}); '
+                    f'development hard-E hits {ins["hard"]:,}.')
+        if z['status']=='killed':
+            e=c['independent_bruteforce_counterexamples'][rid]
+            ce=z['counterexample']
+            lines.append(f'  **SOURCE.** First counterexample: {ce["pool"]} '
+                         f'{ce.get("case",ce.get("case_id"))}, n={e["n"]}, edge ({e["u"]},{e["v"]}); '
+                         f'{"optional" if e["label"]==1 else "required"} by independent tour enumeration '
+                         f'({e["edge_opt_count"]}/{e["opt_count"]} optimal tours use it, optimum {e["opt"]}).')
+        elif z['status']=='finite-survivor':
+            pp='; '.join(f'{q}: {w["graphs_applicable"]}/{w["graphs_attempted"]} applicable, '
+                        f'{w["triggered_edges"]} edge triggers' for q,w in z['pools'].items())
+            cr=c['by_rule'][rid]
+            t1=cr['on_t1_panel']+cr['attempts']
+            sf=sum(bool(q.get('subtour_proves',q.get('certified_forced_S'))) for q in t1)
+            x2=sum(bool(q.get('verified_2_exchange',q.get('two_exchange_witness'))) for q in t1)
+            x3=sum(bool(q.get('verified_3_exchange',q.get('three_exchange',{}).get('witness'))) for q in t1)
+            lines.append(f'  **SOURCE.** No false trigger in {pp}; adversary {z["adversary"]["proposals"]} proposals. '
+                f'T1/local explainer checks on up to three additional named development graphs: '
+                f'{sf}/{len(t1)} forced-subtour, {x2}/{len(t1)} 2-exchange, {x3}/{len(t1)} 3-exchange. '
+                f'**INFERENCE.** No rule-to-certificate implication proved.')
+        else:
+            lines.append(f'  **SOURCE.** No meaningful positive finite claim; see the trial ledger for abstentions.')
+    lines.append('')
+    return lines
+
+def main():
+    p=ArgumentParser();p.add_argument('--here',type=Path,required=True);p.add_argument('--bench',type=Path,required=True)
+    a=p.parse_args();D=dict(np.load(a.bench/'dev'/'bench.npz',allow_pickle=False))
+    here=a.here
+    result1=arm(here/'logs/base',D); result2=arm(here/'logs/expanded',D)
+    B=result1[5]; E=result2[5]; H=int(D['hard'].sum())
+    wins=ties=loss=0
+    r1_mask=np.zeros(len(D['hard']),bool);r2_mask=r1_mask.copy()
+    r1_mask[list(B)]=True;r2_mask[list(E)]=True
+    f1_mask=np.zeros(len(D['hard']),bool);f2_mask=f1_mask.copy()
+    f1_mask[list(result1[7])]=True;f2_mask[list(result2[7])]=True
+    with open(here/'logs'/'CASE-COVERAGE.csv','w',newline='',encoding='utf-8') as f:
+        v=csv.writer(f,lineterminator='\n')
+        v.writerow(('case_id','family','n','hard_E','base_multi','expanded_multi','base_survivor_multi','expanded_survivor_multi'))
+        for g,(l,h) in enumerate(zip(D['offsets'],D['offsets'][1:],strict=False)):
+            x=int(r1_mask[l:h].sum());y=int(r2_mask[l:h].sum())
+            wins+=int(y>x);ties+=int(y==x);loss+=int(y<x)
+            v.writerow((D['ids'][g],D['families'][g],D['n'][g],int(D['hard'][l:h].sum()),x,y,
+                        int(f1_mask[l:h].sum()),int(f2_mask[l:h].sum())))
+    F1=result1[3]['records'];F2=result2[3]['records']
+    C1=Counter(x['status'] for x in F1.values());C2=Counter(x['status'] for x in F2.values())
+    nnew=sum('NEW' in r['rule']['provenance'] for r in F2.values())
+    delta=Q(len(E)-len(B),H-len(B)) if len(B)<H else None
+    dphrase='undefined' if delta is None else f'{delta} = {float(delta):+.5f}'
+    status=('no multi-fit rule survived' if not(result1[7] or result2[7]) else
+            'at least one multi-fit rule survived finite falsification only')
+    p=here/'RESULTS.md'
+    lines=['# T2 | '+status,'',
+       f'**SOURCE.** The synthetic planted conjunction was found and the one-protected-edge mutation was refused. '
+       f'The full regenerated development bench has {len(D["n"]):,} cases and {len(D["hard"]):,} edges; '
+       f'{H:,} are hard E. Base and expanded multi-fit shortlists name {len(B):,} and {len(E):,} hard edges; '
+       f'expanded vs base observed development headroom change **{dphrase}**, '
+       f'case wins/ties/losses **{wins:,}/{ties:,}/{loss:,}**. '
+       f'{nnew} distinct expanded shortlist rules use a new emitter. No exclusion follows from the model or rule alone.',
+       '',
+       f'**SOURCE.** Across separately locked shortlists, base killed/survived '
+       f'{C1["killed"]}/{C1["finite-survivor"]} and expanded killed/survived '
+       f'{C2["killed"]}/{C2["finite-survivor"]}. '
+       f'After finite falsification, multi-fit unions name {len(result1[7]):,} vs {len(result2[7]):,} '
+       f'development hard-E edges. A shared rule can appear in both arms; these are not independent attempts.',
+       '',
+       '**INFERENCE.** No general exclusion theorem was established. The checked output is a reproducible, bounded hypothesis search with exact false-trigger disposal against separate enumerated labels. Comparable development counts do not establish a held-out increase or prove that the expanded catalogue exhausts the plausible rules.',
+       '']
+    lines+=render('Base catalogue',D,result1,here)
+    lines+=render('Expanded catalogue',D,result2,here)
+    lines+=['**SOURCE.** See `logs/CASE-COVERAGE.csv`, each arm’s locked rule JSON, trial ledgers, counterexamples, and exact prior-certificate overlap. Rule thresholds are integers representing fractions of 4096, not raw data units; lower/upper comparisons include whole ties.']
+    p.write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    dump(here/'logs/SUMMARY.json',{'development_cases':len(D['n']),'development_rows':len(D['hard']),
+        'hard_E':H,'base_multi':len(B),'expanded_multi':len(E),'headroom_delta':str(delta) if delta is not None else None,
+        'expanded_wins_ties_losses':[wins,ties,loss],'base_status':C1,'expanded_status':C2,
+        'base_surviving_multi':len(result1[7]),'expanded_surviving_multi':len(result2[7]),'new_column_rules':nnew,
+        'case_ledger_sha256':bytesha(here/'logs/CASE-COVERAGE.csv')})
+if __name__=='__main__':main()

@@ -1,0 +1,26 @@
+SOURCE: All-time timestamps are UTC.
+b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7
+2026-12-19T09:41:09Z
+e542103c9a8668ab518a871aafb0e39c335958db78226663b2d311e3a30fe151  METHOD.md
+827ecb60cbc604c25699e0627a41c62749b73232caff24e356e4884b0847d0d2  postimage/boundfixture30.py.txt
+4f82e355b7854cbf251c6fd0c9ce561d6760ac29d5d4012c26c84164d955aef7  postimage/fixturecheck30.py.txt
+4a9ced686fddd7afb156cad040eddb6e1bf84a30e3cebd798acec97709039588  postimage/replay_ripple30.py.txt
+9f8994e98977b51233a43606dc8e3866ba4962c766a5ebe9c8ab2675582ba28b  postimage/residual_t230.py.txt
+1ac336d23558e2eccfdc6a1e14900c3c5aacc17886ec6c2a3e2de12d3cb72c04  postimage/ripple30.py.txt
+8e2c0adc1a709950ba624560673248d5db363cb6f3b26b54e88b0365eb08b807  postimage/ripplecheck30.py.txt
+b55e0d674a701bec3ab975823666980a46ad78f587bb2e86b9c1c7b1dcae8df9  postimage/run_ripple30.py.txt
+376bb8e461b23af94d067ab6d5eba1bc7b779df528a8dcd63dba9222e198bb5d  postimage/test_ripple30.py.txt
+
+SOURCE: Before any data run, permit the shared schema symlink next to dev/, as specified in T0 FORMAT.md; no protocol or score change.
+2026-12-19T09:41:16Z
+e9c78f3d1bf2cf1133d194300ee6239efac870f8f6f0d9d99c90338494945e14  postimage/run_ripple30.py.txt
+
+SOURCE: Before any data run, add sharded numerical-aggregate replay and terminal/safety counts; no protocol or score change.
+2026-12-19T09:42:12Z
+21978889abdcd73020f24734fdf9241f74d47c0a36883d0728c112a3b7058350  postimage/run_ripple30.py.txt
+04900035789207cbe60db5eac636afe057f4829ce34e425268cf34e501354198  postimage/replay_ripple30.py.txt
+
+SOURCE: Independent-review fixture replay amendment (enforce logical fixed point before each exact bound receipt, with swapped-receipt refusal); no fixture data/comparisons changed.
+2026-12-19T09:43:46Z
+bc20e8bb52fc7e97c576ab21622083aed779a53ce4aa22af11fc5752992ba9d3  postimage/fixturecheck30.py.txt
+2518fb398fba2769159fdeb78fd9194ce8b803d5f85fb6d005c8c3034b94db69  postimage/test_ripple30.py.txt

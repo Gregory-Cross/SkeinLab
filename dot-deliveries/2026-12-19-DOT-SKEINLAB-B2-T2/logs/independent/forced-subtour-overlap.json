@@ -1,0 +1,311 @@
+{
+  "entries": [
+    {
+      "arm": "base",
+      "case": "f179ecd4dd5fb28f4da07a7804a161d7b890a6e9642e14f77f0af1ccc8af67ab",
+      "edge": [
+        5,
+        7
+      ],
+      "rule": "multi-07",
+      "strict_gap": "131"
+    },
+    {
+      "arm": "base",
+      "case": "28f0c35530cb08dea4bbc5fab14a8d43cc282ad7bb8e56bae6e2d2e948f99aa3",
+      "edge": [
+        4,
+        5
+      ],
+      "rule": "multi-07",
+      "strict_gap": "141"
+    },
+    {
+      "arm": "base",
+      "case": "ac46d3d17540c6d1c56684d45737ea0ec71e0ebafda8c631655507241e311025",
+      "edge": [
+        7,
+        8
+      ],
+      "rule": "multi-07",
+      "strict_gap": "4"
+    },
+    {
+      "arm": "expanded",
+      "case": "4d1ef463d37043380ef758dce78b84604fbc3ca3262d0574eb7ea7086b6a48a4",
+      "edge": [
+        2,
+        6
+      ],
+      "rule": "any-03",
+      "strict_gap": "31"
+    },
+    {
+      "arm": "expanded",
+      "case": "df19c83ae6a7dacb04796cc7fbf5b7ecef4457c9f9839ad0599577133d187a2f",
+      "edge": [
+        2,
+        5
+      ],
+      "rule": "any-03",
+      "strict_gap": "56"
+    },
+    {
+      "arm": "expanded",
+      "case": "10df74fb50c50994345a6a4c9a502cc0e27808c2f98680e26578009e0ef6b8ba",
+      "edge": [
+        2,
+        3
+      ],
+      "rule": "any-03",
+      "strict_gap": "116"
+    },
+    {
+      "arm": "expanded",
+      "case": "5779d3d7cbe749fa7275fbb32a02f455a96d2e9b0df8664c44d9db560dcddd43",
+      "edge": [
+        1,
+        5
+      ],
+      "rule": "any-05",
+      "strict_gap": "17"
+    },
+    {
+      "arm": "expanded",
+      "case": "6e680c1d1c8b1c972b78fdc7ef68e663e47390a59fce32f9736afa68f62a8c4e",
+      "edge": [
+        1,
+        5
+      ],
+      "rule": "any-05",
+      "strict_gap": "195"
+    },
+    {
+      "arm": "expanded",
+      "case": "66500077210f0ff9461e6a7faaf3b4d294bad052fecb7ee49181233b9d6df782",
+      "edge": [
+        2,
+        3
+      ],
+      "rule": "any-05",
+      "strict_gap": "336"
+    },
+    {
+      "arm": "expanded",
+      "case": "5012ec80fe18230607c0a6818814596ddd2e36667cd0d4cf1def824d77114862",
+      "edge": [
+        2,
+        6
+      ],
+      "rule": "any-06",
+      "strict_gap": "9"
+    },
+    {
+      "arm": "expanded",
+      "case": "4596119fe63b22e0e45685a454a9272f3a125c8a7c397d4944f9eb46597d792b",
+      "edge": [
+        4,
+        13
+      ],
+      "rule": "any-06",
+      "strict_gap": "22"
+    },
+    {
+      "arm": "expanded",
+      "case": "bd912cbc67890ed89218c262e135e30a48c93568c6d623002a5758bfbe04d2aa",
+      "edge": [
+        2,
+        5
+      ],
+      "rule": "any-06",
+      "strict_gap": "15"
+    },
+    {
+      "arm": "expanded",
+      "case": "4596119fe63b22e0e45685a454a9272f3a125c8a7c397d4944f9eb46597d792b",
+      "edge": [
+        4,
+        13
+      ],
+      "rule": "any-08",
+      "strict_gap": "22"
+    },
+    {
+      "arm": "expanded",
+      "case": "0974937878c3850fd3fbe3806623d4e02996126d20125184680add3a03781917",
+      "edge": [
+        7,
+        11
+      ],
+      "rule": "any-08",
+      "strict_gap": "156"
+    },
+    {
+      "arm": "expanded",
+      "case": "a928188c42ae6c66923d4e5f0e71620ef9e625af36254bd5d32061e71161a10d",
+      "edge": [
+        5,
+        11
+      ],
+      "rule": "any-08",
+      "strict_gap": "14"
+    },
+    {
+      "arm": "expanded",
+      "case": "4d1ef463d37043380ef758dce78b84604fbc3ca3262d0574eb7ea7086b6a48a4",
+      "edge": [
+        2,
+        6
+      ],
+      "rule": "multi-02",
+      "strict_gap": "31"
+    },
+    {
+      "arm": "expanded",
+      "case": "df19c83ae6a7dacb04796cc7fbf5b7ecef4457c9f9839ad0599577133d187a2f",
+      "edge": [
+        2,
+        5
+      ],
+      "rule": "multi-02",
+      "strict_gap": "56"
+    },
+    {
+      "arm": "expanded",
+      "case": "10df74fb50c50994345a6a4c9a502cc0e27808c2f98680e26578009e0ef6b8ba",
+      "edge": [
+        2,
+        3
+      ],
+      "rule": "multi-02",
+      "strict_gap": "116"
+    },
+    {
+      "arm": "expanded",
+      "case": "5779d3d7cbe749fa7275fbb32a02f455a96d2e9b0df8664c44d9db560dcddd43",
+      "edge": [
+        1,
+        5
+      ],
+      "rule": "multi-05",
+      "strict_gap": "17"
+    },
+    {
+      "arm": "expanded",
+      "case": "6e680c1d1c8b1c972b78fdc7ef68e663e47390a59fce32f9736afa68f62a8c4e",
+      "edge": [
+        1,
+        5
+      ],
+      "rule": "multi-05",
+      "strict_gap": "195"
+    },
+    {
+      "arm": "expanded",
+      "case": "66500077210f0ff9461e6a7faaf3b4d294bad052fecb7ee49181233b9d6df782",
+      "edge": [
+        2,
+        3
+      ],
+      "rule": "multi-05",
+      "strict_gap": "336"
+    },
+    {
+      "arm": "expanded",
+      "case": "4596119fe63b22e0e45685a454a9272f3a125c8a7c397d4944f9eb46597d792b",
+      "edge": [
+        4,
+        13
+      ],
+      "rule": "multi-06",
+      "strict_gap": "22"
+    },
+    {
+      "arm": "expanded",
+      "case": "a928188c42ae6c66923d4e5f0e71620ef9e625af36254bd5d32061e71161a10d",
+      "edge": [
+        5,
+        11
+      ],
+      "rule": "multi-06",
+      "strict_gap": "14"
+    },
+    {
+      "arm": "expanded",
+      "case": "6d9694e6f9f0615c530c0490eff1634bbb11ca7e040ee962e19329733e44e837",
+      "edge": [
+        4,
+        8
+      ],
+      "rule": "multi-06",
+      "strict_gap": "331/2"
+    },
+    {
+      "arm": "expanded",
+      "case": "3cdd0e4dc1a611207e7c9881ae21a8a556380f6798805f4a07dc0182d5c6a7e4",
+      "edge": [
+        0,
+        2
+      ],
+      "rule": "multi-07",
+      "strict_gap": "2"
+    },
+    {
+      "arm": "expanded",
+      "case": "b844b16fc7d5009272122301eaa50baebb2409979d0454a1bb9d9656bfd8d2d2",
+      "edge": [
+        0,
+        4
+      ],
+      "rule": "multi-07",
+      "strict_gap": "6"
+    },
+    {
+      "arm": "expanded",
+      "case": "6b18a9184fbf71c1e6499cfa168dfe077383b31f4c227b6a4ff08d5dbe8687a7",
+      "edge": [
+        2,
+        8
+      ],
+      "rule": "multi-07",
+      "strict_gap": "7"
+    },
+    {
+      "arm": "expanded",
+      "case": "4596119fe63b22e0e45685a454a9272f3a125c8a7c397d4944f9eb46597d792b",
+      "edge": [
+        4,
+        13
+      ],
+      "rule": "multi-08",
+      "strict_gap": "22"
+    },
+    {
+      "arm": "expanded",
+      "case": "bd912cbc67890ed89218c262e135e30a48c93568c6d623002a5758bfbe04d2aa",
+      "edge": [
+        2,
+        5
+      ],
+      "rule": "multi-08",
+      "strict_gap": "15"
+    },
+    {
+      "arm": "expanded",
+      "case": "62a3f4a552631de618b6219eae80cc407710abb69a55126cb8de62b219d02841",
+      "edge": [
+        0,
+        8
+      ],
+      "rule": "multi-08",
+      "strict_gap": "117"
+    }
+  ],
+  "independent_primal_branch_scope": "only listed subtour cuts and fixed target",
+  "reported_other_witnesses_not_rechecked_here": [
+    0,
+    2
+  ],
+  "strict_verified_subtour": 30,
+  "unique_named_case_edge_pairs": 19
+}

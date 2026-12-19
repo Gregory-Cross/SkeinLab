@@ -1,0 +1,62 @@
+{
+  "name": "SkeinLab-0030-T5B-replay.zip",
+  "bytes": 10275482,
+  "sha256": "0802a1167fddfe10a02cf68ba24b2a72b9437e9e96eaab3b37a33a128a492299",
+  "members": [
+    {
+      "path": "features5b.npy",
+      "bytes": 48023168,
+      "sha256": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1"
+    },
+    {
+      "path": "features5b-metadata.json",
+      "bytes": 8070,
+      "sha256": "da4e95640ef59bb541526be727ff42ad6277ec3fb46d9b5ac77b534eccd0796d"
+    },
+    {
+      "path": "INSTANCE-AP.csv",
+      "bytes": 14294161,
+      "sha256": "b661a4c5699268629858ad7410b6138830d2d8a09b78f5bb0f18984b424a4e16"
+    },
+    {
+      "path": "TIMING.csv",
+      "bytes": 725371,
+      "sha256": "3f8ee942187b493395fb4b787428e40da098efad0636c391672302fa75e6b659"
+    },
+    {
+      "path": "OLD-CORRELATIONS.csv",
+      "bytes": 318872,
+      "sha256": "dbf638409b59c36555a791d6e953147e1809121a55cc13f99c8f7606e4b20a28"
+    },
+    {
+      "path": "PHYSICS.csv",
+      "bytes": 178987,
+      "sha256": "d937e1bba74bb0743a6e14e6f9be11668b2e6d457c50fce0c21d68f9586763b1"
+    },
+    {
+      "path": "PHYSICS-OLD-CORRELATIONS.csv",
+      "bytes": 98311,
+      "sha256": "9107bb7f36c38d7e7f28b0e54d9c4ca660e014d6c072223fac4d37738726517c"
+    },
+    {
+      "path": "PHYSICS-MARGINALS.csv",
+      "bytes": 2930221,
+      "sha256": "6fe5f8d58fc48d2c0a140301544d8985dc74c5d4c08a5ce4fa82a7605853598e"
+    },
+    {
+      "path": "POSTLOCK-MATCHED.csv",
+      "bytes": 352224,
+      "sha256": "c2eb4f31b83e74b60c54f3fd24ffc3be57b6225d3efb90fcf6732b23248c3ffa"
+    },
+    {
+      "path": "POSTLOCK-MATCHED.json",
+      "bytes": 154,
+      "sha256": "fe958b3477742b46917c32e752950e9d46efcb6ef5cecbcad164d674aa2bee2f"
+    },
+    {
+      "path": "SUMMARY.csv",
+      "bytes": 5147,
+      "sha256": "a8836e6384bf412ccd7935944e8341c8b91a93599a9dae77a9c6e21d1e0f8a03"
+    }
+  ]
+}

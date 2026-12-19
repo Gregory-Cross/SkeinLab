@@ -1,0 +1,105 @@
+{
+  "all_public_ledger_labels_verified": true,
+  "dev_hard_E": 26506,
+  "per_rule": {
+    "any-02": {
+      "all_fired": 1984,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 38,
+      "protected": 0
+    },
+    "multi-01": {
+      "all_fired": 4486,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 55,
+      "protected": 0
+    },
+    "multi-02": {
+      "all_fired": 8594,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 97,
+      "protected": 0
+    },
+    "multi-03": {
+      "all_fired": 1980,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 38,
+      "protected": 0
+    },
+    "multi-04": {
+      "all_fired": 4141,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 45,
+      "protected": 0
+    },
+    "multi-05": {
+      "all_fired": 2683,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 32,
+      "protected": 0
+    },
+    "multi-06": {
+      "all_fired": 1664,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 46,
+      "protected": 0
+    },
+    "multi-07": {
+      "all_fired": 5906,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 31,
+      "protected": 0
+    },
+    "multi-08": {
+      "all_fired": 11199,
+      "eligible_hard_E": 26506,
+      "eligible_rows": 375180,
+      "full_mask_checked": true,
+      "hard": 32,
+      "protected": 0
+    }
+  },
+  "public_rule_lock_sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472",
+  "search_stats": {
+    "atom_thresholds_below_minimum": 30,
+    "atom_thresholds_generated": 5067,
+    "atoms_in_conjunction_queue": 240,
+    "columns_considered": 178,
+    "columns_in_search": 78,
+    "duplicate_proposals": 41,
+    "guided_prefix_atoms": 36,
+    "joined_safe": 126,
+    "pair_anti_monotone_pruned": 1156,
+    "pair_intersections": 28680,
+    "pair_seeds": 24,
+    "pairs_entering_beam": 48,
+    "pairs_passing_coverage": 27524,
+    "safe_multi_family_one_kind": 23,
+    "safe_multi_fit_and_kind": 97,
+    "score_specs": 356,
+    "singleton_safe_thresholds": 1,
+    "structured_queue_population": 1918,
+    "triple_anti_monotone_pruned": 1714,
+    "triple_intersections": 11219
+  },
+  "unions": {
+    "any": 283,
+    "multi": 283
+  }
+}

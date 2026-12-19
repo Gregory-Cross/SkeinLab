@@ -1,0 +1,40 @@
+{
+  "READY.json": {
+    "bytes": 1864,
+    "sha256": "a9cdab7fa84fb5906033f47509060049944688b6d1548278370d02a281523e04"
+  },
+  "bench.npz": {
+    "bytes": 1145628,
+    "sha256": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819"
+  },
+  "certificate_count": 96,
+  "deterministic_0025_digests": {
+    "X.npy": {
+      "bytes": 1500720128,
+      "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+    },
+    "cost-matrices.jsonl.gz": {
+      "bytes": 1740133,
+      "sha256": "e211a52e3999198b21c82704bd52baf55554fd8065c9239a6f24dfea39f75664"
+    },
+    "targets.npy": {
+      "bytes": 1125668,
+      "sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+    }
+  },
+  "edge_rows": 834,
+  "first_96_original_order_all_uniform_n8": true,
+  "pinned_bounds18_check.py": {
+    "bytes": 8126,
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+    "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+    "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+  },
+  "scan_rows": 96,
+  "score_counter": {
+    "('E', '0', '0', '1')": 5,
+    "('E', '1', '1', '1')": 48,
+    "('O', '0', '0', '0')": 26,
+    "('R', '0', '0', '0')": 755
+  }
+}

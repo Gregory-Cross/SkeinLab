@@ -1,0 +1,24 @@
+"""Post-freeze descriptive overlap of T4 proofs and T3 logical closures."""
+import argparse,csv,json
+from collections import Counter
+from pathlib import Path
+import numpy as np
+a=argparse.ArgumentParser()
+a.add_argument("bench",type=Path);a.add_argument("t3_mask",type=Path);a.add_argument("t4_edges",type=Path);a.add_argument("out",type=Path)
+x=a.parse_args()
+d=np.load(x.bench,allow_pickle=False);m=np.load(x.t3_mask,allow_pickle=False)
+idx={str(v):i for i,v in enumerate(d["ids"])};out=Counter();by={}
+for r in csv.DictReader(x.t4_edges.open()):
+    g=idx[r["case"]];j=d["offsets"][g]+int(r["original_edge_index"])
+    assert d["u"][j]==int(r["u"]) and d["v"][j]==int(r["v"])
+    assert not d["screen"][j] and r["original_label"]=="EOR"[int(d["labels"][j])]
+    z=by.setdefault(r["case"],Counter());z["residual_edges"]+=1
+    if d["hard"][j]:
+        z["hard_E"]+=1; logic=not bool(m["allowed"][j]);z["logical"]+=logic
+        for k in ("same_state","fixed_complement","fixed_piece"):
+            if r[k]=="1":
+                z[k]+=1;z[k+"_also_logic"]+=logic;z[k+"_beyond_logic"]+=not logic
+for z in by.values():out.update(z)
+out["cases"]=len(by)
+x.out.write_text(json.dumps({"status":"exploratory after protocol lock: intersect independently completed records, no re-selection or mixed rule execution","all":dict(out),"by_case":{k:dict(v) for k,v in by.items()}},indent=2,sort_keys=True)+"\n")
+print(dict(out))

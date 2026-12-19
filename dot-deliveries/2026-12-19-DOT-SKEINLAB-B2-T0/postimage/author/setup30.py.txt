@@ -1,0 +1,88 @@
+"""Materialize and verify only the 0025 development runner and inputs."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import subprocess
+import sys
+
+FULL='f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2'
+LOCK='85207aa93fafb06aa4817f07f4717fe93e0145c3'
+OLD='2f3b328eb2790997efc613cfca0108219057e6b0'
+P20='e79d6077b547524aece676ca3bfebef9ab6116ef'
+P21='82457890015df80034237feacc2a69232a0d276c'
+P27='4efe3a35dffbffd2cb762767569d917d78a12adb'
+FOLD='dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/'
+ATTR='dot-deliveries/2026-12-19-DOT-SKEINLAB-ATTRIBUTION/'
+BASE_FILES=('run25.py','whole25.py','test25.py','study/generate25.py','study/labels25.py')
+DATA_FILES=('SCHEMA.json','LIB-SHA256.txt','DEVELOPMENT-DIGESTS.json',
+            'logs/AUDIT25.json','logs/duplicate-provenance-development.json')
+EXTRA={'postimage/author/audit25.py.txt':'audit25.py',
+       'postimage/author/export25.py.txt':'export25.py'}
+
+def main(repo,base):
+    base.mkdir(parents=True,exist_ok=True)
+    def git(*parts):return subprocess.check_output(['git','-C',repo,*parts])
+    def read(rev,path):return git('show',f'{rev}:{path}')
+    def h(data):return sha256(data).hexdigest()
+    members={}
+    code={}
+    bindraw=read(FULL,FOLD+'OUTPUT_BINDINGS.json')
+    expected=json.loads(bindraw)['files']
+    members['0025-OUTPUT_BINDINGS.json']={'revision':FULL,'path':FOLD+'OUTPUT_BINDINGS.json','sha256':h(bindraw),'bytes':len(bindraw)}
+    def verify(blob,exp,path):
+        got={'sha256':h(blob),'bytes':len(blob)}
+        if exp is not None and got!=exp:
+            raise ValueError(f'Input mismatch {path}: {got} != {exp}')
+        return got
+    def put(rev,src,dst,exp=None,locked=False,blob=None):
+        if blob is None: blob=read(rev,src)
+        got=verify(blob,exp,src)
+        if locked:
+            prior=read(LOCK,src)
+            if prior!=blob:
+                raise ValueError('Historical code-lock mismatch: '+src)
+            code[dst]=got['sha256']
+        p=base/dst
+        p.parent.mkdir(exist_ok=True,parents=True)
+        p.write_bytes(blob)
+        members[dst]={'revision':rev,'path':src,**got}
+    for nm in DATA_FILES:
+        put(FULL,FOLD+nm,nm,expected[nm],nm=='SCHEMA.json')
+    for nm in BASE_FILES:
+        prior='postimage/author/'+nm+'.txt'
+        put(FULL,FOLD+prior,nm,expected[prior],True)
+    for src,dst in EXTRA.items():
+        put(FULL,FOLD+src,dst,expected[src])
+    library=[]
+    tree={}
+    for line in (base/'LIB-SHA256.txt').read_text().splitlines():
+        digest,dest=line.split()
+        stem=Path(dest).stem
+        rev=P20 if stem=='vocab20' else P21 if stem=='feature21' else OLD
+        if rev not in tree:
+            tree[rev]=[r.split('\t') for r in git('ls-tree','-r',rev).decode().splitlines()]
+        suffix='-RULE-DISCOVERY/author/fits.py.txt' if stem=='fits17' else '/'+stem+'.py.txt'
+        found=[(s.split()[-1],p) for s,p in tree[rev] if p.endswith(suffix)]
+        if len(found)!=1: raise ValueError((stem,found))
+        oid,src=found[0]
+        library.append((oid,src,dest,digest,rev))
+    # A single public blob fetch is quicker than dozens of isolated lazy fetches.
+    git('-c','protocol.version=2','fetch','--no-tags','--no-write-fetch-head',
+        '--no-auto-maintenance','origin',*[x[0] for x in library])
+    for _,src,dest,digest,rev in library:
+        blob=read(rev,src)
+        if h(blob)!=digest:
+            raise ValueError('Library binding mismatch: '+src)
+        put(rev,src,dest,blob=blob)
+        code[dest]=digest
+    p27raw=read(P27,ATTR+'OUTPUT_BINDINGS.json')
+    p27expect=json.loads(p27raw)['files']
+    for nm in ('COLUMN-BLOCKS.tsv','TRAINING-INPUT-DIGESTS.json'):
+        put(P27,ATTR+nm,nm,p27expect[nm])
+    (base/'CODE-LOCK.json').write_text(json.dumps({'commit':LOCK,'files':code},sort_keys=True,indent=2)+'\n',encoding='utf-8')
+    (base/'PINNED.json').write_text(json.dumps({'development':FULL,'historical_code_lock':LOCK,
+        'attribution':P27,'source_inputs':members},sort_keys=True,indent=2)+'\n',encoding='utf-8')
+    print(f'Verified {len(members)} named public inputs with {len(code)} executable/schema bindings.')
+
+if __name__=='__main__':
+    main(str(Path(sys.argv[1]).resolve()),Path(sys.argv[2]).resolve())

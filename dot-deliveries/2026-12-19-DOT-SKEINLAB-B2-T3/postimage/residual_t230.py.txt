@@ -1,0 +1,54 @@
+"""Compare already locked T2 rules on undecided rows; NEVER APPLY proposed exclusions."""
+import argparse,csv,json,hashlib
+from pathlib import Path
+import numpy as np
+from rules30 import read_dev,selected,evaluate
+
+def main(bench,blocks,extras,state,frozen,log):
+    B,_=read_dev(bench,blocks,extras)
+    M=np.load(state,allow_pickle=False)
+    d=B.d
+    allowed=M["allowed"]; unknown=M["unknown"]
+    if not (len(B.costs)==len(allowed)==len(unknown)) or not np.all(~unknown|allowed):
+        raise ValueError("unaligned residual mask")
+    rules=selected(json.loads(frozen.read_text()))
+    orig_cache,residual_cache={},{}
+    off=d["offsets"]
+    totals=[]
+    fields=["rule","id","n","u","v","label","original","residual"]
+    with log.open("w",newline="") as f:
+        tab=csv.writer(f,lineterminator="\n")
+        tab.writerow(fields)
+        for r in rules:
+            orig=evaluate(B,r,cache=orig_cache)&unknown
+            updated=evaluate(B,r,cache=residual_cache,allowed=allowed)&unknown
+            rows=np.flatnonzero(orig|updated)
+            groups=np.searchsorted(off,rows,side="right")-1
+            for j,k in zip(rows,groups,strict=True):
+                tab.writerow((r["id"],d["ids"][k],d["n"][k],d["u"][j],d["v"][j],d["labels"][j],
+                              int(orig[j]),int(updated[j])))
+            h=d["hard"]&unknown
+            original_protected=int(np.count_nonzero(orig&B.protected))
+            if original_protected:
+                raise ValueError("fixed input contexts disagree with T2 lock")
+            totals.append({"rule":r["id"], "original_E":int(np.count_nonzero(orig&h)),
+                           "residual_E":int(np.count_nonzero(updated&h)),
+                           "residual_O":int(np.count_nonzero(updated&(B.labels==1))),
+                           "residual_R":int(np.count_nonzero(updated&(B.labels==2))),
+                           "both":int(np.count_nonzero(orig&updated)),
+                           "original_only":int(np.count_nonzero(orig&~updated)),
+                           "residual_only":int(np.count_nonzero(updated&~orig)),
+                           "fitted_designs_unchanged":True})
+    receipt={"frozen_rules_sha256":hashlib.sha256(frozen.read_bytes()).hexdigest(),
+             "logical_state_sha256":hashlib.sha256(state.read_bytes()).hexdigest(),
+             "eligible_remaining_E":int(np.count_nonzero(d["hard"]&unknown)),
+             "rules":totals,"applied":0}
+    print(json.dumps(receipt,sort_keys=True,separators=(",",":")))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("bench",type=Path); p.add_argument("blocks",type=Path)
+    p.add_argument("state",type=Path); p.add_argument("frozen",type=Path); p.add_argument("log",type=Path)
+    p.add_argument("--extra",nargs=3,type=Path,action="append",default=[])
+    a=p.parse_args()
+    main(a.bench,a.blocks,a.extra,a.state,a.frozen,a.log)

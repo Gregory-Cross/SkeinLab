@@ -1,0 +1,79 @@
+"""Read-only independent replay; no imports from the witness producer."""
+
+def index(n):
+    es = [(u,v) for u in range(n) for v in range(u+1,n)]
+    rev = {e:j for j,e in enumerate(es)}
+    incidence = [{j for j,(a,b) in enumerate(es) if a == v or b == v} for v in range(n)]
+    return es,rev,incidence
+
+def _indices(value, m):
+    if not isinstance(value, (list, tuple, set, frozenset)):
+        raise ValueError("invalid seed container")
+    if any(type(j) is not int or not 0 <= j < m for j in value) or len(set(value)) != len(value):
+        raise ValueError("bad edge index")
+    return set(value)
+
+def _fixedpoint(n, es, d, f, inc):
+    live = set(range(len(es)))-d
+    unknown = live-f
+    for around in inc:
+        forced = len(f & around)
+        allowed = len(live & around)
+        if forced > 2 or allowed < 2:
+            raise ValueError("contradictory degree")
+        if around & unknown and (allowed == 2 or forced == 2):
+            raise ValueError("still has degree inference")
+    # Independent components by repeated set union, not path traversal.
+    parts = [{v} for v in range(n)]
+    for j in f:
+        a,b = es[j]
+        l = next(g for g in parts if a in g)
+        r = next(g for g in parts if b in g)
+        if l is not r:
+            parts.remove(l); parts.remove(r); parts.append(l|r)
+    for part in parts:
+        if len(part) < n and sum(len(f & inc[v]) for v in part) == 2*len(part):
+            raise ValueError("contradictory forced subtour")
+        if len(part) < n and any(u in part and v in part for u,v in (es[j] for j in unknown)):
+            raise ValueError("still has premature-cycle inference")
+
+def replay(n, excluded, forced, log):
+    if type(n) is not int or n < 3:
+        raise ValueError("bad n")
+    es,rev,inc=index(n)
+    d,f=_indices(excluded,len(es)),_indices(forced,len(es))
+    if d & f:
+        raise ValueError("conflicting seeds")
+    if not isinstance(log,(tuple,list)):
+        raise ValueError("invalid witness sequence")
+    for event in log:
+        if not isinstance(event,(tuple,list)) or len(event)!=3:
+            raise ValueError("invalid witness")
+        op,j,witness=event
+        if type(j) is not int or j not in range(len(es)) or j in d or j in f:
+            raise ValueError("conclusion must be a fresh edge")
+        if op in ("f","d"):
+            if type(witness) is not int or witness not in es[j]:
+                raise ValueError("degree witness not an endpoint")
+            if op=="f":
+                if len(inc[witness]-d)!=2:
+                    raise ValueError("allowed degree is not two")
+                f.add(j)
+            else:
+                if len(inc[witness]&f)!=2:
+                    raise ValueError("forced degree is not two")
+                d.add(j)
+        elif op=="p":
+            if not isinstance(witness,(tuple,list)) or not 3<=len(witness)<n:
+                raise ValueError("path length must close a proper cycle")
+            if any(type(v) is not int or v not in range(n) for v in witness) or len(set(witness))!=len(witness):
+                raise ValueError("path is not simple")
+            if set(es[j]) != {witness[0],witness[-1]}:
+                raise ValueError("path endpoints disagree")
+            if any(rev[tuple(sorted((a,b)))] not in f for a,b in zip(witness,witness[1:])):
+                raise ValueError("path is not forced")
+            d.add(j)
+        else:
+            raise ValueError("unknown witness type")
+    _fixedpoint(n,es,d,f,inc)
+    return frozenset(d),frozenset(f)

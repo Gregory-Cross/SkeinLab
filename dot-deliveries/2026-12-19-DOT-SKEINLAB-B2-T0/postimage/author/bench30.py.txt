@@ -1,0 +1,337 @@
+"""Card 0030 finite dev-bench interface. No hidden-pool mode."""
+from collections import Counter
+from datetime import datetime, timezone
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations, permutations, zip_longest
+from pathlib import Path
+import argparse
+import csv
+import gzip
+import json
+import random
+import sys
+import time
+
+import numpy as np
+
+HERE=Path(__file__).resolve().parent
+BASE=HERE/'base'
+
+def configure(base):
+    global BASE
+    BASE=Path(base).resolve()
+    for q in (BASE/'lib',BASE/'study',BASE):
+        if str(q) not in sys.path:sys.path.insert(0,str(q))
+
+def utc():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+def encoded(val):
+    return (json.dumps(val,sort_keys=True,separators=(',',':'))+'\n').encode()
+
+def put(path,val):
+    p=Path(path); temp=p.with_suffix(p.suffix+'.part')
+    temp.write_bytes(encoded(val))
+    temp.replace(p)
+
+def hash_file(path):
+    h=sha256()
+    with Path(path).open('rb') as f:
+        for b in iter(lambda: f.read(1<<20),b''):h.update(b)
+    return {'bytes':Path(path).stat().st_size,'sha256':h.hexdigest()}
+
+def ready(path, names):
+    put(path/'READY.json',{str(k):hash_file(path/k) for k in names})
+
+@lru_cache(maxsize=None)
+def edges(n):
+    return tuple(combinations(range(n),2))
+
+def upper(C):
+    return tuple(int(C[a][b]) for a,b in edges(len(C)))
+
+def dense(n,costs):
+    if len(costs)!=len(edges(n)):raise ValueError('upper triangle length differs')
+    C=[[0]*n for _ in range(n)]
+    for (a,b),w in zip(edges(n),costs,strict=True): C[a][b]=C[b][a]=int(w)
+    return C
+
+def i64id(C):
+    a=np.asarray(C,dtype='<i8')
+    return sha256(bytes([2])+len(a).to_bytes(4,'little')+a.tobytes()).hexdigest()
+
+@lru_cache(maxsize=None)
+def tour_indices(n):
+    if not 4<=n<=8:raise ValueError('brute-force oracle n=4..8')
+    ix={e:i for i,e in enumerate(edges(n))}
+    turns=[]
+    for p in permutations(range(1,n)):
+        if p[0]>p[-1]:continue
+        t=(0,)+p
+        turns.append([ix[min(a,b),max(a,b)] for a,b in zip(t,t[1:]+t[:1],strict=True)])
+    out=np.asarray(turns,dtype=np.int16)
+    out.flags.writeable=False
+    return out
+
+def brute(C):
+    """Independent anchored tour enumeration, no subset recurrence."""
+    t=tour_indices(len(C)); w=np.asarray(upper(C),dtype=np.int64)
+    tc=w[t].sum(axis=1,dtype=np.int64); u=int(tc.min()); i=tc==u; slots=t[i]
+    total=int(i.sum())
+    cnt=tuple(map(int,np.bincount(slots.reshape(-1),minlength=len(w))))
+    if sum(cnt)!=len(C)*total:raise AssertionError('oracle incidence mass')
+    return {"opt":u,"count":total,"counts":cnt,
+            "labels":tuple(0 if x==0 else 2 if x==total else 1 for x in cnt)}
+
+@lru_cache(maxsize=None)
+def topology(n):
+    es=edges(n); esid={e:i for i,e in enumerate(es)}
+    uv=[[],[]]; pp=[]; rr=[]; ind=[0]
+    for i,(a,b) in enumerate(es):
+        uv[0].append([j for j,d in enumerate(es) if j!=i and a in d])
+        uv[1].append([j for j,d in enumerate(es) if j!=i and b in d])
+        for j,(c,d) in enumerate(es):
+            if len({a,b,c,d})!=4:continue
+            pp.append(j)
+            idx=lambda x,y:esid[min(x,y),max(x,y)]
+            rr.append(((idx(a,c),idx(b,d)),(idx(a,d),idx(b,c))))
+        ind.append(len(pp))
+    return tuple(np.asarray(a,dtype=np.int16) for a in uv)+(np.asarray(ind,dtype=np.int32),
+            np.asarray(pp,dtype=np.int16),np.asarray(rr,dtype=np.int16).reshape((-1,2,2)))
+
+def three_partner_pairs(n,target):
+    """Yield graph-local pairs of disjoint deleted partners for fixed target.
+
+    This is context only; a proposed reconnection requires the separate
+    tour/fragment legality test.
+    """
+    K=edges(n)
+    if not 0<=target<len(K):raise ValueError('target edge outside graph')
+    u,v=K[target]
+    allowed=[j for j,e in enumerate(K) if u not in e and v not in e]
+    for j,k in combinations(allowed,2):
+        if not set(K[j]).intersection(K[k]):yield j,k
+
+def context(out,ns,offsets):
+    au=[];av=[];ind=[0]
+    for n,off in zip(ns,offsets[:-1],strict=True):
+        au0,av0,*_=topology(n)
+        au.append((off+au0.astype(np.int32)).ravel());av.append((off+av0.astype(np.int32)).ravel())
+        start=ind[-1]
+        ind.extend(start+(n-2)*(i+1) for i in range(len(au0)))
+    # Both endpoint degrees coincide because the source graph is complete.
+    p=np.asarray(ind,dtype=np.int64)
+    np.savez_compressed(out/'context.npz',at_u_indptr=p,at_u_ids=np.concatenate(au),
+                          at_v_indptr=p,at_v_ids=np.concatenate(av))
+    names=['context.npz']
+    for n in sorted(set(ns)):
+        _,_,pi,p,r=topology(n)
+        name=f'context_n{n}.npz'
+        np.savez_compressed(out/name,partners_indptr=pi,partners_ids=p,reconnect=r)
+        names.append(name)
+    return names
+
+def export_dev_costs(out):
+    import generate25
+    import run25
+    p=out/'cost-matrices.jsonl.gz'
+    items=read(out/'index.json')['groups']
+    with p.open('wb') as w, gzip.GzipFile(filename='',fileobj=w,mode='wb',compresslevel=5,mtime=0) as f:
+        for r in items:
+            a,xy=generate25.generate(run25._seed('dev'),'dev',r['family'],r['n'],r['i'])
+            if run25._case_id(a)!=r['id'] or generate25.fingerprint(a)!=r['fp']:
+                raise AssertionError('matrix does not bind upstream row: '+r['id'])
+            d={k:r[k] for k in ('family','n','i','id','start','end')}
+            f.write(encoded(dict(d,matrix=a,native_xy=xy)))
+    return p
+
+class Collection:
+    def __init__(self,screen_available):
+        self.avail=screen_available
+        self.ids=[];self.families=[];self.ns=[];self.idx=[];self.offsets=[0]
+        self.u=[];self.v=[];self.costs=[];self.opt=[];self.counts=[];self.inc=[]
+        self.ys=[];self.screen=[];self.inc_cost=[]
+    def add(self,idx,key,family,C,label,screen=None,tour=None,inc_cost=None):
+        n=len(C);u,v=zip(*edges(n),strict=True)
+        if key!=i64id(C):raise ValueError('wrong identity')
+        y=np.asarray(label['labels'],dtype=np.uint8)
+        if len(y)!=len(u) or not np.isin(y,[0,1,2]).all() or int(label['count'])==0:
+            raise ValueError('incomplete exact labels')
+        if screen is None:screen=np.zeros(len(y),dtype=bool)
+        else:screen=np.asarray(screen,dtype=bool)
+        if self.avail!=(tour is not None) or np.any(screen & (y!=0)):raise ValueError('illegal cheap mask')
+        if tour is None:tour=[];inc_cost=-1
+        else:
+            if sorted(tour)!=list(range(n)):raise ValueError('wrong incumbent vertex set')
+            if sum(int(C[a][b]) for a,b in zip(tour,tour[1:]+tour[:1],strict=True))!=inc_cost:
+                raise ValueError('incumbent cost mismatch')
+        self.ids.append(key);self.idx.append(idx);self.families.append(family);self.ns.append(n)
+        self.opt.append(label['opt']);self.counts.append(label['count'])
+        self.u.extend(u);self.v.extend(v);self.costs.extend(upper(C));self.ys.extend(y);self.screen.extend(screen)
+        self.inc.append(list(tour)+[-1]*(18-len(tour)));self.inc_cost.append(inc_cost)
+        self.offsets.append(len(self.u))
+    def save(self,out):
+        n=np.asarray(self.ns,dtype=np.int16)
+        ofs=np.asarray(self.offsets,dtype=np.int64)
+        s=np.asarray(self.screen,dtype=bool)
+        y=np.asarray(self.ys,dtype=np.uint8)
+        protected=(y!=0)
+        hard=(~s&~protected) if self.avail else np.zeros(len(y),dtype=bool)
+        np.savez_compressed(out/'bench.npz',ids=np.asarray(self.ids),families=np.asarray(self.families),
+            n=n,offsets=ofs,idx=np.asarray(self.idx,dtype=np.int32),opt=np.asarray(self.opt,dtype=np.int64),
+            opt_count=np.asarray(self.counts,dtype=np.int64),u=np.asarray(self.u,dtype=np.int16),
+            v=np.asarray(self.v,dtype=np.int16),costs=np.asarray(self.costs,dtype=np.int64),labels=y,
+            screen=s,screen_available=np.full(len(n),self.avail,dtype=bool),hard=hard,protected=protected,
+            incumbent=np.asarray(self.inc,dtype=np.int16),incumbent_cost=np.asarray(self.inc_cost,dtype=np.int64))
+        fields=('case_id','family','n','draw','start','end','opt','opt_count','E','O','R','screen_excluded','hard_E','incumbent_cost')
+        with (out/'CASE-CENSUS.csv').open('w',encoding='utf-8',newline='') as f:
+            w=csv.writer(f,lineterminator='\n');w.writerow(fields)
+            for i,(a,b) in enumerate(zip(ofs[:-1],ofs[1:],strict=True)):
+                counts=np.bincount(y[a:b],minlength=3)
+                w.writerow([self.ids[i],self.families[i],n[i],self.idx[i],a,b,self.opt[i],
+                            self.counts[i],*counts,int(s[a:b].sum()),int(hard[a:b].sum()),self.inc_cost[i]])
+        return {'graphs':len(n),'rows':len(y),'E':int((y==0).sum()),'O':int((y==1).sum()),
+                'R':int((y==2).sum()),'screen_excluded':int(s.sum()),'hard_E':int(hard.sum()),
+                'screen_available':self.avail}
+
+def dev():
+    import run25
+    from audit25 import inspect
+    run25._require_code()
+    start=utc();out=BASE/'study'/'dev'
+    p25=read(BASE/'DEVELOPMENT-DIGESTS.json')
+    export_dev_costs(out)
+    exact=('X.npy','targets.npy','cost-matrices.jsonl.gz')
+    files={}
+    for name in (*exact,'index.json'):
+        p=out/name;actual=hash_file(p);old=p25['study/dev/'+name]
+        files[name]={'old':old,'actual':actual,'byte_match':actual==old}
+    # The old log and index report wall timing. Old index metadata can be
+    # independently bound from byte-identical matrix rows and dev plan.
+    files['pretrain-audit.log']={'old':p25['pretrain-audit.log'],'byte_match':None,
+        'reason':'historical run log not an immutable benchmark input'}
+    put(out/'DIGEST-CHECK.json',files)
+    bad=[name for name in exact if not files[name]['byte_match']]
+    if bad:raise ValueError('STOP: deterministic published benchmark digest mismatch: '+', '.join(bad))
+    groups=read(out/'index.json')
+    plan=read(out/'plan.json')
+    if (groups['duplicates']!=0 or plan['dedup'] or
+        groups['rows']!=plan['rows'] or groups['rows']!=375180 or
+        groups['scheduled']!=len(groups['groups']) or groups['scheduled']!=6360):
+        raise AssertionError('original corpus census mismatch')
+    old=read(BASE/'logs'/'AUDIT25.json')['dev']
+    verified=inspect('dev'); used=verified.pop('decoded_dedup_inputs')
+    canonical=json.loads(encoded(verified))
+    if old!=canonical or len(used)!=len(groups['groups']):raise AssertionError(('pinned upstream dev audit changed',old,canonical))
+    audit_crosscheck={'historical':old,'replay':canonical,'semantic_equality':True,
+                      'python_raw_equality':old==verified,'replay_distinct_inputs':len(used),
+                      'normalization':'Lossless JSON roundtrip converts in-memory integer label keys to strings, as in the historical JSON.'}
+    put(out/'AUDIT-KEY-CHECK.json',audit_crosscheck)
+    print('historical independent label/target audit equal after JSON key canonicalization',flush=True)
+    A=Collection(True)
+    schema=read(BASE/'SCHEMA.json')
+    if list(groups['names'])!=list(schema['names']):raise ValueError('column schema mismatch')
+    with gzip.open(out/'cost-matrices.jsonl.gz','rt',encoding='utf-8') as f:
+        for row,g,q in zip_longest(f,groups['groups'],plan['groups']):
+            if row is None or g is None or q is None:raise ValueError('dataset row truncation')
+            r=json.loads(row)
+            for k in ('id','family','n','i','start','end'):
+                if not r[k]==g[k]==q[k]:raise ValueError('row-order mismatch: '+k)
+            if q['fp']!=g['fp'] or g['start']!=A.offsets[-1]:raise ValueError('offset or fingerprint mismatch')
+            tpath=out/'receipts'/(r['id']+'.json.gz')
+            t=json.loads(gzip.decompress(tpath.read_bytes()))
+            A.add(r['i'],r['id'],r['family'],r['matrix'],t['label'],t['cheap'],t['tour'],t['U'])
+            if g['end']!=A.offsets[-1]:raise ValueError('end offset mismatch')
+    summary=A.save(out)
+    summary['start_audit']=start
+    s=context(out,A.ns,A.offsets)
+    summary['end_audit']=utc()
+    summary['upstream_audit']=verified
+    put(out/'BENCH-COUNTS.json',summary)
+    (out/'SCHEMA.json').write_bytes((BASE/'SCHEMA.json').read_bytes())
+    ready(out,['X.npy','targets.npy','index.json','cost-matrices.jsonl.gz','DIGEST-CHECK.json','BENCH-COUNTS.json',
+               'CASE-CENSUS.csv','bench.npz','SCHEMA.json','AUDIT-KEY-CHECK.json',*s])
+    print(json.dumps(summary,sort_keys=True),flush=True)
+
+def induced(n):
+    E=edges(n);ix={e:i for i,e in enumerate(E)}
+    return [tuple(ix[min(p[u],p[v]),max(p[u],p[v])] for u,v in E) for p in permutations(range(n))]
+
+def burnside(n,q):
+    def cycles(pi):
+        todo=set(range(len(pi))); c=0
+        while todo:
+            a=min(todo);c+=1
+            while a in todo:todo.remove(a);a=pi[a]
+        return c
+    h=Counter(map(cycles,induced(n)))
+    numerator=sum(q**k*m for k,m in h.items());d=sum(h.values())
+    a,b=divmod(numerator,d)
+    if b:raise AssertionError('nonintegral orbit count')
+    return {'n':n,'colors':q,'labelled':q**len(edges(n)),'cycle_histogram':dict(h),'orbits':a}
+
+def tiny_representatives(n,q):
+    m=len(edges(n)); count=q**m; marked=bytearray(count)
+    perms=induced(n);powers=tuple(q**j for j in range(m))
+    traversed=0
+    for code in range(count):
+        if marked[code]:continue
+        digits=tuple(code//p%q for p in powers)
+        for pi in perms:
+            j=sum(digits[i]*powers[x] for i,x in enumerate(pi))
+            if j<code:raise AssertionError('did not discover least representative')
+            if not marked[j]:marked[j]=1;traversed+=1
+        yield code,dense(n,[1+d for d in digits])
+    if traversed!=count:raise AssertionError('orbit traversal missed assignments')
+
+def random_cases():
+    for n in (7,8):
+        rng=random.Random(30000+n)
+        for high in (3,20):
+            for i in range(128):
+                yield n,high,i,dense(n,[rng.randint(1,high) for _ in edges(n)])
+
+def falsification(root):
+    from labels25 import label
+    for name in ('tiny','random'):
+        start=utc();out=root/name;out.mkdir(parents=True,exist_ok=True)
+        A=Collection(False);counts=[]
+        if name=='tiny':
+            for n,q in ((5,3),(6,2)):
+                got=0
+                for code,C in tiny_representatives(n,q):
+                    Y=label(C)
+                    if Y!=brute(C):raise AssertionError(('tiny oracle',n,q,code))
+                    A.add(code,i64id(C),f'tiny-q{q}',C,Y);got+=1
+                b=burnside(n,q)
+                if b['orbits']!=got:raise AssertionError(('orbit census',got,b))
+                if len(set(A.ids))!=len(A.ids):raise AssertionError('duplicate representative')
+                counts.append(dict(b,actual=got))
+        else:
+            for n,q,i,C in random_cases():
+                Y=label(C)
+                if Y!=brute(C):raise AssertionError(('random oracle',n,q,i))
+                A.add(i,i64id(C),f'random-q{q}',C,Y)
+            if len(A.ids)!=512:raise AssertionError('random plan drift')
+            counts=[{'exact_duplicate_ids':len(A.ids)-len(set(A.ids))}]
+        s=A.save(out);s.update(begin=start,end=utc(),groups=counts,brute_force_crosschecks=len(A.ids))
+        f=context(out,A.ns,A.offsets);put(out/'BENCH-COUNTS.json',s)
+        ready(out,['bench.npz','BENCH-COUNTS.json','CASE-CENSUS.csv',*f])
+        print(name,json.dumps(s,sort_keys=True),flush=True)
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('mode',choices=('dev','falsification','estimate'))
+    p.add_argument('--base',type=Path,default=BASE)
+    p.add_argument('--bench',type=Path,default=HERE.parents[1]/'bench')
+    a=p.parse_args();configure(a.base)
+    if a.mode=='dev':dev()
+    elif a.mode=='falsification':falsification(a.bench)
+    else:print(json.dumps([burnside(n,q) for n in (5,6) for q in (2,3,4)],sort_keys=True))
+
+if __name__=='__main__':
+    main()

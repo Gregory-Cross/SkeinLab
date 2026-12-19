@@ -1,0 +1,294 @@
+"""Label-blind structure emitters. Never import the bench or an exact solver."""
+from collections import Counter
+from fractions import Fraction
+from functools import lru_cache
+from itertools import combinations, permutations
+from math import gcd
+from time import perf_counter_ns
+
+import numpy as np
+
+NAMES = (
+    "refinement_edge_cell_fraction", "automorphism_edge_orbit_fraction",
+    "nn_multistart_edge_frequency", "two_opt_edge_frequency",
+    "or1_edge_frequency", "mixed_edge_frequency", "mixed_best_start_frequency",
+    "mixed_best_endpoint_basin_fraction",
+    "kalmanson_incident_defect", "kalmanson_mean_defect",
+    "demidenko_incident_defect", "demidenko_mean_defect",
+    "supnick_incident_defect", "supnick_mean_defect",
+    "monge_incident_defect", "monge_mean_defect",
+)
+FAMILIES = [
+    "edge_color_refinement", "edge_automorphism_orbits", "allstart_nn",
+    "allstart_2opt", "allstart_or1", "allstart_mixed", "allstart_mixed",
+    "allstart_mixed", *[x for x in ("kalmanson", "demidenko", "supnick", "monge") for _ in range(2)]
+]
+KINDS = ["symmetry"] * 2 + ["landscape"] * 6 + ["ordered_class_distance"] * 8
+TEMPS = ((1,1),(3,4),(1,2),(1,4),(1,16))
+
+
+def color_refine(c):
+    n = len(c)
+    parts = [0] * n
+    for _ in range(n+1):
+        sig = [(parts[i],tuple(sorted((c[i][j],parts[j]) for j in range(n) if i!=j))) for i in range(n)]
+        palette = {x:j for j,x in enumerate(sorted(set(sig)))}
+        after = [palette[x] for x in sig]
+        if len(set(after)) == len(set(parts)):
+            return after
+        parts = after
+    raise AssertionError("nonstabilizing refinement")
+
+
+def orbit_features(c, col, edges, limit=6000):
+    groups = {}
+    for k,(u,v) in enumerate(edges):
+        key = (*sorted((col[u],col[v])),c[u][v])
+        groups.setdefault(key, []).append(k)
+    ans = np.empty((len(edges),2),float)
+    for pool in groups.values():
+        ans[pool,0]=len(pool)/len(edges)
+    ans[:,1]=np.nan
+    visits = 0
+    by_color = {x:tuple(i for i,y in enumerate(col) if x==y) for x in sorted(set(col))}
+    n=len(c)
+    def autom(a,b,u,v):
+        nonlocal visits
+        if a==b or u==v or col[a]!=col[u] or col[b]!=col[v] or c[a][b]!=c[u][v]:
+            return False
+        def extend(pairs, used):
+            nonlocal visits
+            visits+=1
+            if visits>limit:
+                raise TimeoutError
+            if len(pairs)==n:
+                return True
+            done={i for i,_ in pairs}
+            cand = []
+            for i in range(n):
+                if i in done:
+                    continue
+                vs=tuple(j for j in by_color[col[i]] if j not in used and all(c[i][a0]==c[j][b0] for a0,b0 in pairs))
+                if not vs:
+                    return False
+                cand.append((len(vs),i,vs))
+            _,i,vs=min(cand)
+            return any(extend(pairs+[(i,j)],used|{j}) for j in vs)
+        return extend([(a,u),(b,v)],{u,v})
+    try:
+        for pool in groups.values():
+            while pool:
+                k,*rest=pool
+                a,b=edges[k]
+                orb=[k]
+                pool=[]
+                for ell in rest:
+                    u,v=edges[ell]
+                    if autom(a,b,u,v) or autom(a,b,v,u):
+                        orb.append(ell)
+                    else:
+                        pool.append(ell)
+                ans[orb,1]=len(orb)/len(edges)
+    except TimeoutError:
+        ans[:,1]=np.nan
+    return ans, visits
+
+
+def tourkey(s):
+    i=s.index(0)
+    t=s[i:]+s[:i]
+    return tuple(min(t,[0]+t[:0:-1]))
+
+
+def landscape(c,col,edges):
+    n=len(c)
+    z=np.full((len(edges),6),np.nan)
+    if len(set(col))!=n:
+        return z
+    o=sorted(range(n),key=col.__getitem__)
+    d=[[c[i][j] for j in o] for i in o]
+    ei={e:k for k,e in enumerate(edges)}
+    def add(vec,t,weight=1):
+        for a,b in zip(t,t[1:]+t[:1]):
+            vec[ei[tuple(sorted((o[a],o[b])))]]+=weight
+    def greedy(root):
+        t=[root]
+        rem=set(range(n))-{root}
+        while rem:
+            a=min(rem,key=lambda v:(d[t[-1]][v],v))
+            rem.remove(a)
+            t.append(a)
+        return t
+    def relax(t,tw,orr):
+        for _ in range(12):
+            best=(0,2,0,0)
+            if tw:
+                for i in range(n):
+                    a,b=t[i],t[(i+1)%n]
+                    for j in range(i+2,n-(i==0)):
+                        x,y=t[j],t[(j+1)%n]
+                        best=min(best,(d[a][x]+d[b][y]-d[a][b]-d[x][y],0,i,j))
+            if orr:
+                for i in range(n):
+                    v,a,b=t[i],t[i-1],t[(i+1)%n]
+                    g=d[a][b]-d[a][v]-d[v][b]
+                    for j in range(n):
+                        k=(j+1)%n
+                        if i not in (j,k):
+                            x,y=t[j],t[k]
+                            best=min(best,(g+d[x][v]+d[v][y]-d[x][y],1,i,j))
+            delta,m,i,j=best
+            if delta>=0:
+                break
+            if m==0:
+                t=t[:i+1]+t[i+1:j+1][::-1]+t[j+1:]
+            else:
+                nxt=t[j]
+                v=t[i]
+                t=t[:i]+t[i+1:]
+                m=t.index(nxt)+1
+                t=t[:m]+[v]+t[m:]
+        return t
+    z[:,:]=0
+    basins=Counter()
+    for i in range(n):
+        seed=greedy(i)
+        add(z[:,0],seed)
+        two=relax(seed,True,False)
+        one=relax(seed,False,True)
+        mix=relax(seed,True,True)
+        add(z[:,1],two)
+        add(z[:,2],one)
+        add(z[:,3],mix)
+        basins[tourkey(mix)]+=1
+    def cost(t):
+        return sum(d[a][b] for a,b in zip(t,t[1:]+t[:1]))
+    best=min(map(cost,basins))
+    for t,f in basins.items():
+        if cost(t)==best:
+            add(z[:,4],list(t),f)
+        for a,b in zip(t,t[1:]+t[:1]):
+            ix=ei[tuple(sorted((o[a],o[b])))]
+            z[ix,5]=max(z[ix,5],f)
+    return z/n
+
+
+@lru_cache(maxsize=17)
+def packet(n):
+    def cols(t,m):
+        a=np.asarray(t,dtype=np.int16).reshape((-1,m))
+        return tuple(a[:,i] for i in range(m))
+    q=cols(list(combinations(range(n),4)),4)
+    s=cols([(i,j,j+1,l) for j in range(1,n-2) for i in range(j) for l in range(j+2,n)],4)
+    m=cols([(i,i+1,j,j+1) for i in range(n-1) for j in range(n-1)],4)
+    return (q,s,m)
+
+def class_features(c,col,edges):
+    n=len(c)
+    result=np.full((len(edges),8),np.nan)
+    # Orders are equivariant and unambiguous; do not silently resolve equal keys by vertex IDs.
+    orders=set()
+    for p in range(n):
+        keys=[(i!=p,c[p][i],col[i]) for i in range(n)]
+        if len(set(keys))==n:
+            x=tuple(sorted(range(n), key=keys.__getitem__))
+            orders.update((x,x[::-1]))
+    if not orders:
+        return result
+    d=np.asarray(c,dtype=np.int64)
+    ew=np.asarray(edges)
+    (i,j,k,l),(si,sj,sk,sl),(mi,mj,mk,ml)=packet(n)
+    cc=[c[u][v] for u,v in edges]; dg=(max(cc)-min(cc)) or max(map(abs,cc)) or 1
+    chosen=[None]*4
+    totals=[0]*4
+    totalcounts=[0]*4
+    edgematrix=np.zeros((n,n),np.int64)
+    ar=np.arange(len(edges))
+    edgematrix[ew[:,0],ew[:,1]]=ar
+    edgematrix[ew[:,1],ew[:,0]]=ar
+    for order in orders:
+        o=np.asarray(order)
+        a=d[np.ix_(o,o)]
+        A=a[i,j]+a[k,l]; B=a[i,k]+a[j,l]; C=a[i,l]+a[j,k]
+        SA=a[si,sj]+a[sk,sl]; SB=a[si,sk]+a[sj,sl]; SC=a[si,sl]+a[sj,sk]
+        vals=((np.maximum(0,A-B),np.maximum(0,C-B)),(np.maximum(0,A-B),),
+              (np.maximum(0,SA-SB),np.maximum(0,SB-SC)),(np.maximum(0,a[mi,mk]+a[mj,ml]-a[mi,ml]-a[mj,mk]),))
+        edgesets=(((i,j,k,l), (i,l,j,k)),((i,j,k,l),),((si,sj,sk,sl),(si,sk,sj,sl)),((mi,mk,mj,ml),))
+        for h,(parts,row_edges) in enumerate(zip(vals,edgesets)):
+            # Demidenko under the convention used here is c_ij+c_kl <= c_ik+c_jl.
+            loss=sum(int(r.sum()) for r in parts)
+            if chosen[h] is not None and loss>chosen[h]:
+                continue
+            if chosen[h]!=loss:
+                totals[h]=np.zeros(len(edges),np.int64)
+                totalcounts[h]=0
+                chosen[h]=loss
+            accum=totals[h]
+            for rr,(x,y,z,t) in zip(parts,row_edges):
+                # Assign violation to the two edges on the left of the inequality.
+                for xx,yy in ((x,y),(z,t)):
+                    mask=xx!=yy
+                    np.add.at(accum,edgematrix[o[xx[mask]],o[yy[mask]]],rr[mask])
+            totalcounts[h]+=1
+    for h in range(4):
+        denom=sum(map(len,vals[h]))
+        result[:,2*h]=totals[h]/(totalcounts[h]*dg*denom)
+        result[:,2*h+1]=chosen[h]/(dg*denom)
+    return result
+
+
+def profile_emit(cost):
+    c=tuple(tuple(int(x) for x in row) for row in cost)
+    edges=tuple(combinations(range(len(c)),2))
+    a=perf_counter_ns()
+    col=color_refine(c)
+    sym,visits=orbit_features(c,col,edges)
+    b=perf_counter_ns()
+    land=landscape(c,col,edges)
+    d=perf_counter_ns()
+    cones=class_features(c,col,edges)
+    e=perf_counter_ns()
+    return np.concatenate([sym,land,cones],axis=1), visits, (b-a,d-b,e-d)
+
+def emit(cost):
+    x,nodes,_=profile_emit(cost)
+    return x,nodes
+
+
+@lru_cache(maxsize=3)
+def masks(n):
+    ei={e:j for j,e in enumerate(combinations(range(n),2))}
+    a=[]
+    for p in permutations(range(1,n)):
+        if p[0]>=p[-1]:
+            continue
+        t=(0,)+p
+        a.append([ei[tuple(sorted((i,j)))] for i,j in zip(t,t[1:]+t[:1])])
+    return np.asarray(a,dtype=np.int16)
+
+
+def boltzmann(costs,n):
+    # Fixed n and cost-window guard. Computes sums only; no optimum, exact solver, or labels.
+    z=tuple(int(x) for x in costs)
+    lo=min(z)
+    g=gcd(*(i-lo for i in z)) or 1
+    norm=np.asarray([(i-lo)//g for i in z],dtype=np.int64)
+    if n not in (5,6,7,8) or norm.max()>2:
+        raise ValueError("frozen physics cohort requires n=5..8 and normalized three-level costs")
+    mm=masks(n)
+    score=norm[mm].sum(axis=1)
+    out=[]
+    for p,q in TEMPS:
+        weights=tuple(p**s*q**(2*n-s) for s in range(2*n+1))
+        sums=[0]*len(z); total=0
+        by_cost=np.bincount(score,minlength=2*n+1)
+        for s in range(2*n+1):
+            if by_cost[s]==0:
+                continue
+            row_counts=np.bincount(mm[score==s].reshape(-1),minlength=len(z))
+            total+=int(by_cost[s])*weights[s]
+            for j,k in enumerate(row_counts):
+                sums[j]+=int(k)*weights[s]
+        assert sum(sums)==n*total
+        out.append([Fraction(i,total) for i in sums])
+    return out

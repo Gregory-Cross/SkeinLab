@@ -1,0 +1,20 @@
+{
+  "archive": {
+    "bytes": 1467532,
+    "path": "SkeinLab-0030-T2-All-Firings.zip",
+    "sha256": "55da6193e851d1ce59429843b58f3affdb55be933070bf004f6f8d214101199b"
+  },
+  "members": [
+    {
+      "bytes": 3937358,
+      "path": "base/dev-firing.csv",
+      "sha256": "7a2eb3ac6d97edf526e38dd14f37dd64155e74935205b111e233a98ddbee0dd9"
+    },
+    {
+      "bytes": 4243804,
+      "path": "expanded/dev-firing.csv",
+      "sha256": "b5f685a63a8a531bb0fb9299436a31f3075c1887841c107e5c65d40f4fd1495a"
+    }
+  ],
+  "public_replay_scope": "Public arm dev-firing.csv files retain every hard-E and any protected row; the private archive includes easy-E firings as well. Public case coverage and certificate overlap do not require the archive."
+}

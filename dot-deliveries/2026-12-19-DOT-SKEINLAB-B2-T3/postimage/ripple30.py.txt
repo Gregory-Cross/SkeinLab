@@ -1,0 +1,68 @@
+"""Produce single-conclusion degree and premature-cycle witnesses."""
+from itertools import combinations
+from random import Random
+
+def setup(n):
+    es = tuple(combinations(range(n), 2))
+    return es, {e:i for i,e in enumerate(es)}, tuple(
+        tuple(i for i,e in enumerate(es) if v in e) for v in range(n)
+    )
+
+def propagate(n, excluded, forced=(), order="lex", seed=0):
+    es, lookup, incident = setup(n)
+    d, f = set(excluded), set(forced)
+    if d & f or not d | f <= set(range(len(es))):
+        raise ValueError("bad starting support")
+    out = []
+    rng = Random(seed)
+    while True:
+        actions = {}
+        for v, around in enumerate(incident):
+            live = [a for a in around if a not in d]
+            fixed = [a for a in around if a in f]
+            if len(live) < 2 or len(fixed) > 2:
+                raise ValueError("infeasible degree")
+            if len(live) == 2:
+                for e in live:
+                    if e not in f:
+                        actions["f",e] = ("f",e,v)
+            if len(fixed) == 2:
+                for e in live:
+                    if e not in f:
+                        actions["d",e] = ("d",e,v)
+        adj = [[] for _ in range(n)]
+        for e in f:
+            a,b = es[e]
+            adj[a].append(b)
+            adj[b].append(a)
+        visited = set()
+        for v in range(n):
+            if len(adj[v]) != 1 or v in visited:
+                continue
+            p = [v]
+            while True:
+                nxt = [w for w in adj[p[-1]] if len(p) == 1 or w != p[-2]]
+                if not nxt:
+                    break
+                if len(nxt) != 1 or nxt[0] in p:
+                    raise ValueError("invalid forced path")
+                p.append(nxt[0])
+            visited.update(p)
+            if 3 <= len(p) < n:
+                idx = lookup[tuple(sorted((p[0],p[-1])))]
+                if idx not in f and idx not in d:
+                    actions.setdefault(("d",idx),("p",idx,tuple(p)))
+        if not actions:
+            return frozenset(d), frozenset(f), out
+        keys = sorted(actions)
+        if order == "lex":
+            k = keys[0]
+        elif order == "rev":
+            k = keys[-1]
+        elif order == "random":
+            k = rng.choice(keys)
+        else:
+            raise ValueError("unknown order")
+        event = actions[k]
+        out.append(event)
+        (d if k[0] == "d" else f).add(k[1])

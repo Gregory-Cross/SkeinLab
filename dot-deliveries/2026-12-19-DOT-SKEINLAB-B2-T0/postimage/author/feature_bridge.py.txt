@@ -1,0 +1,63 @@
+"""Pinned 0025 display/features only. No exact labels are requested here."""
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from time import perf_counter_ns
+import argparse
+import os
+
+import numpy as np
+
+from bench30 import configure, read, put, dense, utc, hash_file
+
+BASE=Path(os.environ.get('SKEIN30_BASE',Path(__file__).resolve().parent/'base')).resolve()
+
+def emit(costs,coords=None):
+    """A lexicographic-edge × original-schema float32 array. No label input."""
+    configure(BASE)
+    import run25
+    c=np.asarray(costs)
+    if (c.ndim!=2 or c.shape[0]!=c.shape[1] or not 4<=len(c)<=18 or
+        c.dtype.kind not in 'iu' or np.any(c<0) or np.any(c>10**12) or
+        np.any(np.diag(c)) or not np.array_equal(c,c.T)):
+        raise ValueError('unsupported cost-only benchmark graph')
+    tags,A,*_=run25._fields(c.astype(np.int64),coords,schema=read(BASE/'SCHEMA.json')['names'])
+    if len(tags)!=1000:raise ValueError('historical schema not available')
+    return A
+
+def characterize(costs,coords=None):
+    """A label-blind dictionary with verified screen and priced incumbent in context."""
+    configure(BASE)
+    import run25
+    c=np.asarray(costs,dtype=np.int64)
+    names,A,B,inc,*_=run25._fields(c,coords,schema=read(BASE/'SCHEMA.json')['names'])
+    return {'names':names,'features':A,'tour':inc[0],'checked':B['checked'],
+            'screen_receipt':B['proposal']['receipts']}
+
+def _case(q):
+    n,w=q
+    return emit(dense(n,w))
+
+def build(root,jobs):
+    for name in ('tiny','random'):
+        pool=root/name
+        if not (pool/'READY.json').is_file():raise ValueError('required finite corpus not yet finalized')
+        start=utc();t=perf_counter_ns()
+        b=np.load(pool/'bench.npz',allow_pickle=False)
+        ns=b['n'];offs=b['offsets'];v=b['costs']
+        mmap=np.lib.format.open_memmap(pool/'X.npy',mode='w+',dtype=np.float32,shape=(int(offs[-1]),1000))
+        with ProcessPoolExecutor(max_workers=jobs) as E:
+            for i,z in enumerate(E.map(_case,((int(n),v[a:b].tolist()) for n,a,b in zip(ns,offs[:-1],offs[1:],strict=True)),chunksize=3)):
+                a,b=offs[i:i+2]
+                mmap[a:b,:]=z
+                if i%100==0 or i+1==len(ns): print(name,i+1,len(ns),flush=True)
+        mmap.flush()
+        schema=pool/'SCHEMA.json'
+        schema.write_bytes((BASE/'SCHEMA.json').read_bytes())
+        put(pool/'FEATURES-COUNTS.json',{'start':start,'end':utc(),'wall_ns':perf_counter_ns()-t,
+            'graphs':len(ns),'rows':int(offs[-1]),'columns':1000,'native_coords':False})
+        put(pool/'FEATURES-READY.json',{'X.npy':hash_file(pool/'X.npy'),
+            'SCHEMA.json':hash_file(schema),'FEATURES-COUNTS.json':hash_file(pool/'FEATURES-COUNTS.json')})
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('bench',type=Path);p.add_argument('--jobs',type=int,default=2)
+    a=p.parse_args();build(a.bench,a.jobs)

@@ -1,0 +1,90 @@
+{
+  "all_optimum_tours": 2,
+  "allowed_after": [
+    3,
+    6,
+    7,
+    9,
+    15,
+    19,
+    20,
+    21,
+    25,
+    27
+  ],
+  "applied": false,
+  "atoms": [
+    {
+      "atom": {
+        "cut": 1386,
+        "left": [
+          "b2a_trop_path_r2_signed",
+          "all_incident"
+        ],
+        "op": ">="
+      },
+      "orig_passes": false,
+      "orig_rank": 0,
+      "residual_passes": true,
+      "residual_rank": 2578
+    }
+  ],
+  "case": "6a6894b49001a133183fddc90f84fda74b283391102ad528fdb84663dbfeb86f",
+  "costs": [
+    38,
+    64,
+    44,
+    21,
+    67,
+    32,
+    27,
+    42,
+    60,
+    21,
+    66,
+    39,
+    62,
+    54,
+    56,
+    39,
+    39,
+    77,
+    55,
+    32,
+    22,
+    36,
+    71,
+    37,
+    47,
+    35,
+    66,
+    39
+  ],
+  "exact_label": "2",
+  "exact_optimum": 243,
+  "family": "uniform",
+  "independent_conditioned_witnesses": {
+    "with": {
+      "nodes": 7,
+      "status": "yes",
+      "tour": [
+        3,
+        6,
+        5,
+        2,
+        1,
+        4,
+        0,
+        7
+      ]
+    }
+  },
+  "n": 8,
+  "optimum_tours_with_edge": 2,
+  "position_in_case": 20,
+  "rule": "any-03",
+  "target": [
+    3,
+    6
+  ]
+}

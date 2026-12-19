@@ -1,0 +1,895 @@
+"""Fixed-census symbolic hypothesis search. Fits advise; no output proves an exclusion."""
+import argparse
+import csv
+from collections import Counter, defaultdict
+import hashlib
+import importlib.util
+from itertools import combinations
+import heapq
+import json
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+
+import numpy as np
+from sklearn.ensemble import GradientBoostingClassifier
+
+S = 4096
+MISSING = -32768
+CTX = ('self', 'all_incident', 'both_end_exists', 'cheapest_2_partner_all')
+VERS = 'SkeinLab-T2-ordinal-v1'
+KINDS = {}
+for kind, names in {
+    'geometric_embedding':'mds mds19 sphere sphere19 hyperbolic hyperbolic19 isomap isomap19 l1 l1_19 linf linf19 cylinder cylinder19 torus torus19 product product19 line19 planar',
+    'tree':'additive_tree mst ultrametric halin19 steiner19',
+    'ordered_matrix':'demidenko kalmanson supnick pyramidal19 vanderveen19',
+    'metric_proximity':'proximity hyperdelta',
+    'topological':'rips landmark_rips19 mapper19 morse19',
+    'graph_spectral':'spectral spectralgraph kernel19',
+    'combinatorial':'matroid19 random19',
+    'transport':'transport19 curvature',
+    'polyhedral':'dual19',
+    'cost_control':'base ratio19 control',
+    'whole_graph':'whole',
+}.items():
+    KINDS.update((v,kind) for v in names.split())
+FITS = frozenset(KINDS.values())-{'cost_control','whole_graph'}
+KIND_ALIASES = {'ordered_class_distance':'ordered_matrix','proximity':'metric_proximity',
+                'LP':'polyhedral','low_rank':'algebraic_low_rank'}
+
+def family_id(value):
+    s=value.split('__')[-1]
+    if s.endswith('19'):s=s[:-2].rstrip('_')
+    return s
+
+def plain_scalar(obj):
+    if isinstance(obj,np.generic):return obj.item()
+    raise TypeError(f'Unsupported evidence value {type(obj)}')
+
+def dump(path, obj):
+    path=Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp=path.with_name(path.name+'.partial')
+    tmp.write_text(json.dumps(obj, sort_keys=True, indent=2, default=plain_scalar)+'\n',encoding='utf-8')
+    tmp.replace(path)
+
+def bytesha(path):
+    out=hashlib.sha256()
+    with open(path,'rb') as f:
+        for chunk in iter(lambda:f.read(1<<20),b''):
+            out.update(chunk)
+    return out.hexdigest()
+
+def ordinals(x):
+    """Strict rank divided by m-1, on a fixed integer grid. Missing remains missing."""
+    x=np.asarray(x)
+    if x.ndim!=2:
+        raise ValueError('ordinals expects equal-size graph rows')
+    m=x.shape[1]
+    y=np.where(np.isfinite(x),x,np.inf)
+    order=np.argsort(y,axis=1,kind='stable')
+    z=np.take_along_axis(y,order,axis=1)
+    change=np.ones(z.shape,bool)
+    change[:,1:]=z[:,1:]!=z[:,:-1]
+    rank=np.maximum.accumulate(np.where(change,np.arange(m),0),axis=1)*S//max(m-1,1)
+    rank[~np.isfinite(z)]=MISSING
+    result=np.empty(z.shape,np.int16)
+    np.put_along_axis(result,order,rank,axis=1)
+    return result
+
+def make_meta(old):
+    result=[]
+    with open(old,newline='',encoding='utf-8') as f:
+        for row in csv.DictReader(f,delimiter='\t'):
+            fam=row['family']
+            stem=fam.split('__')[-1]
+            kind=KINDS.get(stem,'unclassified')
+            result.append(dict(name=row['column'],family=fam,fit_family_id=family_id(fam),
+              kind=kind,block=row['block'],
+              unit='dimensionless rank fraction on grid 0..4096',
+              source_unit='legacy emitter; relative order only',rule_eligible=kind not in
+              ('unclassified','whole_graph','polyhedral') and row['block']!='G'))
+    return result
+
+def extra_meta(path):
+    ds=json.loads(Path(path).read_text(encoding='utf-8'))
+    if isinstance(ds,dict): ds=ds.get('columns',ds.get('metadata'))
+    if not isinstance(ds,list): raise ValueError('column metadata list needed')
+    result=[]
+    for row in ds:
+        result.append({**row,'source_unit':row['unit'],'unit':'dimensionless rank fraction on grid 0..4096',
+          'kind':KIND_ALIASES.get(row['kind'],row['kind']),'fit_family_id':family_id(row['family']),
+          'rule_eligible':bool(row.get('rule_eligible',False)), 'block':'NEW'})
+    return result
+
+class Bench:
+    def __init__(self, data, matrices=None, meta=None):
+        self.d=data
+        self.costs=np.asarray(data['costs'])
+        self.groups=np.asarray(data['offsets'])
+        self.n=np.asarray(data['n'])
+        self.labels=np.asarray(data['labels'])
+        self.hard=np.asarray(data['hard'],bool)
+        self.protected=self.labels!=0
+        assert len(self.costs)==self.groups[-1]==len(self.labels)==len(self.hard)
+        assert not np.any(self.protected&self.hard)
+        self.batches={}
+        self.structure={}
+        self.partner_ties={}
+        for n in np.unique(self.n):
+            g=np.flatnonzero(self.n==n)
+            u,v=np.triu_indices(n,1)
+            rows=self.groups[g,None]+np.arange(len(u))
+            self.batches[int(n)]=rows
+        self.A=matrices or []
+        self.meta=meta or []
+        self.names={x['name']:i for i,x in enumerate(self.meta)}
+        assert len(self.names)==len(self.meta)
+        widths=np.cumsum([0]+[a.shape[1] for a in self.A])
+        self.rawcols=[]
+        for a in self.A:
+            assert len(a)==len(self.costs)
+            self.rawcols.extend((a,j) for j in range(a.shape[1]))
+        assert widths[-1]==len(self.meta)
+
+    def raw(self,col):
+        if isinstance(col,str): col=self.names[col]
+        a,j=self.rawcols[col]
+        return np.asarray(a[:,j])
+
+    def ranks(self, raw):
+        out=np.full(len(raw),MISSING,np.int16)
+        for inds in self.batches.values():
+            out[inds]=ordinals(raw[inds])
+        return out
+
+    def topology(self,n):
+        if n not in self.structure:
+            u,v=np.triu_indices(n,1)
+            I=(u[:,None]==u)|(u[:,None]==v)
+            J=(v[:,None]==u)|(v[:,None]==v)
+            eye=np.eye(len(u),dtype=bool)
+            a=np.nonzero(I&~eye)[1].reshape(len(u),n-2)
+            b=np.nonzero(J&~eye)[1].reshape(len(u),n-2)
+            q=np.nonzero(~(I|J))[1].reshape(len(u),max((n-2)*(n-3)//2,0))
+            self.structure[n]=(a,b,q)
+        return self.structure[n]
+
+    def context(self,q,reducer,allowed=None):
+        if reducer=='self': return q
+        out=np.full(len(self.costs),MISSING,np.int16)
+        for n, inds in self.batches.items():
+            q2=q[inds]
+            av=np.ones(q2.shape,bool) if allowed is None else allowed[inds]
+            a,b,o=self.topology(n)
+            if reducer in ('all_incident','both_end_exists'):
+                A=q2[:,a]
+                B=q2[:,b]
+                aa=av[:,a]
+                bb=av[:,b]
+                valid=aa.any(2)&bb.any(2)&((~aa)|(A!=MISSING)).all(2)&((~bb)|(B!=MISSING)).all(2)
+                if reducer=='all_incident':
+                    cur=np.minimum(np.where(aa,A,S+1).min(2),np.where(bb,B,S+1).min(2))
+                else:
+                    cur=np.minimum(np.where(aa,A,MISSING).max(2),np.where(bb,B,MISSING).max(2))
+            elif reducer=='cheapest_2_partner_all':
+                if not o.shape[1]:continue
+                O=q2[:,o]
+                if allowed is None and n in self.partner_ties:
+                    good=self.partner_ties[n]
+                elif allowed is None:
+                    ref=self.costs[inds][:,o]
+                    good=ref==ref.min(2,keepdims=True)
+                    self.partner_ties[n]=good
+                else:
+                    avail=av[:,o]
+                    ref=np.where(avail,self.costs[inds][:,o],np.iinfo(np.int64).max)
+                    good=(ref==ref.min(2,keepdims=True))&avail
+                valid=good.any(2)&((~good)|(O!=MISSING)).all(2)
+                cur=np.where(good,O,S+1).min(2)
+            else:
+                raise ValueError(reducer)
+            out[inds]=np.where(valid,cur,MISSING)
+        return out
+
+def support(a):
+    return int.from_bytes(np.packbits(a,bitorder='little').tobytes(),'little')
+
+def show_support(x,n):
+    return np.unpackbits(np.frombuffer(x.to_bytes((n+7)//8,'little'),np.uint8),
+                        count=n,bitorder='little').astype(bool)
+
+def dup_audit(B, out, priority):
+    count=len(B.meta)
+    hs=[hashlib.sha256() for i in range(count)]
+    lower=np.full(count,np.inf)
+    upper=np.full(count,-np.inf)
+    finite=np.zeros(count,np.int64)
+    # Process row tiles, then columns contiguous; only one tile allocated.
+    off=0
+    for A in B.A:
+        d=A.shape[1]
+        for start in range(0,len(A),4096):
+            z=np.array(A[start:start+4096].T,dtype='<f8',order='C')
+            f=np.isfinite(z)
+            z[~f]=np.nan
+            z[z==0]=0.
+            lower[off:off+d]=np.minimum(lower[off:off+d],np.min(np.where(f,z,np.inf),axis=1))
+            upper[off:off+d]=np.maximum(upper[off:off+d],np.max(np.where(f,z,-np.inf),axis=1))
+            finite[off:off+d]+=f.sum(1)
+            for j in range(d): hs[off+j].update(memoryview(z[j]))
+        off+=d
+    isconst=(finite==0)|((lower==upper)&(finite==len(B.costs)))
+    dig=defaultdict(list)
+    for i in range(count):
+        if not isconst[i]: dig[hs[i].hexdigest()].append(i)
+    # Prefer a source with an admitted emitter. Development equality never proves
+    # semantic redundancy or admissibility of the transposed representative.
+    ordered=lambda group:sorted(group,key=lambda i:(i not in priority,
+                      B.meta[i]['kind'] not in ('cost_control','whole_graph'),i))
+    representative=[]
+    exact={}
+    for group0 in dig.values():
+        group=ordered(group0)
+        while group:
+            i=group.pop(0)
+            r=B.raw(i)
+            representative.append(i)
+            kept=[]
+            for j in group:
+                if np.array_equal(r,B.raw(j),equal_nan=True):
+                    exact[j]=i
+                else: kept.append(j)
+            group=kept
+    retained=[i for i in sorted(representative) if i in priority]
+    if not retained:
+        dump(out,{'input':count,'constant':int(isconst.sum()),'exact':len(exact),'near':0,
+            'columns':[{'name': x['name'],'state':'no-invariant-emitter'} for x in B.meta]})
+        return [],{}
+    # Numerical correlation is a heuristic shortlist only. Verify on all finite rows
+    # for each proposed edge, not via transitive chains.
+    sk=np.random.default_rng(3019).choice(len(B.costs),min(4096,len(B.costs)),replace=False)
+    s=np.column_stack([B.raw(i)[sk] for i in retained]).astype(np.float64)
+    valid=np.isfinite(s)
+    med=np.zeros(s.shape[1])
+    for j in range(s.shape[1]):
+        if valid[:,j].any():med[j]=np.median(s[valid[:,j],j])
+    s=np.where(valid,s,med)
+    s=s-s.mean(axis=0)
+    q=np.linalg.norm(s,axis=0)
+    s[:,q>0]/=q[q>0]
+    corr=s.T@s
+    near={}
+    near_cert={}
+    # Original catalogue first for fair expansion ablation; prefer admitted fit
+    # over a control at exact ties only, not at every Pearson resemblance.
+    cols=[]
+    for r,i in enumerate(retained):
+        raw=B.raw(i)
+        for t,j in cols:
+            if abs(corr[r,t])<=.98: continue
+            other=B.raw(j)
+            f=np.isfinite(raw)&np.isfinite(other)
+            if int(f.sum()) < max(32,len(raw)//2): continue
+            with np.errstate(invalid='ignore'):
+                co=float(np.corrcoef(raw[f],other[f])[0,1])
+            if abs(co)>.98:
+                near[i]=j
+                near_cert[i]=[co,int(f.sum())]
+                break
+        if i not in near:cols.append((r,i))
+    states=[]
+    for i,row in enumerate(B.meta):
+        a={'name':row['name'],'family':row['family'],'kind':row['kind'],'unit':row['unit'],
+           'source_unit':row.get('source_unit'),'column_sha256_canonical_f64':hs[i].hexdigest()}
+        if isconst[i]:a['state']='constant'
+        elif i in exact:
+            a.update(state='exact-development-duplicate',representative=B.meta[exact[i]]['name'])
+        elif i not in priority:a['state']='no-invariant-emitter'
+        elif i in near:
+            a.update(state='near-development-duplicate',representative=B.meta[near[i]]['name'],
+               pearson=near_cert[i][0],paired_finite=near_cert[i][1])
+        else:a['state']='admitted'
+        states.append(a)
+    dump(out,{'input':count,'constant':int(isconst.sum()),'exact':len(exact),'near':len(near),
+              'no_invariant':sum(a['state']=='no-invariant-emitter' for a in states),
+              'kept':len(cols),'columns':states,'sketch_rows':len(sk)})
+    return [i for t,i in cols],{**exact,**near}
+
+def score(B, spec, cache=None, allowed=None):
+    if cache is None:cache={}
+    def one(name,how):
+        k=(name,how)
+        if k not in cache:
+            if (name,'self') not in cache:cache[name,'self']=B.ranks(B.raw(name))
+            cache[k]=B.context(cache[name,'self'],how,allowed)
+        return cache[k]
+    x=one(*spec['left'])
+    if spec.get('right') is not None:
+        y=one(*spec['right'])
+        x=np.where((x==MISSING)|(y==MISSING),MISSING,x-y).astype(np.int16)
+    return x
+
+def evaluate(B, rule, allowed=None, cache=None):
+    if cache is None:cache={}
+    out=np.ones(len(B.costs),bool)
+    for spec in rule['atoms']:
+        z=score(B,spec,cache,allowed)
+        if spec['op']=='>=':out&=(z!=MISSING)&(z>=spec['cut'])
+        elif spec['op']=='<=':out&=(z!=MISSING)&(z<=spec['cut'])
+        else:raise ValueError('illegal comparison')
+    return out
+
+def interacting(B,cols,cache,out):
+    candidates=np.flatnonzero(B.hard|B.protected)
+    if (not len(cols)) or (not B.hard.any()) or (not B.protected.any()):
+        dump(out,{'status':'not estimable','pairs':[]})
+        return []
+    rng=np.random.default_rng(3031)
+    sub=np.sort(rng.choice(candidates,min(24000,len(candidates)),replace=False))
+    chosen=np.column_stack([score(B,{'left':[B.meta[i]['name'],'self']},cache)[sub] for i in cols])
+    if not B.hard[sub].any() or B.hard[sub].all():
+        dump(out,{'status':'one class','pairs':[]})
+        return []
+    model=GradientBoostingClassifier(n_estimators=16,max_depth=2,random_state=930,
+                                    max_features=min(len(cols),24),min_samples_leaf=18)
+    model.fit(chosen,B.hard[sub])
+    pair=Counter()
+    for dt in model.estimators_.ravel():
+        f=dt.tree_.feature; left=dt.tree_.children_left; right=dt.tree_.children_right
+        if f[0]<0:continue
+        for p in (left[0],right[0]):
+            if f[p]>=0 and f[p]!=f[0]:
+                k=tuple(sorted((B.meta[cols[f[0]]]['name'],B.meta[cols[f[p]]]['name'])))
+                pair[k]+=int(dt.tree_.n_node_samples[p])
+    pairs=[k for k,w in pair.most_common(24)]
+    dump(out,{'status':'fit for queue priority only','rows':len(sub),'pairs':[
+              {'columns':k,'node_count_weight':pair[k]} for k in pairs]})
+    return pairs
+
+def atom_opts(scores, hard, protected):
+    # Counting sort on the fixed [-4096,4096] integer grid: each selected bin
+    # represents every tied edge and comparison never truncates a tie.
+    ok=scores!=MISSING
+    z=scores.astype(np.int32)+S
+    h=np.bincount(z[ok&hard],minlength=2*S+1)
+    p=np.bincount(z[ok&protected],minlength=2*S+1)
+    all_=np.bincount(z[ok],minlength=2*S+1)
+    if not int(h.sum()):return []
+    obs=np.nonzero(all_)[0]
+    cumulative=np.cumsum(all_)
+    C=set()
+    for j in range(1,11):
+        C.add(int(np.searchsorted(cumulative,1+(int(cumulative[-1])-1)*j//11)))
+    result=[]
+    for op in ('>=','<='):
+        count_h=np.cumsum(h[::-1])[::-1] if op=='>=' else np.cumsum(h)
+        count_p=np.cumsum(p[::-1])[::-1] if op=='>=' else np.cumsum(p)
+        safe=np.flatnonzero((count_p==0)&(count_h>0)&(all_>0))
+        cands=set(C)
+        # Inclusive observed threshold equivalent to strict protected extreme.
+        if len(safe):
+            cands.add(int(safe[0] if op=='>=' else safe[-1]))
+        for c in sorted(cands):
+            if count_h[c]:
+                result.append((op,int(c)-S,int(count_h[c]),int(count_p[c])))
+    return result
+
+def unpack_candidate(entry):
+    return {k:entry[k] for k in ('left','right','op','cut') if k in entry}
+
+def bits(B, atom, cache):
+    z=score(B,atom,cache)
+    selected=(z!=MISSING)&((z>=atom['cut']) if atom['op']=='>=' else (z<=atom['cut']))
+    return support(selected&B.hard),support(selected&B.protected)
+
+def rule_entry(atom_ids,atoms,B,h,p):
+    parts=[unpack_candidate(atoms[i]) for i in atom_ids]
+    ns=sorted({str(spec[key][0]) for spec in parts
+               for key in ('left','right') if spec.get(key) is not None})
+    f=sorted({B.meta[B.names[c]].get('fit_family_id',B.meta[B.names[c]]['family']) for c in ns})
+    k=sorted({B.meta[B.names[c]]['kind'] for c in ns})
+    fitk=sorted(set(k)-{'cost_control','whole_graph','unclassified'})
+    fitf=sorted({B.meta[B.names[c]].get('fit_family_id',B.meta[B.names[c]]['family']) for c in ns
+                 if B.meta[B.names[c]]['kind'] in fitk})
+    comp=1+sum(1 + (p['left'][1]!='self') + (p.get('right') is not None) +
+               (p.get('right') is not None and p['right'][1]!='self') for p in parts)
+    return dict(atoms=parts, columns=ns, kinds=k, families=f, fit_kinds=fitk,
+                fit_families=fitf, hard=h.bit_count(),protected=p.bit_count(),
+                description_length=comp, provenance=sorted({B.meta[B.names[c]]['block'] for c in ns}))
+
+def engine(B,cols,out,pilot=False):
+    out=Path(out); out.mkdir(parents=True,exist_ok=True); cache={}; stats=Counter()
+    sp=perf_counter_ns()
+    H=int(B.hard.sum())
+    bar=max(1,(H+999)//1000)
+    pres=[]
+    for i in cols:
+        name=B.meta[i]['name']
+        s=score(B,{'left':[name,'self']},cache)
+        live=(s!=MISSING)
+        if not int((live&B.hard).sum()) or not int((live&B.protected).sum()):continue
+        h=s[live&B.hard].astype(np.float64).mean()
+        p=s[live&B.protected].astype(np.float64).mean()
+        pres.append((abs(h-p),i))
+    picked=[]
+    nk=Counter()
+    for sm,i in sorted(pres,key=lambda a:(-a[0],a[1])):
+        k=B.meta[i]['kind']
+        if len(picked)>=96:break
+        if nk[k]>=16:continue
+        picked.append(i)
+        nk[k]+=1
+    pairs=interacting(B,picked,cache,out/'interactions.json')
+    specs=[{'left':[B.meta[i]['name'],q]} for i in picked for q in CTX]
+    for a,b in pairs:
+        if B.meta[B.names[a]]['family']!=B.meta[B.names[b]]['family']:
+            specs.append({'left':[a,'self'],'right':[b,'self']})
+            specs.append({'left':[a,'both_end_exists'],'right':[b,'self']})
+    stats.update(columns_considered=len(cols),columns_in_search=len(picked),score_specs=len(specs),
+                 pair_seeds=len(pairs))
+    pool=[]; singles=[]
+    for spe in specs:
+        s=score(B,spe,cache)
+        opts=atom_opts(s,B.hard,B.protected)
+        stats['atom_thresholds_generated']+=len(opts)
+        group=[]
+        for op,c,h,p in opts:
+            if h<bar:
+                stats['atom_thresholds_below_minimum']+=1
+                continue
+            item=dict(spe,op=op,cut=c,hard=h,protected=p)
+            group.append(item)
+            if not p: singles.append(item)
+        pool.extend(sorted(group,key=lambda at:(-(at['hard']-2*at['protected']),at['protected'],
+                    -at['hard'],at['op'],at['cut']))[:6])
+    stats['singleton_safe_thresholds']=len(singles)
+    stats['structured_queue_population']=len(pool)
+    all_candidates=sorted(pool,key=lambda at:(-(at['hard']-2*at['protected']),
+                           at['protected'],-at['hard'],str(at['left']),str(at.get('right')),at['op'],at['cut']))
+    candidates=[]; per=Counter(); seen=set()
+    def add(item):
+        k=json.dumps(unpack_candidate(item),sort_keys=True)
+        name=item['left'][0]
+        if k in seen or len(candidates)>=240 or per[name]>=12:return
+        candidates.append(item);per[name]+=1;seen.add(k)
+    # Reserve a fixed model-guided queue prefix. Do not let selected models decide labels.
+    occ=defaultdict(list)
+    for a in all_candidates: occ[a['left'][0]].append(a)
+    for x,y in pairs:
+        for z in (x,y):
+            for a in occ[z][:2]:add(a)
+    prefix=len(candidates)
+    for a in all_candidates:add(a)
+    stats['guided_prefix_atoms']=prefix
+    stats['atoms_in_conjunction_queue']=len(candidates)
+    eligible=[]; fingerprint={}
+    P=[]
+    for atom in candidates:
+        h,p=bits(B,atom,cache)
+        assert h.bit_count()==atom['hard'] and p.bit_count()==atom['protected']
+        P.append((h,p))
+    def collect(ids,at,h,p):
+        if p:return
+        info=rule_entry(ids,at,B,h,p)
+        kh=(h,tuple(info['fit_kinds']),tuple(info['fit_families']))
+        i=len(eligible)
+        if kh in fingerprint:
+            stats['duplicate_proposals']+=1
+            j=fingerprint[kh]
+            if info['description_length']<eligible[j][0]['description_length']:
+                eligible[j]=(info,h)
+        else:
+            eligible.append((info,h));fingerprint[kh]=i
+    for a in singles:
+        h,p=bits(B,a,cache)
+        collect((0,),[a],h,p)
+    tried=set()
+    promising=[]
+    prio={frozenset(pair):j for j,pair in enumerate(pairs)}
+    seed_ids=[]
+    for i,j in combinations(range(len(candidates)),2):
+        names=frozenset((candidates[i]['left'][0],candidates[j]['left'][0]))
+        if names in prio: seed_ids.append((prio[names],i,j))
+    def pair(i,j):
+        if (i,j) in tried:return
+        if len(tried)>=50000:return
+        tried.add((i,j));stats['pair_intersections']+=1
+        ha,pa=P[i];hb,pb=P[j]; h=ha&hb
+        hz=h.bit_count()
+        if hz<bar:
+            stats['pair_anti_monotone_pruned']+=1;return
+        p=pa&pb;pz=p.bit_count()
+        collect((i,j),candidates,h,p)
+        item=(hz-2*pz,-pz,hz,-i,-j,h,p)
+        stats['pairs_passing_coverage']=stats['pairs_passing_coverage']+1
+        if len(promising)<48:heapq.heappush(promising,item)
+        elif item>promising[0]:heapq.heapreplace(promising,item)
+    for t,i,j in sorted(seed_ids):pair(i,j)
+    for i,j in combinations(range(len(candidates)),2):pair(i,j)
+    trip=set()
+    for v,v2,hs,ni,nj,h,p in sorted(promising,reverse=True):
+        i,j=-ni,-nj
+        for k,(h2,p2) in enumerate(P):
+            if k==i or k==j:continue
+            key=tuple(sorted((i,j,k)))
+            if key in trip:continue
+            if len(tried)+len(trip)>=50000:break
+            trip.add(key);stats['triple_intersections']+=1
+            h3=h&h2
+            if h3.bit_count()<bar:
+                stats['triple_anti_monotone_pruned']+=1;continue
+            collect(key,candidates,h3,p&p2)
+    stats['pairs_entering_beam']=min(48,len(promising))
+    stats['joined_safe']=len(eligible)
+    # Distinct emitters are necessary but insufficient for a new kind combination.
+    multiple=[(r,h) for r,h in eligible if len(r['fit_families'])>=2 and len(r['fit_kinds'])>=2]
+    stats['safe_multi_fit_and_kind']=len(multiple)
+    stats['safe_multi_family_one_kind']=sum(len(r['fit_families'])>=2 and len(r['fit_kinds'])==1
+                                           for r,h in eligible)
+    def shortlist(finite,max_n):
+        covered=0
+        ds=[]
+        remaining=list(finite)
+        while remaining and len(ds)<max_n:
+            def priority(item):
+                rh,hi=item
+                gain=(hi&~covered).bit_count()
+                return (gain*1000000//rh['description_length'],gain,rh['hard'],
+                        len(rh['fit_kinds']),-rh['description_length'])
+            j=max(range(len(remaining)),key=lambda i:priority(remaining[i]))
+            r,h=remaining.pop(j)
+            gain=(h&~covered).bit_count()
+            if gain==0:break
+            covered|=h
+            ds.append(dict(r,incremental_hard=gain))
+        return ds,covered.bit_count()
+    shortlist_m,cover_m=shortlist(multiple,8)
+    shortlist_any,cover_any=shortlist(eligible,8)
+    for prefix,rulelist in [('multi',shortlist_m),('any',shortlist_any)]:
+        for j,r in enumerate(rulelist):
+            r['id']=prefix+f'-{j+1:02}'
+    best_multi=sorted((r for r,h in multiple),key=lambda r:(-r['hard'],r['description_length']))[:10]
+    best_any=sorted((r for r,h in eligible),key=lambda r:(-r['hard'],r['description_length']))[:10]
+    result={'version':VERS,'hard':H,'protected':int(B.protected.sum()),'min_coverage_edges':bar,
+       'stats':dict(stats),'coverage_multi_edges':cover_m,'coverage_any_edges':cover_any,
+       'locked_multi_rules':shortlist_m,'locked_any_rules':shortlist_any,
+       'largest_multi_rules':best_multi,'largest_any_rules':best_any,
+       'elapsed_ns':perf_counter_ns()-sp}
+    dump(out/'rules-frozen.json',result)
+    return result
+
+def load_module(name,file):
+    spec=importlib.util.spec_from_file_location(name,str(file))
+    mod=importlib.util.module_from_spec(spec)
+    sys.modules[name]=mod
+    spec.loader.exec_module(mod)
+    return mod
+
+class Emitters:
+    def __init__(self, base, extras, meta):
+        self.base=Path(base)
+        self.new=[]
+        for j,(path, metadata) in enumerate(extras):
+            nm=f't2_extra_{j}'
+            try:self.new.append((load_module(nm, path),extra_meta(metadata)))
+            except ModuleNotFoundError:
+                q=str(Path(path).resolve().parent)
+                sys.path.insert(0,q)
+                try:self.new.append((load_module(nm,path),extra_meta(metadata)))
+                finally:sys.path.remove(q)
+        self.meta=meta
+        self.registry={}
+        sys.path.insert(0,str(self.base/'lib'))
+        sys.path.insert(0,str(self.base))
+        sys.path.insert(0,str(self.base/'study'))
+        import fits17,geom18,graph18,struct18,fit19
+        self.mods={
+            'c17': [fits17],
+            'c18': [geom18,graph18,struct18],
+            'c19': [fit19],
+        }
+
+    def register(self):
+        n=8; u,v=np.triu_indices(n,1)
+        D=np.zeros((n,n),np.int64);D[u,v]=np.random.default_rng(303030).integers(1,55,size=len(u))
+        D[v,u]=D[u,v]
+        for pref, mods in self.mods.items():
+            for mod in mods:
+                out=mod.features(D)
+                for key in out:
+                    name=pref+'__'+key
+                    if name in self.registry:raise ValueError('duplicate emitter registry')
+                    self.registry[name]=(pref,mod,key)
+        for mod,meta in self.new:
+            for j,z in enumerate(meta):
+                self.registry[z['name']]=('new',mod,j)
+
+    def get(self,D,names):
+        r={}
+        M={}
+        old=Counter()
+        for x in names:
+            reg=self.registry.get(x)
+            if reg is None:continue
+            kind,mod,k=reg
+            if mod not in M:
+                if kind=='new':
+                    try: r0=mod.emit(D,rule_only=True)
+                    except TypeError as e:
+                        if 'rule_only' not in str(e):raise
+                        r0=mod.emit(D)
+                    M[mod]=np.array(r0[0] if isinstance(r0,tuple) else r0)
+                else:
+                    M[mod]=mod.features(D)
+            z=M[mod][:,k] if kind=='new' else M[mod][k]
+            # Replay the original float32 rounding, not Python's temporary f64.
+            r[x]=z if kind=='new' else np.asarray(z,dtype=np.float32)
+        m=len(D)*(len(D)-1)//2
+        return np.column_stack([r.get(x,np.full(m,np.nan)) for x in names])
+
+def emitter_candidate(x):
+    if not x['rule_eligible']:return False
+    if x['block']=='NEW':return True
+    fam=x['family']
+    # Omit native-coordinate/form/dependency ambiguities from the costs-only
+    # prototype. c18 geom18 ignores coordinates; c17 PLANAR does not.
+    if fam in {'c17__planar','c18__proximity','c19__proximity',
+               'c19__line19','c19__mapper19','c19__morse19','c19__pyramidal19',
+               'c19__vanderveen19'}:
+        return False
+    if x['kind']=='ordered_matrix':return False
+    return True
+
+def dense(costs,n):
+    D=np.zeros((n,n),np.int64)
+    i,j=np.triu_indices(n,1)
+    D[i,j]=costs; D[j,i]=costs
+    return D
+
+def get_graph(data,g):
+    n=int(data['n'][g])
+    l,r=data['offsets'][g:g+2]
+    return dense(data['costs'][l:r],n)
+
+def positive_rank_matrix(A):
+    return ordinals(np.asarray(A).T).T
+
+def probe_invariance(emitters,meta,out):
+    needed=[i for i,x in enumerate(meta) if emitter_candidate(x) and x['name'] in emitters.registry]
+    z=[meta[i]['name'] for i in needed]
+    if not z:
+        dump(out,{'admitted':0,'probes':[],'cols':[]})
+        return set()
+    failures=defaultdict(list)
+    informative=np.zeros(len(z),bool)
+    results=[]
+    for n, tied in [(5,True),(6,True),(7,True),(8,False),(9,False),(11,False)]:
+        h=np.random.default_rng(30300+n)
+        e=n*(n-1)//2
+        c=h.integers(1,5 if tied else 75,size=e,dtype=np.int64)
+        D=dense(c,n)
+        I=np.zeros((n,n),int)
+        u,v=np.triu_indices(n,1);I[u,v]=np.arange(e);I[v,u]=I[u,v]
+        X=emitters.get(D,z)
+        R=positive_rank_matrix(X)
+        informative|=R.max(0)>np.where(R!=MISSING,R,S+1).min(0)
+        for origin,power,order in (
+            ('reverse',1,np.arange(n)[::-1]),
+            ('shuffle',1,h.permutation(n)),
+            ('scale2',2,np.arange(n)),
+            ('scaled_shuffle3',3,h.permutation(n))):
+            Y=emitters.get(D[np.ix_(order,order)]*power,z)
+            # Map each new edge ordinal to original lexicographic row.
+            Y2=np.empty_like(Y);Y2[I[order[u],order[v]]]=Y
+            Ry=positive_rank_matrix(Y2)
+            wrong=np.flatnonzero(np.any(R!=Ry,axis=0))
+            for j in wrong:failures[z[j]].append(f'n={n}:{origin}')
+            results.append({'n':n,'tied':tied,'weights':c.tolist(),'order':order.tolist(),
+                            'positive_scale':power,'transform':origin,'failures':len(wrong)})
+    passed={i for j,i in enumerate(needed) if z[j] not in failures and informative[j]}
+    dump(out,{'admitted':len(passed),'probes':results,
+         'col_results':[{'name':x['name'],'tested':i in needed,
+           'informative':bool(informative[needed.index(i)]) if i in needed else False,
+           'mismatched_transforms':failures.get(x['name'],[]),
+           'admitted':i in passed} for i,x in enumerate(meta)]})
+    return passed
+
+def read_dev(root,blocks,extras):
+    Bp=Path(root)/'dev'
+    if not (Path(root).parent/'REMOTE_FREEZE').exists():raise RuntimeError('no verified freeze marker')
+    if not (Bp/'READY.json').exists():raise RuntimeError('dev missing READY manifest')
+    d=dict(np.load(Bp/'bench.npz',allow_pickle=False))
+    meta=make_meta(blocks)
+    schema=json.loads((Bp/'SCHEMA.json' if (Bp/'SCHEMA.json').exists() else Path(root)/'SCHEMA.json').read_text(encoding='utf-8'))
+    assert [x['name'] for x in meta]==schema['names']
+    mat=[np.load(Bp/'X.npy',allow_pickle=False,mmap_mode='r')]
+    spec=[]
+    for entry in extras:
+        emitter,cols,features=entry
+        meta.extend(extra_meta(cols));mat.append(np.load(features,allow_pickle=False,mmap_mode='r'))
+        spec.append((emitter,cols))
+    return Bench(d,mat,meta),spec
+
+def selected(frozen):
+    result=[]; seen=set()
+    for key in ('locked_multi_rules','locked_any_rules'):
+        for rule in frozen[key]:
+            tag=json.dumps(rule['atoms'],sort_keys=True)
+            if tag not in seen:result.append(rule)
+            seen.add(tag)
+    return result
+
+def pack_dev_firings(B,res,path):
+    ctx={};selecteds=selected(res);ix=np.repeat(np.arange(len(B.n)),np.diff(B.groups))
+    rowsets={}
+    with open(path,'w',newline='',encoding='utf-8') as f:
+        writer=csv.writer(f,lineterminator='\n')
+        writer.writerow(('rule','case_id','n','u','v','edge_label','hard_E','row'))
+        for x in selecteds:
+            hits=evaluate(B,x,cache=ctx)
+            assert not np.any(B.protected&hits)
+            ords=np.flatnonzero(hits)
+            assert B.hard[ords].sum()==x['hard']
+            rowsets[x['id']]=list(map(int,ords[B.hard[ords]]))
+            for r,g in zip(ords,ix[ords],strict=True):
+                writer.writerow((x['id'],B.d['ids'][g],B.n[g],B.d['u'][r],B.d['v'][r],B.labels[r],int(B.hard[r]),r))
+    return rowsets
+
+def corpus_files(root):
+    # Root is never a held-out path. Caller limits to these explicit names.
+    for suf in ('tiny','random'):
+        p=Path(root)/suf
+        yield suf,p/'bench.npz',p/'READY.json'
+
+def case_eval(D, labels, em, active, meta, name, legacy=None, legacy_names=None):
+    names=sorted({q for r in active for q in r['columns']})
+    if not names:return []
+    if legacy is None:
+        mat=em.get(D,names)
+    else:
+        fresh=[k for k in names if k not in legacy_names]
+        F=em.get(D,fresh) if fresh else np.empty((len(legacy),0))
+        lookup={k:j for j,k in enumerate(fresh)}
+        mat=np.column_stack([legacy[:,legacy_names[k]] if k in legacy_names
+                             else F[:,lookup[k]] for k in names])
+    n=len(D);e=len(mat)
+    u,v=np.triu_indices(n,1)
+    q=Bench({'costs':D[u,v],'offsets':[0,e],'n':[n],'labels':labels,
+      'hard':np.zeros(e,bool)},[mat],[meta[k] for k in names])
+    cache={}
+    out=[]
+    for r in active:
+        mask=evaluate(q,r,cache=cache)
+        finite=np.ones(e,bool)
+        for s in r['atoms']:
+            finite&=score(q,s,cache)!=MISSING
+        vals=np.asarray(labels)
+        false=np.flatnonzero(mask&(vals!=0))
+        if len(false):
+            j=int(false[0])
+            out.append((r['id'],'killed',{'case':name,'n':n,'u':int(u[j]),'v':int(v[j]),
+              'optimal_label':int(vals[j]),'edge_index':j,'costs':D[u,v].tolist(),
+              'atom_scores':[int(score(q,at,cache)[j]) for at in r['atoms']],
+              'triggered':int(mask.sum()),'eligible_rows':int(finite.sum())}))
+        else:
+            out.append((r['id'],'tested',{'case':name,'eligible_rows':int(finite.sum()),
+                                         'triggered':int(mask.sum())}))
+    return out
+
+def falsify(B,emit,root,res,path):
+    rules=selected(res)
+    meta={x['name']:x for x in B.meta}
+    work={r['id']:{'rule':r,'status':'not-run','pools':{},'adversary':{'proposals':0},
+                   'known_certificate_reduction':'not established'} for r in rules}
+    fp=Path(path); fp.mkdir(parents=True,exist_ok=True)
+    used=[]; hashes={}
+    attempts=defaultdict(list)
+    all_ready=True
+    for pool,npz,ready in corpus_files(root):
+        if not ready.exists() or not npz.exists():
+            all_ready=False; continue
+        hashes[pool]={'bench_sha256':bytesha(npz),'manifest_sha256':bytesha(ready)}
+        d=dict(np.load(npz,allow_pickle=False))
+        xp=npz.parent/'X.npy'; xf=npz.parent/'FEATURES-READY.json'
+        leg=(np.load(xp,mmap_mode='r',allow_pickle=False) if xp.exists() and xf.exists() else None)
+        legix={z['name']:i for i,z in enumerate(B.meta) if z['block']!='NEW'}
+        if leg is not None:
+            hashes[pool].update(legacy_feature_sha256=bytesha(xp),legacy_manifest_sha256=bytesha(xf))
+        for g,ii in enumerate(d['ids']):
+            active=[r for r in rules if work[r['id']]['status']!='killed']
+            if not active: break
+            D=get_graph(d,g);l,h=d['offsets'][g:g+2]
+            labels=d['labels'][l:h]
+            identity=str(ii)
+            used.append((pool,identity))
+            for rid,status,detail in case_eval(D,labels,emit,active,meta,identity,
+                                             None if leg is None else leg[l:h],legix):
+                stats=work[rid]['pools'].setdefault(pool,{'graphs_attempted':0,'graphs_applicable':0,
+                   'eligible_rows':0,'triggered_edges':0})
+                stats['graphs_attempted']+=1
+                stats['graphs_applicable']+=int(detail['eligible_rows']>0)
+                stats['eligible_rows']+=detail['eligible_rows']
+                stats['triggered_edges']+=detail['triggered']
+                attempts[pool,rid].append((identity,int(d['n'][g]),detail['eligible_rows'],
+                                           detail['triggered'],status))
+                if status=='killed':
+                    work[rid].update(status='killed',counterexample=dict(detail,pool=pool))
+    if rules and all_ready:
+        sys.path.insert(0,str(root))
+        from adversary30 import falsify as hillclimb
+        d=dict(np.load(Path(root)/'random'/'bench.npz',allow_pickle=False))
+        starts=[tuple(tuple(map(int,r)) for r in get_graph(d,int(np.flatnonzero(d['n']==n)[j])))
+                for n in (7,8) for j in (0,1)]
+        for r in rules:
+            z=work[r['id']]
+            if z['status']=='killed':continue
+            def margins(C):
+                D=np.asarray(C,dtype=np.int64)
+                n=len(D);u,v=np.triu_indices(n,1);m=len(u)
+                names=sorted(r['columns'])
+                mat=emit.get(D,names)
+                Q=Bench({'costs':D[u,v],'offsets':[0,m],'n':[n],
+                         'labels':np.zeros(m,np.uint8),'hard':np.zeros(m,bool)},
+                         [mat],[meta[k] for k in names])
+                out=np.full(m,np.inf)
+                for atom in r['atoms']:
+                    q=score(Q,atom,{}).astype(np.float64)
+                    val=q-atom['cut'] if atom['op']=='>=' else atom['cut']-q
+                    out=np.minimum(out,np.where(q==MISSING,-np.inf,val))
+                return out
+            for seed in (29,31):
+                out=hillclimb(starts,margins,seed=seed,budget=64,lo=1,hi=20,base=emit.base)
+                # Event records bind the restart/move/protected-score evidence.
+                dump(fp/f'adversary-{r["id"]}-{seed}.json',out)
+                z['adversary']['proposals']+=out['proposals']
+                if out['status']=='KILLED':
+                    z.update(status='killed',counterexample={k:v for k,v in out.items()
+                        if k not in ('event_log','wall_ns')})
+                    z['counterexample']['pool']='adversarial'
+                    z['counterexample']['seed']=seed
+                    break
+            if z['status']!='killed':
+                if any(x['triggered_edges'] for x in z['pools'].values()):
+                    z['status']='finite-survivor'
+                else:
+                    z['status']='vacuous-fixed-corpora'
+    elif rules:
+        for r in rules:
+            if work[r['id']]['status']!='killed':
+                work[r['id']]['status']='not-run-missing-corpus'
+    for (pool,rid),rows in attempts.items():
+        ddir=fp/'trial-ledgers';ddir.mkdir(parents=True,exist_ok=True)
+        with open(ddir/f'{pool}-{rid}.csv','w',newline='',encoding='utf-8') as handle:
+            writer=csv.writer(handle,lineterminator='\n')
+            writer.writerow(('id','n','eligible_rows','triggered_edges','status'))
+            writer.writerows(rows)
+    # A corpus match says nothing about complexity or soundness on larger n.
+    dump(fp/'falsification.json',{'pools':hashes,'records':work,'unique_cases_visited':used})
+    return work
+
+def main():
+    q=argparse.ArgumentParser()
+    q.add_argument('mode',choices=['search','falsify'])
+    q.add_argument('--bench',type=Path,default=Path('bench'))
+    q.add_argument('--pinned-base',type=Path,required=True)
+    q.add_argument('--column-blocks',type=Path,required=True)
+    q.add_argument('--extra',type=Path,nargs=3,action='append',default=[])
+    q.add_argument('--out',type=Path,required=True)
+    a=q.parse_args()
+    B, ext=read_dev(a.bench,a.column_blocks,a.extra)
+    em=Emitters(a.pinned_base,ext,B.meta); em.register()
+    if a.mode=='search':
+        passed=probe_invariance(em,B.meta,a.out/'invariance.json')
+        cols,mapping=dup_audit(B,a.out/'alphabet.json',passed)
+        res=engine(B,cols,a.out)
+        rows=pack_dev_firings(B,res,a.out/'dev-firing.csv')
+        dump(a.out/'dev-hard-ids.json',rows)
+        print(json.dumps({k:res[k] for k in ('hard','protected','stats','coverage_multi_edges','coverage_any_edges')},sort_keys=True))
+    else:
+        res=json.loads((a.out/'rules-frozen.json').read_text(encoding='utf-8'))
+        rr=falsify(B,em,a.bench,res,a.out)
+        print(json.dumps({k:v['status'] for k,v in rr.items()},sort_keys=True))
+
+if __name__=='__main__':
+    main()

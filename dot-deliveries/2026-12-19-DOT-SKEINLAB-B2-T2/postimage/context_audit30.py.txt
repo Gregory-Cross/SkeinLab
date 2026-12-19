@@ -1,0 +1,32 @@
+"""Compare the solver's independently generated context indices with all T0 rows."""
+from argparse import ArgumentParser
+from collections import Counter
+from pathlib import Path
+import json
+import numpy as np
+from rules30 import Bench
+
+ss=('u','v')
+def audit(root):
+    B=Bench(dict(np.load(root/'bench.npz',allow_pickle=False)))
+    z=dict(np.load(root/'context.npz',allow_pickle=False))
+    result=Counter()
+    for n,ix in B.batches.items():
+        A,F,P=B.topology(n)
+        q=dict(np.load(root/f'context_n{n}.npz',allow_pickle=False))
+        assert np.array_equal(q['partners_indptr'],np.arange(P.shape[0]+1)*P.shape[1])
+        assert np.array_equal(q['partners_ids'],P.ravel())
+        result['graphs_with_2partner_arrays']+=len(ix)
+        for k,Q in zip(ss,(A,F),strict=True):
+            parts=z[f'at_{k}_indptr'];ids=z[f'at_{k}_ids']
+            start=parts[ix]
+            end=parts[ix+1]
+            assert np.all(end-start==Q.shape[1])
+            ref=ids[start[:,:,None]+np.arange(Q.shape[1])]
+            assert np.array_equal(ref,Q[None,:,:]+ix[:,0,None,None])
+            result[f'{k}_edge_contexts']+=ix.size
+    return result
+
+if __name__=='__main__':
+    a=ArgumentParser();a.add_argument('bench',type=Path);z=a.parse_args()
+    print(json.dumps(audit(z.bench/'dev'),sort_keys=True))

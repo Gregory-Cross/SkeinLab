@@ -1,0 +1,153 @@
+"""Independent exact checker for a bounded case panel, no proposer/LP import."""
+from fractions import Fraction as Q
+from itertools import combinations
+from math import lcm
+
+
+def edges(n):
+    return tuple(combinations(range(n), 2))
+
+
+def price(c, tour):
+    if type(c) is not tuple or not 4 <= len(c) <= 14:
+        raise ValueError("COST_DOMAIN")
+    n = len(c)
+    if any(type(r) is not tuple or len(r) != n or
+           any(type(z) is not int or not 0 <= z <= 10**9 for z in r) for r in c):
+        raise ValueError("COST_ROWS")
+    if any(c[i][i] or any(c[i][j] != c[j][i] for j in range(i)) for i in range(n)):
+        raise ValueError("COST_SYMMETRY")
+    if type(tour) is not tuple or any(type(i) is not int for i in tour) or sorted(tour) != list(range(n)):
+        raise ValueError("INCUMBENT")
+    return sum(c[a][b] for a,b in zip(tour,tour[1:]+tour[:1]))
+
+
+def check_edge(c, e):
+    if type(e) is not tuple or len(e) != 2 or any(type(v) is not int for v in e) or not 0 <= e[0] < e[1] < len(c):
+        raise ValueError("EDGE")
+
+
+def row(n, item):
+    """One root-free subtour or a classical 3-tooth comb (2 or 3 vertices per tooth)."""
+    typ, h, teeth = item
+    full = (1 << n) - 1
+    if type(h) is not int or not 0 < h < full:
+        raise ValueError("SHORE")
+    if typ == "S":
+        if teeth or h & 1:
+            raise ValueError("SUBTOUR_FORM")
+        return tuple(((h >> u)^(h >> v)) & 1 for u,v in edges(n)), 2
+    if typ != "C" or type(teeth) is not tuple or len(teeth) != 3:
+        raise ValueError("COMB_FORM")
+    used=0
+    for t in teeth:
+        if (type(t) is not int or not 0 < t < full or t.bit_count() not in (2,3)
+                or t & used or not (t & h) or not (t & (full ^ h))):
+            raise ValueError("COMB_TOOTH")
+        used |= t
+    if tuple(sorted(teeth)) != teeth:
+        raise ValueError("COMB_ORDER")
+    return tuple(sum(((m >> u)^(m >> v)) & 1 for m in (h,)+teeth) for u,v in edges(n)), 10
+
+
+def _all_cuts(n,x):
+    """Exact Stoer-Wagner global mincut, not the proposer's exhaustive shore separator."""
+    d=lcm(*(v.denominator for v in x))
+    w=[[0]*n for _ in range(n)]
+    for (a,b),v in zip(edges(n),x):
+        v=int(v*d)
+        w[a][b]=w[b][a]=v
+    groups=list(range(n))
+    while len(groups)>1:
+        unused=set(groups)
+        key=[0]*n
+        prev=None
+        while unused:
+            v=min(unused,key=lambda j:(-key[j],j))
+            unused.remove(v)
+            if not unused:
+                if key[v]<2*d:
+                    raise ValueError("PRIMAL_SUBTOUR")
+                for j in groups:
+                    if j not in (prev,v):
+                        w[prev][j]+=w[v][j]
+                        w[j][prev]=w[prev][j]
+                groups.remove(v)
+            else:
+                for j in unused:
+                    key[j]+=w[v][j]
+                prev=v
+
+
+def verify_lp(c, e, tour, receipt, *, comb=False):
+    u = price(c,tour)
+    check_edge(c,e)
+    n,m=len(c),len(edges(len(c)))
+    j=edges(n).index(e)
+    rr=[(t,h,tuple(T)) for t,h,T in receipt["rows"]]
+    if len(set(rr))!=len(rr) or (not comb and any(t!="S" for t,h,T in rr)):
+        raise ValueError("ROW_MULTIPLICITY")
+    A,rhs=zip(*(row(n,r) for r in rr)) if rr else ((),())
+    p=tuple(map(Q,receipt["pi"]))
+    y=tuple(map(Q,receipt["mu"]))
+    if len(p)!=n or len(y)!=len(rr) or any(z<0 for z in y):
+        raise ValueError("DUAL_DOMAIN")
+    w=tuple(c[a][b]-p[a]-p[b]-sum(mu*ar[k] for mu,ar in zip(y,A))
+            for k,(a,b) in enumerate(edges(n)))
+    L=2*sum(p)+sum(mu*v for mu,v in zip(y,rhs))+w[j]+sum(min(0,z) for k,z in enumerate(w) if k!=j)
+    if L != Q(receipt["bound"]):
+        raise ValueError("DUAL_PRICE")
+    result={"strict":L>u,"bound":L,"full":False}
+    xx=receipt.get("primal")
+    if xx is None:
+        return result
+    x=tuple(map(Q,xx))
+    if len(x)!=m or x[j]!=1 or any(not 0<=v<=1 for v in x):
+        raise ValueError("PRIMAL_BOX")
+    d=[Q(0)]*n
+    for (a,b),v in zip(edges(n),x):
+        d[a]+=v
+        d[b]+=v
+    if any(v!=2 for v in d):
+        raise ValueError("PRIMAL_DEGREE")
+    if any(sum(v*a for v,a in zip(x,ar))<z for ar,z in zip(A,rhs)):
+        raise ValueError("PRIMAL_ROW")
+    _all_cuts(n,x)
+    if sum(c[a][b]*v for (a,b),v in zip(edges(n),x))!=L:
+        raise ValueError("PRIMAL_DUAL")
+    return {"strict":L>u,"bound":L,"full":True}
+
+
+def verify_tree(c,e,tour,ps,declared):
+    u=price(c,tour)
+    check_edge(c,e)
+    n=len(c)
+    p=tuple(map(Q,ps))
+    if len(p)!=n:
+        raise ValueError("TREE_PENALTIES")
+    def w(v,z):
+        return c[v][z]+p[v]+p[z]
+    vertices=set(range(1,n))
+    if e[0]==0:
+        used={1}
+        val=w(*e)+min(w(0,v) for v in vertices if v!=e[1])
+    else:
+        used=set(e)
+        val=w(*e)+sum(sorted(w(0,v) for v in vertices)[:2])
+    while used!=vertices:
+        q,v=min((w(a,b),b) for a in used for b in vertices-used)
+        val+=q
+        used.add(v)
+    L=val-2*sum(p)
+    if L!=Q(declared):
+        raise ValueError("TREE_PRICE")
+    return {"strict":L>u,"bound":L}
+
+
+def verify_opt_tree(c,e,tour,subtour,ps,declared):
+    """Exact upper witness for all potentials: primal lies in forced 1-tree hull."""
+    s=verify_lp(c,e,tour,subtour)
+    t=verify_tree(c,e,tour,ps,declared)
+    if not s["full"] or s["bound"]!=t["bound"]:
+        raise ValueError("TREE_NOT_OPTIMAL")
+    return t

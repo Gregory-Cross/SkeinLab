@@ -1,0 +1,410 @@
+"""Single frozen development ladder; label module imported after proposal run per case."""
+import argparse
+from functools import lru_cache
+from fractions import Fraction as Q
+from hashlib import sha256
+from itertools import combinations
+import json
+from math import lcm
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+import warnings
+
+import numpy as np
+from scipy.optimize import linprog, linear_sum_assignment, OptimizeWarning
+
+from check_t1 import edges, price, verify_lp, verify_tree, verify_opt_tree
+from exchange import propose_exclusion
+from exchange_check import check_exclusion
+from wider_exchange import block_candidate
+from wider_exchange_check import check_block
+
+ROOT_STEPS=32
+EDGE_STEPS=8
+SUB_ROUNDS=24
+MAX_COMBS=24
+
+
+def install25(base):
+    r=json.loads((base/"PINNED.json").read_text())
+    if not r:
+        raise ValueError("pinned source missing")
+    for p in (base,base/"lib",base/"study"):
+        sys.path.insert(0,str(p))
+    import generate25
+    import whole25
+    import bounds18
+    import bounds18_check
+    return generate25,whole25,bounds18,bounds18_check
+
+
+def case_list(generate25):
+    """Exact frozen identity selection on the pinned dev-generation order."""
+    seen=set()
+    cases={n:[] for n in range(8,15)}
+    for f,n,i in generate25.specs("dev"):
+        a,_=generate25.generate("skein-25-dev-v1","dev",f,n,i)
+        sig=generate25.fingerprint(a)
+        if sig in seen:
+            continue
+        seen.add(sig)
+        a=np.asarray(a,dtype="<i8")
+        key=sha256(bytes([a.ndim])+len(a).to_bytes(4,"little")+a.tobytes()).hexdigest()
+        if n in cases:
+            cases[n].append([key,f,n,i])
+    assert len(seen)==6360
+    return [x for n in cases for x in sorted(cases[n])[:3]]
+
+
+def cq(a):
+    return Q(float(a)).limit_denominator(16384)
+
+
+@lru_cache(maxsize=None)
+def layout(n):
+    E=edges(n)
+    u,v=np.asarray(E).T
+    incident=np.zeros((n,len(E)),dtype=np.int8)
+    incident[u,np.arange(len(E))]=1
+    incident[v,np.arange(len(E))]=1
+    shores=np.asarray(tuple(h for h in range(2,1<<n,2) if h.bit_count() not in (1,n-1)),dtype=np.int64)
+    s=((shores[:,None]>>u)^(shores[:,None]>>v))&1
+    return u,v,incident,shores,s
+
+
+def sep(n,x):
+    *_,shores,A=layout(n)
+    d=lcm(*(v.denominator for v in x))
+    # Exact fixed-width envelope; refuse to emit a completion beyond it.
+    if d > (1<<60)//len(x):
+        raise ValueError("separation common-denominator envelope")
+    t=np.asarray(tuple(int(d*v) for v in x),dtype=np.int64)
+    z=A@t
+    return tuple((int(z[i]),int(shores[i])) for i in np.flatnonzero(z<2*d))
+
+
+def _cut(mask,n):
+    u,v,*_=layout(n)
+    return ((mask>>u)^(mask>>v))&1
+
+
+def _row(n,r):
+    tag,h,T=r
+    if tag=="S":
+        return _cut(h,n),2
+    return sum(_cut(m,n) for m in (h,)+T),10
+
+
+def solve(c,j,rr):
+    n=len(c)
+    u,v,incident,*_=layout(n)
+    c=c[u,v]
+    box=[(0,1)]*len(c)
+    box[j]=(1,1)
+    A,b=zip(*(_row(n,r) for r in rr)) if rr else ((),())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore",OptimizeWarning)
+        ans=linprog(c,A_ub=-np.array(A) if rr else None,b_ub=-np.array(b) if rr else None,
+                    A_eq=incident,b_eq=np.full(n,2),bounds=box,method="highs-ds",
+                    options={"time_limit":2.0,"threads":1,"presolve":True})
+    if not ans.success:
+        return None,None,{"status":int(ans.status),"message":str(ans.message),"nit":int(ans.nit or 0)}
+    p=tuple(map(cq,ans.eqlin.marginals))
+    y=tuple(max(0,cq(-a)) for a in ans.ineqlin.marginals)
+    xx=tuple(map(cq,ans.x))
+    rows=[(r,q) for r,q in zip(rr,y) if q]
+    # Independent checker recalculates the residual correction directly; explicit
+    # implementation here uses row vector materialization and the forced box.
+    Z=[Q(int(a))-p[i]-p[k] for a,(i,k) in zip(c,edges(n))]
+    for a,q in zip(A,y):
+        if q:
+            for i in np.flatnonzero(a):
+                Z[i]-=int(a[i])*q
+    bound=2*sum(p)+sum(q*k for q,k in zip(y,b))+Z[j]+sum(min(0,a) for i,a in enumerate(Z) if i!=j)
+    cert={"rows":[r for r,q in rows],"pi":list(map(str,p)),
+          "mu":[str(q) for r,q in rows],"bound":str(bound),"primal":None}
+    return cert,xx,{"status":0,"nit":int(ans.nit or 0)}
+
+
+def force_s(c,ct,tour,j,rows,limit=SUB_ROUNDS):
+    n=len(c); e=edges(n)[j]
+    attempts=[]
+    cert=lastx=None
+    for step in range(limit):
+        z,x,attempt=solve(c,j,rows)
+        attempts.append(attempt)
+        if z is None:
+            return cert,lastx,"solver-"+str(attempt["status"]),attempts,rows
+        cert,lastx=z,x
+        if any(v<0 or v>1 for v in x):
+            return cert,lastx,"primal-box-unresolved",attempts,rows
+        violations=sorted(sep(n,x))
+        if not violations:
+            cert["primal"]=[str(a) for a in x]
+            try:
+                check=verify_lp(ct,e,tour,cert,comb=any(t=="C" for t,h,T in rows))
+            except ValueError as bad:
+                cert["primal"]=None
+                return cert,lastx,"exact-pair-unresolved:"+str(bad),attempts,rows
+            if not check["full"]:
+                raise AssertionError("primal verification did not return full")
+            return cert,x,"exact-full-subtour",attempts,rows
+        fresh=[("S",h,()) for a,h in violations if ("S",h,()) not in rows][:4]
+        if not fresh:
+            return cert,lastx,"exact-primal-rounding-unresolved",attempts,rows
+        if step+1<limit:
+            rows=rows+fresh
+    return cert,lastx,"cut-round-cap",attempts,rows
+
+
+def candidate_combs(n,x):
+    """At most 24 fixed heuristic classical-comb candidates per forced edge."""
+    A=np.zeros((n,n),dtype=float)
+    for (i,j),v in zip(edges(n),x):
+        A[i,j]=A[j,i]=float(v)
+    if all(q in (0,1) for q in x):
+        return ()
+    def profile(H):
+        a,b,c=H
+        return (-min(A[a,b],A[b,c],A[c,a]),-A[a,b]-A[b,c]-A[c,a],H)
+    # Rank handles without labels. Two-/three-point teeth, disjoint by pairing.
+    out=[]
+    for H in sorted(combinations(range(n),3),key=profile)[:12]:
+        O=tuple(i for i in range(n) if i not in H)
+        a,b=linear_sum_assignment(-A[np.ix_(H,O)])
+        if len(a)!=3:
+            continue
+        h=sum(1<<i for i in H)
+        teeth=tuple((1<<H[i])|(1<<O[j]) for i,j in zip(a,b))
+        item=("C",h,tuple(sorted(teeth)))
+        out.append(item)
+        used=set(H)|{O[j] for j in b}
+        extras=[(float(A[q,s]+A[q,t]),k,q) for k,(s,t) in enumerate(zip(H,(O[j] for j in b)))
+                for q in range(n) if q not in used]
+        if extras:
+            _,k,q=max(extras,key=lambda z:(z[0],-z[1],-z[2]))
+            q3=tuple(sorted(t|(1<<q) if j==k else t for j,t in enumerate(teeth)))
+            out.append(("C",h,q3))
+    return tuple(dict.fromkeys(out))[:MAX_COMBS]
+
+
+def classic3(c,e,tour):
+    """Original project-local 0013 checked conditional 3-exchange subfamily."""
+    w,near,work=block_candidate(c,e)
+    if w is not None and check_block(c,e,*w)!=e:
+        raise ValueError("three exchange refusal")
+    return {"witness":w,"near":near,"patterns":work}
+
+
+def classic2(c,e,tour):
+    w=propose_exclusion(c,e)
+    if w is not None and check_exclusion(c,e,*w)!=e:
+        raise ValueError("two exchange refusal")
+    return w
+
+
+def fit_seed(c,D):
+    """Untrusted classical 2-D MDS radial fit/residual blend only for initial penalties."""
+    a=c.astype(float)
+    q=a*a
+    A=-.5*(q-q.mean(0,keepdims=True)-q.mean(1,keepdims=True)+q.mean())
+    s,V=np.linalg.eigh(A)
+    xy=V[:,-2:]*np.sqrt(np.maximum(0,s[-2:]))
+    fit=np.linalg.norm(xy[:,None,:]-xy[None,:,:],axis=-1)
+    rho=(a-fit).sum(axis=1)/max(1,len(a)-1)
+    cap=max(1,int(np.median(c[np.triu_indices(len(c),1)])))
+    return np.rint(D*np.clip((rho-rho.mean())*.5,-cap,cap)).astype(np.int64)
+
+
+def fixed_schedule(c,B,K,uv,seed,iterations,force=None):
+    """Same existing 0018 subgradient schedule, no unequal early exits."""
+    u,v=uv
+    n=len(c)
+    D=K.D
+    w0=D*c[u,v]
+    step=max(D//8,int(np.median(c[u,v]))*D//8)
+    p=np.asarray(seed,dtype=np.int64).copy()
+    best=bestp=None
+    for k in range(iterations):
+        val,degree=B._kruskal(n,u,v,w0+p[u]+p[v],force)
+        val-=2*sum(map(int,p))
+        if best is None or val>best:
+            best,bestp=val,list(map(int,p))
+        p+=max(1,step//(1+k//6)**2)*(degree-2)
+    return best,bestp,iterations
+
+
+def tree_pack(p,b,steps,D,ns):
+    return {"p":[str(Q(int(x),D)) for x in p],"bound":str(Q(b,D)),"evals":steps,"ns":ns}
+
+
+def tree_opt_from_s(n,s):
+    p=tuple(map(Q,s["pi"]))
+    return tuple(-p[i]-sum(Q(y) for(t,m,T),y in zip(s["rows"],s["mu"]) if t=="S" and m>>i&1)
+                 for i in range(n))
+
+
+def tree_value_from_kruskal(B,c,e,p):
+    d=lcm(*(x.denominator for x in p))
+    u,v,*_=layout(len(c))
+    z=np.asarray(tuple(int(x*d) for x in p),dtype=np.int64)
+    if (len(c)+4)*(int(c.max())*d+sum(abs(int(x)) for x in z))>=1<<61:
+        raise ValueError("tree integer envelope")
+    j=edges(len(c)).index(e)
+    val,_=B._kruskal(len(c),u,v,c[u,v]*d+z[u]+z[v],j)
+    return Q(val-2*sum(map(int,z)),d)
+
+
+def instance(base,case):
+    G,W,B,K=install25(base)
+    key,f,n,i=case
+    c,_=G.generate("skein-25-dev-v1","dev",f,n,i)
+    c=np.asarray(c,dtype=np.int64)
+    ct=tuple(tuple(map(int,x)) for x in c)
+    start=perf_counter_ns()
+    t=tuple(W.incumbent(c)[0]); U=price(ct,t)
+    engine=B.analyze(c,t,target_budget=0)
+    screen=engine["receipts"]
+    t1=perf_counter_ns()
+    v0=K.verify(c,t,screen)
+    screen_ns=perf_counter_ns()-start
+    RC,rc,_=K.dual_values(c,screen["lp"])
+    BT,alpha=K.tree_values(c,screen["p"])
+    D=K.D
+    uu,vv,*_=layout(n)
+    roots=[]
+    for mode in ("zero","fit"):
+        t0=perf_counter_ns()
+        seed=np.zeros(n,dtype=np.int64) if mode=="zero" else fit_seed(c,D)
+        b,p,steps=fixed_schedule(c,B,K,(uu,vv),seed,ROOT_STEPS)
+        if int(K.tree_values(c,p)[0])!=b:
+            raise ValueError("ROOT_REPLAY")
+        roots.append({"arm":mode,"seed":list(map(int,seed)),"p":p,"value":b,"evals":steps,
+                      "ns":perf_counter_ns()-t0})
+    rows=[("S",sum(1<<i for i in M),()) for M,T in screen["lp"]["rows"] if not T]
+    rows=sorted(set(rows))
+    assert all(r[1]&1==0 for r in rows)
+    recs=[]
+    for j,e in enumerate(edges(n)):
+        if v0["cheap"][j]:
+            continue
+        d={"j":j,"edge":e,"rc":str(Q(int(RC+max(0,rc[j])),D)),
+           "screen_tree":str(Q(int(BT+alpha[j]),D))}
+        if max(Q(d["rc"]),Q(d["screen_tree"]))>U:
+            raise ValueError("SCREEN_COHORT")
+        for root in roots:
+            mode=root["arm"]
+            t0=perf_counter_ns()
+            b,p,steps=fixed_schedule(c,B,K,(uu,vv),root["p"],EDGE_STEPS,force=j)
+            packed=tree_pack(p,b,steps,D,0)
+            verify_tree(ct,e,t,packed["p"],packed["bound"])
+            packed["ns"]=perf_counter_ns()-t0
+            d[mode]=packed
+        t0=perf_counter_ns()
+        s,x,stat,tries,srows=force_s(c,ct,t,j,rows[:])
+        if s is not None:
+            verify_lp(ct,e,t,s)
+        d.update(s=s,s_status=stat,s_solves=tries,s_ns=perf_counter_ns()-t0)
+        if s is not None:
+            t0=perf_counter_ns()
+            p=tree_opt_from_s(n,s); val=tree_value_from_kruskal(B,c,e,p)
+            if s.get("primal") is not None:
+                verify_opt_tree(ct,e,t,s,p,val)
+                status="optimal"
+            else:
+                verify_tree(ct,e,t,p,val)
+                status="lower-only"
+            d["tree"]={"p":list(map(str,p)),"bound":str(val),"status":status,"ns":perf_counter_ns()-t0}
+        # A limited heuristic comb intermediate; not a full comb separator.
+        t0=perf_counter_ns()
+        d["comb"]={"status":"not-needed" if s is not None and Q(s["bound"])>U else "no-subtour-vector",
+                   "candidates":[],"violated":[],"solves":[],"certificate":None}
+        if s is not None and Q(s["bound"])<=U and x is not None:
+            candidates=candidate_combs(n,x)
+            selected=[]
+            for r in candidates:
+                aa,bb=_row(n,r)
+                if sum(v*int(a) for v,a in zip(x,aa))<bb:
+                    selected.append(r)
+            z=None
+            if selected:
+                # Shared maximum of 24 subtour rounds across S and S+C; no
+                # unlogged generation after the frozen budget is exhausted.
+                room=SUB_ROUNDS-len(tries)
+                if room:
+                    z,xc,st,attempts,_=force_s(c,ct,t,j,srows+selected,room)
+                    if z is not None:
+                        verify_lp(ct,e,t,z,comb=True)
+                else:
+                    st,attempts="shared-cut-round-cap",[]
+            else:
+                st,attempts="no-sampled-violation",[]
+            d["comb"]={"status":st,"candidates":candidates,"violated":selected,"solves":attempts,"certificate":z}
+        d["comb"]["ns"]=perf_counter_ns()-t0
+        t0=perf_counter_ns()
+        d["x2"]=classic2(ct,e,t)
+        d["x2_ns"]=perf_counter_ns()-t0
+        t0=perf_counter_ns()
+        d["x3"]=classic3(ct,e,t)
+        d["x3_ns"]=perf_counter_ns()-t0
+        recs.append(d)
+    # Proposers have finished; only this scoring block imports exact labels.
+    import labels25
+    labels=labels25.label(c)
+    def closed(z):
+        return (z is not None and Q(z["bound"])>U)
+    def ub_force(j):
+        m=n*int(c.max())+1
+        copy=c.copy()+m*(1-np.eye(n,dtype=np.int64))
+        a,b=edges(n)[j]; copy[a,b]=copy[b,a]=c[a,b]
+        return labels25.label(copy)["opt"]-(n-1)*m
+    assert all(not v0["cheap"][j] or k==0 for j,k in enumerate(labels["labels"]))
+    for d in recs:
+        j=d["j"]
+        y=labels["labels"][j]
+        d["label"]=y
+        d["exact_forced_opt"]=None
+        if y==0 and not any(closed(z) for z in (d["s"],d["comb"]["certificate"])):
+            d["exact_forced_opt"]=ub_force(j)
+            if d["exact_forced_opt"]<=labels["opt"]:
+                raise ValueError("FORCED_ORACLE_DISAGREEMENT")
+        got=(closed(d["zero"]) or closed(d["fit"]) or closed(d["s"]) or closed(d.get("tree"))
+             or closed(d["comb"]["certificate"]) or d["x2"] is not None or d["x3"]["witness"] is not None)
+        if got and y!=0:
+            raise ValueError("PROTECTED EDGE EXCLUDED")
+    return {"case":case,"costs":ct,"tour":t,"U":U,"OPT":labels["opt"],
+            "labels":labels["labels"],"screen":[int(x) for x in v0["cheap"]],"screen_receipt":screen,
+            "screen_ns":screen_ns,"screen_replay_ns":t1-start,
+            "roots":roots,"rows":recs,"total_ns":perf_counter_ns()-start}
+
+
+def put(path,x):
+    p=path.with_suffix(path.suffix+".tmp")
+    p.write_text(json.dumps(x,sort_keys=True,separators=(",",":"))+"\n")
+    p.replace(path)
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("base",type=Path)
+    p.add_argument("out",type=Path)
+    p.add_argument("--select",action="store_true")
+    p.add_argument("--task",type=int)
+    arg=p.parse_args()
+    arg.out.mkdir(parents=True,exist_ok=True)
+    manifest=arg.out/"CASES.json"
+    if arg.select:
+        generate25,*_=install25(arg.base)
+        put(manifest,case_list(generate25))
+    elif arg.task is not None:
+        one=json.loads(manifest.read_text())[arg.task]
+        k=instance(arg.base,one)
+        put(arg.out/("case-%02d.json"%arg.task),k)
+        print(one[:4],k["U"],k["OPT"],len(k["rows"]),flush=True)
+    else:
+        raise ValueError("choose --select or --task I")
+
+
+if __name__=="__main__":
+    main()

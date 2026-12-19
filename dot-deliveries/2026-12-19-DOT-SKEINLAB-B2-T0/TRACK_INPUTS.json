@@ -1,0 +1,174 @@
+{
+  "bound_parent_inputs": "Owner records, DIRECTION.md, R2/R1 and freeze verified by card coordinator; see card-level INPUT_BINDINGS.json.",
+  "claim": "SOURCE",
+  "public_dev_sources": {
+    "attribution": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+    "development": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+    "historical_code_lock": "85207aa93fafb06aa4817f07f4717fe93e0145c3",
+    "source_inputs": {
+      "0025-OUTPUT_BINDINGS.json": {
+        "bytes": 10265,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/OUTPUT_BINDINGS.json",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "5fe47329346c57e7914ed7d04e042b4b2c22cd2336295b729f18aded38e307be"
+      },
+      "COLUMN-BLOCKS.tsv": {
+        "bytes": 45982,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ATTRIBUTION/COLUMN-BLOCKS.tsv",
+        "revision": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+        "sha256": "552d4f5937a8cf420ed11bce4884a655fafbf2882b2b3de91a37fc22c6fff14b"
+      },
+      "DEVELOPMENT-DIGESTS.json": {
+        "bytes": 689,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/DEVELOPMENT-DIGESTS.json",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "b3a7e3f834f09501967bb0f2769e86618d8da9feccba7e786a570bb16a9d2fe2"
+      },
+      "LIB-SHA256.txt": {
+        "bytes": 978,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/LIB-SHA256.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "9b4f83b80d3f1364c21e32c19ba9670d4a5887510d065244477fd68e11e76581"
+      },
+      "SCHEMA.json": {
+        "bytes": 29394,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/SCHEMA.json",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "bcee2de68391ca87de0eccb47298825eb0399919480e27cecf0cbaf8ebd02bfa"
+      },
+      "TRAINING-INPUT-DIGESTS.json": {
+        "bytes": 811,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ATTRIBUTION/TRAINING-INPUT-DIGESTS.json",
+        "revision": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+        "sha256": "34e5b87174e44dd2910fc96b4a6b9e85d942aaa118d5b260f1c25b1917f2033b"
+      },
+      "audit25.py": {
+        "bytes": 4285,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/audit25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "61160bf7fe496c17f3b2b7777f13c86863afddcf2a65e72e86035744f712dcd4"
+      },
+      "export25.py": {
+        "bytes": 1384,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/export25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "28737d5af1ef1cc07970926a571b91f22fd6f98534b6c0a39973013b3b8998e4"
+      },
+      "lib/bounds18.py": {
+        "bytes": 15678,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff"
+      },
+      "lib/bounds18_check.py": {
+        "bytes": 8126,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+      },
+      "lib/concorde.py": {
+        "bytes": 4835,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/concorde.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "8f09539ecab3890bad0eedea52caf85d60b1409f6d71faff0e454a641300fd10"
+      },
+      "lib/feature21.py": {
+        "bytes": 8764,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/postimage/author/feature21.py.txt",
+        "revision": "82457890015df80034237feacc2a69232a0d276c",
+        "sha256": "164095fb6fa5ad6e9f5df21af66628f997435471b05bb743c89651761e86fd00"
+      },
+      "lib/fit19.py": {
+        "bytes": 27767,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/fit19.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe"
+      },
+      "lib/fits17.py": {
+        "bytes": 16211,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/author/fits.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6"
+      },
+      "lib/gen19.py": {
+        "bytes": 5972,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/gen19.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "e96edd6bf26e3840a1c8762046b055c06f81edcade21c8bc3352ceeb2986b468"
+      },
+      "lib/geom18.py": {
+        "bytes": 12809,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/geom18.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2"
+      },
+      "lib/graph18.py": {
+        "bytes": 16151,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/graph18.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7"
+      },
+      "lib/label19.py": {
+        "bytes": 18655,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/label19.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b"
+      },
+      "lib/struct18.py": {
+        "bytes": 15148,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/struct18.py.txt",
+        "revision": "2f3b328eb2790997efc613cfca0108219057e6b0",
+        "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06"
+      },
+      "lib/vocab20.py": {
+        "bytes": 10542,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OBSTRUCTIONS/postimage/skeinlab/vocab20.py.txt",
+        "revision": "e79d6077b547524aece676ca3bfebef9ab6116ef",
+        "sha256": "36c161128a3c6b069d198ec7e4500ab08d1144052894f4c09706646a862fb5ad"
+      },
+      "logs/AUDIT25.json": {
+        "bytes": 1319,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/logs/AUDIT25.json",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "ccfe4dfd93a13efe178f623c477ad5dbb200ff336f781538ef65733f9a31bf12"
+      },
+      "logs/duplicate-provenance-development.json": {
+        "bytes": 16406,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/logs/duplicate-provenance-development.json",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "c6230ef51d47ed92be620bac86ff5d972e4edfac1b1689cf32b6c59eb785394b"
+      },
+      "run25.py": {
+        "bytes": 13615,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/run25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "e3ee69520a2623d3049cadd43d70196d145827aa8220536e410087831812b494"
+      },
+      "study/generate25.py": {
+        "bytes": 14710,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/generate25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f"
+      },
+      "study/labels25.py": {
+        "bytes": 4690,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/labels25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "8f68c86823ff24d811b1472ad2473534405b913688e3919ec77188cb80a8185d"
+      },
+      "test25.py": {
+        "bytes": 3037,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/test25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "e9d23772bbfcd5a753bf4197bf9fef14ed1ee6c807798470c99ce7e7d7bc89d9"
+      },
+      "whole25.py": {
+        "bytes": 11025,
+        "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/whole25.py.txt",
+        "revision": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+        "sha256": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87"
+      }
+    }
+  },
+  "scope": "Only development data were scored or admitted; no prior holdout inputs, per-edge labels, per-edge scores or private archives opened."
+}

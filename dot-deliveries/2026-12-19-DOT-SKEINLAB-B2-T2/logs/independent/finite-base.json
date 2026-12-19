@@ -1,0 +1,200 @@
+{
+  "any-02": {
+    "by_pool": {
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 1890,
+          "graphs_applicable": 189,
+          "graphs_attempted": 189,
+          "triggered_edges": 24
+        }
+      }
+    },
+    "counterexample_relabelled": true,
+    "status": "killed"
+  },
+  "multi-01": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-02": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-03": {
+    "by_pool": {
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 1890,
+          "graphs_applicable": 189,
+          "graphs_attempted": 189,
+          "triggered_edges": 21
+        }
+      }
+    },
+    "counterexample_relabelled": true,
+    "status": "killed"
+  },
+  "multi-04": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-05": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-06": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  },
+  "multi-07": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 62
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "finite-survivor"
+  },
+  "multi-08": {
+    "by_pool": {
+      "random": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 12544,
+          "graphs_applicable": 512,
+          "graphs_attempted": 512,
+          "triggered_edges": 0
+        }
+      },
+      "tiny": {
+        "mask_replayed": true,
+        "stats": {
+          "eligible_rows": 10260,
+          "graphs_applicable": 948,
+          "graphs_attempted": 948,
+          "triggered_edges": 0
+        }
+      }
+    },
+    "counterexample_relabelled": false,
+    "status": "vacuous-fixed-corpora"
+  }
+}

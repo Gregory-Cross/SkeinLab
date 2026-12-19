@@ -1,0 +1,89 @@
+"""Create <=80 KiB public text shards and one replayable private archive."""
+import argparse
+import csv
+import json
+from hashlib import sha256
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+def file_sha(p):
+    h=sha256()
+    with p.open("rb") as f:
+        for b in iter(lambda:f.read(1<<20), b""): h.update(b)
+    return h.hexdigest()
+
+def lines_to_shards(src,dst,cap=79000):
+    with src.open("rb") as f:
+        head=next(f)
+        blocks=[]; b=bytearray(head)
+        for line in f:
+            if len(head)+len(line)>cap:
+                raise ValueError(f"one {src.name} row exceeds shard bound")
+            if len(b)+len(line)>cap:
+                blocks.append(b); b=bytearray(head)
+            b.extend(line)
+        blocks.append(b)
+    for i,data in enumerate(blocks,1):
+        p=dst/(src.name if len(blocks)==1 else f"{src.stem}.part-{i:02d}{src.suffix}")
+        p.write_bytes(data)
+    return len(blocks)
+
+def dictionary(p):
+    with p.open(newline="",encoding="utf-8") as f: return list(csv.DictReader(f))
+
+def stage(root,pub):
+    logs=pub/"logs"; logs.mkdir(parents=True,exist_ok=True)
+    roster=dictionary(root/"EMIT-CASES.csv")
+    A=dictionary(root/"LP-LEAKAGE-AUDIT.csv")
+    assert len(roster)==len(A) and all(x["case_id"]==y["case_id"] for x,y in zip(roster,A))
+    with (logs/"LP-AUDIT-TOTALS.csv").open("w",newline="",encoding="utf-8") as f:
+        W=csv.writer(f,lineterminator="\n")
+        W.writerow(("cohort","graphs","lp_done","value_agrees_to_1e-5","integral","positive_on_E","zero_on_protected"))
+        for label,t in [("all",lambda x:True),("metric",lambda x:x["is_metric"]=="1"),
+                          ("nonmetric",lambda x:x["is_metric"]=="0"),
+                          *((f"n{n}",lambda x,n=n:x["n"]==str(n)) for n in (8,10,12,14,16,18))]:
+            rows=[y for x,y in zip(roster,A) if t(x)]
+            solved=[x for x in rows if x["lp_done"]=="1"]
+            W.writerow((label,len(rows),len(solved),
+                        *(sum(int(x[k]) for x in solved) for k in
+                         ("value_agrees_with_exact_optimum_within_1e-5","integral_primal","primal_positive_E","primal_zero_protected"))))
+    with (logs/"CORRELATION-BLOCK-MAX.csv").open("w",newline="",encoding="utf-8") as f:
+        W=csv.writer(f,lineterminator="\n")
+        W.writerow(("feature","finite_rows","block_start_inclusive","block_end_exclusive",
+                    "finite_r_count","best_legacy_index","signed_r"))
+        for x in dictionary(root/"CORRELATIONS.csv"):
+            for j in range(0,1000,100):
+                q=[(abs(float(x[f"old_{i}"])),i,float(x[f"old_{i}"])) for i in range(j,j+100) if x[f"old_{i}"]]
+                z=max(q,key=lambda z:(z[0],-z[1])) if q else None
+                W.writerow((x["new_feature"],x["finite_rows"],j,j+100,len(q),
+                            None if z is None else z[1],None if z is None else z[2]))
+    shards={}
+    for n in ("EMIT-CASES.csv","AP-TOTALS.csv"):
+        shards[n]=lines_to_shards(root/n,logs)
+    for n in ("EMIT-BINDING.json","SCORE-BINDING.json"):
+        (logs/n).write_bytes((root/n).read_bytes())
+    entries={}
+    target=root/"private"/"SkeinLab-0030-T5A-replay.zip"
+    with ZipFile(target,"w",ZIP_DEFLATED,compresslevel=4) as Z:
+        for p in [*(root/"private"/n for n in ("dev_features.npy","ap_by_case.npz","correlations.npz")),
+                  *(root/n for n in ("CORRELATIONS.csv","LP-LEAKAGE-AUDIT.csv"))]:
+            Z.write(p,p.name)
+            entries[p.name]={"bytes":p.stat().st_size,"sha256":file_sha(p)}
+        Z.writestr("MEMBER-BINDINGS.json",json.dumps(entries,indent=2)+"\n")
+    with ZipFile(target) as Z:
+        if Z.testzip() is not None: raise ValueError("archive CRC failure")
+        for n,info in entries.items():
+            h=sha256()
+            with Z.open(n) as f:
+                for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+            if h.hexdigest()!=info["sha256"]: raise ValueError(f"zip digest failure: {n}")
+    manifest={"archive_name":target.name,"bytes":target.stat().st_size,"sha256":file_sha(target),
+              "entries":entries,"public_shards":shards}
+    (logs/"PRIVATE-ARCHIVE-BINDING.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    for p in logs.glob("*"):
+        if p.stat().st_size>80000:
+            raise ValueError(f"{p.name} exceeds public small-text cap")
+    print(json.dumps(manifest,indent=2))
+if __name__=="__main__":
+    p=argparse.ArgumentParser(); p.add_argument("directory",type=Path);p.add_argument("public",type=Path)
+    a=p.parse_args();stage(a.directory,a.public)

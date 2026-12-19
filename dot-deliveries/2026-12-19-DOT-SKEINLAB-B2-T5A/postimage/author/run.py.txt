@@ -1,0 +1,202 @@
+"""Two entry points: emit (costs only), then score (open development labels)."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+from time import perf_counter_ns
+import numpy as np
+from emitter import META, emit, _INDEX
+
+def file_sha(p):
+    h = sha256()
+    with Path(p).open("rb") as f:
+        for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+    return h.hexdigest()
+
+class writecsv:
+    def __init__(self,path,fieldnames):
+        self.path=path; self.names=fieldnames
+    def __enter__(self):
+        self.file=self.path.open("w",newline="",encoding="utf-8")
+        self.out=csv.writer(self.file,lineterminator="\n")
+        self.out.writerow(self.names)
+        return self.out
+    def __exit__(self,*args):
+        self.file.close()
+
+def _emit(task):
+    g, n,costs = task
+    t=perf_counter_ns()
+    u,v=np.triu_indices(int(n),1)
+    C=np.zeros((n,n),dtype=np.int64)
+    C[u,v]=costs; C[v,u]=costs
+    receipt={}
+    X=emit(C,receipt=receipt,audit=(g%64==0))
+    receipt["emit_ns"]=perf_counter_ns()-t
+    # Fully replay new rule-eligible columns for a fixed name-and-scale transform.
+    p=np.random.default_rng(848991+g).permutation(n)
+    a,b=np.minimum(p[u],p[v]),np.maximum(p[u],p[v])
+    r=a*(2*n-a-1)//2+b-a-1
+    xr=emit(7*C[np.ix_(p,p)],rule_only=True)
+    J=[i for i,m in enumerate(META) if m["rule_eligible"]]
+    if not np.array_equal(xr[:,J],X[r][:,J]):
+        raise AssertionError(f"rule-eligible transform mismatch case {g}")
+    return X,receipt
+
+FIELDS=("lp_status","lp_rational_verified","lp_audit_requested","lp_rounds","is_metric","largest_colour","emit_ns",
+        "polyhedral_ns","tropical_ns","algebraic_ns","proximity_ns",
+        "tropical_pivot_ns","tropical_witness_ns","svd_ns","nmf_ns","lune_ns","knn_ns","triangle_ns")
+
+def emitcases(args):
+    # Load only pre-label instance identity/size/cost bytes at this stage.
+    out=args.out; out.mkdir(exist_ok=True,parents=True)
+    private=out/"private"; private.mkdir(exist_ok=True)
+    with np.load(args.bench/"bench.npz",allow_pickle=False) as z:
+        ids,n,offsets,C=(z[key] for key in ("ids","n","offsets","costs"))
+        assert len(ids)==6360 and offsets[-1]==375180 and len(set(ids.tolist()))==len(ids)
+    P=private/"dev_features.partial.npy"
+    M=np.lib.format.open_memmap(P,mode="w+",dtype=np.float64,shape=(len(C),len(META)))
+    tasks=[(g,n[g],C[offsets[g]:offsets[g+1]]) for g in range(len(ids))]
+    with writecsv(out/"EMIT-CASES.csv",["graph_idx","case_id","n","offset0","offset1",*FIELDS]) as W:
+        if args.jobs>1:
+            with ProcessPoolExecutor(args.jobs) as ex:
+                for g,(X,r) in enumerate(ex.map(_emit,tasks,chunksize=12)):
+                    M[offsets[g]:offsets[g+1]]=X
+                    W.writerow((g,ids[g],n[g],offsets[g],offsets[g+1],*(r[k] for k in FIELDS)))
+        else:
+            for g,(X,r) in enumerate(map(_emit,tasks)):
+                M[offsets[g]:offsets[g+1]]=X
+                W.writerow((g,ids[g],n[g],offsets[g],offsets[g+1],*(r[k] for k in FIELDS)))
+    M.flush(); del M
+    P.replace(private/"dev_features.npy")
+    (out/"EMIT-BINDING.json").write_text(json.dumps({
+        "freeze_commit":args.freeze,"benchmark_sha256":file_sha(args.bench/"bench.npz"),
+        "dev_features_sha256":file_sha(private/"dev_features.npy"),"feature_count":len(META),
+        "development_cases":len(ids),"development_rows":len(C),"jobs":args.jobs,
+        "emitter_sha256":file_sha(Path(__file__).with_name("emitter.py"))},indent=2)+"\n")
+
+def ap(y,x):
+    # y already contains both binary labels. Average precision at tied score groups.
+    J=np.argsort(-x,kind="stable")
+    xx=x[J]; yy=y[J]
+    idx=np.flatnonzero(np.r_[xx[1:]!=xx[:-1],True])
+    tp=np.cumsum(yy)[idx]
+    return float((np.diff(np.r_[0,tp])*(tp/(idx+1))).sum()/tp[-1])
+
+def _mom(x,y,rows):
+    d=x.shape[1]; e=y.shape[1]; old_n=0
+    xmean=np.zeros(d); ymean=np.zeros(e)
+    x2=np.zeros(d); y2=np.zeros(e); xy=np.zeros((d,e))
+    for lo in range(0,len(x),8192):
+        row = rows[lo:lo+8192]
+        if not row.any(): continue
+        U=np.array(x[lo:lo+8192][row],dtype=np.float64)
+        V=np.array(y[lo:lo+8192][row],dtype=np.float64)
+        if not np.isfinite(U).all() or not np.isfinite(V).all():
+            raise AssertionError("unexpected nonfinite row in common-finite Pearson group")
+        a=U.mean(axis=0); b=V.mean(axis=0)
+        U-=a; V-=b
+        dd=len(U); total=old_n+dd; c=xmean-a; e2=ymean-b; cnt=old_n*dd/total
+        x2+=np.einsum("ij,ij->j",U,U)+cnt*c*c
+        y2+=np.einsum("ij,ij->j",V,V)+cnt*e2*e2
+        xy+=U.T@V+cnt*c[:,None]*e2[None,:]
+        xmean-=c*dd/total; ymean-=e2*dd/total; old_n=total
+    q=np.sqrt(x2[:,None]*y2[None,:])
+    r=np.divide(xy,q,out=np.full_like(xy,np.nan),where=q>0)
+    return np.clip(r,-1.,1.),old_n
+
+def scorecases(args):
+    out=args.out; private=out/"private"
+    X=np.load(private/"dev_features.npy",mmap_mode="r")
+    old=np.load(args.bench/"X.npy",mmap_mode="r")
+    if X.shape!=(375180,len(META)) or old.shape!=(375180,1000): raise ValueError("wrong shape")
+    with np.load(args.bench/"bench.npz",allow_pickle=False) as f:
+        offsets,cost,ids,n=(f[k] for k in ("offsets","costs","ids","n"))
+        y,screen,hard,protected,opt=(f[k] for k in ("labels","screen","hard","protected","opt"))
+    if np.any(screen&protected) or not np.array_equal(hard,(y==0)&~screen):
+        raise ValueError("bad hard/protected bookkeeping")
+    a=np.full((len(ids),len(META),2),np.nan)
+    b=np.full_like(a,np.nan)
+    flags=np.array([X[p,_INDEX["b2a_metric_status"]]==1 for p in offsets[:-1]])
+    assert len(flags)==len(ids)
+    with writecsv(out/"LP-LEAKAGE-AUDIT.csv",["graph_idx","case_id","lp_done","integral_primal","lp_objective_float",
+                     "exact_optimum","value_agrees_with_exact_optimum_within_1e-5","primal_positive_E","primal_zero_protected"]) as W:
+        for g,(lo,hi) in enumerate(zip(offsets[:-1],offsets[1:])):
+            done=bool(X[lo,_INDEX["b2a_lp_completed"]])
+            if done:
+                value=float(X[lo,_INDEX["b2a_lp_obj_rel"]])*int(n[g])*max(1,int(cost[lo:hi].max()))
+                integral=int(X[lo,_INDEX["b2a_lp_integral_primal"]])
+                xe=X[lo:hi,_INDEX["b2a_lp_x"]]
+                W.writerow((g,ids[g],1,integral,value,opt[g],int(abs(value-opt[g])<=1e-5),
+                            int(((xe>1e-7)&(y[lo:hi]==0)).sum()),int(((xe<=1e-7)&(y[lo:hi]!=0)).sum())))
+            else:
+                W.writerow((g,ids[g],0,None,None,opt[g],None,None,None))
+    for g,(lo,hi) in enumerate(zip(offsets[:-1],offsets[1:])):
+        row=(~screen[lo:hi])
+        for j in range(len(META)):
+            v=X[lo:hi,j]
+            sel=row&np.isfinite(v)
+            yy=(y[lo:hi][sel]==0).astype(int)
+            if 0<yy.sum()<len(yy):
+                a[g,j,0]=ap(yy,v[sel]); a[g,j,1]=ap(yy,-v[sel])
+                b[g,j,:]=ap(yy,cost[lo:hi][sel])
+    fn=private/"ap_by_case.npz"
+    np.savez_compressed(fn,ids=ids,ap=a,base=b,metric=flags,n=n)
+    head=["cohort","feature","sign","matched_cases","sum_ap","sum_cost_ap","wins","ties","losses",
+          "mean_ap","mean_cost_ap","raw_lift","headroom_lift"]
+    with writecsv(out/"AP-TOTALS.csv",head) as W:
+        for cohort, keep in [("all",np.ones(len(ids),bool)),("metric",flags),("nonmetric",~flags),
+                             *((f"n{q}",n==q) for q in sorted(set(n.tolist())))]:
+            for j,col in enumerate(META):
+                for s,sign in enumerate(("+","-")):
+                    use=keep&np.isfinite(a[:,j,s])
+                    x,z=a[use,j,s],b[use,j,s]; d=x-z; k=len(x)
+                    if k:
+                        mu=float(x.mean()); c=float(z.mean()); delta=mu-c
+                        hr=delta/(1-c) if c<1 else None
+                        W.writerow((cohort,col["name"],sign,k,float(x.sum()),float(z.sum()),
+                                    int((d>1e-12).sum()),int((abs(d)<=1e-12).sum()),int((d< -1e-12).sum()),
+                                    mu,c,delta,hr))
+                    else:
+                        W.writerow((cohort,col["name"],sign,k,0,0,0,0,0,None,None,None,None))
+    # Pearson all development edge rows using pairwise common finite rows.
+    # Legacy columns have no nonfinite values. Exact same masks share one grouped pass.
+    groups={}
+    for k in range(len(META)):
+        mask=np.isfinite(X[:,k])
+        groups.setdefault(mask.tobytes(),[]).append(k)
+    correlations=np.full((len(META),1000),np.nan)
+    nrows=np.zeros(len(META),dtype=int)
+    for key,J in groups.items():
+        mask=np.frombuffer(key,dtype=bool)
+        if not mask.any(): continue
+        # np.asarray yields a strided view for contiguous subsets; at most ~120 MB otherwise.
+        v,count=_mom(X[:,J],old,mask)
+        correlations[J]=v; nrows[J]=count
+    with writecsv(out/"CORRELATIONS.csv",["new_feature","finite_rows",*(f"old_{x}" for x in range(1000))]) as W:
+        for j,c in enumerate(META):
+            W.writerow((c["name"],nrows[j],*(format(f,".17g") if np.isfinite(f) else "" for f in correlations[j])))
+    np.savez_compressed(private/"correlations.npz",r=correlations,finite_rows=nrows)
+    (out/"SCORE-BINDING.json").write_text(json.dumps({
+        "freeze_commit":args.freeze,"dev_X_sha256":file_sha(args.bench/"X.npy"),
+        "dev_features_sha256":file_sha(private/"dev_features.npy"),"ap_sha256":file_sha(fn),
+        "emitter_receipts_sha256":file_sha(out/"EMIT-CASES.csv"),
+        "ap_totals_sha256":file_sha(out/"AP-TOTALS.csv"),"corr_sha256":file_sha(out/"CORRELATIONS.csv"),
+        "lp_labels_audit_sha256":file_sha(out/"LP-LEAKAGE-AUDIT.csv"),
+    },indent=2)+"\n")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("mode",choices=("emit","score"))
+    p.add_argument("--bench",type=Path,required=True); p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--freeze",required=True); p.add_argument("--jobs",type=int,default=2)
+    a=p.parse_args()
+    if len(a.freeze)!=40 or any(c not in "0123456789abcdef" for c in a.freeze):
+        raise ValueError("requires freeze commit binding")
+    if not (a.bench/"READY.json").is_file():
+        raise ValueError("T0 development sentinel unavailable")
+    (emitcases if a.mode=="emit" else scorecases)(a)
+
+if __name__=="__main__": main()

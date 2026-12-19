@@ -1,0 +1,95 @@
+{
+  "brute_checked": 12,
+  "by_family": {
+    "uniform": {
+      "cases": 96,
+      "hard": 53,
+      "impossible_with_edge": 24,
+      "new_context": 48,
+      "new_global": 53,
+      "new_same": 48,
+      "optional": 26,
+      "proposal_ns": 11869834,
+      "replay_ns": 10117991,
+      "required": 755
+    }
+  },
+  "by_k": {
+    "2": {
+      "cases": 95,
+      "hard": 48,
+      "impossible_with_edge": 24,
+      "new_context": 48,
+      "new_global": 48,
+      "new_same": 48,
+      "optional": 26,
+      "proposal_ns": 11547326,
+      "replay_ns": 9875384,
+      "required": 747
+    },
+    "3": {
+      "cases": 1,
+      "hard": 5,
+      "impossible_with_edge": 0,
+      "new_context": 0,
+      "new_global": 5,
+      "new_same": 0,
+      "optional": 0,
+      "proposal_ns": 322508,
+      "replay_ns": 242607,
+      "required": 8
+    }
+  },
+  "by_rank": {
+    "1:1": {
+      "cases": 95,
+      "hard": 48,
+      "impossible_with_edge": 24,
+      "new_context": 48,
+      "new_global": 48,
+      "new_same": 48,
+      "optional": 26,
+      "proposal_ns": 11547326,
+      "replay_ns": 9875384,
+      "required": 747
+    },
+    "3:3": {
+      "cases": 1,
+      "hard": 5,
+      "impossible_with_edge": 0,
+      "new_context": 0,
+      "new_global": 5,
+      "new_same": 0,
+      "optional": 0,
+      "proposal_ns": 322508,
+      "replay_ns": 242607,
+      "required": 8
+    }
+  },
+  "completed": 96,
+  "context_vs_same_wins": 0,
+  "data_available": 6360,
+  "eligible_cap": 96,
+  "global_screen_wins": 14,
+  "global_vs_context_wins": 1,
+  "scanned": 96,
+  "screen_wins": 13,
+  "selection_counts": {
+    "edges-above-combined-cap": 0,
+    "eligible": 96,
+    "n-above-cap": 0,
+    "no-budgeted-cut": 0
+  },
+  "totals": {
+    "hard": 53,
+    "impossible_with_edge": 24,
+    "new_context": 48,
+    "new_global": 53,
+    "new_same": 48,
+    "optional": 26,
+    "proposal_ns": 11869834,
+    "replay_ns": 10117991,
+    "required": 755,
+    "screen_ns": 34697077
+  }
+}

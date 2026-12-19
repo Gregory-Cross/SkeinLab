@@ -1,0 +1,322 @@
+[
+  {
+    "name": "b2a_lp_completed",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "1 if verified floating cutting-plane solve completed, otherwise 0"
+  },
+  {
+    "name": "b2a_lp_x",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Unforced boxed subtour LP primal value; not a tour oracle"
+  },
+  {
+    "name": "b2a_lp_primal_fractionality",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "min(x, 1-x)"
+  },
+  {
+    "name": "b2a_lp_lower_rc",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Lower box-wall marginal divided by maximum cost"
+  },
+  {
+    "name": "b2a_lp_upper_rc",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Negative upper box-wall marginal divided by maximum cost"
+  },
+  {
+    "name": "b2a_lp_degree_dual_sum",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Sum of degree multipliers at the edge's endpoints divided by maximum cost"
+  },
+  {
+    "name": "b2a_lp_degree_dual_diff",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Absolute endpoint difference of degree multipliers divided by maximum cost"
+  },
+  {
+    "name": "b2a_lp_cut_dual",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Sum of nonnegative crossing cut multipliers divided by maximum cost"
+  },
+  {
+    "name": "b2a_lp_cut_min_slack",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Minimum nontrivial crossing-cut slack; no vertex cuts"
+  },
+  {
+    "name": "b2a_lp_cut_tight_fraction",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Fraction of nontrivial crossing cuts with slack at most 1e-7"
+  },
+  {
+    "name": "b2a_lp_obj_rel",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Subtour lower-bound estimate divided by n times maximum cost"
+  },
+  {
+    "name": "b2a_lp_integral_primal",
+    "family": "subtour_lp",
+    "kind": "polyhedral",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "1 if all LP values within tolerance of integer, no claim about all optimum tours"
+  },
+  {
+    "name": "b2a_trop_path_r2_signed",
+    "family": "tropical_pivot",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "(Best path through selected at-most-two pivots minus direct cost)/scale"
+  },
+  {
+    "name": "b2a_trop_path_r4_signed",
+    "family": "tropical_pivot",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "As r2 with at most four pivots"
+  },
+  {
+    "name": "b2a_trop_path_r4_abs",
+    "family": "tropical_pivot",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Absolute r4 path-fit residual"
+  },
+  {
+    "name": "b2a_trop_env_r2_slack",
+    "family": "tropical_pivot",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Off-diagonal min-plus column envelope of at most four factors after symmetrizing, normalized slack"
+  },
+  {
+    "name": "b2a_trop_env_r4_slack",
+    "family": "tropical_pivot",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "As r2 with at most eight factors after symmetrizing"
+  },
+  {
+    "name": "b2a_trop_disjoint_lb",
+    "family": "tropical_rank_witness",
+    "kind": "tropical",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Largest witnessed nonsingular minor using disjoint row and column sets, divided by four"
+  },
+  {
+    "name": "b2a_svd_r2_signed",
+    "family": "spectral_svd",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Signed normalized residual at declared rank cap two"
+  },
+  {
+    "name": "b2a_svd_r2_abs",
+    "family": "spectral_svd",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Absolute normalized residual at declared rank cap two"
+  },
+  {
+    "name": "b2a_svd_r4_signed",
+    "family": "spectral_svd",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Signed normalized residual at declared rank cap four"
+  },
+  {
+    "name": "b2a_svd_r4_abs",
+    "family": "spectral_svd",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Absolute normalized residual at declared rank cap four"
+  },
+  {
+    "name": "b2a_nmf_r2_signed",
+    "family": "nonnegative_factor",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Signed residual, two nonnegative directed components, symmetrized, 36 iterations"
+  },
+  {
+    "name": "b2a_nmf_r2_abs",
+    "family": "nonnegative_factor",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Absolute residual, same fit"
+  },
+  {
+    "name": "b2a_nmf_r4_signed",
+    "family": "nonnegative_factor",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Signed residual, four nonnegative directed components, symmetrized, 36 iterations"
+  },
+  {
+    "name": "b2a_nmf_r4_abs",
+    "family": "nonnegative_factor",
+    "kind": "algebraic_low_rank",
+    "unit": "dimensionless",
+    "rule_eligible": false,
+    "notes": "Absolute residual, same fit"
+  },
+  {
+    "name": "b2a_rng_nonedge",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Strict relative-neighborhood lune nonempty"
+  },
+  {
+    "name": "b2a_rng_fraction",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Fraction of vertices strictly inside relative-neighborhood lune"
+  },
+  {
+    "name": "b2a_rng_margin",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Max over witnesses of direct cost minus max of incident leg costs, normalized"
+  },
+  {
+    "name": "b2a_gabriel_nonedge",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Strict beta=1 Euclidean Gabriel inequality; algebraic proxy otherwise"
+  },
+  {
+    "name": "b2a_gabriel_fraction",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Fraction of vertices strictly satisfying Gabriel inequality"
+  },
+  {
+    "name": "b2a_gabriel_margin",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Largest Gabriel square-cost margin divided by scale^2"
+  },
+  {
+    "name": "b2a_beta15_nonedge",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Strict beta=3/2 lens nonempty by pairwise-square inequality"
+  },
+  {
+    "name": "b2a_beta15_fraction",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Fraction of vertices in beta=3/2 lens by strict inequality"
+  },
+  {
+    "name": "b2a_beta15_margin",
+    "family": "lune_proximity",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Largest beta=3/2 square-cost margin divided by 4 scale^2"
+  },
+  {
+    "name": "b2a_mutual_depth",
+    "family": "mutual_knn",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Maximum endpoint competition rank divided by n-1"
+  },
+  {
+    "name": "b2a_endpoint_depth",
+    "family": "mutual_knn",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Minimum endpoint competition rank divided by n-1"
+  },
+  {
+    "name": "b2a_endpoint_skew",
+    "family": "mutual_knn",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Difference of endpoint competition ranks divided by n-1"
+  },
+  {
+    "name": "b2a_metric_status",
+    "family": "triangle_diagnostic",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "1 exactly when positive off-diagonal and triangle inequalities hold"
+  },
+  {
+    "name": "b2a_triangle_witness_fraction",
+    "family": "triangle_diagnostic",
+    "kind": "metric_proximity",
+    "unit": "dimensionless",
+    "rule_eligible": true,
+    "notes": "Fraction of other vertices that shortcut this edge strictly"
+  }
+]

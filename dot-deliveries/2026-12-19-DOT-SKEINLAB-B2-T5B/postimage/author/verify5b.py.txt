@@ -1,0 +1,22 @@
+"""Illustrative post-lock landscape vs closest legacy LP feature; not a frozen gate."""
+import argparse,csv,json
+from pathlib import Path
+import numpy as np
+from sklearn.metrics import average_precision_score
+
+def main(a):
+    bench=Path(a.bench);out=Path(a.birth);names=json.loads(Path(a.schema).read_text())["names"]
+    ix=names.index("control__subtour_x");data=np.load(bench/"bench.npz");old=np.load(bench/"X.npy",mmap_mode="r")[:,ix]
+    cur=np.load(out/"features5b.npy",mmap_mode="r")[:,6]; total=[]
+    with Path(a.log).open("w") as f:
+        w=csv.writer(f,lineterminator="\n");w.writerow(["case","family","n","mixed_best_start_ap_1e12","subtour_x_ap_1e12","direction"])
+        for g,(j,k) in enumerate(zip(data["offsets"],data["offsets"][1:])):
+            s=slice(int(j),int(k)); keep=~data["screen"][s]&np.isfinite(old[s])&np.isfinite(cur[s]);y=data["hard"][s][keep]
+            if y.any() and not y.all():
+                z,b=(round(10**12*average_precision_score(y,v[s][keep])) for v in (-cur,-old))
+                w.writerow([data["ids"][g],data["families"][g],data["n"][g],z,b,"both low"]);total.append((z,b))
+    z,b=np.asarray(total).T
+    print(json.dumps(dict(cases=len(z),new_mean=z.mean()/10**12,old_mean=b.mean()/10**12,headroom=(z.mean()-b.mean())/(10**12-b.mean()),wins=int((z>b).sum()),ties=int((z==b).sum()),losses=int((z<b).sum()))))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("bench");p.add_argument("birth");p.add_argument("schema");p.add_argument("log");main(p.parse_args())

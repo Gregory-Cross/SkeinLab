@@ -1,0 +1,6 @@
+2026-12-19T09:42:16Z
+Python 3.12.16
+Linux-6.18.64-x86_64-with-glibc2.41
+NumPy 2.3.5
+SciPy 1.17.0 (bundled HiGHS dual simplex)
+git version 2.56.1

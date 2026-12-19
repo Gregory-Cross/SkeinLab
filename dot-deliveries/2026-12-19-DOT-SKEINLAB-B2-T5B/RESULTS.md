@@ -1,0 +1,19 @@
+# T5B verdict | landscape strongest; a class-defect lead, not a proof
+
+**SOURCE.** On the 0025 development panel, seven signed scores cleared both descriptive bars (at least 1% cost headroom and absolute correlation below .98 with every legacy column). Six were landscape scores and one was the Kalmanson-incident violation measure. None is an exclusion certificate. Both directions, matched case counts and all 1,000 pair correlations are in the logs. “Below .98” rules out this simple near-duplicate test, not nonlinear redundancy or lack of added value once other features are present.
+
+| SOURCE: score | Matched instances | Macro AP | Cost AP | Headroom lift | Win/tie/loss | Highest legacy absolute r |
+|---|---:|---:|---:|---:|---:|---:|
+| Low best-start-in-mixed-descent frequency | 3,151 | .89862 | .52925 | .78465 | 2,943 / 24 / 184 | .89622 (subtour x) |
+| Low mixed-descent edge frequency | 3,151 | .87199 | .52925 | .72806 | 2,925 / 26 / 200 | .92315 (subtour x) |
+| High Kalmanson incident violation | 3,232 | .58273 | .52981 | .11254 | 1,753 / 31 / 1,448 | .45951 (single-link absolute residual) |
+
+**SOURCE — post-lock descriptive check, not a new test.** Against the score most correlated with the strongest landscape feature, legacy subtour x (both scored in the exclusion direction), the same 3,151-case paired AP was .89862 versus .76021, or .57723 of headroom (1,581 wins / 1,484 ties / 86 losses). This comparison was chosen after looking at correlations; it is not evidence of incremental value over a locked joint model. The public receipt includes sufficient integer values; the instance scores are in the private archive.
+
+**SOURCE.** Exact orbit checks completed on all 6,360 graphs. Neither symmetry score passed. The landscape and cone ensembles were applicable on 6,213 and 6,320 graphs, respectively; uninformative one-label cases additionally leave macro AP. The extra Supnick, Demidenko and fixed-diagonal Monge proxies did not beat the raw-cost comparator in either direction. Their global defect scores may still gate a rule but have zero discriminating power within a fixed instance with both labels.
+
+**SOURCE (exact physics leakage audit).** 256 named n=7/8 three-level-cost generated instances, 36,067 E–protected edge pairs and 4,459 O–R pairs for each fugacity. At q=1, all within-instance pairs tied. At q=3/4, higher marginal is correct for 35,214/36,067 E–protected pairs and strictly separates all such pairs in 80/256 graphs. At q=1/16 those become 36,065/36,067 and 255/256; optional < required in 4,455/4,459 pairs. Even the warmest nontrivial setting is already label-like on this purposely tied cohort. None was approved for rule atoms. For positive q all marginals are positive; ranking maturing toward the exact optimal labels is still leakage for this purpose. q=1 supplies no edge signal. PHYSICS-COUNTS.csv and private exact marginal fractions permit direct rechecking.
+
+**SOURCE (cost).** Median symmetry / landscape / cone work per development instance: .297 / 2.525 / 2.385 ms, respectively. Combined median .005323 s, sum of concurrent per-instance timings 41.976 s; full outer pipeline 46.006 s wall including AP, correlations and physics. Physics median .982 ms per sampled graph (all five q values). These are author evidence, including shared colour refinement with the symmetry time, not a runtime crossover claim.
+
+**INFERENCE.** Empirical landscape frequency is useful advice about which exact certificate to try on development. Compared with marginal LP x it remains promising, but the right next comparison is against locked joint controls on a separate pool, with protected-edge refusal still determined by the proof checker. Kalmanson incident violation is a lower-correlation class descriptor worth retaining even though its lift and win counts are smaller. Do not filter additional edges using Boltzmann, selected LP primal supports, or landscape frequencies alone.

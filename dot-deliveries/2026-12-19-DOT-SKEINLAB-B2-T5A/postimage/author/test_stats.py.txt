@@ -1,0 +1,20 @@
+import numpy as np
+import unittest
+from run import ap, _mom
+
+class StatsControls(unittest.TestCase):
+    def test_threshold_groups_no_row_tie_break(self):
+        y=np.array([1,0,1]); x=np.array([1,1,0])
+        self.assertAlmostEqual(ap(y,x),7/12)
+        self.assertEqual(ap(y,x),ap(y[[1,0,2]],x[[1,0,2]]))
+    def test_mom_stable_pairwise_mask(self):
+        rng=np.random.default_rng(8399)
+        x=1e8+rng.normal(size=(18000,2)); z=rng.normal(size=(18000,3))
+        z[:,1]=3; keep=np.arange(18000)%3 != 0
+        a,n=_mom(x,z,keep)
+        valid=np.corrcoef(np.c_[x[keep],z[keep][:,[0,2]]].T)[0:2,2:]
+        self.assertEqual(n,12000)
+        np.testing.assert_allclose(a[:,[0,2]],valid,atol=2e-9,rtol=1e-7)
+        self.assertTrue(np.isnan(a[:,1]).all())
+
+if __name__=="__main__": unittest.main()

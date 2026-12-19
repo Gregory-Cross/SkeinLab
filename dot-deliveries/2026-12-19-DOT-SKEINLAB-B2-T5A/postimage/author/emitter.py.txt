@@ -1,0 +1,339 @@
+"""Card 0030 T5A: advisory descriptors, never a tour solver or exclusion checker."""
+from fractions import Fraction
+from functools import lru_cache
+from itertools import combinations, permutations
+from time import perf_counter_ns
+import numpy as np
+from scipy.optimize import linprog
+
+META = []
+_INDEX = {}
+def _add(family, kind, eligible, items):
+    for name, note in items:
+        name = "b2a_" + name
+        _INDEX[name] = len(META)
+        META.append(dict(name=name, family=family, kind=kind, unit="dimensionless",
+                         rule_eligible=eligible, notes=note))
+
+_add("subtour_lp", "polyhedral", False, [
+    ("lp_completed", "1 if verified floating cutting-plane solve completed, otherwise 0"),
+    ("lp_x", "Unforced boxed subtour LP primal value; not a tour oracle"),
+    ("lp_primal_fractionality", "min(x, 1-x)"),
+    ("lp_lower_rc", "Lower box-wall marginal divided by maximum cost"),
+    ("lp_upper_rc", "Negative upper box-wall marginal divided by maximum cost"),
+    ("lp_degree_dual_sum", "Sum of degree multipliers at the edge's endpoints divided by maximum cost"),
+    ("lp_degree_dual_diff", "Absolute endpoint difference of degree multipliers divided by maximum cost"),
+    ("lp_cut_dual", "Sum of nonnegative crossing cut multipliers divided by maximum cost"),
+    ("lp_cut_min_slack", "Minimum nontrivial crossing-cut slack; no vertex cuts"),
+    ("lp_cut_tight_fraction", "Fraction of nontrivial crossing cuts with slack at most 1e-7"),
+    ("lp_obj_rel", "Subtour lower-bound estimate divided by n times maximum cost"),
+    ("lp_integral_primal", "1 if all LP values within tolerance of integer, no claim about all optimum tours"),
+])
+_add("tropical_pivot", "tropical", True, [
+    ("trop_path_r2_signed", "(Best path through selected at-most-two pivots minus direct cost)/scale"),
+    ("trop_path_r4_signed", "As r2 with at most four pivots"),
+    ("trop_path_r4_abs", "Absolute r4 path-fit residual"),
+    ("trop_env_r2_slack", "Off-diagonal min-plus column envelope of at most four factors after symmetrizing, normalized slack"),
+    ("trop_env_r4_slack", "As r2 with at most eight factors after symmetrizing"),
+])
+_add("tropical_rank_witness", "tropical", True, [
+    ("trop_disjoint_lb", "Largest witnessed nonsingular minor using disjoint row and column sets, divided by four"),
+])
+_add("spectral_svd", "algebraic_low_rank", False, [
+    ("svd_r2_signed", "Signed normalized residual at declared rank cap two"),
+    ("svd_r2_abs", "Absolute normalized residual at declared rank cap two"),
+    ("svd_r4_signed", "Signed normalized residual at declared rank cap four"),
+    ("svd_r4_abs", "Absolute normalized residual at declared rank cap four"),
+])
+_add("nonnegative_factor", "algebraic_low_rank", False, [
+    ("nmf_r2_signed", "Signed residual, two nonnegative directed components, symmetrized, 36 iterations"),
+    ("nmf_r2_abs", "Absolute residual, same fit"),
+    ("nmf_r4_signed", "Signed residual, four nonnegative directed components, symmetrized, 36 iterations"),
+    ("nmf_r4_abs", "Absolute residual, same fit"),
+])
+_add("lune_proximity", "metric_proximity", True, [
+    ("rng_nonedge", "Strict relative-neighborhood lune nonempty"),
+    ("rng_fraction", "Fraction of vertices strictly inside relative-neighborhood lune"),
+    ("rng_margin", "Max over witnesses of direct cost minus max of incident leg costs, normalized"),
+    ("gabriel_nonedge", "Strict beta=1 Euclidean Gabriel inequality; algebraic proxy otherwise"),
+    ("gabriel_fraction", "Fraction of vertices strictly satisfying Gabriel inequality"),
+    ("gabriel_margin", "Largest Gabriel square-cost margin divided by scale^2"),
+    ("beta15_nonedge", "Strict beta=3/2 lens nonempty by pairwise-square inequality"),
+    ("beta15_fraction", "Fraction of vertices in beta=3/2 lens by strict inequality"),
+    ("beta15_margin", "Largest beta=3/2 square-cost margin divided by 4 scale^2"),
+])
+_add("mutual_knn", "metric_proximity", True, [
+    ("mutual_depth", "Maximum endpoint competition rank divided by n-1"),
+    ("endpoint_depth", "Minimum endpoint competition rank divided by n-1"),
+    ("endpoint_skew", "Difference of endpoint competition ranks divided by n-1"),
+])
+_add("triangle_diagnostic", "metric_proximity", True, [
+    ("metric_status", "1 exactly when positive off-diagonal and triangle inequalities hold"),
+    ("triangle_witness_fraction", "Fraction of other vertices that shortcut this edge strictly"),
+])
+
+def _matrix(costs):
+    C = np.asarray(costs)
+    if (C.ndim != 2 or C.shape[0] != C.shape[1] or not 4 <= len(C) <= 18
+            or C.dtype.kind not in "iu" or np.any(C < 0) or np.any(C > 10**8)
+            or np.any(C != C.T) or np.any(np.diag(C) != 0)):
+        raise ValueError("expected symmetric 4..18 square integer array with nonnegative costs <= 10^8, zero diagonal")
+    return C.astype(np.int64)
+
+def _weighted_groups(C):
+    # Sorting uses the full weighted colour-neighbour multiset, with no index tie break.
+    # Within tied cells the stored vertex tuple is only a set: pick an entire cell or none.
+    n = len(C)
+    colours = [0] * n
+    data = C.tolist()
+    for _ in range(n):
+        signatures = [(colours[i], tuple(sorted((colours[j], data[i][j]) for j in range(n) if i != j)))
+                      for i in range(n)]
+        code = {x: i for i, x in enumerate(sorted(set(signatures)))}
+        new = [code[s] for s in signatures]
+        if new == colours:
+            break
+        colours = new
+    return [tuple(i for i in range(n) if colours[i] == c) for c in sorted(set(colours))]
+
+def _matrix_components(C, groups, r):
+    chosen = []
+    for G in groups:
+        if len(chosen) + len(G) > r:
+            continue
+        chosen.extend(G)
+        if len(chosen) == r:
+            break
+    return chosen
+
+@lru_cache(maxsize=8)
+def _perms(k):
+    return np.array(tuple(permutations(range(k))), dtype=np.int64)
+
+def _disjoint_lb(C, groups):
+    n = len(C)
+    # Only use singleton colour cells, never a name-based pivot.
+    p = [G[0] for G in groups if len(G) == 1]
+    for k in range(min(4, len(p) // 2), 1, -1):
+        for u, v in [(p[:k], p[-k:]), (p[:2*k:2], p[1:2*k:2]), (p[:k], p[k:2*k])]:
+            if len(set(u+v)) != 2*k:
+                continue
+            M = C[np.ix_(u, v)]
+            sums = M[np.arange(k)[None, :], _perms(k)].sum(axis=1)
+            if np.count_nonzero(sums == sums.min()) == 1:
+                return k / 4
+    return 1 / 4  # A finite off-diagonal entry is a nonsingular 1×1.
+
+def _tropical(C, groups, u, v, scale):
+    y = C[u, v]
+    out = {}
+    n = len(C)
+    for r in (2, 4):
+        P = _matrix_components(C, groups, r)
+        if P:
+            ips = C[:, P]
+            d = (ips[u, :] + ips[v, :]).min(axis=1)
+            # Residuation B[k,j] = max_{i != j} [C[i,j] - A[i,k]].
+            Q = C[:, None, :] - ips[:, :, None]
+            ii = np.arange(n)
+            Q[ii, :, ii] = -10**9
+            B = Q.max(axis=0)
+            env = np.minimum((ips[u, :] + B.T[v, :]).min(axis=1),
+                             (ips[v, :] + B.T[u, :]).min(axis=1))
+        else:
+            # Constant fallback is rank at most 1. No name-dependent partial cell.
+            d = np.full(len(u), scale, dtype=np.int64)
+            env = d
+        if np.any(env < y):
+            raise AssertionError("off-diagonal majorant identity failed")
+        out[f"trop_path_r{r}_signed"] = (d-y) / scale
+        out[f"trop_env_r{r}_slack"] = (env-y) / scale
+    out["trop_path_r4_abs"] = np.abs(out["trop_path_r4_signed"])
+    return out
+
+def _proximity(C, u, v, scale, timing):
+    t0=perf_counter_ns()
+    n = len(C)
+    p = C[u]
+    q = C[v]
+    e = C[u, v]
+    keep = (np.arange(n) != u[:,None]) & (np.arange(n) != v[:,None])
+    a2,b2,c2 = p*p, q*q, e[:,None]*e[:,None]
+    raw = {
+      "rng": (e[:,None]-np.maximum(p,q), scale),
+      "gabriel": (c2-a2-b2, scale*scale),
+      "beta15": (np.minimum(3*c2-a2-3*b2, 3*c2-3*a2-b2), 4*scale*scale),
+    }
+    out = {}
+    for name, (slack, norm) in raw.items():
+        good = keep & (slack > 0)
+        out[name+"_nonedge"] = good.any(axis=1).astype(float)
+        out[name+"_fraction"] = good.sum(axis=1) / (n-2)
+        out[name+"_margin"] = np.where(keep, slack, np.iinfo(np.int64).min).max(axis=1) / norm
+    t1=perf_counter_ns(); timing["lune_ns"]=t1-t0
+    dr1 = 1 + ((p < e[:,None]) & (np.arange(n) != u[:,None])).sum(axis=1)
+    dr2 = 1 + ((q < e[:,None]) & (np.arange(n) != v[:,None])).sum(axis=1)
+    out["mutual_depth"] = np.maximum(dr1, dr2) / (n-1)
+    out["endpoint_depth"] = np.minimum(dr1, dr2) / (n-1)
+    out["endpoint_skew"] = np.abs(dr1-dr2) / (n-1)
+    t2=perf_counter_ns(); timing["knn_ns"]=t2-t1
+    shortcut = keep & (p + q < e[:,None])
+    out["triangle_witness_fraction"] = shortcut.sum(axis=1) / (n-2)
+    out["metric_status"] = float(np.all(e > 0) and not shortcut.any())
+    timing["triangle_ns"]=perf_counter_ns()-t2
+    return out
+
+def _algebraic(C, groups, u, v, scale, timing):
+    t0=perf_counter_ns()
+    Z = C / scale
+    e = Z[u, v]
+    eig, V = np.linalg.eigh(Z)
+    sort_vals = np.sort(np.abs(eig))[::-1]
+    out = {}
+    timing["svd_ns"]=perf_counter_ns()-t0
+    timing["nmf_ns"]=0
+    for r in (2,4):
+        t1=perf_counter_ns()
+        if r >= len(C):
+            k = np.arange(len(eig))
+        else:
+            k = np.flatnonzero(np.abs(eig) > sort_vals[r] + 1e-10)
+        fit = (V[:,k] * eig[k]) @ V[:,k].T
+        d = e-fit[u,v]
+        out[f"svd_r{r}_signed"], out[f"svd_r{r}_abs"] = d, np.abs(d)
+        # Invariant initial components built from weighted colour group means.
+        # No random seeds or index-dependent chosen basis in a tied class.
+        t2=perf_counter_ns(); timing["svd_ns"]+=t2-t1
+        ps = [Z[:, g].mean(axis=1) for g in groups[:r]]
+        ps.extend([Z.mean(axis=1)]*(r-len(ps)))
+        W = np.maximum(np.column_stack(ps), 1e-9)
+        H = np.maximum(np.vstack(ps), 1e-9)
+        for _ in range(36):
+            H *= (W.T@Z) / np.maximum((W.T@W)@H, 1e-20)
+            W *= (Z@H.T) / np.maximum(W@(H@H.T), 1e-20)
+        fitted = W@H
+        d = e-(fitted[u,v]+fitted[v,u])/2
+        out[f"nmf_r{r}_signed"], out[f"nmf_r{r}_abs"] = d,np.abs(d)
+        timing["nmf_ns"]+=perf_counter_ns()-t2
+    return out
+
+@lru_cache(maxsize=12)
+def _incidence(n):
+    u, v = np.triu_indices(n,1)
+    deg = ((np.arange(n)[:,None] == u[None,:]) | (np.arange(n)[:,None] == v[None,:])).astype(np.float64)
+    # One rep per complement pair, by forcing vertex n-1 off the cut side.
+    masks = np.arange(1, 2**(n-1), dtype=np.int64)
+    masks = masks[(masks & (masks-1)) != 0]
+    masks = masks[masks != (2**(n-1)-1)]
+    bit = masks[:,None] >> np.arange(n)[None,:] & 1
+    cut = np.ascontiguousarray(bit[:,u] ^ bit[:,v], dtype=np.float64)
+    ncut = cut.sum(axis=0)
+    return deg, cut, ncut
+
+def _rational_check(c, deg, cuts, active, res):
+    """If exact value equality is cheap to certify, say so; never use it as a feature."""
+    Q = lambda a: [Fraction(float(x)).limit_denominator(2048) for x in a]
+    x = Q(res.x)
+    p = Q(res.eqlin.marginals)
+    q = Q(res.ineqlin.marginals) if active else []
+    lo = Q(res.lower.marginals)
+    hi = Q(res.upper.marginals)
+    if any(xj < 0 or xj > 1 for xj in x) or any(qi > 0 for qi in q) or any(j < 0 for j in lo) or any(j > 0 for j in hi):
+        return False
+    u,v = np.triu_indices(len(deg),1)
+    for i in range(len(deg)):
+        if sum((x[j] for j in np.flatnonzero(deg[i])),Fraction()) != 2:
+            return False
+    for j,(a,b) in enumerate(zip(u,v)):
+        if p[a]+p[b]+lo[j]+hi[j]-sum((q[t] for t,k in enumerate(active) if cuts[k,j]),Fraction()) != int(c[j]):
+            return False
+    # Costs are in the actual integer scale, not normalized to binary64.
+    if sum((int(v)*xj for v,xj in zip(c,x)),Fraction()) != 2*sum(p)-2*sum(q)+sum(hi):
+        return False
+    # All cuts checked on the exact primal. Skip if huge common denominator rather than round.
+    from math import lcm
+    d = lcm(*(f.denominator for f in x))
+    if d > 2**40: return False
+    X = np.array([f.numerator*(d//f.denominator) for f in x], dtype=np.float64)
+    # Every partial sum is an exact integer in binary64: n<=16, d<=2**40, 120 edges.
+    return bool(np.all(cuts @ X >= 2*d))
+
+def _poly(C, groups, u,v,scale, budget_s, audit):
+    n = len(C)
+    if n > 16:
+        return dict(lp_completed=0), "CUTSPACE_CAP", False, 0
+    if any(len(g) != 1 for g in groups):
+        return dict(lp_completed=0), "AMBIGUOUS_COLOUR", False, 0
+    order = np.array([g[0] for g in groups], dtype=np.int64)
+    inv = np.argsort(order)
+    u2,v2 = np.minimum(inv[u],inv[v]),np.maximum(inv[u],inv[v])
+    position = u2*(2*n-u2-1)//2+v2-u2-1
+    c = C[np.ix_(order,order)][u,v]
+    deg,CUT,ncut = _incidence(n)
+    active = []
+    start = perf_counter_ns()
+    for roundn in range(1,11):
+        remain = budget_s-(perf_counter_ns()-start)*1e-9
+        if remain <= 0:
+            return dict(lp_completed=0), "WALL_CAP", False, roundn-1
+        res = linprog(c,A_eq=deg,b_eq=np.full(n,2.),A_ub=(-CUT[active] if active else None),
+                      b_ub=(np.full(len(active),-2.) if active else None), bounds=(0,1),
+                      method="highs-ds", options={"time_limit":remain})
+        if not res.success:
+            reason = "LP_TIME_CAP" if res.status == 1 else f"LP_FAILURE_{res.status}"
+            return dict(lp_completed=0), reason, False, roundn
+        x = np.asarray(res.x)
+        cs = CUT@x-2.
+        violations = np.flatnonzero(cs < -1e-7)
+        if not len(violations):
+            p = np.asarray(res.eqlin.marginals)
+            l = np.asarray(res.lower.marginals)
+            h = np.asarray(res.upper.marginals)
+            q = np.asarray(res.ineqlin.marginals) if active else np.array([])
+            cut_dual = (-q@CUT[active]) if active else np.zeros_like(x)
+            dual_resid = deg.T@p + cut_dual+l+h-c
+            if (np.max(np.abs(dual_resid)) > 1e-5 or np.max(np.abs(deg@x-2)) > 1e-7
+                or abs(c@x-(2*p.sum()-2*q.sum()+h.sum())) > 1e-5
+                or np.any(x < -1e-7) or np.any(x>1+1e-7)
+                or np.any(l < -1e-7) or np.any(h > 1e-7) or np.any(q > 1e-7)):
+                return dict(lp_completed=0), "CHECK_FAILED", False, roundn
+            sl = np.where(CUT != 0,cs[:,None],np.inf).min(axis=0)
+            tight = (cs <= 1e-7)@CUT
+            f = dict(lp_completed=1, lp_x=x,lp_primal_fractionality=np.minimum(x,1-x),
+                     lp_lower_rc=l/scale,lp_upper_rc=-h/scale,lp_degree_dual_sum=(p[u]+p[v])/scale,
+                     lp_degree_dual_diff=np.abs(p[u]-p[v])/scale,lp_cut_dual=cut_dual/scale,
+                     lp_cut_min_slack=sl,lp_cut_tight_fraction=tight/ncut,
+                     lp_obj_rel=(c@x)/(n*scale),lp_integral_primal=float(np.max(np.abs(x-np.rint(x)))<=1e-7))
+            f = {k:(w[position] if isinstance(w,np.ndarray) else w) for k,w in f.items()}
+            exact = audit and _rational_check(c,deg,CUT,active,res)
+            return f, "OK", exact, roundn
+        # Add every violation with no name-dependent near-tie order, in canonical order.
+        active = sorted(set(active)|set(violations.tolist()))
+    return dict(lp_completed=0), "ROUND_CAP", False, 10
+
+def emit(costs, rule_only=False, *, receipt=None, audit=False, budget_s=.3):
+    """Cost matrix in, no labels or optimum fields. Array in local edge lex order."""
+    C = _matrix(costs)
+    u,v = np.triu_indices(len(C),1)
+    scale = max(1,int(C.max()))
+    groups = _weighted_groups(C)
+    X = np.full((len(u),len(META)),np.nan)
+    timing = {}
+    def add(part):
+        for name, value in part.items():
+            X[:,_INDEX["b2a_"+name]] = value
+    t = perf_counter_ns(); add(_proximity(C,u,v,scale,timing)); timing["proximity_ns"] = perf_counter_ns()-t
+    t = perf_counter_ns(); add(_tropical(C,groups,u,v,scale)); t1=perf_counter_ns(); timing["tropical_pivot_ns"] = t1-t
+    add({"trop_disjoint_lb":_disjoint_lb(C,groups)}); t2=perf_counter_ns(); timing["tropical_witness_ns"]=t2-t1
+    timing["tropical_ns"]=t2-t
+    if not rule_only:
+        t = perf_counter_ns(); add(_algebraic(C,groups,u,v,scale,timing)); timing["algebraic_ns"] = perf_counter_ns()-t
+        t = perf_counter_ns(); p,status,exact,rounds = _poly(C,groups,u,v,scale,budget_s,audit)
+        timing["polyhedral_ns"] = perf_counter_ns()-t
+        add(p)
+        if receipt is not None:
+            receipt.update(timing, lp_status=status, lp_rational_verified=exact,
+                           lp_audit_requested=bool(audit),lp_rounds=rounds,
+                           is_metric=int(X[0,_INDEX["b2a_metric_status"]]),
+                           largest_colour=max(map(len,groups)))
+    return X

@@ -1,0 +1,146 @@
+2026-12-19T09:39:42Z
+dev 50 6360 uniform 8
+dev 100 6360 uniform 8
+dev 150 6360 uniform 10
+dev 200 6360 uniform 10
+dev 250 6360 uniform 12
+dev 300 6360 uniform 12
+dev 350 6360 uniform 14
+dev 400 6360 uniform 14
+dev 450 6360 clustered 8
+dev 500 6360 clustered 8
+dev 550 6360 clustered 10
+dev 600 6360 clustered 10
+dev 650 6360 clustered 12
+dev 700 6360 clustered 12
+dev 750 6360 clustered 14
+dev 800 6360 clustered 14
+dev 850 6360 gaussian 8
+dev 900 6360 gaussian 8
+dev 950 6360 gaussian 8
+dev 1000 6360 gaussian 10
+dev 1050 6360 gaussian 10
+dev 1100 6360 gaussian 12
+dev 1150 6360 gaussian 12
+dev 1200 6360 gaussian 14
+dev 1250 6360 gaussian 14
+dev 1300 6360 grid 8
+dev 1350 6360 grid 8
+dev 1400 6360 grid 10
+dev 1450 6360 grid 10
+dev 1500 6360 grid 12
+dev 1550 6360 grid 12
+dev 1600 6360 grid 14
+dev 1650 6360 grid 14
+dev 1700 6360 circle 8
+dev 1750 6360 circle 8
+dev 1800 6360 circle 8
+dev 1850 6360 circle 10
+dev 1900 6360 circle 10
+dev 1950 6360 circle 12
+dev 2000 6360 circle 12
+dev 2050 6360 circle 14
+dev 2100 6360 circle 14
+dev 2150 6360 sphere 8
+dev 2200 6360 sphere 8
+dev 2250 6360 sphere 10
+dev 2300 6360 sphere 10
+dev 2350 6360 sphere 12
+dev 2400 6360 sphere 12
+dev 2450 6360 sphere 14
+dev 2500 6360 sphere 14
+dev 2550 6360 torus 8
+dev 2600 6360 torus 8
+dev 2650 6360 torus 10
+dev 2700 6360 torus 10
+dev 2750 6360 torus 10
+dev 2800 6360 torus 12
+dev 2850 6360 torus 12
+dev 2900 6360 torus 14
+dev 2950 6360 torus 14
+dev 3000 6360 road 8
+dev 3050 6360 road 8
+dev 3100 6360 road 10
+dev 3150 6360 road 10
+dev 3200 6360 road 12
+dev 3250 6360 road 12
+dev 3300 6360 road 14
+dev 3350 6360 road 14
+dev 3400 6360 obstacle 8
+dev 3450 6360 obstacle 8
+dev 3500 6360 obstacle 10
+dev 3550 6360 obstacle 10
+dev 3600 6360 obstacle 10
+dev 3650 6360 obstacle 12
+dev 3700 6360 obstacle 12
+dev 3750 6360 obstacle 14
+dev 3800 6360 obstacle 14
+dev 3850 6360 drill 8
+dev 3900 6360 drill 8
+dev 3950 6360 drill 10
+dev 4000 6360 drill 10
+dev 4050 6360 drill 12
+dev 4100 6360 drill 12
+dev 4150 6360 drill 14
+dev 4200 6360 drill 14
+dev 4250 6360 metric 8
+dev 4300 6360 metric 8
+dev 4350 6360 metric 10
+dev 4400 6360 metric 10
+dev 4450 6360 metric 12
+dev 4500 6360 metric 12
+dev 4550 6360 metric 12
+dev 4600 6360 metric 14
+dev 4650 6360 metric 14
+dev 4700 6360 nonmetric 8
+dev 4750 6360 nonmetric 8
+dev 4800 6360 nonmetric 10
+dev 4850 6360 nonmetric 10
+dev 4900 6360 nonmetric 12
+dev 4950 6360 nonmetric 12
+dev 5000 6360 nonmetric 14
+dev 5050 6360 nonmetric 14
+dev 5100 6360 kalmanson 8
+dev 5150 6360 kalmanson 8
+dev 5200 6360 kalmanson 10
+dev 5250 6360 kalmanson 10
+dev 5300 6360 kalmanson 12
+dev 5350 6360 kalmanson 12
+dev 5400 6360 kalmanson 12
+dev 5450 6360 kalmanson 14
+dev 5500 6360 kalmanson 14
+dev 5550 6360 supnick 8
+dev 5600 6360 supnick 8
+dev 5650 6360 supnick 10
+dev 5700 6360 supnick 10
+dev 5750 6360 supnick 12
+dev 5800 6360 supnick 12
+dev 5850 6360 supnick 14
+dev 5900 6360 supnick 14
+dev 5950 6360 tie-rich 8
+dev 6000 6360 tie-rich 8
+dev 6050 6360 tie-rich 10
+dev 6100 6360 tie-rich 10
+dev 6150 6360 tie-rich 12
+dev 6200 6360 tie-rich 12
+dev 6250 6360 tie-rich 14
+dev 6300 6360 tie-rich 14
+dev 6350 6360 tie-rich 14
+dev 6360 6360 tie-rich 18
+Traceback (most recent call last):
+  File "<scratch>/bench30.py", line 331, in <module>
+    main()
+  File "<scratch>/bench30.py", line 326, in main
+    if a.mode=='dev':dev()
+                     ^^^^^
+  File "<scratch>/bench30.py", line 228, in dev
+    if old!=verified or len(used)!=len(groups['groups']):raise AssertionError('pinned upstream dev audit changed')
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: pinned upstream dev audit changed
+2026-12-19T09:44:13Z
+
+Normalization of historical JSON object keys only; deterministic data unchanged.
+2026-12-19T09:44:32Z
+historical independent label/target audit equal after JSON key canonicalization
+{"E": 291364, "O": 21716, "R": 62100, "end_audit": "2026-12-19T09:44:41Z", "graphs": 6360, "hard_E": 26506, "rows": 375180, "screen_available": true, "screen_excluded": 264858, "start_audit": "2026-12-19T09:44:33Z", "upstream_audit": {"cases": 6360, "edges_array_sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5", "exact_tour_edge_census": {"0": 291364, "1": 21716, "2": 62100}, "first_per_family_n8_oracle_and_checker_controls": 15, "targets_vs_source_receipts_checked": 375180}}
+2026-12-19T09:44:42Z

@@ -1,0 +1,154 @@
+from copy import deepcopy
+from itertools import permutations
+import json
+from random import Random
+import unittest
+
+from join30 import full_edges, split, propose_region, ranks
+from join30_check import verify, rank_replay
+
+def matrix(n,cmap,default=1000):
+    return [[0 if u==v else cmap.get(tuple(sorted((u,v))),default)
+             for v in range(n)] for u in range(n)]
+
+def brute(C,E):
+    """Independent complete-tour enumeration and every conditional minimum."""
+    n = len(C)
+    idx = {p:j for j,p in enumerate(E)}
+    rows = [[None,None] for _ in E]
+    opt = None
+    for mid in permutations(range(1,n)):
+        if mid[0] >= mid[-1]:
+            continue
+        P = (0,*mid,0)
+        edges = tuple(tuple(sorted((P[j],P[j+1]))) for j in range(n))
+        if any(p not in idx for p in edges):
+            continue
+        x = sum(C[a][b] for a,b in edges)
+        opt = min(opt,x) if opt is not None else x
+        es = {idx[p] for p in edges}
+        for j in range(len(E)):
+            i = int(j in es)
+            if rows[j][i] is None or x < rows[j][i]:
+                rows[j][i] = x
+    return opt,rows
+
+def fixed_equal_rank(cost):
+    n = 6
+    e = ((0,2),(0,3),(0,4),(1,2),(1,3),(1,5),(2,3),(4,5))
+    weights = {q:1 for q in e}
+    weights[(0,3)] = cost
+    C = matrix(n,weights)
+    return C, e, split(n,e)
+
+def fixed_separator(k,seed):
+    rng = Random(seed)
+    a,b = (k,k+1),(k+2,k+3)
+    S = tuple(range(k))
+    n = k+4
+    E = tuple(p for p in full_edges(n)
+              if not (p[0] in a and p[1] in b))
+    C = matrix(n,{q:rng.randint(1,4) for q in E})
+    A = tuple(j for j,q in enumerate(E) if not any(v in b for v in q))
+    B = tuple(j for j in range(len(E)) if j not in A)
+    return C,E,((S,a,b),(A,B))
+
+class Join(unittest.TestCase):
+    def check_brute(self,C,E,cut):
+        p = propose_region(C,E,cut)
+        verify(C,E,p)
+        opt, rows = brute(C,E)
+        self.assertEqual(p["opt"],opt)
+        self.assertEqual([r[1:3] for r in p["rows"]],rows)
+        return p
+
+    def test_fixed_support_rank_no_prediction(self):
+        tie = self.check_brute(*fixed_equal_rank(1))
+        strict = self.check_brute(*fixed_equal_rank(3))
+        self.assertEqual(tie["rank"],strict["rank"])
+        self.assertEqual(tie["rank"],[1,1])
+        self.assertEqual(sum(r[4] for r in tie["rows"]),0)
+        self.assertEqual(sum(r[4] for r in strict["rows"]),2)
+        self.assertEqual(sum(r[3] for r in strict["rows"]),2)
+
+    def test_hand_bounded_separator_against_brute(self):
+        for k in (2,3,4):
+            for seed in (174,403,473,815):
+                with self.subTest(k=k,seed=seed):
+                    self.check_brute(*fixed_separator(k,seed))
+
+    def test_fixed_sparse_fuzz_against_brute(self):
+        rng = Random(300412)
+        for idx in range(120):
+            k = 2 + idx % 3
+            S = tuple(range(k))
+            L = tuple(range(k,k+2))
+            R = tuple(range(k+2,8))
+            route = (*L,S[0],*R,*S[1:])
+            mandatory = {tuple(sorted((route[i-1],route[i]))) for i in range(8)}
+            e = tuple(p for p in full_edges(8) if
+                      (p in mandatory or (p[0] not in L or p[1] not in R)
+                       and (p[1] not in L or p[0] not in R)
+                       and rng.randrange(3) == 0))
+            C = matrix(8,{p:rng.randint(-2,4) for p in e})
+            part = split(8,e)
+            self.assertIsNotNone(part)
+            self.check_brute(C,e,part)
+
+    def test_context_needed_for_same_state_obstruction(self):
+        E = ((0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,3))
+        C = matrix(5,{e:(3 if e == (0,3) else 1) for e in E})
+        part = (((0,1,2),(3,),(4,)),((0,1,3,4,6),(2,5)))
+        p = self.check_brute(C,E,part)
+        self.assertEqual(p["rows"][1],[1,5,7,0,1,1])
+
+    def test_fixed_piece_not_fixed_complement(self):
+        # The 0-4-2 right path requires using 0-3. The right path
+        # 0-4-1 admits a cheaper avoiding tour and wins globally.
+        E = ((0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,3),(2,4))
+        C = matrix(5,{e:3 if e == (0,3) else 4 if e == (2,4) else 1 for e in E})
+        part = (((0,1,2),(3,),(4,)),((0,1,3,4,6),(2,5,7)))
+        p = self.check_brute(C,E,part)
+        self.assertEqual(p["rows"][1],[1,5,7,0,0,1])
+        wrong = deepcopy(p)
+        wrong["rows"][1][4] = 1
+        with self.assertRaisesRegex(ValueError,"strict conclusion"):
+            verify(C,E,wrong)
+
+    def test_complete_no_cut(self):
+        self.assertIsNone(split(8,full_edges(8)))
+        self.assertIsNone(split(9,full_edges(9)))
+
+    def test_rank_three_factor_two_minor(self):
+        d = (1,1,1,1)
+        K = tuple((d,m) for m in (((0,1),(2,3)),((0,2),(1,3)),((0,3),(1,2))))
+        self.assertEqual(ranks(K,K,[[i!=j for j in range(3)] for i in range(3)]),[2,3])
+        self.assertEqual(rank_replay({d:{(i,j) for i in range(3) for j in range(3)
+                                        if i != j}}),[2,3])
+
+    def test_refusals(self):
+        C,E,cut = fixed_equal_rank(1)
+        p = propose_region(C,E,cut)
+        wrong = deepcopy(p)
+        wrong["separator"][2].append(wrong["separator"][1][0])
+        with self.assertRaisesRegex(ValueError,"disjoint separator"):
+            verify(C,E,wrong)
+        wrong = deepcopy(p)
+        wrong["tables"][0].pop()
+        with self.assertRaisesRegex(ValueError,"incomplete or incorrect"):
+            verify(C,E,wrong)
+        wrong = deepcopy(p)
+        wrong["rank"][0] += 1
+        with self.assertRaisesRegex(ValueError,"rank evidence mismatch"):
+            verify(C,E,wrong)
+        wrong = deepcopy(p)
+        i = next(i for i,r in enumerate(wrong["rows"]) if r[1] == r[2])
+        wrong["rows"][i][-1] = 1
+        with self.assertRaisesRegex(ValueError,"strict conclusion"):
+            verify(C,E,wrong)
+        p["owned"][0].append(0)
+        with self.assertRaisesRegex(ValueError,"edge ownership"):
+            verify(C,E,p)
+
+if __name__ == "__main__":
+    unittest.main()

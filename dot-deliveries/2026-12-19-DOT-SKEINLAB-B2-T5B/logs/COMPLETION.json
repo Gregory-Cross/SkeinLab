@@ -1,0 +1,16 @@
+{
+  "instances": 6360,
+  "emit_ns_sum": 41975518186,
+  "emit_ns_median": 5322934.5,
+  "orbit_completed": 6360,
+  "landscape_applicable": 6213,
+  "cones_applicable": 6320,
+  "symmetry_ns_sum": 2169279051,
+  "symmetry_ns_median": 296888.5,
+  "landscape_ns_sum": 22520999976,
+  "landscape_ns_median": 2525255.5,
+  "cones_ns_sum": 17018308349,
+  "cones_ns_median": 2385445.5,
+  "physics_ns_sum": 236531535,
+  "physics_ns_median": 981864.0
+}

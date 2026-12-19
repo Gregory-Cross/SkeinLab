@@ -1,0 +1,172 @@
+"""Select with costs and verified screen only; unblind labels after checking.
+
+Use run_join30.py BENCH_DEV PINNED_AUTHOR OUTPUT_DIRECTORY.
+"""
+import csv
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import struct
+import sys
+from time import perf_counter_ns
+
+import numpy as np
+
+from join30 import full_edges, propose_region, split
+from join30_check import require, verify
+from test_join30 import brute
+
+def compact(o):
+    return json.dumps(o,sort_keys=True,separators=(",",":"))
+
+def strcell(x):
+    return "INF" if x is None else x
+
+def stats(items,keys):
+    return {key:sum(x[key] for x in items) for key in keys}
+
+def run(dev,base,out):
+    if not (dev/"READY.json").exists():
+        raise ValueError("unsealed development bench")
+    sys.path.insert(0,str(base/"lib"))
+    from bounds18_check import verify as old_verify
+    out.mkdir(parents=True,exist_ok=True)
+    db = np.load(dev/"bench.npz",allow_pickle=False)
+    ids,n,offs,screen,u,v,c,groups, labels, old_opt = (
+        db[k] for k in ("ids","n","offsets","screen","u","v","costs","families","labels","opt"))
+    require(len(ids)==6360 and int(offs[-1])==375180,"not pinned corpus arity")
+    scan = ["row,case,family,n,open_support_edges,disposition"]
+    case_rows = []
+    edge_rows = []
+    replayed_brute = 0
+    complete = 0
+    openfiles = (out/"certificates.jsonl").open("w")
+    for r, gt in enumerate(ids):
+        s,t=map(int,offs[r:r+2])
+        gn = int(n[r])
+        names = full_edges(gn)
+        case = str(gt)
+        group = str(groups[r])
+        kept = [j for j in range(t-s) if not screen[s+j]]
+        if gn > 12:
+            why = "n-above-cap"
+        elif len(kept) > 36:
+            why = "edges-above-combined-cap"
+        else:
+            kept_edges = tuple(names[j] for j in kept)
+            trial = split(gn, kept_edges)
+            why = "eligible" if trial is not None else "no-budgeted-cut"
+        scan.append(f"{r},{case},{group},{gn},{len(kept)},{why}")
+        if why != "eligible":
+            continue
+        require(tuple(zip(u[s:t],v[s:t]))==names,"bench edge order differs")
+        C = [[0]*gn for _ in range(gn)]
+        for j,(a,b) in enumerate(names):
+            C[a][b] = C[b][a] = int(c[s+j])
+        raw = b"\x02"+struct.pack("<I",gn)+b"".join(struct.pack("<q",x)
+                                                   for row in C for x in row)
+        require(sha256(raw).hexdigest()==case,"cost matrix id mismatch")
+        p = dev/"receipts"/(case+".json.gz")
+        origin = p.read_bytes()
+        receipt = json.loads(gzip.decompress(origin))
+        require(receipt["id"]==case,"old receipt case mismatch")
+        proofold = receipt["proof"]
+        old_tour = receipt["tour"]
+        t0 = perf_counter_ns()
+        old = old_verify(C,old_tour,proofold)
+        screen_ns = perf_counter_ns()-t0
+        require(old["tour_cost"]==receipt["U"] and not proofold["forced"] and
+                list(old["cheap"])==list(screen[s:t]) and
+                list(old["closed"])==list(old["cheap"]) and
+                list(old["cheap"])==list(receipt["cheap"]),"screen mask or cost mismatch")
+        p = propose_region(C,kept_edges,trial)
+        replay_ns = verify(C,kept_edges,p)
+        # Up to twelve n=8 cases also independently enumerate original and
+        # residual tours. This branch is orthogonal to the replay algorithm.
+        brute_cross = gn <= 8 and replayed_brute < 12
+        if brute_cross:
+            opt, rr = brute(C,kept_edges)
+            opt_full, rr_full = brute(C,names)
+            require(p["opt"]==opt==opt_full,"independent brute optimum mismatch")
+            require([row[1:3] for row in p["rows"]]==rr,"force/avoid brute mismatch")
+            require(all(rr_full[j][1] != opt for j in range(t-s) if j not in kept),
+                    "exclusion in screen lost optimum")
+            replayed_brute += 1
+        # Exact original corpus labels are used only now, for scoring.
+        truth = [int(q) for q in labels[s:t]]
+        require(all(q==0 for j,q in enumerate(truth) if j not in kept),
+                "screen lost O/R according to exact score")
+        require(p["opt"]==int(old_opt[r]),"bench optimum disagreement")
+        by_case = dict(n=gn,case=case,family=group,row=r,k=len(trial[0][0]),
+                owned_a=len(trial[1][0]),owned_b=len(trial[1][1]),
+                states_a=len(p["tables"][0]),states_b=len(p["tables"][1]),
+                paths_a=p["part_paths"][0],paths_b=p["part_paths"][1],
+                compatible_pairs=p["compatible_pairs"],minor_rank=p["rank"][0],
+                factor_rank=p["rank"][1],hard=0,optional=0,required=0,new_same=0,
+                new_context=0,new_global=0,impossible_with_edge=0,brute=int(brute_cross),
+                proposal_ns=p["proposal_ns"],replay_ns=replay_ns,screen_ns=screen_ns,
+                separator=" ".join(map(str,trial[0][0])))
+        for j, omit, insert, same, point, full in p["rows"]:
+            q = kept[j]
+            y = truth[q]
+            inferred = 0 if full else (2 if omit is None or omit > p["opt"] else 1)
+            require(inferred == y, "original exact label disagrees")
+            require(same <= point <= full, "nested strength fails")
+            by_case["hard"] += int(y == 0)
+            by_case["optional"] += int(y == 1)
+            by_case["required"] += int(y == 2)
+            by_case["new_same"] += same
+            by_case["new_context"] += point
+            by_case["new_global"] += full
+            by_case["impossible_with_edge"] += int(insert is None)
+            edge_rows.append(dict(case=case,n=gn,family=group,k=by_case["k"],u=names[q][0],
+              v=names[q][1],original_edge_index=q,original_label="EOR"[y],
+              avoid_cost=strcell(omit),force_cost=strcell(insert),
+              same_state=same,fixed_complement=point,fixed_piece=full))
+        capsule = {"case":case,"C":C,"screen_proof":proofold,"screen_tour":old_tour,
+                   "closed_screen_edges":[j for j in range(t-s) if j not in kept],
+                   "source_screen_receipt_sha256":sha256(origin).hexdigest(),
+                   "proof":p}
+        line = compact(capsule)+"\n"
+        openfiles.write(line)
+        by_case["certificate_sha256"] = sha256(line.encode()).hexdigest()
+        case_rows.append(by_case)
+        complete += 1
+        if complete == 96:
+            break
+    openfiles.close()
+    (out/"scan.csv").write_text("\n".join(scan)+"\n")
+    for name,rows in (("cases.csv",case_rows),("edges.csv",edge_rows)):
+        with (out/name).open("w",newline="") as f:
+            if rows:
+                w = csv.DictWriter(f,list(rows[0]),lineterminator="\n")
+                w.writeheader()
+                w.writerows(rows)
+    summary = {
+        "data_available":len(ids),"scanned":len(scan)-1,"completed":complete,
+        "eligible_cap":96, "brute_checked":replayed_brute,
+        "screen_wins":len([p for p in case_rows if p["new_context"]]),
+        "global_screen_wins":len([p for p in case_rows if p["new_global"]]),
+        "global_vs_context_wins":len([p for p in case_rows if p["new_global"]>p["new_context"]]),
+        "context_vs_same_wins":len([p for p in case_rows if p["new_context"]>p["new_same"]]),
+        "selection_counts":{q:sum(line.endswith(","+q) for line in scan[1:]) for q in
+                       ("n-above-cap","edges-above-combined-cap","no-budgeted-cut","eligible")},
+        "totals":stats(case_rows,("hard","optional","required","new_same","new_context","new_global",
+                    "impossible_with_edge","proposal_ns","replay_ns","screen_ns")),
+        "by_k":{},
+        "by_family":{},
+        "by_rank":{}}
+    by = [
+      ("by_k",lambda p:str(p["k"])), ("by_family",lambda p:p["family"]),
+      ("by_rank",lambda p:str(p["minor_rank"])+":"+str(p["factor_rank"]))]
+    for field,key in by:
+        for ident in sorted({key(p) for p in case_rows}):
+            xs = [p for p in case_rows if key(p) == ident]
+            summary[field][ident] = {"cases":len(xs),**stats(xs,("hard","optional","required",
+                       "new_same","new_context","new_global","impossible_with_edge","proposal_ns","replay_ns"))}
+    (out/"summary.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+    print(json.dumps(summary,sort_keys=True,indent=2))
+
+if __name__ == "__main__":
+    run(*map(Path,sys.argv[1:]))

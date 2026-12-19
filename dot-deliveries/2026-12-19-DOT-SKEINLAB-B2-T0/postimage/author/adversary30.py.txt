@@ -1,0 +1,61 @@
+"""A capped, deterministic counterexample search on explicitly small instances."""
+import random
+from pathlib import Path
+from hashlib import sha256
+from time import perf_counter_ns
+
+import numpy as np
+from bench30 import configure, edges, i64id
+
+def falsify(starts, score, *, seed, budget=256, lo=1, hi=20, base=None):
+    """
+    score(C) returns a real score per undirected edge; scores >=0 mean the
+    proposed rule would exclude; -inf marks unavailable. No optimization
+    labels are exposed to the scoring callback. Each proposed matrix is
+    independently scored and labelled. Exact E/O/R are evaluation only.
+    """
+    if not starts or lo>=hi or not 1<=budget<=256:
+        raise ValueError('missing starts or invalid frozen budget/domain')
+    configure(base or Path(__file__).resolve().parent/'base')
+    from labels25 import label
+    rng=random.Random(int.from_bytes(sha256(str(seed).encode()).digest(),'big'))
+    begin=perf_counter_ns()
+    starts=list(starts)
+    for C in starts:
+        n=len(C)
+        if not 4<=n<=10 or any(not lo<=int(C[a][b])<=hi for a,b in edges(n)):
+            raise ValueError('start outside explicitly finite perturbation domain')
+    events=[];node=None;energy=float('-inf')
+    for i in range(budget):
+        moved=None;prev=None
+        if i%16==0:
+            at=(i//16)%len(starts);C=[list(r) for r in starts[at]]
+        else:
+            C=[r.copy() for r in node];n=len(C);prev=i64id(C)
+            a,b=rng.choice(edges(n));old=C[a][b]
+            if rng.getrandbits(2)==0:
+                w=rng.randint(lo,hi-1)
+                if w>=old:w+=1
+            else:
+                w=old+(-1 if rng.getrandbits(1)==0 else 1)
+                if not lo<=w<=hi:w=(old+1 if old==lo else old-1)
+            C[a][b]=C[b][a]=w;moved=(a,b,old,w)
+        # Rule receives an immutable tuple, not labels or a graph key.
+        raw=np.asarray(score(tuple(map(tuple,C))))
+        if raw.shape!=(len(edges(len(C))),) or raw.dtype.kind not in 'bifu' or np.isnan(raw).any():
+            raise ValueError('bad rule scorer')
+        Y=label(C);y=np.asarray(Y['labels'],dtype=np.uint8);p=y!=0
+        targets=np.flatnonzero((raw>=0)&p)
+        v=float(np.max(raw[p],initial=float('-inf'))) if raw.dtype.kind=='f' else max(map(float,raw[p]),default=float('-inf'))
+        e={'proposal':i,'sha256':i64id(C),'accepted':bool(i%16==0 or v>=energy),'parent_sha256':prev,
+           'move':moved,'protected':int(p.sum()),'named_protected':targets.tolist(),
+           'energy':str(v)}
+        events.append(e)
+        if len(targets):
+            k=int(targets[0])
+            return {'status':'KILLED','proposals':i+1,'graph':C,'case_id':e['sha256'],'edge':edges(len(C))[k],
+                    'edge_label':int(y[k]),'exact_opt':Y['opt'],'opt_count':Y['count'],'score':str(raw[k]),
+                    'event_log':events,'wall_ns':perf_counter_ns()-begin}
+        if e['accepted']:node=C;energy=v
+    return {'status':'NO COUNTEREXAMPLE THIS BUDGET','proposals':len(events),'event_log':events,
+            'wall_ns':perf_counter_ns()-begin}

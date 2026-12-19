@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_bound_query_before_logic_refused (test_ripple30.RippleTest.test_bound_query_before_logic_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "scratch/mutant/test_ripple30.py", line 33, in test_bound_query_before_logic_refused
+    with self.assertRaisesRegex(ValueError,"still has"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=1)
+exit=1 expected=nonzero (missing pre-query saturation guard admitted swapped replay)

@@ -1,0 +1,19 @@
+test_actual_subtour_cut (test_emitter.Controls.test_actual_subtour_cut) ... ok
+test_cut_incidence_independent_sets (test_emitter.Controls.test_cut_incidence_independent_sets) ... ok
+test_hand_lunes_and_tie (test_emitter.Controls.test_hand_lunes_and_tie) ... ok
+test_lune_nonedge_can_be_on_optimum (test_emitter.Controls.test_lune_nonedge_can_be_on_optimum) ... ok
+test_n18_cut_budget_refusal_preserves_other_fits (test_emitter.Controls.test_n18_cut_budget_refusal_preserves_other_fits) ... ok
+test_nonnegative_factor_and_svd_replay (test_emitter.Controls.test_nonnegative_factor_and_svd_replay) ... ok
+test_one_optimal_lp_basis_does_not_label_optional_edges (test_emitter.Controls.test_one_optimal_lp_basis_does_not_label_optional_edges) ... ok
+test_pct_and_missing_are_not_labels (test_emitter.Controls.test_pct_and_missing_are_not_labels) ... ok
+test_refuse_bad_inputs (test_emitter.Controls.test_refuse_bad_inputs) ... ok
+test_subtour_lp_exact_witness_and_name_tie_refusal (test_emitter.Controls.test_subtour_lp_exact_witness_and_name_tie_refusal) ... ok
+test_transforms_tie_rich (test_emitter.Controls.test_transforms_tie_rich) ... ok
+test_tropical_majorant_and_trivial_full_rank (test_emitter.Controls.test_tropical_majorant_and_trivial_full_rank) ... ok
+test_mom_stable_pairwise_mask (test_stats.StatsControls.test_mom_stable_pairwise_mask) ... ok
+test_threshold_groups_no_row_tie_break (test_stats.StatsControls.test_threshold_groups_no_row_tie_break) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.046s
+
+OK

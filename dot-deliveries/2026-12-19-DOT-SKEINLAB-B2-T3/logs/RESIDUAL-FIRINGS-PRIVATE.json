@@ -1,0 +1,15 @@
+{
+  "archive": "SkeinLab-0030-T3-Residual-Firings.zip",
+  "bytes": 446627,
+  "members": {
+    "RESIDUAL-BASE.csv": {
+      "bytes": 34596,
+      "sha256": "383b378ae58556d32aefc52740b0d9620e7ed35fc3ceeaf058b2a02b8afd02c5"
+    },
+    "RESIDUAL-EXPANDED.csv": {
+      "bytes": 4263285,
+      "sha256": "128ad2f0c8cb7b6e7929b74a19054ec1f8e756a29b9be12b7f71941e85ed6304"
+    }
+  },
+  "sha256": "af782acee5c9440b5048f32cce6b6a7dc7e36495f0e887da6d82862d5c75e884"
+}

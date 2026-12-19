@@ -1,0 +1,57 @@
+{
+  "T0_setup_manifest_sha256": "8a8d5bdad6a56154aed33051beb25b6ba99b44cf45d8c2015a484d3f658f42b3",
+  "authority_note": "See coordinator's 0030 bindings for exact PC-checked hashes; T1 observed public code only.",
+  "card": 30,
+  "case_inputs": 12,
+  "case_inputs_sha256": "7778ed9966a077d8b26575801f62b56735d341524e3dda8a2245388730d1ff11",
+  "freeze_commit": "29706c7b7e58bd5a9e0dfe2ddc150a4c0c75ee83",
+  "freeze_sha256": "234f4db0123af6399cbda3067aefbb4f417bc76d020f43cc7151a71a4b329ef9",
+  "track": "T1",
+  "verified_source_files": [
+    {
+      "commit": "6146a20060eaf7062fdb69d0acd975b55779202f",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18.py.txt",
+      "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff"
+    },
+    {
+      "commit": "6146a20060eaf7062fdb69d0acd975b55779202f",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+    },
+    {
+      "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/postimage/skeinlab/exchange.py.txt",
+      "sha256": "f464e7cd1c7ea635a31479ce5d759a7b8e68e49fc42c0eb29769e4c08175cd53"
+    },
+    {
+      "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/postimage/skeinlab/exchange_check.py.txt",
+      "sha256": "4ca4080907a123a00f1f5feae8ca94390579edaca67a9e986eac464669b7a753"
+    },
+    {
+      "commit": "2f37d08607f0de8b8e63d7d0fac475b9612f90db",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDER-EXCHANGE/postimage/skeinlab/wider_exchange.py.txt",
+      "sha256": "b679951eeb4524689fba643751e72e6ec1bf5615edaebdbe78117b29bb250e86"
+    },
+    {
+      "commit": "2f37d08607f0de8b8e63d7d0fac475b9612f90db",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDER-EXCHANGE/postimage/skeinlab/wider_exchange_check.py.txt",
+      "sha256": "4a643c35d7ac9f8d65c3d3dce1c2c5878a40e8c440fc6d63dced4e4537212a80"
+    },
+    {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/generate25.py.txt",
+      "sha256": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f"
+    },
+    {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/labels25.py.txt",
+      "sha256": "8f68c86823ff24d811b1472ad2473534405b913688e3919ec77188cb80a8185d"
+    },
+    {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/whole25.py.txt",
+      "sha256": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87"
+    }
+  ]
+}

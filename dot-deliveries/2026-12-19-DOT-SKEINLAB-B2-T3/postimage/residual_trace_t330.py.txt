@@ -1,0 +1,77 @@
+"""Explain named T3 residual false triggers with exact ordinal comparisons."""
+import argparse,csv,gzip,json
+from pathlib import Path
+import numpy as np
+from rules30 import score,read_dev,selected,MISSING
+from label19 import independent_bnb
+
+def main(a):
+    B,_=read_dev(a.bench,a.blocks,a.extra)
+    M=np.load(a.state,allow_pickle=False)
+    allowed,unknown=M["allowed"],M["unknown"]
+    d=B.d
+    D={"optional":1,"required":2}
+    claims={}
+    with a.rows.open() as p:
+        for x in csv.DictReader(p):
+            if int(x["label"]) not in D.values() or x["original"]!="0" or x["residual"]!="1":
+                continue
+            if x["rule"]==a.rule and x["label"]==str(D[a.label]):
+                claim=x
+                break
+        else:
+            raise ValueError("no desired named row")
+    key=str(claim["id"])
+    i=np.flatnonzero(d["ids"]==key)
+    if len(i)!=1:
+        raise ValueError("missing or duplicate case")
+    i=int(i[0])
+    l,h=map(int,d["offsets"][i:i+2])
+    target=(int(claim["u"]),int(claim["v"]))
+    q=np.flatnonzero((d["u"][l:h]==target[0])&(d["v"][l:h]==target[1]))
+    if len(q)!=1 or not unknown[l+q[0]]:
+        raise ValueError("invalid counterexample edge")
+    e=int(q[0]); j=l+e
+    rule=next(r for r in selected(json.loads(a.frozen.read_text())) if r["id"]==a.rule)
+    base,res={},{}
+    atoms=[]
+    for atom in rule["atoms"]:
+        orig=int(score(B,atom,base)[j])
+        after=int(score(B,atom,res,allowed)[j])
+        def passes(z):
+            return z!=MISSING and (z>=atom["cut"] if atom["op"]==">=" else z<=atom["cut"])
+        atoms.append({"atom":atom,"orig_rank":orig,"residual_rank":after,
+                      "orig_passes":passes(orig),"residual_passes":passes(after)})
+    assert not all(x["orig_passes"] for x in atoms) and all(x["residual_passes"] for x in atoms)
+    from itertools import combinations
+    n=int(d["n"][i])
+    edges=list(combinations(range(n),2))
+    C=[[0]*n for _ in range(n)]
+    for k,(u,v) in enumerate(edges):
+        C[u][v]=C[v][u]=int(d["costs"][l+k])
+    source=json.loads(gzip.decompress((a.bench/"dev"/"receipts"/(key+".json.gz")).read_bytes()))
+    opt=source["label"]["opt"]
+    support=tuple(t for k,t in enumerate(edges) if bool(allowed[l+k]))
+    checks={}
+    for include in ([True,False] if a.label=="optional" else [True]):
+        r=independent_bnb(C,support,target,include,opt,node_limit=10000,time_limit=5)
+        if r["status"]=="yes":
+            t=r["tour"]
+            assert set(t)==set(range(n)) and len(t)==n
+            pairs=set(tuple(sorted((x,y))) for x,y in zip(t,t[1:]+t[:1]))
+            assert (target in pairs)==include and sum(C[x][y] for x,y in pairs)==opt
+        checks["with" if include else "without"]=r
+    out={"case":key, "n":n,"family":str(d["families"][i]),"position_in_case":e,
+          "costs":[int(x) for x in d["costs"][l:h]],"allowed_after":[int(k) for k in np.flatnonzero(allowed[l:h])],
+          "target":target,"exact_optimum":opt,"all_optimum_tours":source["label"]["count"],
+          "optimum_tours_with_edge":source["label"]["counts"][e],"exact_label":claim["label"],"atoms":atoms,
+          "independent_conditioned_witnesses":checks,"rule":a.rule,"applied":False}
+    print(json.dumps(out,sort_keys=True,indent=2))
+
+if __name__=="__main__":
+    q=argparse.ArgumentParser()
+    for p in ("bench","blocks","state","frozen","rows"):
+        q.add_argument(p,type=Path)
+    q.add_argument("rule"); q.add_argument("label",choices=["optional","required"])
+    q.add_argument("--extra",nargs=3,type=Path,action="append",default=[])
+    main(q.parse_args())

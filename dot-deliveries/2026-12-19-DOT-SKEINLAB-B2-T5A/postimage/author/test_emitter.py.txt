@@ -1,0 +1,125 @@
+from fractions import Fraction
+import random
+import unittest
+import numpy as np
+import emitter as f
+
+def indices(*names):
+    return [f._INDEX["b2a_"+n] for n in names]
+def edge_idx(n,a,b):
+    a,b = sorted((a,b))
+    return a*(2*n-a-1)//2+b-a-1
+def make(n, v):
+    c = np.zeros((n,n),dtype=np.int64)
+    I = np.triu_indices(n,1)
+    c[I] = v
+    return c+c.T
+
+class Controls(unittest.TestCase):
+    def test_hand_lunes_and_tie(self):
+        C = make(4,[5,3,2,4,4,5])
+        X = f.emit(C,True)
+        i = 0 # 01. Via 2 gives 3^2+4^2=5^2, via 3 gives 2^2+4^2<5^2.
+        np.testing.assert_array_equal(X[i,indices("rng_fraction","gabriel_fraction","beta15_fraction")],[1,.5,1.])
+        # Via 3 fits the beta=3/2 circle pair? 3*(5^2)>3*(4^2)+2^2, yes.
+        C = make(4,[5,3,5,4,5,5])
+        X = f.emit(C,True)
+        np.testing.assert_array_equal(X[0,indices("rng_fraction","gabriel_fraction","beta15_fraction")],[.5,0,.5])
+        assert X[0,indices("metric_status")[0]] == 1
+        C[0,1]=C[1,0]=12
+        X = f.emit(C,True)
+        assert X[0,indices("metric_status")[0]] == 0
+        assert X[0,indices("triangle_witness_fraction")[0]] == 1
+    def test_tropical_majorant_and_trivial_full_rank(self):
+        C = make(4,[3,2,1,9,5,4])
+        X = f.emit(C,True)
+        self.assertTrue(np.all(X[:,indices("trop_env_r2_slack","trop_env_r4_slack")] >= 0))
+        # Candidate off-diagonal rank 2: [2,1] and [9,5]; 2+5 != 1+9.
+        G = [(0,),(1,),(2,),(3,)]
+        self.assertEqual(f._disjoint_lb(C,G),.5)
+        self.assertEqual(f._disjoint_lb(np.ones_like(C)-np.eye(4,dtype=int),[(0,1,2,3)]),.25)
+    def test_nonnegative_factor_and_svd_replay(self):
+        C = make(4,[3,2,1,9,5,4])
+        x = f.emit(C)
+        cost = C[np.triu_indices(4,1)]/9
+        self.assertTrue(np.all(cost-x[:,indices("nmf_r4_signed")[0]] >= -1e-14))
+        self.assertTrue(np.allclose(x[:,indices("svd_r4_abs")[0]],0,atol=1e-14))
+    def test_subtour_lp_exact_witness_and_name_tie_refusal(self):
+        C = make(4,[3,8,9,4,7,5])
+        z = {}; x = f.emit(C,receipt=z,audit=True,budget_s=20)
+        self.assertTrue(z["lp_rational_verified"],z)
+        self.assertEqual(z["lp_status"],"OK")
+        self.assertAlmostEqual(x[0,indices("lp_obj_rel")[0]],21/36)
+        y = {}; target = f.emit(np.ones((4,4),dtype=int)-np.eye(4,dtype=int),receipt=y)
+        self.assertEqual(y["lp_status"],"AMBIGUOUS_COLOUR")
+        self.assertTrue(np.isnan(target[:,indices("lp_x")]).all())
+    def test_cut_incidence_independent_sets(self):
+        from itertools import combinations
+        for n in range(4,9):
+            edges=list(combinations(range(n),2))
+            _,A,_=f._incidence(n)
+            independent=set()
+            for k in range(2,n-1):
+                for S in combinations(range(n-1),k):
+                    a=set(S)
+                    independent.add(tuple(int((u in a)!=(v in a)) for u,v in edges))
+            self.assertEqual(len(A),2**(n-1)-n-1)
+            self.assertEqual({tuple(map(int,b)) for b in A},independent)
+    def test_actual_subtour_cut(self):
+        # Two disjoint low-cost triangles tempt the degree LP.
+        C = make(6,[1,2,30,31,32,2,33,34,35,36,37,38,3,4,5])
+        z = {}; x = f.emit(C,receipt=z,audit=True,budget_s=20)
+        self.assertEqual(z["lp_status"],"OK")
+        self.assertGreaterEqual(z["lp_rounds"],2)
+        self.assertTrue(z["lp_rational_verified"],z)
+        self.assertGreater(x[0,indices("lp_obj_rel")[0]],17/(6*38))
+    def test_transforms_tie_rich(self):
+        rng = random.Random(2050107)
+        for n in (4,5,6,8):
+            for k in range(5):
+                C = make(n,[rng.randrange(8) for _ in range(n*(n-1)//2)])
+                p = rng.sample(range(n),n)
+                J = [edge_idx(n,p[a],p[b]) for a,b in zip(*np.triu_indices(n,1))]
+                A=f.emit(C,True)
+                B=f.emit(C[np.ix_(p,p)]*5,True)
+                np.testing.assert_array_equal(A[J],B)
+        C = make(4,[3,8,9,4,7,5])
+        p = [1,3,2,0]
+        J = [edge_idx(4,p[a],p[b]) for a,b in zip(*np.triu_indices(4,1))]
+        np.testing.assert_allclose(f.emit(C)[J],f.emit(4*C[np.ix_(p,p)]),rtol=1e-8,atol=1e-8,equal_nan=True)
+    def test_one_optimal_lp_basis_does_not_label_optional_edges(self):
+        # For additive endpoint costs all Hamilton tours cost 2*sum(weights).
+        # Every edge belongs to some tours but the selected LP vertex can have x=0.
+        w = np.array([1,2,4,8],dtype=int)
+        C = w[:,None]+w[None,:]
+        np.fill_diagonal(C,0)
+        r={}; X=f.emit(C,receipt=r,audit=True,budget_s=20)
+        self.assertEqual(r["lp_status"],"OK")
+        self.assertTrue(r["lp_rational_verified"])
+        self.assertTrue(np.any(X[:,indices("lp_x")[0]]==0))
+    def test_lune_nonedge_can_be_on_optimum(self):
+        C = np.abs(np.arange(4,dtype=int)[:,None]-np.arange(4,dtype=int)[None,:])
+        X=f.emit(C,True)
+        self.assertEqual(X[edge_idx(4,0,3),indices("rng_nonedge")[0]],1.)
+        tour=(0,1,2,3,0)
+        # Every cycle crosses from 0 to 3 and back, cost >=6 by triangle inequalities.
+        self.assertEqual(sum(C[a,b] for a,b in zip(tour,tour[1:])),6)
+    def test_n18_cut_budget_refusal_preserves_other_fits(self):
+        C=make(18,list(range(1,154)))
+        rec={}
+        x=f.emit(C,receipt=rec)
+        self.assertEqual(rec["lp_status"],"CUTSPACE_CAP")
+        self.assertTrue(np.isnan(x[:,indices("lp_x")]).all())
+        self.assertTrue(np.isfinite(x[:,indices("mutual_depth","trop_env_r4_slack","nmf_r4_abs")]).all())
+    def test_refuse_bad_inputs(self):
+        sym = np.eye(4,dtype=np.int64)
+        for C in (sym,[1],np.zeros((3,3),dtype=int),-np.ones((4,4),dtype=int),np.zeros((4,4),dtype=float)):
+            with self.assertRaises(ValueError): f.emit(C)
+    def test_pct_and_missing_are_not_labels(self):
+        args = np.zeros((4,4),dtype=np.int64)
+        x = f.emit(args,True)
+        for i,m in enumerate(f.META):
+            self.assertTrue(np.isfinite(x[:,i]).all() if m["rule_eligible"] else np.isnan(x[:,i]).all())
+        assert x[0,indices("metric_status")[0]] == 0
+
+if __name__ == "__main__": unittest.main()

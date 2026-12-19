@@ -1,0 +1,97 @@
+{
+  "bytes": 499420308,
+  "claim": "SOURCE",
+  "format": "Each ZIP holds one uncompressed segment of a single TAR/Zstandard stream. Extract each payload, then join ascending numeric suffix.",
+  "joined_bytes": 499418328,
+  "joined_sha256": "c33eb5ea030d64c52458ae4bda4adc6680ca266dd82da4a3c38e929e57d260e9",
+  "parts": [
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-001.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-001",
+      "payload_bytes": 46137344,
+      "payload_sha256": "6114d58535efc6f753d5e3482e71eed7568904cdec1316d65eb857cfedf62250",
+      "sha256": "26b1ca58b7f89ee213dfa04e763b357edc9a05ff98de142d7a30d1745721b3a2"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-002.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-002",
+      "payload_bytes": 46137344,
+      "payload_sha256": "2c6df6d5a08249372cf2ba0cb6a965de9a7e5ecea7610331a02f01260a78428f",
+      "sha256": "3e6426163b6380070b7121096eec7cd939763b7454513fb3170ce7392666298a"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-003.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-003",
+      "payload_bytes": 46137344,
+      "payload_sha256": "353c5d7e77f6fa479e0a350081ea711f80e5678c33099febf8f206e89061c9e6",
+      "sha256": "03438c268003aef95025b0bd452c80579be7906fb7420ed09e5870d510986bc9"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-004.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-004",
+      "payload_bytes": 46137344,
+      "payload_sha256": "470683f01d8dadc86aa81c0f295f0183c1eef5237193de7fac0cdeef6fdc7c45",
+      "sha256": "22ac4d5905ff6dc91bcebdbab23546b3f89880af7f76ae2abc5889cf30cb2f24"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-005.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-005",
+      "payload_bytes": 46137344,
+      "payload_sha256": "84c4a56489fbb79d9083702996defd54dc11c1682b1d9f7bead9654b2cc99866",
+      "sha256": "f5bb513afa3f795f4dfa8604a4958a6cfb4de8f24e90a44c4456894c72038aa1"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-006.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-006",
+      "payload_bytes": 46137344,
+      "payload_sha256": "a45b98827c5bd9c304b8b9735e93c8369e505a9f085d84d3179665415cf92750",
+      "sha256": "21145033c82c2d02401b4522d26adc9926fe10c4051504ac6b581c336be13d36"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-007.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-007",
+      "payload_bytes": 46137344,
+      "payload_sha256": "e0e4c155d2766be6b0d71e3d23cb8361c636bf45bd03f76cf9b8737568e249ca",
+      "sha256": "811d3a584db9dfd90cbe3eadf23d05338abb3c62b07266760ffaacff5d39224c"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-008.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-008",
+      "payload_bytes": 46137344,
+      "payload_sha256": "6ab80b5107e1f70ba7ae2c53dafe8a3c5153f0c26924cbde78357ef53ec9aea9",
+      "sha256": "616bf1b976ec29e09a6e4dc8aefdbdbb3e35336072c194762bd8e6fda51846b5"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-009.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-009",
+      "payload_bytes": 46137344,
+      "payload_sha256": "2874647dbb3b5513959230ee32c1ccfb89f207f8c2eb285cf2874456fcfea873",
+      "sha256": "3ea87d4304abd487c5df27d224b8ed77a544c3c0839cd753d54d14da91cd1247"
+    },
+    {
+      "bytes": 46137524,
+      "path": "SkeinLab-0030-T0-private-010.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-010",
+      "payload_bytes": 46137344,
+      "payload_sha256": "6a81880d8ef273a5bafc100f5d71a950f299e8ed93ab45193ef6e72d64268740",
+      "sha256": "2ef70291ad211dc1f8d778636da70ab347267298c570105dec96f4f99ba34c7c"
+    },
+    {
+      "bytes": 38045068,
+      "path": "SkeinLab-0030-T0-private-011.zip",
+      "payload": "SkeinLab-0030-T0-private.tar.zst.part-011",
+      "payload_bytes": 38044888,
+      "payload_sha256": "59131068c6877e57b5053da8ac1fb92595ce44f31684692d1d84873dd4fbfe5d",
+      "sha256": "8f3eccea7b35d771ad47ef67be31d92880084489f73535d75d525adb9f90306f"
+    }
+  ]
+}

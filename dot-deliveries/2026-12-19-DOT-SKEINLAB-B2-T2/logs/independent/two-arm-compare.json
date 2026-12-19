@@ -1,0 +1,20 @@
+{
+  "base_headroom_fraction": "9/8741",
+  "base_union": 283,
+  "expanded_union": 310,
+  "new_tape_dimensions": [
+    [
+      375180,
+      40
+    ],
+    [
+      375180,
+      16
+    ]
+  ],
+  "wins_ties_losses": [
+    222,
+    6057,
+    81
+  ]
+}

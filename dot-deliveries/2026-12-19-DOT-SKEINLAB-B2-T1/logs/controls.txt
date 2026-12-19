@@ -1,0 +1,2 @@
+handmade 6-vertex prism: OPT 4, forced OPT 5, exact forced S=HK=4 (tie refuses), exact forced S+C=5 (strict accepts)
+comb valid on all [60, 360] handmade n6,n7 tour sets; 8 malformed/mispriced objects refused

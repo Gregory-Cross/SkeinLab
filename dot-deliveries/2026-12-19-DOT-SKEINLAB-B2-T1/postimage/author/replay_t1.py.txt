@@ -1,0 +1,161 @@
+"""Outside replay; do not load the proposer or a numerical LP backend."""
+import argparse
+from collections import Counter
+import json
+from fractions import Fraction as Q
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+import numpy as np
+from check_t1 import (edges, price, verify_lp, verify_tree, verify_opt_tree)
+from exchange_check import check_exclusion
+from wider_exchange_check import check_block
+
+
+def confirms(p, r, U):
+    w=r.get(p)
+    return w is not None and Q(w["bound"])>U
+
+
+def conditional(oracle,c,j):
+    n=len(c); m=n*int(c.max())+1
+    a,b=edges(n)[j]
+    d=c+m*(1-np.eye(n,dtype=np.int64))
+    d[a,b]=d[b,a]=c[a,b]
+    return int(oracle(d)["opt"])-(n-1)*m
+
+
+def replay(folder,lib):
+    sys.path.insert(0,str(lib/"study"))
+    sys.path.insert(0,str(lib/"lib"))
+    from labels25 import label
+    import bounds18_check as screen
+    total=Counter()
+    per={}
+    timed=Counter()
+    ids=json.loads((folder/"CASES.json").read_text())
+    if len(ids)!=12 or len(set(x[0] for x in ids))!=12:
+        raise ValueError("CASE_MANIFEST")
+    for slot,name in enumerate(ids):
+        log=json.loads((folder/("case-%02d.json"%slot)).read_text())
+        if log["case"]!=name:
+            raise ValueError("CASE_ORDER")
+        c=tuple(tuple(row) for row in log["costs"])
+        n=len(c)
+        mat=np.asarray(c,dtype="<i8")
+        key=sha256(bytes([2])+n.to_bytes(4,"little")+mat.tobytes()).hexdigest()
+        if key!=name[0] or n!=name[2]:
+            raise ValueError("CASE_BINDING")
+        t=tuple(log["tour"]); U=price(c,t)
+        if U!=log["U"]:
+            raise ValueError("INCUMBENT_PRICE")
+        scored=label(mat)
+        ys=scored["labels"]
+        if scored["opt"]!=log["OPT"] or list(ys)!=log["labels"]:
+            raise ValueError("LABEL_BIND")
+        R=log["screen_receipt"]
+        sd=screen.verify(mat,t,R)
+        ss=sd["cheap"].tolist()
+        if ss!=log["screen"]:
+            raise ValueError("SCREEN_BIND")
+        bb,rc,_=screen.dual_values(mat,R["lp"])
+        bt,alpha=screen.tree_values(mat,R["p"])
+        targets=tuple(j for j,k in enumerate(ss) if not k)
+        if tuple(x["j"] for x in log["rows"])!=targets:
+            raise ValueError("TARGET_COVERAGE")
+        arm=Counter(total_edges=len(ys),open=len(targets),
+                    screened=sum(ss),optimum_incumbent=int(U==scored["opt"]))
+        E=edges(n)
+        for r in log["rows"]:
+            j=r["j"]; e=E[j]; y=ys[j]
+            if list(e)!=r["edge"] or y!=r["label"]:
+                raise ValueError("TARGET_BIND")
+            if Q(r["rc"])!=Q(int(bb+max(0,rc[j])),screen.D) or Q(r["screen_tree"])!=Q(int(bt+alpha[j]),screen.D):
+                raise ValueError("RC_BOUND")
+            win={"rc":Q(r["rc"])>U}
+            arm["hard"]+=int(y==0)
+            arm["optional"]+=int(y==1)
+            arm["required"]+=int(y==2)
+            for tag in ("zero","fit"):
+                q=r[tag]
+                win[tag]=verify_tree(c,e,t,q["p"],q["bound"])["strict"]
+                if q["evals"]!=8:
+                    raise ValueError("EDGE_WORK")
+                timed[tag]+=q["ns"]
+            s=r["s"]; h=r.get("tree"); comb=r["comb"]
+            if len(r["s_solves"])+len(comb["solves"])>24 or len(comb["candidates"])>24:
+                raise ValueError("FREEZE_BUDGET")
+            win["s"]=s is not None and verify_lp(c,e,t,s)["strict"]
+            win["tree"]=False
+            if s is not None and s["primal"] is not None:
+                arm["exact_s"]+=1
+                if h is None or h["status"]!="optimal":
+                    raise ValueError("OPT_HK_MISSING")
+                win["tree"]=verify_opt_tree(c,e,t,s,h["p"],h["bound"])["strict"]
+                arm["exact_tree"]+=1
+            elif h is not None:
+                win["tree"]=verify_tree(c,e,t,h["p"],h["bound"])["strict"]
+            cc=comb["certificate"]
+            win["comb"]=cc is not None and verify_lp(c,e,t,cc,comb=True)["strict"]
+            if comb["violated"]:
+                arm["comb_rows"]+=len(comb["violated"])
+            if comb["candidates"]:
+                arm["comb_generated_edges"]+=1
+            arm["lp_solves"]+=len(r["s_solves"])
+            arm["comb_solves"]+=len(comb["solves"])
+            arm["lp_pivots"]+=sum(t0["nit"] for t0 in r["s_solves"])
+            arm["comb_pivots"]+=sum(t0["nit"] for t0 in comb["solves"])
+            arm["any_lp_fail"]+=any(t0["status"]!=0 for t0 in r["s_solves"]+comb["solves"])
+            arm["exact_s_status:"+r["s_status"]]+=1
+            arm["comb_status:"+comb["status"]]+=1
+            win["x2"]=False
+            win["x3"]=False
+            if r["x2"] is not None:
+                w,ps=r["x2"]
+                win["x2"]=check_exclusion(c,e,w,tuple(ps))==e
+            if r["x3"]["witness"] is not None:
+                w,rows=r["x3"]["witness"]
+                win["x3"]=check_block(c,e,w,tuple(map(tuple,rows)))==e
+            if any(win.values()) and y!=0:
+                raise ValueError("PROTECTED_REFUSAL")
+            if y==0 and not (win["s"] or win["comb"]):
+                arm["residue"]+=1
+                b=conditional(label,mat,j)
+                if b!=r["exact_forced_opt"] or b<=scored["opt"]:
+                    raise ValueError("CONDITIONAL_ORACLE")
+                arm["incumbent_limited"]+=int(b<=U)
+                arm["exchange_residue_closed"]+=int(win["x2"] or win["x3"])
+            elif r["exact_forced_opt"] is not None:
+                raise ValueError("UNEXPECTED_FORCED_SCORING")
+            for a,b in win.items():
+                arm[a]+=int(b)
+            arm["edge_fit_only"]+=int(win["fit"] and not win["zero"])
+            arm["edge_zero_only"]+=int(win["zero"] and not win["fit"])
+            arm["final_union"]+=int(any(win.values()))
+            timed["s"]+=r["s_ns"]
+            timed["tree_post_lp_only"]+=h["ns"] if h is not None else 0
+            timed["comb"]+=comb["ns"]
+            timed["x2"]+=r["x2_ns"]
+            timed["x3"]+=r["x3_ns"]
+        for a in log["roots"]:
+            if a["evals"]!=32 or screen.tree_values(mat,a["p"])[0]!=a["value"]:
+                raise ValueError("ROOT_CERT_OR_WORK")
+            timed[a["arm"]]+=a["ns"]
+        outcome="win" if arm["fit"]>arm["zero"] else "loss" if arm["fit"]<arm["zero"] else "tie"
+        arm["paired_instance_"+outcome]+=1
+        arm["cases"]=1
+        timed["screen"]+=log["screen_ns"]
+        total.update(arm)
+        per[name[0]]={"n":n,"family":name[1],"generator_index":name[3],"counts":dict(arm)}
+    k=total["hard"]-total["zero"]
+    return {"total":dict(total),"timing_ns":dict(timed),
+            "headroom":str(Q(total["fit"]-total["zero"],k)) if k else None,"by_case":per}
+
+
+if __name__=="__main__":
+    a=argparse.ArgumentParser()
+    a.add_argument("receipts",type=Path)
+    a.add_argument("base",type=Path)
+    b=a.parse_args()
+    print(json.dumps(replay(b.receipts,b.base),indent=2,sort_keys=True))

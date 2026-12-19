@@ -1,0 +1,11 @@
+test_bound_query_before_logic_refused (__main__.RippleTest.test_bound_query_before_logic_refused) ... ok
+test_capped_n4 (__main__.RippleTest.test_capped_n4) ... ok
+test_five_vertex_all_compatible_seeds (__main__.RippleTest.test_five_vertex_all_compatible_seeds) ... ok
+test_hamilton_cycle_tie (__main__.RippleTest.test_hamilton_cycle_tie) ... ok
+test_nonmonotone_uncapped (__main__.RippleTest.test_nonmonotone_uncapped) ... ok
+test_refusals (__main__.RippleTest.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.164s
+
+OK

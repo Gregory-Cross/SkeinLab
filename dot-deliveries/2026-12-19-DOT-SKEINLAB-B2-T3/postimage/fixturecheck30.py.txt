@@ -1,0 +1,80 @@
+"""Independent exact receipt replay for the tiny 1-tree order examples."""
+from itertools import combinations,product,permutations
+from ripplecheck30 import index,replay
+
+def structures(n):
+    es,lookup,_=index(n)
+    def e(a,b):
+        return lookup[tuple(sorted((a,b)))]
+    tours=set()
+    for order in permutations(range(n)):
+        tours.add(tuple(sorted(e(a,b) for a,b in zip(order,order[1:]+order[:1]))))
+    # Independently enumerate labelled trees using Prüfer codes on V\{root}.
+    forests=[]
+    for root in range(n):
+        nodes=[v for v in range(n) if v!=root]
+        root_trees=[]
+        for p in product(nodes,repeat=n-3):
+            degree={v:1+p.count(v) for v in nodes}
+            inner=[]
+            for v in p:
+                l=min(w for w in degree if degree[w]==1)
+                inner.append(e(l,v))
+                del degree[l]
+                degree[v]-=1
+            inner.append(e(*degree))
+            for a,b in combinations(nodes,2):
+                root_trees.append(frozenset(inner + [e(root,a),e(root,b)]))
+        assert len(root_trees)==len(set(root_trees))
+        forests.append(root_trees)
+    return es,tours,forests
+
+def verify(n,c,receipt,order,adaptive,cap=None):
+    es,tours,trees=structures(n)
+    U=receipt["U"]
+    t=tuple(receipt["tour"])
+    if t not in tours or sum(c[j] for j in t)!=U:
+        raise ValueError("invalid incumbent")
+    best=min(sum(c[j] for j in t) for t in tours)
+    protected={j for t in tours if sum(c[j] for j in t)==best for j in t}
+    seq=list(order)
+    d,f=frozenset(),frozenset()
+    query=0
+    pos=0
+    last=False
+    for record in receipt["checks"]:
+        if "logic" in record:
+            d,f=replay(n,d,f,record["logic"])
+            continue
+        replay(n,d,f,[])  # Bound policy requires a fresh logical fixpoint before every query.
+        free=[j for j in seq if j not in d and j not in f]
+        if len(free)<=pos or record["edge"]!=free[pos]:
+            raise ValueError("out of order or excessive query")
+        if cap is not None and query>=cap:
+            raise ValueError("exceeds budget")
+        query+=1
+        j=record["edge"]
+        root=int(adaptive and any(0 in es[i] for i in d))
+        if root!=record["root"]:
+            raise ValueError("adaptive root drift")
+        feasible=[t for t in trees[root] if j in t and not d.intersection(t)]
+        values=[sum(c[i] for i in t) for t in feasible]
+        v=min(values)
+        vt=frozenset(record["tree"])
+        if v!=record["bound"] or vt not in feasible or sum(c[i] for i in vt)!=v:
+            raise ValueError("wrong forced 1-tree price or witness")
+        if record["excluded"]!=(v>U):
+            raise ValueError("wrong strict decision")
+        if v>U:
+            d=d|{j}
+            pos=0
+        else:
+            pos+=1
+    replay(n,d,f,[])  # every terminal result closed in logical mode
+    if not (cap is not None and query==cap) and pos!=len(es)-len(d)-len(f):
+        raise ValueError("query order not exhausted at end")
+    if sorted(d)!=receipt["out"] or sorted(f)!=receipt["forced"]:
+        raise ValueError("bad final state")
+    if protected.intersection(d):
+        raise ValueError("unsafe exclusion")
+    return True

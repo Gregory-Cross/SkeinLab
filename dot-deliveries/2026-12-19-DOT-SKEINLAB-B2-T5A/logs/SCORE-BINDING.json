@@ -1,0 +1,10 @@
+{
+  "freeze_commit": "b7ab9c25d2bbe88c0b8e664e013cda4b7f7a6ed7",
+  "dev_X_sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+  "dev_features_sha256": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+  "ap_sha256": "cced282c8e2b4b2e7c84dfcf47259fba20613616dbd0481ed8f500d51ff692e4",
+  "emitter_receipts_sha256": "dfad1c4c2857cf5467e39effec5a0983ccb7741ca492c138c0e27980714d512b",
+  "ap_totals_sha256": "51495e1bf807ce8bdd97dc89aa39440129d69c48f98551d255e2353a18a19ccd",
+  "corr_sha256": "2fb62bf4d200fca8620d4c21c9e0b06ddf0141336cf279c25945dfe348a3c685",
+  "lp_labels_audit_sha256": "00d48bbbfa035db3c6f6524b74776ce10889ce5a1b404b97d4cc07556cf819fa"
+}

@@ -1,0 +1,1 @@
+{"status": "PASS", "planted_rules_found": 1, "protected_false_exact": 1, "checks": ["zero-FP true conjunction", "one-protected-edge refusal", "integer cut at tied score", "missing permanently unavailable", "bitset round-trip", "all four contexts equivariant on relabel x11 case", "empty residual contexts abstain"]}

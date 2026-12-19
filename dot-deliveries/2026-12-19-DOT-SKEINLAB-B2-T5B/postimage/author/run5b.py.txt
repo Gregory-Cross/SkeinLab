@@ -1,0 +1,139 @@
+"""Frozen development-only comparison and exact hot-to-cold leakage diagnostics."""
+import argparse
+import csv
+from fractions import Fraction
+import json
+from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+from time import perf_counter_ns
+import numpy as np
+from emit5b import NAMES,FAMILIES,KINDS,TEMPS,profile_emit,boltzmann
+from check5b import check
+
+def lerp_auc(y,x):
+    # Tie-group AP, not a pooled row-order ranking.
+    ix=np.argsort(-x,kind="stable")
+    y=y[ix]; x=x[ix]
+    ends=np.r_[np.flatnonzero(x[:-1]!=x[1:]),x.size-1]
+    w=np.cumsum(y,dtype=np.int64)[ends]
+    return float(np.sum(w*np.diff(np.r_[0,w])/(ends+1))/w[-1])
+
+def worker(job):
+    costs,n,u,v=job
+    a=np.zeros((n,n),dtype=np.int64)
+    a[u,v]=a[v,u]=costs
+    start=perf_counter_ns(); f,vis,spans=profile_emit(a)
+    return f,perf_counter_ns()-start,vis,spans
+
+def matrix_corr(old,new):
+    p,q=old.shape[1],new.shape[1]
+    C=np.full((q,p),np.nan)
+    gg={}
+    for j in range(q):
+        gg.setdefault(np.packbits(np.isfinite(new[:,j])).tobytes(),[]).append(j)
+    for _,js in gg.items():
+        goodnew=np.isfinite(new[:,js[0]])
+        mnew=new[goodnew,:][:,js]
+        ms=mnew.mean(axis=0)
+        sd=np.sqrt(((mnew-ms)**2).sum(axis=0))
+        for j in range(0,p,25):
+            raw=np.asarray(old[:,j:j+25],dtype=np.float64)
+            x=raw[goodnew]
+            finite=np.isfinite(x); nz=finite.sum(axis=0); xa=np.where(finite,x,0)
+            avg=xa.sum(axis=0)/np.maximum(1,nz)
+            # Match both x and y to finite pairs. Most catalogue features are all finite.
+            xc=np.where(finite,x-avg,0)
+            sx=np.sqrt((xc**2).sum(axis=0))
+            cov=xc.T@(mnew-ms)
+            if finite.all():
+                d=sx[:,None]*sd
+            else:
+                yn=finite.T@mnew
+                yd=finite.T@(mnew**2)
+                d=sx[:,None]*np.sqrt(np.maximum(0, yd-yn**2/np.maximum(1,nz[:,None])))
+            with np.errstate(invalid="ignore",divide="ignore"):
+                C[js,j:j+25]=(cov/d).T
+    return np.clip(C,-1,1)
+
+def rat(x,scale=10**12):
+    # Deterministic exact displayed score lattice for reporting, no use in certificate arithmetic.
+    return int(round(x*scale))
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("bench");p.add_argument("out"); p.add_argument("--jobs",type=int,default=2)
+    args=p.parse_args(); root=Path(args.bench); out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
+    check(); assert (root/"dev"/"READY.json").exists()
+    dev=dict(np.load(root/"dev"/"bench.npz",allow_pickle=False))
+    blocks=[slice(int(a),int(b)) for a,b in zip(dev["offsets"],dev["offsets"][1:])]
+    jobs=[(dev["costs"][s],int(n),dev["u"][s],dev["v"][s]) for n,s in zip(dev["n"],blocks)]
+    start=perf_counter_ns()
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        measurements=list(pool.map(worker,jobs,chunksize=12))
+    new=np.concatenate([x[0] for x in measurements]); assert new.shape==(len(dev["u"]),len(NAMES))
+    meta=[{"name":name,"column":name,"family":f,"kind":k,"unit":"dimensionless","scale_invariant":True,"relabel_invariant":j!=1,"eligible":j!=1,"rule_eligible":j!=1,"notes":"No labels or exact optimizer; equivalent labels may be unavailable under refusal","eligibility_reason":("orbit size exact if completed; search-cap availability is not invariant" if j==1 else "formula equivariant; no named vertex tie-break"),"missing":"NaN; rule must abstain"} for j,(name,f,k) in enumerate(zip(NAMES,FAMILIES,KINDS))]
+    with open(out/"features5b.tmp.npz","wb") as f:
+        np.savez_compressed(f,X=new,names=np.array(NAMES),eligible=np.array([r["eligible"] for r in meta]))
+    (out/"features5b.tmp.npz").replace(out/"features5b.npz")
+    np.save(out/"features5b.npy",new,allow_pickle=False)
+    (out/"features5b-metadata.json").write_text(json.dumps(meta,indent=2)+"\n")
+    available=[]
+    with open(out/"INSTANCE-AP.csv","w") as file:
+        w=csv.writer(file);w.writerow(["id","family","n","column","valid","hard_e","protected","control_ap_1e12","ap_hi_1e12","ap_lo_1e12","emit_ns","orbit_nodes"])
+        for j,(s,key,fam,n,raw) in enumerate(zip(blocks,dev["ids"],dev["families"],dev["n"],measurements)):
+            mask=~dev["screen"][s]
+            for c,col in enumerate(NAMES):
+                x=new[s,c]; use=mask & np.isfinite(x); y=dev["hard"][s][use]
+                a=b=base=""
+                if y.any() and (~y).any():
+                    # Costs comparator, relabel-invariant within-instance, no fitted labels.
+                    orig=dev["costs"][s][use]
+                    base,a,b=map(rat,(lerp_auc(y,orig),lerp_auc(y,x[use]),lerp_auc(y,-x[use])))
+                    available.append((col,int(base),int(a),int(b)))
+                w.writerow([key,fam,n,col,use.sum(),y.sum(),(~y).sum(),base,a,b,raw[1],raw[2]])
+    with open(out/"TIMING.csv","w") as f:
+        w=csv.writer(f);w.writerow(["id","emit_ns","orbit_nodes","orbit_completed","landscape_applicable","cones_applicable","symmetry_ns","landscape_ns","cones_ns"])
+        for i,(x,t,vis,spans) in enumerate(measurements):
+            w.writerow([dev["ids"][i],t,vis,np.isfinite(x[:,1]).all(),np.isfinite(x[:,2]).all(),np.isfinite(x[:,8]).all(),*spans])
+    C=matrix_corr(np.load(root/"dev"/"X.npy",mmap_mode="r"),new)
+    with open(out/"OLD-CORRELATIONS.csv","w") as f:
+        w=csv.writer(f);w.writerow(["column",*range(C.shape[1])])
+        for j,n in enumerate(NAMES):w.writerow([n,*C[j]])
+    with open(out/"SUMMARY.csv","w") as f:
+        w=csv.writer(f);w.writerow(["column","kind","rows","scored_instances","direction","macro_ap","control_ap","headroom_lift","wins","ties","losses","old_nearest_abs_index","old_nearest_abs_r","descriptive_bar"])
+        for j,(n,k) in enumerate(zip(NAMES,KINDS)):
+            a=np.asarray([(b,h,l) for m,b,h,l in available if m==n],dtype=np.int64)
+            if a.size:
+                for ix in (1,2):
+                    x=a[:,ix]; b=a[:,0]; ma=float(x.mean()/10**12); ba=float(b.mean()/10**12)
+                    h=(ma-ba)/(1-ba) if ba<1 else np.nan
+                    near=int(np.nanargmax(abs(C[j]))) if np.any(np.isfinite(C[j])) else -1
+                    r=float(abs(C[j,near])) if near>=0 else np.nan
+                    w.writerow([n,k,np.isfinite(new[:,j]).sum(),len(a),"hi" if ix==1 else "lo",ma,ba,h,(x>b).sum(),(x==b).sum(),(x<b).sum(),near,r,bool(h>=.01 and r<.98)])
+    rd=root/"random"
+    assert (rd/"READY.json").exists()
+    random=dict(np.load(rd/"bench.npz",allow_pickle=False))
+    phys=np.full((len(random["u"]),len(TEMPS)),np.nan)
+    with open(out/"PHYSICS.csv","w") as f, open(out/"PHYSICS-MARGINALS.csv","w") as g:
+        w=csv.writer(f);v=csv.writer(g)
+        w.writerow(["id","n","q","E_protected_concordant","E_protected_tied","E_protected_total","O_R_concordant","O_R_tied","O_R_total","E_mass_mean","O_mass_mean","R_mass_mean","emit_ns"])
+        v.writerow(["id","n","q","u","v","label","marginal_num","marginal_den"])
+        for i,(s,t) in enumerate(zip(random["offsets"],random["offsets"][1:])):
+            sz=slice(int(s),int(t)); co=random["costs"][sz]; n=int(random["n"][i]); ident=random["ids"][i]
+            if random["families"][i]!="random-q3":continue
+            label=random["labels"][sz]; ts=perf_counter_ns(); ans=boltzmann(co,n); ns=perf_counter_ns()-ts
+            phys[sz]=np.asarray(ans,dtype=float).T
+            for q,vv in zip(TEMPS,ans):
+                by=[[x for x,a in zip(vv,label) if a==j] for j in range(3)]
+                def count(lo,hi):return sum(a<b for a in lo for b in hi),sum(a==b for a in lo for b in hi),len(lo)*len(hi)
+                w.writerow([ident,n,f"{q[0]}/{q[1]}",*count(by[0],by[1]+by[2]),*count(by[1],by[2]),*[str(sum(z)/len(z)) if z else "" for z in by],ns])
+                for a,b,lab,x in zip(random["u"][sz],random["v"][sz],label,vv):
+                    v.writerow([ident,n,f"{q[0]}/{q[1]}",a,b,lab,x.numerator,x.denominator])
+    if (rd/"X.npy").is_file():
+        Pr=matrix_corr(np.load(rd/"X.npy",mmap_mode="r"),phys)
+        with open(out/"PHYSICS-OLD-CORRELATIONS.csv","w") as f:
+            w=csv.writer(f);w.writerow(["fugacity",*range(Pr.shape[1])])
+            for q,row in zip(TEMPS,Pr): w.writerow([f"{q[0]}/{q[1]}",*row])
+    print(json.dumps({"cases":len(blocks),"cols":len(NAMES),"edges":len(new),"wall_ns":perf_counter_ns()-start},sort_keys=True))
+
+if __name__=="__main__":main()

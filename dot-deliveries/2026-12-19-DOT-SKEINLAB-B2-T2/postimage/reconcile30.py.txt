@@ -1,0 +1,106 @@
+"""Read-only replay on named finite cases; never elevates the rule to a certificate."""
+import argparse
+import csv
+from collections import Counter
+from fractions import Fraction
+import gzip
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+from rules30 import dump, dense, bytesha
+
+def aud_counterexamples(path,base):
+    sys.path.insert(0,str(base/'study'))
+    import labels25
+    rec=json.loads((path/'falsification.json').read_text())['records']
+    result={}
+    for rid,rr in rec.items():
+        if rr['status']!='killed':continue
+        ce=rr['counterexample']
+        if ce['pool']=='adversarial':
+            graph=ce['graph'];e=tuple(ce['edge']);yp=ce['edge_label']
+        else:
+            graph=dense(ce['costs'],ce['n']).tolist();e=(ce['u'],ce['v']);yp=ce['optimal_label']
+        values=labels25.exhaustive(graph);n=len(graph);u,v=np.triu_indices(n,1)
+        j=next(i for i,(a,b) in enumerate(zip(u,v,strict=True)) if (a,b)==e)
+        yy=values['labels'][j]
+        assert yy==yp and yy!=0
+        if ce['pool']=='adversarial':
+            assert values['opt']==ce['exact_opt'] and values['count']==ce['opt_count']
+        result[rid]={'u':e[0],'v':e[1],'n':n,'opt':values['opt'],'opt_count':values['count'],
+                     'edge_opt_count':values['counts'][j],'label':yy}
+    return result
+
+def reconcile(path, bench, t1, base):
+    fs=json.loads((path/'falsification.json').read_text())['records']
+    proof={}
+    input_dig={}
+    verified_case_ledgers=[]
+    for ff in sorted((t1/'logs').glob('case-*.json')):
+        item=json.loads(ff.read_text()); key=item['case'][0]
+        input_dig[ff.name]=bytesha(ff)
+        rows={tuple(r['edge']):r for r in item['rows']}
+        proof[key]=(item['U'],rows)
+        verified_case_ledgers.append(key)
+    d=dict(np.load(bench/'dev'/'bench.npz',allow_pickle=False))
+    groups={str(k):i for i,k in enumerate(d['ids'])}
+    t1p={'verified_case_ledgers':verified_case_ledgers,'t1_sources':input_dig,'by_rule':{}}
+    for key,z in fs.items():
+        t1p['by_rule'][key]={'status':z['status'],'attempts':[],'on_t1_panel':[]}
+    todo={rid:[] for rid,z in fs.items() if z['status']=='finite-survivor'}
+    with open(path/'dev-firing.csv',newline='',encoding='utf-8') as f:
+        for r in csv.DictReader(f):
+            if r['hard_E']!='1':continue
+            rid=r['rule']; ix=int(r['row'])
+            assert d['labels'][ix]==0 and d['hard'][ix]
+            e=(int(r['u']),int(r['v']))
+            k=r['case_id']
+            if k in proof:
+                U,rows=proof[k]
+                z=rows.get(e)
+                if z is not None:
+                    t1p['by_rule'][rid]['on_t1_panel'].append({'id':k,'edge':e,
+                        'certified_forced_S':z['s'] is not None and Fraction(z['s']['bound'])>U,
+                        'verified_2_exchange':bool(z.get('x2')),
+                        'verified_3_exchange':bool(z.get('x3',{}).get('witness'))})
+            if rid in todo and len(todo[rid])<3:
+                if not any(k==x[0] for x in todo[rid]):todo[rid].append((k,e,ix))
+    if any(todo.values()):
+        sys.path.insert(0,str(t1/'scratch'))
+        import run_t1
+        import check_t1
+        _,W,B,K=run_t1.install25(base)
+        cache={}
+        for rid, items in todo.items():
+            for k,e,ix in items:
+                if (k,e) not in cache:
+                    g=groups[k];l,h=d['offsets'][g:g+2]
+                    D=dense(d['costs'][l:h],int(d['n'][g]));ct=tuple(tuple(map(int,r)) for r in D)
+                    t=tuple(W.incumbent(D)[0]);U=check_t1.price(ct,t)
+                    rece=B.analyze(D,t,target_budget=0)['receipts']
+                    v=K.verify(D,t,rece)
+                    assert int(v['cheap'][ix-l])==0
+                    rows=sorted(set(('S',sum(1<<i for i in M),())
+                               for M,T in rece['lp']['rows'] if not T))
+                    cert,x,stat,tries,_=run_t1.force_s(D,ct,t,int(ix-l),rows)
+                    if cert is not None: check_t1.verify_lp(ct,e,t,cert)
+                    prior2=run_t1.classic2(ct,e,t)
+                    prior3=run_t1.classic3(ct,e,t)
+                    cache[k,e]={'id':k,'n':len(D),'edge':e,'costs':d['costs'][l:h].tolist(),
+                       'incumbent_cost':int(U),'tour':t,'subtour_status':stat,
+                       'subtour_certificate':cert,'subtour_attempts':tries,
+                       'subtour_proves':cert is not None and Fraction(cert['bound'])>U,
+                       'two_exchange_witness':prior2,'three_exchange':prior3}
+                t1p['by_rule'][rid]['attempts'].append(cache[k,e])
+    t1p['independent_bruteforce_counterexamples']=aud_counterexamples(path,base)
+    t1p['universal_reduction_proved']=False
+    dump(path/'CERTIFICATE-OVERLAP.json',t1p)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--bench',type=Path,required=True);p.add_argument('--pinned-base',type=Path,required=True)
+    p.add_argument('--t1',type=Path,required=True);a=p.parse_args()
+    reconcile(a.out,a.bench,a.t1,a.pinned_base)

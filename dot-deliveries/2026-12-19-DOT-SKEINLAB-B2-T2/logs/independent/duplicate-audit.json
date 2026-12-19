@@ -1,0 +1,9 @@
+{
+  "actual_removals": 224,
+  "card0027_historical_groups_match": true,
+  "constants": 53,
+  "exact_duplicate_groups": 168,
+  "exact_matches_all_rows": true,
+  "method": "Canonical little-endian float32 hashing plus full equality for every recorded alias.",
+  "participants": 392
+}

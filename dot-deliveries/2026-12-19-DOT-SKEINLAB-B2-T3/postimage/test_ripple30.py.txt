@@ -1,0 +1,88 @@
+from copy import deepcopy
+from itertools import combinations
+import unittest
+from boundfixture30 import fixture,masks
+from fixturecheck30 import verify as fixture_verify
+from ripple30 import setup,propagate
+from ripplecheck30 import replay
+
+class RippleTest(unittest.TestCase):
+    def test_hamilton_cycle_tie(self):
+        edge,_,_=setup(4)
+        costs=[1]*len(edge)
+        for order in ["lex","rev"]:
+            r=fixture(4,costs,order,True)
+            self.assertEqual(r["out"],[])
+            self.assertEqual(r["forced"],[])
+
+    def test_nonmonotone_uncapped(self):
+        weights=[3,6,1,7,13,13,7,12,12,11]
+        self.assertEqual(fixture(5,weights,"lex",True)["out"],[1,3,4,5,9])
+        self.assertEqual(fixture(5,weights,"rev",True)["out"],[3,5])
+        self.assertEqual(fixture(5,weights,"lex",False)["out"],fixture(5,weights,"rev",False)["out"])
+
+    def test_bound_query_before_logic_refused(self):
+        c=[3,6,1,7,13,13,7,12,12,11]
+        r=fixture(5,c,"lex",True)
+        self.assertTrue(fixture_verify(5,c,r,range(10),True))
+        corrupted=deepcopy(r)
+        order=corrupted["checks"]
+        i=next(j for j,check in enumerate(order) if "logic" in check)
+        self.assertEqual(order[i+1]["edge"],0)
+        order[i:i+2]=order[i:i+2][::-1]
+        with self.assertRaisesRegex(ValueError,"still has"):
+            fixture_verify(5,c,corrupted,range(10),True)
+
+    def test_capped_n4(self):
+        weights=[1,9,1,1,9,1]  # 4-cycle 0-1-2-3-0, diagonals are indices 1,4
+        self.assertEqual(fixture(4,weights,"lex",False,1)["out"],[])
+        self.assertEqual(fixture(4,weights,(1,0,2,3,4,5),False,1)["out"],[1,4])
+        self.assertEqual(fixture(4,weights,"lex",False,0)["out"],[])
+
+    def test_refusals(self):
+        # A proper forced path, plus a distinct spanning path.
+        n=5
+        es,ix,_=setup(n)
+        f0=tuple([ix[0,1],ix[1,2]])
+        d,f,trace=propagate(n,(),f0)
+        self.assertEqual(replay(n,(),f0,trace),(d,f))
+        self.assertTrue(any(op[0]=="p" for op in trace))
+        bad=[("p",ix[0,2],(0,1,4,2)),("p",ix[0,2],(0,1,0,2)),
+             ("p",ix[0,3],(0,1,2)),("p",ix[0,4],(0,1,2,3,4)),
+             ("f",ix[0,3],3),("d",ix[0,3],0),("g",ix[0,3],0),
+             ("d",ix[0,3],4),("d",f0[0],1),("d",True,1)]
+        for event in bad:
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                replay(n,(),f0,[event]+trace)
+        with self.assertRaises(ValueError):
+            replay(n,(),f0,trace[:-1])
+        with self.assertRaises(ValueError):
+            replay(n,(0,0),(),[])
+        with self.assertRaises(ValueError):
+            replay(n,(0,),(0,),[])
+        full=tuple(ix[j] for j in [(0,1),(1,2),(2,3),(3,4)])
+        a,b,t=propagate(n,(),full)
+        self.assertEqual(replay(n,(),full,t),(a,b))
+        self.assertNotIn(ix[0,4],a)  # closes the actual Hamiltonian cycle
+
+    def test_five_vertex_all_compatible_seeds(self):
+        es,tours,_=masks(5)
+        def subs(s):
+            for k in range(len(s)+1):
+                for t in combinations(s,k):
+                    yield t
+        seed_t=tours[0]  # relabelling covers all fixed-tour choices
+        for d0 in subs(sorted(set(range(len(es)))-set(seed_t))):
+            for f0 in subs(seed_t):
+                compatible=[set(t) for t in tours if not set(d0).intersection(t) and set(f0).issubset(t)]
+                assert compatible
+                res=[]
+                for q in ("lex","rev","random"):
+                    d,f,tr=propagate(5,d0,f0,q,1901)
+                    self.assertEqual(replay(5,d0,f0,tr),(d,f))
+                    self.assertTrue(all(not d.intersection(t) and f<=t for t in compatible))
+                    res.append((d,f))
+                self.assertEqual(res[0],res[1])
+                self.assertEqual(res[0],res[2])
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,0 +1,84 @@
+import json
+import tempfile
+import numpy as np
+from rules30 import (Bench, S, MISSING, ordinals, atom_opts, evaluate,
+                     engine, selected, support, show_support)
+
+def setup():
+    n=4
+    u,v=np.triu_indices(n,1)
+    # Each singleton threshold sees a protected edge. Their positive intersection
+    # names one hard E. The repeats make interact fit defined without changing
+    # exact combinatorics.
+    z=np.array([[2,2],[2,0],[0,2],[0,0],[0,0],[0,0]],float)
+    target=np.array([0,1,2,1,2,0],np.uint8)
+    g=60
+    b={'costs':np.tile([1,3,3,2,2,1],g),'offsets':np.arange(g+1)*6,
+       'n':np.full(g,n),'labels':np.tile(target,g),'hard':np.tile([1,0,0,0,0,0],g).astype(bool)}
+    meta=[{'name':'A','kind':'tree','family':'treeA','block':'S'},
+          {'name':'B','kind':'geometric_embedding','family':'geometryB','block':'F'}]
+    return b,np.tile(z,(g,1)),meta
+
+def run():
+    b,x,m=setup()
+    B=Bench(b,[x],m)
+    with tempfile.TemporaryDirectory() as o:
+        result=engine(B,[0,1],o)
+    hits=0
+    for rule in result['locked_multi_rules']:
+        h=evaluate(B,rule)
+        if int((h&B.hard).sum())==60 and not (h&B.protected).any():
+            hits+=1
+    assert hits>=1,result
+    rule=result['locked_multi_rules'][0]
+    good=evaluate(B,rule)
+    assert int(good.sum())==60 and not np.any(good & B.protected)
+    b2={**b,'labels':b['labels'].copy(),'hard':b['hard'].copy()}
+    b2['labels'][0]=1
+    b2['hard'][0]=False
+    B2=Bench(b2,[x],m)
+    false=good&B2.protected
+    assert list(np.flatnonzero(false))==[0]
+    # Refusal should rely on exact target labels, not how training guessed them.
+    refused=evaluate(B2,rule)&B2.protected
+    assert refused.sum()==1
+    with tempfile.TemporaryDirectory() as q:
+        result2=engine(B2,[0,1],q)
+    assert not any(r['atoms']==rule['atoms'] for r in selected(result2))
+    # Tie-aware exact cut never divides a score bucket.
+    x1=np.array([1,1,3,5,MISSING],np.int16)
+    t=atom_opts(x1,np.array([1,0,1,1,0],bool),np.array([0,1,0,0,1],bool))
+    safe=[q for q in t if q[0]=='>=' and q[3]==0]
+    assert max(q[2] for q in safe)==2
+    assert 0 not in [q[2] for q in safe]
+    r=ordinals(np.array([[3,3,np.nan,1,np.inf]]))
+    assert r.tolist()==[[S//4,S//4,MISSING,0,MISSING]]
+    assert np.array_equal(show_support(support(good),len(good)),good)
+    # Endpoint and tied partner context invariance under switch induced by
+    # n=5 vertex relabelling, and physical rescaling of edge weights.
+    n=5;u,v=np.triu_indices(n,1);E=len(u)
+    D=np.zeros((n,n),int); D[u,v]=[3,2,2,4,1,2,5,4,6,4];D[v,u]=D[u,v]
+    X=D[u,v,None].astype(float)
+    d={'costs':D[u,v],'offsets':[0,E],'n':[n],'labels':np.zeros(E),
+       'hard':np.ones(E,bool)}
+    Q=Bench(d,[X],[m[0]])
+    p=[3,0,4,2,1]
+    D2=D[np.ix_(p,p)]*11
+    Q2=Bench(dict(d,costs=D2[u,v]),[D2[u,v,None].astype(float)],[m[0]])
+    K=np.zeros_like(D);K[u,v]=np.arange(E);K[v,u]=K[u,v]
+    ip=K[np.array(p)[u],np.array(p)[v]]
+    from rules30 import CTX,score
+    for reducer in CTX:
+        r1=score(Q,{'left':['A',reducer]})
+        r2=score(Q2,{'left':['A',reducer]})
+        assert np.array_equal(r1[ip],r2),reducer
+    for reducer in CTX:
+        if reducer=='self':continue
+        assert (Q.context(Q.ranks(X.ravel()),reducer,np.zeros(E,bool))==MISSING).all()
+    print(json.dumps({'status':'PASS','planted_rules_found':hits,'protected_false_exact':1,
+      'checks':['zero-FP true conjunction','one-protected-edge refusal','integer cut at tied score',
+        'missing permanently unavailable','bitset round-trip','all four contexts equivariant on relabel x11 case',
+        'empty residual contexts abstain']}))
+
+if __name__=='__main__':
+    run()

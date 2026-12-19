@@ -1,0 +1,126 @@
+"""Public per-case bitmaps check every advisory firing count; full firing CSV separately."""
+import argparse,csv,hashlib,json
+from collections import defaultdict,Counter
+from pathlib import Path
+from zipfile import ZipFile,ZIP_DEFLATED,ZipInfo
+
+LIMIT=80*1024
+
+def prepare(source,output,arm):
+    path=source/f"RESIDUAL-{arm}.csv"
+    groups=defaultdict(dict); seen=set(); ns={}
+    with path.open() as f:
+        for row in csv.DictReader(f):
+            s,r,n,u,v,y=(row[k] for k in ("id","rule","n","u","v","label"))
+            n,u,v,y=map(int,(n,u,v,y))
+            if not (0<=u<v<n and y in (0,1,2)):
+                raise ValueError("bad firing row")
+            if s in ns and ns[s]!=n:
+                raise ValueError("n inconsistency")
+            ns[s]=n
+            p=u*n-u*(u+1)//2+v-u-1
+            if (s,p,r) in seen:
+                raise ValueError("duplicate firing row")
+            seen.add((s,p,r))
+            if r not in groups[s]:
+                groups[s][r]=[0,0,0,0]
+            A=groups[s][r]
+            oe,re=map(int,(row["original"],row["residual"]))
+            if oe:
+                if y:
+                    raise ValueError("original context admitted protected edge")
+                A[0]|=1<<p
+            if re:
+                A[1+y]|=1<<p
+    buf=bytearray(); shard=0
+    for s in sorted(groups):
+        line=[s,ns[s],[[r,*[format(i,"x") for i in a]] for r,a in sorted(groups[s].items())]]
+        raw=(json.dumps(line,separators=(",",":"))+"\n").encode()
+        if len(raw)>LIMIT:
+            raise ValueError("case row too large")
+        if len(raw)+len(buf)>LIMIT:
+            (output/f"SHOTS-{arm}-{shard:02d}.jsonl").write_bytes(buf)
+            buf=bytearray(); shard+=1
+        buf.extend(raw)
+    (output/f"SHOTS-{arm}-{shard:02d}.jsonl").write_bytes(buf)
+
+def aggregate(output,arm):
+    score=defaultdict(Counter); union=Counter(); seen=set()
+    for p in sorted(output.glob(f"SHOTS-{arm}-*.jsonl")):
+        for line in p.read_text().splitlines():
+            s,n,rules=json.loads(line)
+            if s in seen:
+                raise ValueError("duplicate case")
+            seen.add(s); masks=[0,0,0,0]
+            rule_seen=set()
+            for rule,*data in rules:
+                if rule in rule_seen:
+                    raise ValueError("duplicate rule")
+                rule_seen.add(rule)
+                vals=[int(x,16) for x in data]
+                if len(vals)!=4 or any(not 0<=v<1<<(n*(n-1)//2) for v in vals):
+                    raise ValueError("bad masks")
+                for i,v in enumerate(vals):
+                    masks[i]|=v
+                a,e,o,r=vals
+                if (e&o)|(e&r)|(o&r)|(a&(o|r)):
+                    raise ValueError("contradictory labels")
+                b=e|o|r
+                C=dict(original_E=a.bit_count(),residual_E=e.bit_count(),residual_O=o.bit_count(),
+                       residual_R=r.bit_count(),both=(a&b).bit_count(),
+                       original_only=(a&~b).bit_count(),residual_only=(b&~a).bit_count())
+                score[rule].update(C)
+            a,e,o,r=masks
+            if (e&o)|(e&r)|(o&r)|(a&(o|r)):
+                raise ValueError("contradictory labels between rules")
+            b=e|o|r
+            union.update(dict(original_E=a.bit_count(),residual_E=e.bit_count(),residual_O=o.bit_count(),
+                              residual_R=r.bit_count(),both=(a&b).bit_count(),original_only=(a&~b).bit_count(),
+                              residual_only=(b&~a).bit_count(),firing_cases=len([b]) if b else 0))
+    return {"union":dict(union),"rules":{k:dict(v) for k,v in sorted(score.items())}}
+
+def write_json(p,value):
+    p.write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
+
+def make_archive(source,output,archive):
+    def digest(data):
+        return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+    bindings={}
+    with ZipFile(archive,"w",compression=ZIP_DEFLATED,compresslevel=9) as z:
+        for arm in ("BASE","EXPANDED"):
+            name=f"RESIDUAL-{arm}.csv"
+            data=(source/name).read_bytes()
+            bindings[name]=digest(data)
+            zi=ZipInfo(name)
+            zi.compress_type=ZIP_DEFLATED; z.writestr(zi,data)
+        zi=ZipInfo("SHA256-MEMBERS.json")
+        zi.compress_type=ZIP_DEFLATED
+        z.writestr(zi,json.dumps(bindings,sort_keys=True,indent=2)+"\n")
+    with ZipFile(archive) as z:
+        if z.testzip() is not None:
+            raise ValueError("archive failed")
+        for k,v in bindings.items():
+            assert digest(z.read(k))==v
+    write_json(output/"RESIDUAL-FIRINGS-PRIVATE.json",{"archive":archive.name,
+        **digest(archive.read_bytes()),"members":bindings})
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("public",type=Path)
+    p.add_argument("--raw",type=Path)
+    p.add_argument("--archive",type=Path)
+    q=p.parse_args(); check={}
+    for arm in ("BASE","EXPANDED"):
+        if q.raw is not None:
+            prepare(q.raw,q.public,arm)
+        check[arm]=aggregate(q.public,arm)
+        if q.raw is not None:
+            ref=json.loads((q.raw/f"RESIDUAL-{arm}.json").read_text())
+            for rr in ref["rules"]:
+                got=check[arm]["rules"][rr["rule"]]
+                assert all(rr[k]==v for k,v in got.items())
+    if q.archive is not None:
+        if q.raw is None:
+            raise ValueError("private archive needs raw receipts")
+        make_archive(q.raw,q.public,q.archive)
+    print(json.dumps(check,sort_keys=True,indent=2))

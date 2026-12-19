@@ -1,0 +1,17 @@
+column,old_column,r
+refinement_edge_cell_fraction,748,-0.900815623147649
+automorphism_edge_orbit_fraction,748,-0.9041537817586486
+nn_multistart_edge_frequency,91,0.7701124602505669
+two_opt_edge_frequency,931,0.9087187635244918
+or1_edge_frequency,931,0.8911779989913065
+mixed_edge_frequency,931,0.9231507400019611
+mixed_best_start_frequency,931,0.8962191455458878
+mixed_best_endpoint_basin_fraction,931,0.8825771167443432
+kalmanson_incident_defect,502,0.4595083084981737
+kalmanson_mean_defect,160,0.7490198774677879
+demidenko_incident_defect,648,0.2833841826207017
+demidenko_mean_defect,818,0.7519721056508262
+supnick_incident_defect,51,-0.2940501627069008
+supnick_mean_defect,472,0.7296672600073139
+monge_incident_defect,443,0.30483540008454224
+monge_mean_defect,648,0.6919070948215561

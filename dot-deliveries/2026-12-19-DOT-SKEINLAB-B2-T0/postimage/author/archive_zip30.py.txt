@@ -1,0 +1,55 @@
+"""Split one zstd stream into 44 MiB payloads in ordinary stored ZIPs."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+import zipfile
+
+def digest(path):
+    h=sha256()
+    with path.open('rb') as f:
+        for b in iter(lambda:f.read(1<<20),b''):h.update(b)
+    return {'bytes':path.stat().st_size,'sha256':h.hexdigest()}
+
+def pack(root,path):
+    width=44<<20;files=[];joined=sha256();total=0
+    for i,data in enumerate(iter(lambda:sys.stdin.buffer.read(width),b'')):
+        name=f'SkeinLab-0030-T0-private-{i+1:03}.zip'
+        payload=f'SkeinLab-0030-T0-private.tar.zst.part-{i+1:03}'
+        f=root/name
+        joined.update(data);total+=len(data)
+        zi=zipfile.ZipInfo(payload);zi.compress_type=zipfile.ZIP_STORED
+        with zipfile.ZipFile(f,'x') as w:w.writestr(zi,data)
+        files.append({'path':name,**digest(f),'payload':payload,'payload_sha256':sha256(data).hexdigest(),'payload_bytes':len(data)})
+    if not files:raise ValueError('empty transport stream')
+    manifest={'claim':'SOURCE','format':'Each ZIP holds one uncompressed segment of a single TAR/Zstandard stream. Extract each payload, then join ascending numeric suffix.',
+              'joined_sha256':joined.hexdigest(),'bytes':sum(x['bytes'] for x in files),
+              'joined_bytes':total,'parts':files}
+    path.write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+    print('ZIP transport parts:',len(files),'joined bytes:',total,flush=True)
+
+def emit(root):
+    M=json.loads((root/'ARCHIVES.json').read_text(encoding='utf-8'))
+    seen=set();joined=sha256();N=0
+    if len(M['parts'])!=len(list(root.glob('*.zip'))):raise ValueError('extra ZIP transport member')
+    for i,e in enumerate(M['parts']):
+        f=root/e['path'];p=e['payload'];d=digest(f)
+        if (d['bytes']!=e['bytes'] or d['sha256']!=e['sha256'] or f.name in seen or
+            not p.endswith(f'part-{i+1:03}')):raise ValueError('invalid ZIP transport binding')
+        seen.add(f.name)
+        with zipfile.ZipFile(f) as z:
+            if z.namelist()!=[p] or z.getinfo(p).compress_type!=zipfile.ZIP_STORED:
+                raise ValueError('unexpected ZIP transport payload')
+            # ZipFile.read checks CRC as it consumes the whole compressed-stream segment.
+            data=z.read(p)
+        if len(data)!=e['payload_bytes'] or sha256(data).hexdigest()!=e['payload_sha256']:
+            raise ValueError('part payload binding changed')
+        joined.update(data);N+=len(data)
+        sys.stdout.buffer.write(data)
+    if N!=M['joined_bytes'] or joined.hexdigest()!=M['joined_sha256']:
+        raise ValueError('joined stream binding changed')
+
+if __name__=='__main__':
+    if sys.argv[1]=='pack':pack(Path(sys.argv[2]),Path(sys.argv[3]))
+    elif sys.argv[1]=='emit':emit(Path(sys.argv[2]))
+    else:raise ValueError('operation')

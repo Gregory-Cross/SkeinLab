@@ -1,0 +1,38 @@
+"""Replay complete certificate stream with independent checker only."""
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import struct
+import sys
+
+from join30_check import require, verify
+
+def replay(base,path):
+    sys.path.insert(0,str(base/"lib"))
+    from bounds18_check import verify as old_verify
+    count = 0
+    same = 0
+    fixed = 0
+    whole = 0
+    for line in path.open():
+        o = json.loads(line)
+        C = o["C"]
+        n = len(C)
+        raw = b"\x02"+struct.pack("<I",n)+b"".join(struct.pack("<q",x)
+                                                   for row in C for x in row)
+        require(sha256(raw).hexdigest()==o["case"],"certificate cost binding")
+        old = old_verify(C,o["screen_tour"],o["screen_proof"])
+        exclude = [j for j,q in enumerate(old["cheap"]) if q]
+        require(exclude==o["closed_screen_edges"] and not o["screen_proof"]["forced"],
+                "unverified support mask")
+        E = tuple(e for j,e in enumerate(combinations(range(n),2)) if j not in exclude)
+        verify(C,E,o["proof"])
+        same += sum(row[3] for row in o["proof"]["rows"])
+        fixed += sum(row[4] for row in o["proof"]["rows"])
+        whole += sum(row[5] for row in o["proof"]["rows"])
+        count += 1
+    print(f"rechecked={count} same_state={same} fixed_complement={fixed} fixed_piece={whole}")
+
+if __name__=="__main__":
+    replay(*map(Path,sys.argv[1:]))

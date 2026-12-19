@@ -1,0 +1,2428 @@
+{
+  "coverage_any_edges": 283,
+  "coverage_multi_edges": 283,
+  "elapsed_ns": 12958002218,
+  "hard": 26506,
+  "largest_any_rules": [
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 97,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 92,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__ultrametric__single_link_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge"
+      ],
+      "description_length": 7,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "transport",
+        "tree"
+      ],
+      "hard": 76,
+      "kinds": [
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 630,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__spectral__resistance_absres",
+        "c17__ultrametric__single_link_absres",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 58,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 189,
+          "left": [
+            "c17__mds__d1_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__mds__d1_rank_shift_min",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge"
+      ],
+      "description_length": 6,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "mds"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "mds"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 56,
+      "kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 4,
+      "families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 55,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 48,
+      "kinds": [
+        "cost_control",
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 136,
+          "left": [
+            "c17__spectral__resistance_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_rank_shift_min",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 46,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__hyperbolic__geodesic_rank_min",
+            "self"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c17__hyperbolic__geodesic_rank_min",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 45,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1862,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 44,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    }
+  ],
+  "largest_multi_rules": [
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 97,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 92,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__ultrametric__single_link_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge"
+      ],
+      "description_length": 7,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "transport",
+        "tree"
+      ],
+      "hard": 76,
+      "kinds": [
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 630,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__spectral__resistance_absres",
+        "c17__ultrametric__single_link_absres",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 58,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 189,
+          "left": [
+            "c17__mds__d1_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__mds__d1_rank_shift_min",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge"
+      ],
+      "description_length": 6,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "mds"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "mds"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 56,
+      "kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 4,
+      "families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 55,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 48,
+      "kinds": [
+        "cost_control",
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 136,
+          "left": [
+            "c17__spectral__resistance_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_rank_shift_min",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 46,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__hyperbolic__geodesic_rank_min",
+            "self"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c17__hyperbolic__geodesic_rank_min",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 45,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1862,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 44,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    }
+  ],
+  "locked_any_rules": [
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 4,
+      "families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 55,
+      "id": "any-01",
+      "incremental_hard": 55,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": -3648,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__base__knn_rank_max",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__base__knn_rank_max"
+      ],
+      "description_length": 3,
+      "families": [
+        "additive_tree",
+        "base"
+      ],
+      "fit_families": [
+        "additive_tree"
+      ],
+      "fit_kinds": [
+        "tree"
+      ],
+      "hard": 38,
+      "id": "any-02",
+      "incremental_hard": 36,
+      "kinds": [
+        "cost_control",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 97,
+      "id": "any-03",
+      "incremental_hard": 83,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__hyperbolic__geodesic_rank_min",
+            "self"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c17__hyperbolic__geodesic_rank_min",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 45,
+      "id": "any-04",
+      "incremental_hard": 27,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 3549,
+          "left": [
+            "c18__curvature__degree_max",
+            "both_end_exists"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 3959,
+          "left": [
+            "c17__spectral__affinity",
+            "both_end_exists"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__spectral__affinity",
+        "c17__ultrametric__single_link_absres",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "halin",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "halin",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 32,
+      "id": "any-05",
+      "incremental_hard": 29,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 136,
+          "left": [
+            "c17__spectral__resistance_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_rank_shift_min",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 46,
+      "id": "any-06",
+      "incremental_hard": 22,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 3822,
+          "left": [
+            "c18__isomap__d1_rank_shift_min",
+            "both_end_exists"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c18__isomap__d1_rank_shift_min",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c18__isomap__d1_rank_shift_min",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "halin",
+        "isomap"
+      ],
+      "fit_families": [
+        "halin",
+        "isomap"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "tree"
+      ],
+      "hard": 31,
+      "id": "any-07",
+      "incremental_hard": 17,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 3003,
+          "left": [
+            "c17__spectral__resistance_res",
+            "self"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_res",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 32,
+      "id": "any-08",
+      "incremental_hard": 14,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    }
+  ],
+  "locked_multi_rules": [
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 930,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c18__curvature__degree_max",
+        "c18__spectralgraph__weight",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 4,
+      "families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 55,
+      "id": "multi-01",
+      "incremental_hard": 55,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": -1366,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__additive_tree__hops",
+            "self"
+          ]
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__spectral__resistance_absres",
+        "c18__additive_tree__hops",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 97,
+      "id": "multi-02",
+      "incremental_hard": 83,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": -3648,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_min",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__base__knn_rank_max",
+            "self"
+          ]
+        },
+        {
+          "cut": 1386,
+          "left": [
+            "c18__spectralgraph__weight",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_min",
+        "c17__base__knn_rank_max",
+        "c18__spectralgraph__weight"
+      ],
+      "description_length": 4,
+      "families": [
+        "additive_tree",
+        "base",
+        "spectralgraph"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "spectralgraph"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "tree"
+      ],
+      "hard": 38,
+      "id": "multi-03",
+      "incremental_hard": 36,
+      "kinds": [
+        "cost_control",
+        "graph_spectral",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 2503,
+          "left": [
+            "c18__curvature__degree_max",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 1954,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__hyperbolic__geodesic_rank_min",
+            "self"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c17__hyperbolic__geodesic_rank_min",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_families": [
+        "curvature",
+        "halin",
+        "hyperbolic"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "hard": 45,
+      "id": "multi-04",
+      "incremental_hard": 27,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 3549,
+          "left": [
+            "c18__curvature__degree_max",
+            "both_end_exists"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": -819,
+          "left": [
+            "c17__additive_tree__nj_nnls_rank_shift_max",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "c17__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 3959,
+          "left": [
+            "c17__spectral__affinity",
+            "both_end_exists"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "c17__additive_tree__nj_nnls_rank_shift_max",
+        "c17__spectral__affinity",
+        "c17__ultrametric__single_link_absres",
+        "c18__curvature__degree_max",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 8,
+      "families": [
+        "additive_tree",
+        "curvature",
+        "halin",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "additive_tree",
+        "curvature",
+        "halin",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 32,
+      "id": "multi-05",
+      "incremental_hard": 29,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1001,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        },
+        {
+          "cut": 136,
+          "left": [
+            "c17__spectral__resistance_rank_shift_min",
+            "self"
+          ],
+          "op": "<="
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_rank_shift_min",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 46,
+      "id": "multi-06",
+      "incremental_hard": 22,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 3822,
+          "left": [
+            "c18__isomap__d1_rank_shift_min",
+            "both_end_exists"
+          ],
+          "op": ">=",
+          "right": [
+            "c19__halin19__wheel_graph_opt_tour",
+            "self"
+          ]
+        },
+        {
+          "cut": 2821,
+          "left": [
+            "c17__base__knn_rank_min",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "c18__isomap__d1_rank_shift_min",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__base__knn_rank_min",
+        "c18__isomap__d1_rank_shift_min",
+        "c19__halin19__wheel_graph_opt_tour"
+      ],
+      "description_length": 6,
+      "families": [
+        "base",
+        "halin",
+        "isomap"
+      ],
+      "fit_families": [
+        "halin",
+        "isomap"
+      ],
+      "fit_kinds": [
+        "geometric_embedding",
+        "tree"
+      ],
+      "hard": 31,
+      "id": "multi-07",
+      "incremental_hard": 17,
+      "kinds": [
+        "cost_control",
+        "geometric_embedding",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "F",
+        "S"
+      ]
+    },
+    {
+      "atoms": [
+        {
+          "cut": 1319,
+          "left": [
+            "c18__curvature__knn_edge",
+            "cheapest_2_partner_all"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 3003,
+          "left": [
+            "c17__spectral__resistance_res",
+            "self"
+          ],
+          "op": ">="
+        },
+        {
+          "cut": 1365,
+          "left": [
+            "c17__spectral__resistance_absres",
+            "both_end_exists"
+          ],
+          "op": "<=",
+          "right": [
+            "c18__ultrametric__single_link_absres",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "c17__spectral__resistance_absres",
+        "c17__spectral__resistance_res",
+        "c18__curvature__knn_edge",
+        "c18__ultrametric__single_link_absres"
+      ],
+      "description_length": 7,
+      "families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_families": [
+        "curvature",
+        "spectral",
+        "ultrametric"
+      ],
+      "fit_kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "hard": 32,
+      "id": "multi-08",
+      "incremental_hard": 14,
+      "kinds": [
+        "graph_spectral",
+        "transport",
+        "tree"
+      ],
+      "protected": 0,
+      "provenance": [
+        "S"
+      ]
+    }
+  ],
+  "min_coverage_edges": 27,
+  "protected": 83816,
+  "stats": {
+    "atom_thresholds_below_minimum": 30,
+    "atom_thresholds_generated": 5067,
+    "atoms_in_conjunction_queue": 240,
+    "columns_considered": 178,
+    "columns_in_search": 78,
+    "duplicate_proposals": 41,
+    "guided_prefix_atoms": 36,
+    "joined_safe": 126,
+    "pair_anti_monotone_pruned": 1156,
+    "pair_intersections": 28680,
+    "pair_seeds": 24,
+    "pairs_entering_beam": 48,
+    "pairs_passing_coverage": 27524,
+    "safe_multi_family_one_kind": 23,
+    "safe_multi_fit_and_kind": 97,
+    "score_specs": 356,
+    "singleton_safe_thresholds": 1,
+    "structured_queue_population": 1918,
+    "triple_anti_monotone_pruned": 1714,
+    "triple_intersections": 11219
+  },
+  "version": "SkeinLab-T2-ordinal-v1"
+}

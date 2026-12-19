@@ -1,0 +1,39 @@
+"""Recompute the public T0 bench headline counts without NumPy or private data."""
+from pathlib import Path
+from collections import Counter
+import argparse
+import csv
+import json
+
+def inspect(paths):
+    m=Counter();groups={}
+    end=0;ids=set();dups=0
+    def rows():
+        for p in paths:
+            with p.open(newline='',encoding='utf-8') as f:
+                yield from csv.DictReader(f)
+    for a in rows():
+            vals={k:int(v) for k,v in a.items() if k not in ('case_id','family')}
+            d=vals['n']*(vals['n']-1)//2
+            assert vals["start"]==end and vals["end"]==end+d
+            assert sum(vals[k] for k in 'EOR')==d
+            assert len(a['case_id'])==64 and int(a['case_id'],16)>=0
+            dups+=a['case_id'] in ids;ids.add(a['case_id'])
+            end=vals["end"]
+            q=groups.setdefault((a["family"],vals['n']),Counter())
+            for o in (m,q):
+                o.update({k:vals[k] for k in ('E','O','R','screen_excluded','hard_E')})
+                o.update({'graphs':1,'rows':d})
+    if paths[0].stem.startswith("DEV"):
+        assert m['E']==m['screen_excluded']+m['hard_E']
+        assert not dups
+    else:
+        assert m['screen_excluded']==m['hard_E']==0
+    return {'total':dict(m),'exact_duplicate_ids':dups,
+            'by_family_size':{f'{family}:{n}':dict(x) for (family,n),x in sorted(groups.items())}}
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('csv',type=Path,nargs='+');a=p.parse_args()
+    groups={}
+    for f in sorted(a.csv):groups.setdefault(f.stem.split('-CENSUS')[0],[]).append(f)
+    print(json.dumps({k:inspect(g) for k,g in groups.items()},sort_keys=True,indent=2))

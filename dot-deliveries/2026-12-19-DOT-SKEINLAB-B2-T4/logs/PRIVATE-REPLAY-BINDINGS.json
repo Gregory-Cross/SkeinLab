@@ -1,0 +1,27 @@
+{
+  "bytes": 61335,
+  "filename": "T4-private-replay.zip",
+  "members": {
+    "cases.csv": {
+      "bytes": 19715,
+      "sha256": "2b3948fffb507b9366032759fc0d92c409107048c3c3d4b53096f094f738d611"
+    },
+    "certificates.jsonl": {
+      "bytes": 130677,
+      "sha256": "08584f9cde7931b3287ed206a405f08b7b4c7daca4945740682e18c09dc48c0e"
+    },
+    "edges.csv": {
+      "bytes": 83438,
+      "sha256": "5446de51c509d9b808a808b3646fa66b5382bdefa27c4dbb4d2717bd32773323"
+    },
+    "scan.csv": {
+      "bytes": 8596,
+      "sha256": "36a193879c8eae6bdb0a209db5a1c0ab60428d7cd35014e6850c55b54134a725"
+    },
+    "summary.json": {
+      "bytes": 1963,
+      "sha256": "3459863bccd83370ef93d1456b6a82edf286df00e4f52f9150f5de6cb5753239"
+    }
+  },
+  "sha256": "d6f9c48b69bf9d7cf971eefffe3ee084ccdc46777e7b1d5de7b1746ba8106185"
+}

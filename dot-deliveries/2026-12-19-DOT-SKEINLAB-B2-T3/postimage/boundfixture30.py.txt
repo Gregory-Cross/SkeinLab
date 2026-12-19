@@ -1,0 +1,86 @@
+"""Fixed n<=5 diagnostic examples of exact forced 1-tree policy ordering."""
+from itertools import combinations, permutations
+from random import Random
+from ripple30 import propagate,setup
+from ripplecheck30 import replay
+
+def masks(n):
+    if n not in (3,4,5):
+        raise ValueError("this is a tiny receipt, not a solver")
+    edges,which,_=setup(n)
+    tours=[]
+    for rest in permutations(range(1,n)):
+        if rest[0] > rest[-1]:
+            continue
+        path=(0,)+rest+(0,)
+        tours.append(tuple(sorted(which[tuple(sorted((u,v)))] for u,v in zip(path,path[1:]))))
+    trees=[]
+    for root in range(n):
+        incident=[j for j,e in enumerate(edges) if root in e]
+        omitting=[j for j,e in enumerate(edges) if root not in e]
+        configurations=[]
+        for nonroot in combinations(omitting,n-2):
+            components=[{v} for v in range(n) if v!=root]
+            for j in nonroot:
+                a,b=edges[j]
+                s=next(g for g in components if a in g)
+                t=next(g for g in components if b in g)
+                if s is not t:
+                    components.remove(s); components.remove(t); components.append(s|t)
+            if len(components)==1:
+                configurations.extend(tuple(sorted(nonroot+pair)) for pair in combinations(incident,2))
+        trees.append(configurations)
+    return edges,tours,trees
+
+def fixture(n, weights, order, adaptive, budget=None):
+    edges,tours,trees=masks(n)
+    C=lambda tour: sum(weights[j] for j in tour)
+    U,incumbent=min((C(t),t) for t in tours)
+    ordering=list(range(len(edges)))
+    if order=="rev":
+        ordering.reverse()
+    elif isinstance(order,tuple):
+        if set(order)!=set(ordering) or len(order)!=len(ordering):
+            raise ValueError("query order is not a permutation")
+        ordering=list(order)
+    log=[]
+    d,f=frozenset(),frozenset()
+    attempted=0
+    while True:
+        dd,ff,reason=propagate(n,d,f,order if isinstance(order,str) else "lex")
+        assert (dd,ff)==replay(n,d,f,reason)
+        d,f=dd,ff
+        if reason: log.append({"logic":[list(e) for e in reason]})
+        root = int(adaptive and any(0 in edges[j] for j in d))
+        for j in ordering:
+            if j in d or j in f:
+                continue
+            if budget is not None and attempted>=budget:
+                return {"U":U,"tour":incumbent,"out":sorted(d),"forced":sorted(f),"checks":log}
+            allowed=[(C(t),t) for t in trees[root] if j in t and not d.intersection(t)]
+            if not allowed:
+                raise ValueError("fixture has no 1-tree")
+            lb,w=min(allowed)
+            attempted+=1
+            log.append({"edge":j,"root":root,"bound":lb,"tree":w,"excluded":lb>U})
+            if lb>U:
+                d=d|{j}
+                break
+        else:
+            return {"U":U,"tour":incumbent,"out":sorted(d),"forced":sorted(f),"checks":log}
+
+def locate():
+    # Synthetic search only; do not reuse on the study datasets.
+    import json
+    n=5
+    rng=Random(301064)
+    for i in range(2000):
+        c=tuple(rng.randrange(1,15) for _ in range(10))
+        a=fixture(n,c,"lex",True)
+        b=fixture(n,c,"rev",True)
+        if a["out"] and b["out"] and a["out"]!=b["out"]:
+            print(json.dumps({"search_iteration":i,"costs":c,"lex":a,"rev":b},indent=2))
+            return
+    raise RuntimeError("no small fixture found")
+if __name__=="__main__":
+    locate()
