@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0041-invariant-rules",
+  "head": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+  "status": "PARTIAL",
+  "summary": "Nine of 14 locked rules were refuted; the report and recovered code are published, with replay retained privately.",
+  "done_at": "2026-12-19T19:09:15.333961011Z"
+}
