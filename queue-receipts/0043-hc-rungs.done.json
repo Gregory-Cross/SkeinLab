@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0043-hc-rungs",
+  "head": "39b54fc8a53552236f847878608d4794906316d7",
+  "status": "PARTIAL",
+  "summary": "Across 102 small graphs, forced subtour checks resolved 15 of 17 directed arcs left open by assignment; two historical arms were out of scope for this panel.",
+  "done_at": "2026-12-19T19:43:32.1254784Z"
+}
