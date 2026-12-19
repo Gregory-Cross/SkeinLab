@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0079-fix-m2-tools",
+  "head": "272c0e60ab3be08393b69b66c27f99f598dd3bed",
+  "status": "SEALED",
+  "summary": "The proposed M2 tools patch rejects duplicate frame flags and unrelated refusal evidence; all 24 focused controls pass.",
+  "done_at": "2026-12-19T23:09:48Z"
+}
