@@ -1,0 +1,226 @@
+"""Card 0025A: fixed paired AP power and headroom, no model refits."""
+
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+import json
+from math import ceil, fsum, isfinite, sqrt
+from pathlib import Path
+from statistics import NormalDist
+
+import numpy as np
+
+
+POOLS = ('id', 'annulus', 'checkerboard')
+SALTS = (25001, 25002, 25003, 25004, 25005)
+TARGETS = ('excluded', 'difficulty', 'optional')
+CONTROL = 'matched_h4'
+FIT = 'full_h4'
+POINT = .01
+NORMAL = NormalDist()
+Z95 = NORMAL.inv_cdf(.975)
+Z80 = NORMAL.inv_cdf(.8)
+
+
+def close(a,b):
+    return abs(a-b) <= 5e-12
+
+
+def digest(path):
+    h = sha256()
+    with path.open('rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def require_lock(path):
+    """Check the externally verified addendum implementation lock."""
+    lock = json.loads(path.read_text())
+    commit = lock.get('commit','')
+    if (type(commit) is not str or len(commit)!=40 or
+        any(b not in '0123456789abcdef' for b in commit)):
+        raise ValueError('addendum executable commit required')
+    expected = lock.get('files',{}).get(Path(__file__).name)
+    if expected != digest(Path(__file__)):
+        raise ValueError('power script not byte-bound to addendum lock')
+    return commit
+
+
+def planning(base,fit,classes,frozen):
+    """Condition on both-class graphs; strata are (generation family, n).
+
+    The within-stratum population variance is intentional: it gives the
+    exact conditional second moment of the fixed-size empirical bootstrap.
+    The probability and MDE downstream are nominal normal approximations.
+    """
+    n = len(base)
+    if not n or not (n == len(fit) == len(classes)):
+        raise ValueError('nonempty aligned graph pairs required')
+    if any(not isfinite(x) or not 0 <= x <= 1 for x in (*base,*fit)):
+        raise ValueError('AP outside finite unit interval')
+    control_ap = fsum(base)/n
+    fit_ap = fsum(fit)/n
+    diffs = [b-a for a,b in zip(base,fit,strict=True)]
+    delta = fsum(diffs)/n
+    interval = frozen['ci']
+    if (frozen['n']!=n or not close(delta,frozen['delta']) or
+        len(interval)!=2 or not all(isfinite(a) for a in interval) or
+        not -1 <= interval[0] <= interval[1] <= 1):
+        raise ValueError('frozen paired result mismatch')
+    buckets = defaultdict(list)
+    for k,d in zip(classes,diffs,strict=True):
+        buckets[k].append(d)
+    residual = []
+    strata = []
+    for (family,size),v in sorted(buckets.items()):
+        nh = len(v)
+        mu = fsum(v)/nh
+        ss = fsum((d-mu)**2 for d in v)
+        residual.append(ss)
+        strata.append({'family':family,'n_vertices':int(size),'graphs':nh,
+                       'paired_population_sd':sqrt(ss/nh)})
+    var = fsum(residual)/(n*n)
+    se = sqrt(var)
+    room = 1-control_ap
+    out = {'eligible_both_class_graphs':n,'control_AP_both':control_ap,
+           'fit_AP_both':fit_ap,'delta':delta,'frozen_ci95':interval,
+           'ci95_upper_below_001':interval[1] < POINT,
+           'frozen_cell_pass':frozen['delta'] >= POINT and interval[0] > 0,
+           'headroom':room,'lift_fraction_of_headroom':delta/room if room else None,
+           'strata':strata,'singleton_strata':sum(r['graphs']==1 for r in strata),
+           'conditional_bootstrap_variance':var,'conditional_bootstrap_se':se}
+    if not se:
+        out.update(dict(planning_status='zero observed within-stratum variance;'
+                        ' population sensitivity not calibrated', planning=None))
+        return out
+    threshold=max(POINT,Z95*se)
+    mde=threshold+Z80*se
+    need=max(1,ceil(n*((Z95+Z80)*se/POINT)**2))
+    plan = {
+        'nominal_significance_threshold':Z95*se,
+        'nominal_fixed_gate_threshold':threshold,
+        'fixed_gate_mde80':mde,
+        'fixed_gate_power_at_true_001':NORMAL.cdf((POINT-threshold)/se),
+        'significance_only_power_at_true_001':NORMAL.cdf(POINT/se-Z95),
+        'significance_only_mde80':(Z95+Z80)*se,
+        'significance_only_total_both_class_n80_for_001':need,
+        'significance_only_additional_both_class_n80_for_001':max(0,need-n),
+        'nominal_normal_ci95_width':2*Z95*se,
+        'fixed_gate_mde80_exceeds_control_headroom':mde>room}
+    out.update(planning_status='nominal centered-normal planning',planning=plan)
+    return out
+
+
+def _score_index(path,pool):
+    result={}
+    for rec in json.loads(path.read_text()):
+        key=(rec['salt'],rec['target'])
+        if rec['pool'] != pool or key in result:
+            raise ValueError('invalid frozen result key')
+        result[key]=rec
+    if set(result)!={(s,t) for s in SALTS for t in TARGETS}:
+        raise ValueError('incomplete frozen salt-target cells')
+    return result
+
+
+def analyze(cube,scores,commit):
+    result = []
+    coverage = {}
+    seen_ids = set()
+    with np.load(cube,allow_pickle=False) as q:
+        axes = tuple(map(tuple,(q['salts'],q['targets'],q['pools'])))
+        if axes != (SALTS,TARGETS,POOLS):
+            raise ValueError('paired AP axes changed')
+        arms = tuple(q['arms'])
+        if len(arms)!=len(set(arms)) or CONTROL not in arms or FIT not in arms:
+            raise ValueError('paired AP arm axes changed')
+        a,b = arms.index(CONTROL),arms.index(FIT)
+        for pool in POOLS:
+            P = lambda label:q[pool+'__'+label]
+            ids,f,n = P('graph_id'),P('family'),P('n')
+            g = len(ids)
+            names=set(map(str,ids))
+            C, A = P('class_count'),P('ap')
+            if (len(names)!=g or names&seen_ids or len(f)!=g or len(n)!=g or
+                C.shape!=(len(TARGETS),g,2) or
+                A.shape!=(len(SALTS),len(TARGETS),len(arms),g) or
+                C.dtype.kind not in 'iu' or np.any(C<0)):
+                raise ValueError('invalid, overlapping or unpaired graph axes')
+            seen_ids.update(names)
+            rows=_score_index(scores/(pool+'.json'),pool)
+            coverage[pool]=g
+            for i,s in enumerate(SALTS):
+                for j,t in enumerate(TARGETS):
+                    rec=rows[s,t]
+                    mask=np.all(C[j]>0,axis=1)
+                    frozen=rec['delta'].get(FIT,{}).get('all')
+                    row={'pool':pool,'salt':s,'target':t,'pool_graphs':g,
+                         'eligible_both_class_graphs':int(mask.sum())}
+                    if frozen is None:
+                        row['planning_status']='no frozen paired score; NOT ESTIMATED'
+                    else:
+                        X=list(map(float,A[i,j,a,mask]))
+                        Y=list(map(float,A[i,j,b,mask]))
+                        groups=list(zip(map(str,f[mask]),map(int,n[mask]),strict=True))
+                        row.update(planning(X,Y,groups,frozen))
+                        for k,v in ((CONTROL,'control_AP_both'),(FIT,'fit_AP_both')):
+                            exact=rec['scores'][k]['all']
+                            if exact['both']!=len(X) or not close(row[v],exact['AP_both']):
+                                raise ValueError('frozen graph-mean AP mismatch')
+                    result.append(row)
+    return {
+        'commit':commit,'cube_sha256':digest(cube),
+        'frozen_scores_sha256':{p:digest(scores/(p+'.json')) for p in POOLS},
+        'comparison':{'control':CONTROL,'fit':FIT,'paired_graph_cohort':'both-class'},
+        'pool_graphs':coverage,'rows':result,
+        'scope':[
+          'Per target, pool and salt only. No composite joint-gate power; salts share graphs.',
+          'SE uses conditional variance of the frozen family-size stratified paired bootstrap.',
+          'Power and MDE are centered-Normal planning, not a new interval or decision.',
+          'At true +.01 the regular symmetric point-hurdle power is at most .5, not .8.',
+          'Sample size is both-class graphs at fixed stratum mix and variance.',
+          'A published interval upper bound and MDE answer different questions.',
+          'Headroom ratio is not clipped and is undefined at control AP 1.',
+          'No new pooled metric or model/pool selection is made.']}
+
+
+def test():
+    toy=planning([.5,.5,.5],[.4,.6,1.],
+                 [('a',8),('a',8),('b',10)],
+                 {'n':3,'delta':1/6,'ci':[-.07,.4]})
+    assert close(toy['conditional_bootstrap_variance'],.02/9)
+    assert toy['singleton_strata']==1
+    p=toy['planning']
+    assert p['fixed_gate_power_at_true_001']<=.5 and p['fixed_gate_mde80']>.01
+    assert p['significance_only_total_both_class_n80_for_001']>3
+    assert close(toy['lift_fraction_of_headroom'],1/3)
+    tie=planning([.6,.6],[.61,.61],[('a',8),('a',8)],
+                 {'n':2,'delta':.01,'ci':[.01,.01]})
+    assert tie['planning'] is None
+    ceiling=planning([1.,1.],[0.,.9],[('a',8),('a',8)],
+                    {'n':2,'delta':-.55,'ci':[-1.,-.1]})
+    assert ceiling['lift_fraction_of_headroom'] is None
+    worse=planning([.9,.9],[.4,.5],[('a',8),('a',8)],
+                   {'n':2,'delta':-.45,'ci':[-.5,-.4]})
+    assert worse['lift_fraction_of_headroom'] < -4
+    print('synthetic pooled-stratum variance, zero-variance, 0.01 hurdle and headroom controls passed')
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('--self-test',action='store_true')
+    p.add_argument('--lock',type=Path)
+    p.add_argument('--cube',type=Path)
+    p.add_argument('--scores',type=Path)
+    p.add_argument('--out',type=Path)
+    a=p.parse_args()
+    if a.self_test:
+        test()
+    else:
+        if None in (a.lock,a.cube,a.scores,a.out):
+            p.error('a code lock, sealed paired AP cube, original scores directory and output are required')
+        x=analyze(a.cube,a.scores,require_lock(a.lock))
+        with a.out.open('x') as fp:
+            json.dump(x,fp,indent=2,sort_keys=True,allow_nan=False)
+            fp.write('\n')

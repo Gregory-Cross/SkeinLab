@@ -1,0 +1,50 @@
+"""Join private transport slices into the single exact original NPZ."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+
+def checked_name(value):
+    if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*",value):
+        raise ValueError("unsafe filename")
+    return value
+
+
+def join(manifest_path):
+    m=json.loads(manifest_path.read_text(encoding="utf-8"))
+    directory=manifest_path.parent
+    name=checked_name(m["file"])
+    final=directory/name
+    partial=directory/(name+".joining")
+    if final.exists() or partial.exists() or len(m["parts"])<2:
+        raise ValueError("expected split-only transport in an empty destination")
+    whole=sha256()
+    n=0
+    with partial.open("xb") as out:
+        for i,part in enumerate(m["parts"],1):
+            p=checked_name(part["file"])
+            if p!=f"{name}.part{i:02d}":
+                raise ValueError("wrong transport order")
+            h=sha256()
+            L=0
+            with (directory/p).open("rb") as f:
+                for b in iter(lambda:f.read(1<<20), b""):
+                    whole.update(b)
+                    h.update(b)
+                    L+=len(b)
+                    out.write(b)
+            if L!=part["bytes"] or h.hexdigest()!=part["sha256"]:
+                raise ValueError("part failed exact length/SHA-256: "+p)
+            n+=L
+    if n!=m["bytes"] or whole.hexdigest()!=m["sha256"]:
+        raise ValueError("joined file failed exact length/SHA-256")
+    partial.replace(final)
+    return final
+
+
+if __name__=="__main__":
+    a=argparse.ArgumentParser()
+    a.add_argument("manifest",type=Path)
+    print(join(a.parse_args().manifest))

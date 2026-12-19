@@ -1,0 +1,285 @@
+"""Independent tie-group AP and within-graph permutation replay, no sklearn."""
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+
+for name in ("OPENBLAS_NUM_THREADS","OMP_NUM_THREADS","MKL_NUM_THREADS",
+             "BLIS_NUM_THREADS","NUMEXPR_NUM_THREADS"):
+    os.environ[name]="1"
+import numpy as np
+
+POOLS=("id","annulus","checkerboard")
+SALTS=(25001,25002,25003,25004,25005)
+TARGETS=("excluded","difficulty","optional")
+ARMS=("plain","matched","full_main","matched_h4","full_h4","matched_h8",
+      "full_h8","matched_no_rate","full_no_rate")
+VERSUS={"full_main":"matched","full_h4":"matched_h4","full_h8":"matched_h8",
+        "full_no_rate":"matched_no_rate"}
+REPS=19
+TOL=1e-7
+
+
+def need(ok,key):
+    if not ok:raise ValueError(key)
+
+
+class Compare:
+    def __init__(self):
+        self.checked=0
+        self.max_abs_diff=0.
+
+    def put(self,got,expected,key):
+        self.checked+=1
+        if got is None or expected is None:
+            need(got is expected,("undefined",key,got,expected))
+            return
+        d=abs(got-expected)
+        need(d<=TOL,("replay disagreement",key,got,expected,d))
+        self.max_abs_diff=max(d,self.max_abs_diff)
+
+
+def tie_ap(score,Y,weights=None):
+    """Precision integrated over recall jumps, one group per score tie.
+
+    The score vector is shared by every column of Y. Negative-only cohorts
+    produce NaN internally. Their portable JSON presentation is null.
+    """
+    R=Y.shape[1]
+    if not len(score):
+        return np.full(R,np.nan)
+    order=np.argsort(score,kind="stable")[::-1]
+    Z=score[order]
+    end=np.r_[np.flatnonzero(Z[1:]!=Z[:-1]),len(Z)-1]
+    if weights is None:
+        prec_denom=end+1
+        tp=np.cumsum(Y[order],axis=0,dtype=np.int64)[end]
+    else:
+        W=weights[order]
+        prec_denom=np.cumsum(W,dtype=np.float64)[end]
+        tp=np.cumsum(Y[order]*W[:,None],axis=0,dtype=np.float64)[end]
+    jumps=np.diff(tp,axis=0,prepend=np.zeros((1,R),dtype=tp.dtype))
+    area=np.sum(jumps*(tp/prec_denom[:,None]),axis=0)
+    return np.divide(area,tp[-1],out=np.full(R,np.nan),where=tp[-1]>0)
+
+
+def _shuffle_seed(pool,target,gid,rep):
+    b="\x1f".join(("skeinlab-0025a-label-perm-v1",pool,target,gid,str(rep))).encode("utf-8")
+    return int.from_bytes(sha256(b).digest()[:16],"big")
+
+
+def shuffled(y,locus,pool,target,ids):
+    """Preserve graph masks, class counts and weights; never permute features."""
+    out=np.empty((len(y),REPS+1),dtype=np.int8)
+    out[:,0]=y
+    for (b,e),gid in zip(locus,ids,strict=True):
+        here=y[b:e]
+        valid=here>=0
+        held=here[valid]
+        out[b:e,1:]=-1
+        for rep in range(1,REPS+1):
+            rng=np.random.Generator(np.random.PCG64(_shuffle_seed(pool,target,gid,rep)))
+            out[b:e,rep][valid]=rng.permutation(held)
+    return out
+
+
+def prepare(y,offsets,pool,target,ids):
+    loci=list(zip(offsets[:-1],offsets[1:],strict=True))
+    idx=[]
+    weights=[]
+    cls=[]
+    yy=shuffled(y,loci,pool,target,ids)
+    for b,e in loci:
+        k=np.flatnonzero(y[b:e]>=0)+b
+        idx.append(k)
+        n1=int(np.count_nonzero(y[k]==1))
+        cls.append((len(k)-n1,n1))
+        if len(k):
+            weights.append(np.full(len(k),1/len(k),dtype=np.float64))
+    all_idx=np.concatenate(idx)
+    w=np.concatenate(weights) if weights else np.zeros(0,dtype=np.float64)
+    return yy,idx,all_idx,w,np.asarray(cls,dtype="<u2")
+
+
+def _metric(series):
+    if not np.isfinite(series[0]):
+        need(not np.isfinite(series).any(),"shuffle changed eligibility")
+        return None
+    x=np.asarray(series[1:],dtype=np.float64)
+    need(len(x)==REPS and np.isfinite(x).all(),"incomplete shuffle")
+    real=float(series[0])
+    med=float(np.median(x))
+    p95=float(np.percentile(x,95))
+    return {"real":real,"shuffles":x.tolist(),"shuffle_median":med,
+            "shuffle_p95":p95,"real_minus_shuffle_median":real-med,
+            "non_discriminating":bool(real-med<.01 or real<=p95),
+            "permutation_p_ge_plus1":(1+int(np.count_nonzero(x>=real)))/(1+REPS)}
+
+
+def _bands(family,n):
+    D=defaultdict(list)
+    for j,(f,k) in enumerate(zip(family,n,strict=True)):
+        for key in ("all",f"family:{f}",f"n:{k}",f"cell:{f}:{k}"):
+            D[key].append(j)
+    return {k:np.asarray(v,dtype=np.int64) for k,v in D.items()}
+
+
+def measured(score,prepared,bands):
+    yy,idx,all_idx,w,cls=prepared
+    ap=np.empty((len(idx),REPS+1),dtype=np.float64)
+    for j,q in enumerate(idx):
+        ap[j]=tie_ap(score[q],yy[q])
+    strata={}
+    for key,J in bands.items():
+        c=cls[J]
+        both=J[(c[:,0]>0)&(c[:,1]>0)]
+        pos=J[c[:,1]>0]
+        n0,n1=map(int,c.sum(axis=0))
+        k={"graphs":len(J),"both":len(both),"positive_graphs":len(pos),
+           "N0":n0,"N1":n1,"prevalence":n1/(n0+n1) if n0+n1 else None,
+           "AP_both":_metric(ap[both].mean(axis=0)) if len(both) else None,
+           "AP_positive":_metric(ap[pos].mean(axis=0)) if len(pos) else None}
+        strata[key]=k
+    a=strata["all"]
+    a["AP_equal_graph_pooled"]=_metric(tie_ap(score[all_idx],yy[all_idx],w))
+    a["equal_graph_weighted_prevalence"]=float(np.dot(w,yy[all_idx,0])/w.sum()) if len(w) else None
+    return ap[:,0],strata
+
+
+def _validate_pool(z,pool):
+    base=pool+"__"
+    def at(name):return z[base+name]
+    ids,f,n,b,y,k,p=(at(key) for key in
+         ("graph_id","family","n","offsets","target_label","scores","edge"))
+    need(len(ids)==len(f)==len(n) and len(set(ids))==len(ids),"graph index cover")
+    need(len(b)==len(ids)+1 and b[0]==0 and b[-1]==len(y),"bad offsets")
+    need(k.dtype==np.dtype("<f4")
+         and k.shape==(len(SALTS),len(TARGETS),len(ARMS),len(y))
+         and np.isfinite(k).all(),"score array domain")
+    need(y.dtype==np.int8 and y.shape==(len(y),3)
+         and np.isin(y,(-1,0,1)).all(),"target label domain")
+    need(p.shape==(len(y),2) and p.dtype.kind=="u","edge array")
+    for j,u in enumerate(n):
+        i,q=np.triu_indices(int(u),1)
+        z0=p[b[j]:b[j+1]]
+        need(np.array_equal(z0[:,0],i) and np.array_equal(z0[:,1],q),"edge lex order")
+    need(np.array_equal(y[:,0]>=0,y[:,1]==1)
+         and np.all((y[:,2]<0)|((y[:,1]==1)&(y[:,0]==0))),"hard policy")
+    return ids,f,n,b,y,k
+
+
+def _compare_strata(cmp,got,base,key):
+    need(set(got)==set(base),("strata cover",key))
+    for group,v in base.items():
+        for field,expected in v.items():
+            o=got[group][field]
+            if field.startswith("AP_"):o=None if o is None else o["real"]
+            cmp.put(o,expected,(key,group,field))
+
+
+def _delta(cmp,metrics,arms,families,n,classes,primary,key):
+    c=classes
+    B=(c[:,0]>0)&(c[:,1]>0)
+    result={}
+    for fit,control in VERSUS.items():
+        p=primary[fit]
+        delta=arms[fit]-arms[control]
+        selectors={"all":B}
+        selectors.update({f"family:{f}":B&(families==f) for f in set(families)})
+        selectors.update({f"n:{i}":B&(n==i) for i in set(n)})
+        for stratum,q in selectors.items():
+            k=0 if not np.any(q) else int(np.count_nonzero(q))
+            need(k>0 if stratum in p else k==0,("paired strata coverage",key,fit,stratum))
+            if k>0:
+                cmp.put(k,p[stratum]["n"],(key,fit,stratum,"paired count"))
+                cmp.put(float(delta[q].mean()),p[stratum]["delta"],(key,fit,stratum,"paired delta"))
+        h={}
+        for ap_name in ("AP_both","AP_positive","AP_equal_graph_pooled"):
+            a=metrics[control]["all"][ap_name]
+            b=metrics[fit]["all"][ap_name]
+            if a is None or b is None:
+                h[ap_name]=None
+            else:
+                gap=b["real"]-a["real"]
+                room=1-a["real"]
+                h[ap_name]={"delta":gap,"headroom":room,
+                            "fraction_headroom":gap/room if room>0 else None}
+        result[fit]={"versus":control,"all":h,"primary_paired":p}
+    return result
+
+
+def _safe_json(file,obj):
+    with file.open("x") as f:json.dump(obj,f,sort_keys=True,separators=(",",":"),allow_nan=False);f.write("\n")
+
+
+def _file_sha(path):
+    h=sha256()
+    with path.open("rb") as f:
+        for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+    return h.hexdigest()
+
+
+def replay(path,primary,out):
+    out.mkdir(parents=True,exist_ok=True)
+    cmp=Compare()
+    ax={"pools":POOLS,"targets":TARGETS,"salts":SALTS,"arms":ARMS}
+    all_pair={k:np.asarray(v) for k,v in ax.items()}
+    counts={}
+    with np.load(path,allow_pickle=False) as z:
+        for key,want in ax.items():need(tuple(z[key])==want,("bad axis",key))
+        meta=json.loads(bytes(z["metadata"]))
+        need(meta["schema"]=="skeinlab-0025a-heldout-logits-v1","schema")
+        for pool in POOLS:
+            ids,f,n,b,y,S=_validate_pool(z,pool)
+            bands=_bands(f,n);N=len(ids)
+            need(len(y)==meta["inputs"][pool]["rows"] and
+                 N==meta["inputs"][pool]["cases"], "artifact metadata disagreement")
+            b0=json.loads((primary/f"{pool}.json").read_text())
+            official={(row["salt"],row["target"]):row for row in b0}
+            need(len(b0)==len(official)==len(SALTS)*len(TARGETS)
+                 and set(official)=={(s,t) for s in SALTS for t in TARGETS},
+                 "primary aggregate cover")
+            pool_records=[]
+            P=np.empty((len(SALTS),len(TARGETS),len(ARMS),N),dtype="<f8")
+            C=np.empty((len(TARGETS),N,2),dtype="<u2")
+            for q,t in enumerate(TARGETS):
+                prep=prepare(y[:,q],b,pool,t,ids)
+                C[q]=prep[-1]
+                for j,s in enumerate(SALTS):
+                    cmp0=official[s,t]
+                    need(cmp0["pool"]==pool and set(cmp0["scores"])==set(ARMS)
+                         and set(cmp0["delta"])==set(VERSUS),"primary record scope")
+                    M={}
+                    samples={}
+                    for a,arm in enumerate(ARMS):
+                        P[j,q,a],M[arm]=measured(S[j,q,a],prep,bands)
+                        samples[arm]=P[j,q,a]
+                        _compare_strata(cmp,M[arm],cmp0["scores"][arm],(pool,s,t,arm))
+                    D=_delta(cmp,M,samples,f,n,C[q],cmp0["delta"],(pool,s,t))
+                    pool_records.append({"pool":pool,"salt":s,"target":t,
+                                         "arms":M,"comparisons":D})
+            for name,arr in (("graph_id",ids),("family",f),("n",n),("ap",P),
+                             ("class_count",C)):
+                all_pair[pool+"__"+name]=arr
+            _safe_json(out/f"{pool}-ap25a.json",pool_records)
+            counts[pool]={"cases":N,"rows":len(y),"metrics":len(pool_records)*len(ARMS)}
+            del S,y
+    ap=out/"paired-instance-ap.npz"
+    with ap.open("xb") as h:np.savez_compressed(h,**all_pair)
+    rep={"score_sha256":_file_sha(path),"model_commit":meta["model_commit"],
+         "n_ps_reps":REPS,"replay_checks":cmp.checked,"max_absolute_error":cmp.max_abs_diff,
+         "replay_tolerance":TOL,"pools":counts,"paired_instance_ap_sha256":_file_sha(ap),
+         "primary_aggregate_sha256":{p:_file_sha(primary/f"{p}.json") for p in POOLS}}
+    _safe_json(out/"replay-summary.json",rep)
+    print(json.dumps(rep,sort_keys=True),flush=True)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("score",type=Path)
+    p.add_argument("primary",type=Path)
+    p.add_argument("out",type=Path)
+    a=p.parse_args()
+    replay(a.score,a.primary,a.out)

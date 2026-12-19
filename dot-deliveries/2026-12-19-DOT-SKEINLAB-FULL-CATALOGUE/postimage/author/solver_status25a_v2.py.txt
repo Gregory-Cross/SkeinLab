@@ -1,0 +1,276 @@
+"""Read-only Card 0025 scale stdout/receipt fate audit (Addendum A)."""
+from collections import Counter, defaultdict
+from decimal import Decimal, InvalidOperation
+import argparse
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import signal
+import subprocess
+
+EXPECTED = {'reference': 45, 'conditional': 144}
+CATEGORIES = ('normal-verified', 'timeout-only', 'fatal-abort', 'timeout-plus-fatal', 'other-unavailable')
+HEX64 = re.compile('[0-9a-f]{64}')
+HEX40 = re.compile('[0-9a-f]{40}')
+EXIT = re.compile(r'missing normal exact termination or tour \(exit (-?\d+)\)\Z')
+OPTIMUM = re.compile(rb'^Optimal Solution: ([0-9]+(?:\.[0-9]+)?)\s*$', re.M)
+HANDLER = re.compile(rb'^[\x20\t]*(?:fatal error\b|this is a fatal error\b)', re.I | re.M)
+HANDLER_SIGNAL = re.compile(rb'^[\x20\t]*fatal error - received signal (SIG[A-Z0-9]+|UNKNOWN SIGNAL)\b', re.I | re.M)
+POSIX_ABORT = re.compile(
+    rb'^[\x20\t]*(?:aborted(?: \(core dumped\))?|segmentation fault(?: \(core dumped\))?|'
+    rb'bus error(?: \(core dumped\))?|floating point exception(?: \(core dumped\))?|'
+    rb'illegal instruction(?: \(core dumped\))?)[\x20\t\r]*$', re.I | re.M)
+HEAP_ABORT = re.compile(
+    rb'^[\x20\t]*(?:double free or corruption\b|double free detected\b|'
+    rb'(?:malloc|calloc|realloc|free)\(\):[\x20\t]*(?:invalid|corrupt|double free|unaligned))',
+    re.I | re.M)
+FATAL_SIGS = tuple(getattr(signal, n) for n in ('SIGABRT', 'SIGSEGV', 'SIGBUS', 'SIGILL', 'SIGFPE', 'SIGTRAP', 'SIGSYS') if hasattr(signal, n))
+KNOWN_EXIT_SIGNAL = {int(s): s.name for s in FATAL_SIGS}
+
+
+def digest(b):
+    return sha256(b).hexdigest()
+
+
+def classify(rec, content, n, unreadable=False):
+    """One row with independent fatal and timeout evidence retained."""
+    original = rec.get('status')
+    if type(original) is not str:
+        raise ValueError('original receipt lacks status')
+    reason = rec.get('reason')
+    if reason is not None and type(reason) is not str:
+        raise ValueError('unrecognized original reason data')
+    t = original == 'timeout' and reason == 'wall-time limit'
+    valid_raw = content is not None
+    scores = OPTIMUM.findall(content) if valid_raw else []
+    normal_markers = bool(scores and b'Total Running Time:' in content)
+    exit_match = EXIT.fullmatch(reason) if reason is not None else None
+    rc = int(exit_match.group(1)) if exit_match else None
+    fatal = []
+    reports = sorted({x.decode('ascii').upper() for x in HANDLER_SIGNAL.findall(content)}) if valid_raw else []
+    if valid_raw:
+        if HANDLER.search(content):
+            fatal.append('solver-fatal-message')
+        if POSIX_ABORT.search(content):
+            fatal.append('posix-abort-text')
+        if HEAP_ABORT.search(content):
+            fatal.append('libc-abort-text')
+    if rc is not None and rc < 0 and -rc in KNOWN_EXIT_SIGNAL:
+        fatal.append('exit-signal:' + KNOWN_EXIT_SIGNAL[-rc])
+    if original == 'error' and reason and re.search(r'\b(?:fatal (?:solver )?(?:error|abort)|aborted by SIG(?:ABRT|SEGV|BUS|ILL|FPE|TRAP|SYS))\b', reason, re.I):
+        fatal.append('receipt-fatal-message')
+    numeric = False
+    if original == 'optimal' and scores:
+        cost = rec.get('cost')
+        try:
+            numeric = type(cost) is int and cost >= 0 and Decimal(scores[-1].decode('ascii')) == cost
+        except (UnicodeError, InvalidOperation):
+            numeric = False
+    tour = rec.get('tour')
+    proper_tour = type(tour) in (list, tuple) and all(type(v) is int for v in tour) and sorted(tour) == list(range(n))
+    if fatal:
+        new = 'timeout-plus-fatal' if t else 'fatal-abort'
+        detail = 'fatal-evidence-with-timeout' if t else 'fatal-evidence'
+    elif original == 'optimal' and normal_markers and numeric and proper_tour and reason is None:
+        new = 'normal-verified'
+        detail = 'accepted-driver-optimum'
+    elif original == 'infeasible' and normal_markers and not tour and rec.get('cost') is None and reason == 'proved penalized optimum reaches forbidden-edge floor':
+        new = 'normal-verified'
+        detail = 'accepted-driver-penalized-infeasibility'
+    elif t and valid_raw:
+        new = 'timeout-only'
+        detail = 'subprocess-timeout-with-no-fatal-diagnostic'
+    else:
+        new = 'other-unavailable'
+        if original in ('NOT RUN', 'withdrawn-domain') or (reason and reason.startswith('process unavailable:')):
+            detail = 'unavailable-or-domain'
+        elif unreadable:
+            detail = 'unreadable-raw-log'
+        elif not valid_raw:
+            detail = 'missing-raw-log'
+        elif original in ('optimal', 'infeasible'):
+            detail = 'inconsistent-success-receipt'
+        elif original == 'timeout':
+            detail = 'unconfirmed-timeout-reason'
+        elif rc is not None and rc < 0:
+            detail = 'other-process-signal'
+        elif original == 'error':
+            detail = 'driver-error-without-fatal-diagnostic'
+        else:
+            detail = 'other-original-status'
+    return {'original': original, 'category': new, 'detail': detail, 'fatal_evidence': fatal, 'fatal_signals_reported': reports, 'solver_n': n,
+            'confirmed_subprocess_timeout': t, 'normal_output_markers': normal_markers,
+            'driver_reported_exit': rc, 'raw_log_present': valid_raw,
+            'raw_stdout_stderr_bytes': len(content) if valid_raw else None,
+            'raw_stdout_stderr_sha256': digest(content) if valid_raw else None}
+
+
+def _inside(root, path):
+    resolved = path.resolve(strict=False)
+    if not resolved.is_relative_to(root):
+        raise ValueError('archive location resolves outside approved scale evidence')
+    return resolved
+
+
+def _attempt(root, ident, leaf, receipt, n):
+    path = _inside(root, root / 'external' / ident / leaf / 'concorde.log')
+    inaccessible = False
+    try:
+        raw = path.read_bytes()
+    except (FileNotFoundError, NotADirectoryError):
+        raw = None
+    except OSError:
+        raw, inaccessible = None, True
+    return classify(receipt, raw, n, inaccessible)
+
+
+def _ordered(counter):
+    return dict(sorted(counter.items(), key=lambda x: str(x[0])))
+
+
+def audit(inp, public, private):
+    root = inp.resolve(strict=True)
+    if any(p.resolve(strict=False).is_relative_to(root) for p in (public, private)):
+        raise ValueError('write the audit outside the original evidence directory')
+    indexbytes = _inside(root, root / 'external-index.json').read_bytes()
+    index = json.loads(indexbytes)
+    if len(index) != EXPECTED['reference']:
+        raise ValueError('reference roster changed')
+    seen, events = set(), []
+    every = Counter()
+    orig = defaultdict(Counter)
+    pair = defaultdict(lambda: defaultdict(Counter))
+    detail = defaultdict(Counter)
+    sizes = defaultdict(lambda: defaultdict(Counter))
+    contradictions = Counter()
+    signals = defaultdict(Counter)
+
+    def emit(kind, row, n, ident, rhash, leaf, endpoint=None, force=None):
+        every[kind] += 1
+        orig[kind][row['original']] += 1
+        pair[kind][row['original']][row['category']] += 1
+        detail[kind][row['detail']] += 1
+        signals[kind].update(row['fatal_signals_reported'])
+        sizes[kind][str(n)][row['category']] += 1
+        if row['original'] in ('optimal', 'infeasible') and row['category'] != 'normal-verified':
+            contradictions[kind] += 1
+        events.append({'kind': kind, 'n': n, 'id': ident, 'path_tag': leaf, 'edge': endpoint,
+                       'force': force, 'receipt_sha256': rhash, **row})
+
+    for entry in index:
+        k = entry.get('id')
+        n = entry.get('n')
+        if type(k) is not str or not HEX64.fullmatch(k) or k in seen or type(n) is not int:
+            raise ValueError('malformed or duplicate original index entry')
+        seen.add(k)
+        rbytes = _inside(root, root / 'external' / k / 'receipt.json.gz').read_bytes()
+        q = json.loads(gzip.decompress(rbytes))
+        rhash = digest(rbytes)
+        if (q['id'], q['n'], q['family'], q['i'], q['external']) != (k, n, entry['family'], entry['i'], entry['external']):
+            raise ValueError('inconsistent reference receipt and external index')
+        attempts = q['attempts']
+        orig_conditional = Counter(v['status'] for v in attempts)
+        if dict(orig_conditional) != entry['conditional_statuses']:
+            raise ValueError('inconsistent conditional receipt and external index')
+        emit('reference', _attempt(root, k, 'ref', q['external'], n), n, k, rhash, 'ref')
+        calls = set()
+        for a in attempts:
+            e, force = a['edge'], a['force']
+            if type(force) is not bool or not (type(e) is list and len(e) == 2
+                    and all(type(i) is int for i in e) and 0 <= e[0] < e[1] < n):
+                raise ValueError('malformed original conditional attempt')
+            leaf = f'{int(force)}-{e[0]}-{e[1]}'
+            if leaf in calls:
+                raise ValueError('duplicate conditional attempt')
+            calls.add(leaf)
+            emit('conditional', _attempt(root, k, leaf, a, n + int(force)), n, k, rhash, leaf, e, force)
+    if dict(every) != EXPECTED:
+        raise ValueError('frozen attempt totals differ')
+    data = {'scope': 'archived-only 0025 scale solver classification', 'archived_index_sha256': digest(indexbytes),
+            'attempts': EXPECTED, 'categories': {k: {z: sum(c[z] for c in pair[k].values()) for z in CATEGORIES} for k in EXPECTED},
+            'by_original_status': {k: {s: _ordered(c) for s, c in sorted(pair[k].items())} for k in EXPECTED},
+            'original_status_counts': {k: _ordered(orig[k]) for k in EXPECTED},
+            'by_size': {k: {s: _ordered(c) for s, c in sorted(sizes[k].items(), key=lambda a: int(a[0]))}
+                        for k in EXPECTED}, 'normalized_details': {k: _ordered(detail[k]) for k in EXPECTED},
+            'reported_signals_by_attempt_kind': {k: _ordered(signals[k]) for k in EXPECTED},
+            'contradicted_previously_accepted': {k: contradictions[k] for k in EXPECTED}}
+    with private.open('x', encoding='utf8') as f:
+        for e in events:
+            f.write(json.dumps(e, sort_keys=True, allow_nan=False) + '\n')
+    data['private_audit_sha256'] = digest(private.read_bytes())
+    with public.open('x', encoding='utf8') as f:
+        f.write(json.dumps(data, sort_keys=True, indent=2, allow_nan=False) + '\n')
+    print(json.dumps(data['categories'], sort_keys=True))
+
+
+def verify_freeze(repo, commit, protocol_leaf, amendment_leaf, script_leaf):
+    if not HEX40.fullmatch(commit):
+        raise ValueError('expected full published source pin')
+    cmd = ['git', '-C', str(repo), 'show']
+    for leaf, f in ((protocol_leaf, Path(__file__).with_name('SOLVER-STATUS-PROTOCOL.md')), (amendment_leaf, Path(__file__).with_name('SOLVER-STATUS-AMENDMENT.md')), (script_leaf, Path(__file__))):
+        raw = subprocess.check_output(cmd + [commit + ':' + leaf])
+        if raw != f.read_bytes():
+            raise ValueError('audit code/protocol differs from pre-run Git bytes')
+
+
+def selftest():
+    opt = {'status': 'optimal', 'reason': None, 'tour': [0, 2, 1, 3], 'cost': 8}
+    time = {'status': 'timeout', 'reason': 'wall-time limit'}
+    bad = {'status': 'error', 'reason': 'missing normal exact termination or tour (exit 1)'}
+    fatal = b'FATAL ERROR - received signal SIGABRT (6/6)\nsleeping 1 more hours to permit debugger access\n'
+    normal = b'Optimal Solution: 8.00\nTotal Running Time: 0.01\n'
+    fixtures = [
+        (opt, normal, 'normal-verified'),
+        (dict(opt, tour=[0, 2, 1, 1]), normal, 'other-unavailable'),
+        (dict(opt, cost=9), normal, 'other-unavailable'),
+        (opt, normal + fatal, 'fatal-abort'),
+        (dict(opt, status='infeasible', tour=None, cost=None, reason='proved penalized optimum reaches forbidden-edge floor'),
+         normal, 'normal-verified'),
+        (time, b'Not enough time yet\n', 'timeout-only'),
+        (time, b'', 'timeout-only'),
+        (time, None, 'other-unavailable'),
+        (dict(time, reason='legacy categorization'), b'work\n', 'other-unavailable'),
+        (time, fatal + fatal, 'timeout-plus-fatal'),
+        (time, b'WARNING - received signal SIGUSR1 (10/10)\n', 'timeout-only'),
+        (bad, fatal, 'fatal-abort'),
+        (bad, b'Aborted (core dumped)\n', 'fatal-abort'),
+        (bad, b'free(): invalid pointer\n', 'fatal-abort'),
+        (bad, b'No optimal solution; setup error 1\n', 'other-unavailable'),
+        (dict(bad, reason='missing normal exact termination or tour (exit -6)'), b'', 'fatal-abort'),
+        (dict(bad, reason='missing normal exact termination or tour (exit -9)'), b'', 'other-unavailable'),
+        (dict(bad, reason='process unavailable: executable missing'), None, 'other-unavailable'),
+        ({'status': 'withdrawn-domain'}, None, 'other-unavailable'),
+    ]
+    for rec, raw, expect in fixtures:
+        got = classify(rec, raw, 4)
+        assert got['category'] == expect, (rec, raw, got, expect)
+    assert classify(time, fatal * 3, 4)['fatal_evidence'] == ['solver-fatal-message']
+    assert classify(time, fatal * 3, 4)['fatal_signals_reported'] == ['SIGABRT']
+    plus = dict(opt, tour=[0, 2, 4, 1, 3])
+    assert classify(plus, normal, 5)['category'] == 'normal-verified'
+    assert classify(plus, normal, 4)['category'] == 'other-unavailable'
+    assert classify(opt, normal, 5)['category'] == 'other-unavailable'
+    print('22 handcrafted classification controls plus repeated-marker and signal deduplication passed')
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    modes = p.add_subparsers(dest='cmd', required=True)
+    modes.add_parser('selftest')
+    q = modes.add_parser('audit')
+    q.add_argument('--scale-root', type=Path, required=True)
+    q.add_argument('--aggregate', type=Path, required=True)
+    q.add_argument('--private-audit', type=Path, required=True)
+    q.add_argument('--repo', type=Path, required=True)
+    q.add_argument('--freeze-commit', required=True)
+    q.add_argument('--protocol-tree-path', required=True)
+    q.add_argument('--script-tree-path', required=True)
+    q.add_argument('--amendment-tree-path', required=True)
+    a = p.parse_args()
+    if a.cmd == 'selftest':
+        selftest()
+    else:
+        verify_freeze(a.repo, a.freeze_commit, a.protocol_tree_path, a.amendment_tree_path, a.script_tree_path)
+        audit(a.scale_root, a.aggregate, a.private_audit)

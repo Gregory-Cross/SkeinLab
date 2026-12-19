@@ -1,0 +1,193 @@
+"""Export exact frozen float32 logits on the three 0025 holdouts, no tokens."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from zipfile import ZIP_DEFLATED, ZipFile
+
+# Must precede NumPy and the locked scorer import, as in primary evaluation.
+THREADS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+           "BLIS_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+for name in THREADS:
+    os.environ[name] = "1"
+import numpy as np
+
+MODEL_LOCK_SHA = "831106ac06767d6a404f306d4f066e15cb1dca6a37662a7b3aa68033615b764a"
+CODE_LOCK_SHA = "65aa5a6d94c392a691d4734c5dd28e13311b098f66b2ea24bb070a57e47cf5d4"
+POOLS = ("id","annulus","checkerboard")
+SALTS = (25001,25002,25003,25004,25005)
+TARGETS = ("excluded","difficulty","optional")
+ARMS = ("plain","matched","full_main","matched_h4","full_h4","matched_h8",
+        "full_h8","matched_no_rate","full_no_rate")
+H = re.compile("[0-9a-f]{64}")
+COMMIT = re.compile("[0-9a-f]{40}")
+
+
+def require(ok, key):
+    if not ok:
+        raise ValueError(key)
+
+
+def digest(path):
+    h = sha256()
+    with path.open("rb") as f:
+        for part in iter(lambda: f.read(1<<20), b""):
+            h.update(part)
+    return h.hexdigest()
+
+
+def _lock(root):
+    require(digest(root/"MODEL-LOCK.json")==MODEL_LOCK_SHA, "model lock mismatch")
+    require(digest(root/"CODE-LOCK.json")==CODE_LOCK_SHA, "code lock mismatch")
+    m = json.loads((root/"MODEL-LOCK.json").read_text())
+    c = json.loads((root/"CODE-LOCK.json").read_text())
+    require(digest(root/"stats25.py")==c["files"]["stats25.py"], "scorer mismatch")
+    needed = {"manifest.json"} | {f"model-{s}-{t}.json" for s in SALTS for t in TARGETS}
+    require(set(m["files"])==needed, "model file coverage")
+    frozen = {}
+    for path in sorted(needed):
+        a = (root/"models"/path).read_bytes()
+        require(sha256(a).hexdigest()==m["files"][path], "model mismatch: "+path)
+        frozen[path]=json.loads(a)
+    schema=frozen["manifest.json"]
+    for fields,expected in (("targets",TARGETS),("arms",ARMS),("salt",map(str,SALTS))):
+        require(tuple(schema[fields])==tuple(expected), "manifest axis changed: "+fields)
+    for s in SALTS:
+        for t in TARGETS:
+            f=frozen[f"model-{s}-{t}.json"]
+            require(f["salt"]==s and f["target"]==t and set(f["arms"])==set(ARMS),
+                    "model axes changed")
+            require(all(f["arms"][a]["status"]=="fit" for a in ARMS),
+                    "incomplete fitted arm")
+    names=schema["names"]
+    require(len(names)==len(set(names))==1000, "feature schema changed")
+    return m,c,frozen
+
+
+def write_array(z,key,value):
+    a=np.asarray(value)
+    require(not a.dtype.hasobject,"object array forbidden: "+key)
+    with z.open(key+".npy",mode="w",force_zip64=True) as f:
+        np.lib.format.write_array(f,a,allow_pickle=False)
+
+
+def _data_graphs(d):
+    ids=[];family=[];n=[];offsets=[0];pairs=[]
+    for g in d["groups"]:
+        m=g["n"]
+        require(type(m) is int and m in (8,10,12,14),"holdout size domain")
+        v=g["id"]
+        require(type(v) is str and H.fullmatch(v) and type(g["family"]) is str,
+                "graph identity domain")
+        require(g["start"]==offsets[-1] and g["end"]==g["start"]+m*(m-1)//2,
+                "lex complete edge coverage")
+        ids.append(v)
+        family.append(g["family"])
+        n.append(m)
+        offsets.append(g["end"])
+        pairs.append(np.column_stack(np.triu_indices(m,1)).astype("<u2"))
+    require(len(ids)==len(set(ids)) and offsets[-1]==d["rows"],"graph/row cover")
+    return {
+        "graph_id":np.asarray(ids),
+        "family":np.asarray(family),
+        "n":np.asarray(n,dtype="<u2"),
+        "offsets":np.asarray(offsets,dtype="<i8"),
+        "edge":np.concatenate(pairs),
+    }
+
+
+def export(root,out,freeze):
+    require(COMMIT.fullmatch(freeze),"exact addendum freeze commit required")
+    require(not out.exists(), "don't replace score bytes")
+    tmp=out.with_suffix(".npz.part")
+    require(not tmp.exists(),"preexisting partial destination")
+    m,c,F=_lock(root)
+    sys.path.insert(0,str(root))
+    import stats25
+    require(Path(stats25.__file__).resolve()==(root/"stats25.py").resolve(), "wrong scorer")
+    require((stats25.POOLS,stats25.SALTS,stats25.TARGETS,stats25.ARMS)==
+            (POOLS,SALTS,TARGETS,ARMS),"unexpected scorer dimensions")
+    metadata={
+        "schema":"skeinlab-0025a-heldout-logits-v1",
+        "axes":{"scores":["salt","target","arm","edge_row"],
+                "target_label":["edge_row","target"],"edge":["edge_row","u_or_v"]},
+        "labels":{"-1":"not eligible for this target","0":"eligible negative","1":"eligible positive"},
+        "positive":{"excluded":"excluded among cheap-open",
+                    "difficulty":"cheap-open among all original edges",
+                    "optional":"optional rather than required among cheap-open edges in some optimum"},
+        "float":"exact locked scorer float32 bit pattern; IEEE 754, little-endian, no quantization",
+        "freeze_commit":freeze,"model_commit":m["commit"],"code_commit":c["commit"],
+        "model_lock_sha256":MODEL_LOCK_SHA,"code_lock_sha256":CODE_LOCK_SHA,
+        "scorer_sha256":c["files"]["stats25.py"],"model_files":m["files"],
+        "threads":{k:os.environ[k] for k in THREADS},"numpy":np.__version__,"inputs":{},
+    }
+    allids=set()
+    with ZipFile(tmp,"x",compression=ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
+        for key,value in (("pools",POOLS),("salts",SALTS),("targets",TARGETS),("arms",ARMS)):
+            write_array(z,key,value)
+        for pool in POOLS:
+            data=stats25.readset(root/"study",pool)
+            require(data["names"]==F["manifest.json"]["names"],"heldout column mismatch")
+            g=_data_graphs(data)
+            require(not allids.intersection(g["graph_id"]), "cross-pool graph reuse")
+            allids.update(g["graph_id"])
+            y=np.asarray(data["Y"])
+            require(y.dtype==np.int8 and y.shape==(data["rows"],3)
+                    and np.isin(y,(-1,0,1)).all(),"exact label domain")
+            require((y[:,1]>=0).all(),"missing difficulty label")
+            require(np.array_equal(y[:,0]>=0,y[:,1]==1)
+                    and np.all((y[:,2]<0)|((y[:,1]==1)&(y[:,0]==0))),
+                    "hard cohort eligibility partition")
+            K=np.empty((len(SALTS),len(TARGETS),len(ARMS),data["rows"]),dtype="<f4")
+            ids=list(range(len(g["graph_id"])))
+            for j,s in enumerate(SALTS):
+                for k,t in enumerate(TARGETS):
+                    for a,arm in enumerate(ARMS):
+                        rr,score=stats25.score(data,F[f"model-{s}-{t}.json"]["arms"][arm],ids)
+                        require(np.array_equal(rr,np.arange(data["rows"])),"scorer row order")
+                        require(score.dtype==np.float32 and score.shape==(data["rows"],)
+                                and np.isfinite(score).all(),"invalid score type")
+                        K[j,k,a]=score
+            for key,value in (*g.items(),("target_label",y),("scores",K)):
+                write_array(z,pool+"__"+key,value)
+            D=root/"study"/pool
+            metadata["inputs"][pool]={
+                "cases":len(ids),"rows":data["rows"],
+                "files":{k:digest(D/k) for k in ("index.json","X.npy","targets.npy")},
+            }
+            print(pool,len(ids),data["rows"],K.size,flush=True)
+            del K,y,data
+        write_array(z,"metadata",np.frombuffer(json.dumps(
+            metadata,sort_keys=True,separators=(",",":")).encode("utf-8"),dtype=np.uint8))
+    tmp.replace(out)
+    print("score-file",out.name,out.stat().st_size,digest(out),flush=True)
+
+
+def transport(out,directory,mb):
+    require(type(mb) is int and 1<=mb<=19,"transport part size")
+    limit=mb<<20
+    S=out.stat().st_size
+    info={"file":out.name,"bytes":S,"sha256":digest(out),"parts":[]}
+    if S>limit:
+        with out.open("rb") as f:
+            for i,ch in enumerate(iter(lambda:f.read(limit),b""),1):
+                p=directory/f"{out.name}.part{i:02d}"
+                with p.open("xb") as w:w.write(ch)
+                info["parts"].append({"file":p.name,"bytes":len(ch),"sha256":sha256(ch).hexdigest()})
+    p=directory/"score-transport.json"
+    with p.open("x") as f:json.dump(info,f,sort_keys=True,indent=2);f.write("\n")
+    return info
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--root",type=Path,default=Path(__file__).resolve().parent.parent)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--freeze-commit",required=True)
+    p.add_argument("--transport-mib",type=int)
+    a=p.parse_args()
+    export(a.root,a.out,a.freeze_commit)
+    if a.transport_mib is not None:transport(a.out,a.out.parent,a.transport_mib)
