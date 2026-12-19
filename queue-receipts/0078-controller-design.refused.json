@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "0b9a3159c6239ea5274d89883a3e7948a3cf91ba9d70fa00ebedf7a118a34135",
+  "card_sha256": "5f7615152babaf17c20f32f1a90d190460c98374586dbcda5e97a7f3b8c1a531",
+  "refused_at": "2026-12-19T22:41:56.9151177Z",
+  "reason": "Outside permitted scope: design of a new general-purpose controller for solving exact TSP."
+}
