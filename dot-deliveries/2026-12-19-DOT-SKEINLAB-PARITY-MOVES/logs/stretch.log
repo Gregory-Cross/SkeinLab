@@ -1,0 +1,8 @@
+2026-12-19T21:40:59.480886+00:00 begin independent witness replay
+width-6 cover_ID 97 pattern (0,) prefix-wrap-parity 0
+  t6 tour [0, 1, 2, 3, 9, 8, 7, 6, 11, 17, 23, 18, 12, 13, 19, 20, 14, 15, 21, 22, 16, 10, 4, 5]
+  t8 stretched tour [0, 1, 2, 3, 11, 10, 9, 8, 15, 23, 31, 24, 16, 17, 25, 26, 18, 19, 27, 28, 20, 12, 4, 5, 13, 21, 29, 30, 22, 14, 6, 7]
+width-6 cover_ID 100 pattern (0, 1) prefix-wrap-parity 1
+  t6 tour [0, 1, 2, 3, 9, 15, 16, 22, 21, 20, 19, 18, 23, 17, 12, 13, 14, 8, 7, 6, 11, 10, 4, 5]
+  t8 stretched tour [0, 1, 2, 3, 11, 19, 20, 28, 27, 26, 25, 24, 31, 23, 16, 17, 18, 10, 9, 8, 15, 14, 22, 30, 29, 21, 13, 12, 4, 5, 6, 7]
+2026-12-19T21:40:59.482877+00:00 PASS two base tours and first insertion control; arbitrary repetition is the paper argument

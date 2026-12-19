@@ -1,0 +1,422 @@
+"""Fixed-cut cylinder cover moves; exact bounded reference computation."""
+from collections import Counter
+from hashlib import sha256
+from itertools import combinations
+from datetime import datetime, timezone
+import csv
+import json
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+
+NODE_CAP = 2_000_000
+PAIR_CAP = 8_000_000
+AUDIT_NODE_CAP = 2_000_000
+SCHEMES = ("face4", "short46", "short46+wrap1", "wrap1-only")
+
+
+class Capped(Exception):
+    pass
+
+
+def bind(x):
+    return json.dumps(x, sort_keys=True, separators=(",", ":")).encode()
+
+
+def edge(u, v):
+    return min(u, v), max(u, v)
+
+
+def bits(mask):
+    while mask:
+        bit = mask & -mask
+        yield bit.bit_length()-1
+        mask ^= bit
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def supports(t):
+    assert t in (6, 8, 10, 12)
+    E = {edge(c*t+r, c*t+(r+1)%t) for c in range(4) for r in range(t)}
+    E |= {(c*t+r, (c+1)*t+r) for c in range(3) for r in range(t)}
+    P = {e for e in E if e[1] < 3*t}
+    P.remove((0, 1))
+    P |= {(2*t+r, 3*t+r) for r in range(4)}
+    P |= {(3*t+r, 3*t+r+1) for r in range(3)}
+    B = tuple(sorted({0, 1, 3*t, 3*t+3} | {2*t+r for r in range(4, t)}))
+    I = tuple(sorted(set(range(3*t+4)) - set(B)))
+    F = E-P
+    # D0 and D3 each force their only available non-prefix edge.
+    S = {(0, 1), (3*t, 4*t-1), (3*t+3, 3*t+4)}
+    S |= {(2*t+r, 3*t+r) for r in range(4, t)}
+    S |= {(3*t+r, 3*t+r+1) for r in range(5, t-1, 2)}
+    assert S <= F
+    # Independent schedule check: same introduce/edge/retire recipe as 0057,
+    # restricted to the fixed mandatory close instead of a selector.
+    past, live, retired = set(), {0, 1}, set()
+    event = -1
+    last = {u: max([u]+[v for a, v in E- {(0,1)} if a==u]) for u in range(4*t)}
+    found = []
+    for v in range(4*t):
+        if v not in (0,1):
+            live.add(v)
+            event += 1
+        for e in sorted(e for e in E-{(0,1)} if e[1]==v):
+            past.add(e)
+            event += 1
+        for u in sorted(s for s in range(v+1) if s not in (0,1) and last[s]==v):
+            live.remove(u)
+            retired.add(u)
+            event += 1
+            if past==P and live==set(B) and retired==set(I):
+                found.append((event,u))
+    assert found == [(10*t+11,3*t+2)], found
+    return tuple(sorted(P)), tuple(sorted(F)), B, I, tuple(sorted(S)), found[0]
+
+
+def comps(V, E):
+    adj = {v: [] for v in V}
+    for u, v in E:
+        adj[u].append(v)
+        adj[v].append(u)
+    unseen = set(adj)
+    out = []
+    while unseen:
+        v = min(unseen)
+        unseen.remove(v)
+        part = [v]
+        for u in part:
+            for w in adj[u]:
+                if w in unseen:
+                    unseen.remove(w)
+                    part.append(w)
+        out.append(tuple(sorted(part)))
+    return out
+
+
+def degree_census(V, E, D, cap):
+    """Reverse-vertex recursion independent of prior ascending pass."""
+    rem = list(D)
+    earlier = [[] for v in V]
+    for i, (u, v) in enumerate(E):
+        earlier[v].append((i,u))
+    nodes, sol = 0, []
+
+    def visit(v, mask):
+        nonlocal nodes
+        if nodes == cap:
+            raise Capped("degree-census")
+        nodes += 1
+        if v < 0:
+            sol.append(mask)
+            return
+        cand = [(i,u) for i,u in earlier[v] if rem[u]>0]
+        for xs in combinations(cand, rem[v]):
+            new = mask
+            for i,u in xs:
+                rem[u] -= 1
+                new |= 1<<i
+            visit(v-1,new)
+            for i,u in xs:
+                rem[u] += 1
+    try:
+        visit(len(V)-1,0)
+    except Capped:
+        return None, nodes, len(sol)
+    assert len(set(sol))==len(sol)
+    return sol, nodes, len(sol)
+
+
+def winding_delta(u,v,t):
+    if u//t != v//t:
+        assert abs(u-v)==t
+        return 0
+    if (v-u)%t==1:
+        return 1
+    assert (u-v)%t==1
+    return -1
+
+
+def inspect(mask,base,edges,t):
+    """A relevant difference must itself be one simple alternating circuit."""
+    d = mask.bit_count()
+    if d < 4 or d%2 or (d not in (4,6) and d<t):
+        return None
+    adj = {}
+    for i in bits(mask):
+        x,y = edges[i]
+        color = bool((base>>i)&1)
+        adj.setdefault(x,[]).append((y,color))
+        adj.setdefault(y,[]).append((x,color))
+    if len(adj) != d or any(len(z)!=2 or z[0][1]==z[1][1] for z in adj.values()):
+        return None
+    start = min(adj)
+    prev, v = -1, start
+    step, travel = 0, 0
+    while True:
+        a,b = adj[v]
+        w = b[0] if a[0]==prev else a[0]
+        step += 1
+        travel += winding_delta(v,w,t)
+        prev,v = v,w
+        if v==start:
+            break
+    if step != d:
+        return None
+    assert travel%t==0
+    w = abs(travel)//t
+    return (d,w) if d in (4,6) or w==1 else None
+
+
+def separate_cycle_audit(P, t, ids, masks):
+    """Enumerate vertex paths alternating in at least one start cover."""
+    adj = [[] for _ in range(3*t+4)]
+    for i,(u,v) in enumerate(P):
+        adj[u].append((v,i))
+        adj[v].append((u,i))
+    lookup = {m:i for i,m in zip(ids,masks)}
+    cover_full=(1<<len(ids))-1
+    containing=[sum(1<<j for j,m in enumerate(masks) if m>>i&1) for i in range(len(P))]
+    edges = set()
+    graph_cycle_tallies = Counter()
+    nodes = 0
+    for start in range(len(adj)):
+        def visit(path,visited,usable_a,usable_b,whole,travel):
+            nonlocal nodes
+            if nodes==AUDIT_NODE_CAP:
+                raise Capped("independent-cycle-audit")
+            nodes+=1
+            v=path[-1]
+            for w,i in adj[v]:
+                yes=containing[i]
+                no=cover_full^yes
+                sa=usable_a & (yes if len(path)%2 else no)
+                sb=usable_b & (no if len(path)%2 else yes)
+                if not sa and not sb:
+                    continue
+                new=whole|(1<<i)
+                if w==start and len(path)>=4 and path[1]<v:
+                    n=len(path)
+                    circ=travel+winding_delta(v,w,t)
+                    assert circ%t==0
+                    turns=abs(circ)//t
+                    if n not in (4,6) and turns!=1:
+                        continue
+                    if n%2:
+                        continue
+                    assert new.bit_count()==n
+                    graph_cycle_tallies[(n,turns)]+=1
+                    for j in bits(sa|sb):
+                        ident=ids[j]
+                        other=lookup.get(masks[j]^new)
+                        if other is not None:
+                            edges.add((min(ident,other),max(ident,other),n,turns))
+                if w<=start or visited>>w&1:
+                    continue
+                visit(path+(w,),visited|1<<w,sa,sb,new,travel+winding_delta(v,w,t))
+        visit((start,),1<<start,cover_full,cover_full,0,0)
+    return edges,nodes,{f"{n}/{w}":a for (n,w),a in sorted(graph_cycle_tallies.items())}
+
+
+def component_report(names, edges, exact, des, parity):
+    selected = {}
+    for n in SCHEMES:
+        if n=="face4":
+            qualifies=lambda l,w:l==4
+        elif n=="short46":
+            qualifies=lambda l,w:l in (4,6)
+        elif n=="short46+wrap1":
+            qualifies=lambda l,w:l in (4,6) or w==1
+        else:
+            qualifies=lambda l,w:w==1
+        El=[(a,b,l,w) for a,b,l,w in edges if qualifies(l,w)]
+        bb=comps(names, ((a,b) for a,b,l,w in El))
+        sizes=[]
+        parts=[]
+        for C in bb:
+            marks=sorted(exact.intersection(C))
+            sizes.append((len(C),len(marks),len({des[x] for x in marks})))
+            parts.append({"ids":C,"compatible":marks,
+                          "compatible_descriptor_count":sizes[-1][-1],
+                          "phase_counts":[sum(parity[x]==h for x in C) for h in (0,1)]})
+        hist=Counter((l,w) for a,b,l,w in El)
+        # Incremental admission by toggle count, within this same arm.
+        parent={v:v for v in names}
+        mark={v:int(v in exact) for v in names}
+        blocks=len(names)
+        exact_blocks=len(exact)
+        thresholds=[]
+        def root(i):
+            path=[]
+            while parent[i]!=i:
+                path.append(i)
+                i=parent[i]
+            for j in path:
+                parent[j]=i
+            return i
+        for k in sorted({l for a,b,l,w in El}):
+            for a,b,l,w in El:
+                if l!=k:
+                    continue
+                a,b=root(a),root(b)
+                if a!=b:
+                    if mark[a] and mark[b]:
+                        exact_blocks-=1
+                    parent[b]=a
+                    mark[a]+=mark[b]
+                    blocks-=1
+            thresholds.append([k,blocks,exact_blocks])
+        assert blocks==len(bb)
+        assert exact_blocks==sum(c>0 for _,c,_ in sizes)
+        selected[n]={
+            "edges":len(El),"components":len(bb),
+            "components_hitting_exact":sum(y>0 for x,y,z in sizes),
+            "component_population_signature":[[a,b,c,k] for (a,b,c),k in sorted(Counter(sizes).items())],
+            "best_exact_cover_reach":max((y for x,y,z in sizes),default=0),
+            "best_exact_descriptor_reach":max((z for x,y,z in sizes),default=0),
+            "moves_by_length_winding":{f"{l}/{w}":c for (l,w),c in sorted(hist.items())},
+            "toggle_thresholds_length_all_components_exact_components":thresholds,
+            "smallest_max_toggle_connecting_exact": 0 if len(exact)<=1 else next((k for k,a,e in thresholds if e==1),None),
+            "component_and_cover_ids":parts,
+            "sorted_move_sha256":sha256(bind(El)).hexdigest(),
+        }
+    return selected
+
+
+def case(t, source_dir):
+    stamp, clk = utc(), perf_counter_ns()
+    P,F,B,I,S,Ev=supports(t)
+    V=tuple(range(3*t+4))
+    goal=tuple(1 if x in B else 2 for x in V)
+    s_d={v:1 if v in B else 2 for v in set(range(4*t))-set(I)}
+    # Fixed close means its endpoints already consume their quota.
+    residual=dict(s_d)
+    residual[0]-=1
+    residual[1]-=1
+    # Suffix enumeration merely checks the shape proof on measured widths.
+    sf, sn, _ = degree_census(tuple(range(4*t)),tuple(e for e in F if e!=(0,1)),
+                               [residual.get(v,0) for v in range(4*t)],NODE_CAP)
+    f0=tuple(e for e in F if e!=(0,1))
+    assert sf is not None and len(sf)==1
+    assert tuple(sorted([(0,1)]+[f0[i] for i in bits(sf[0])]))==S
+    if t in (6,8):
+        prev=next(x for x in json.loads((source_dir/"57-COMPONENTS.json").read_text()) if x["t"]==t)
+        h=prev["cut"]
+        assert (tuple(map(tuple,h["past"])),tuple(sorted(list(map(tuple,h["future"]))+[(0,1)])),
+                tuple(h["boundary"]),tuple(h["interior"]),tuple(map(tuple,prev["suffix"][0]["edges"])),
+                (h["index"],h["target"]))==(P,F,B,I,S,Ev)
+    sols, nodes, prefix_partial = degree_census(V,P,goal,NODE_CAP)
+    out=dict(t=t, event=Ev, boundary=B, past=P,future=F,suffix=S,
+             suffix_degree_nodes=sn, prefix_degree_nodes=nodes, prefix_degree_solution_count=prefix_partial)
+    if sols is None:
+        out["status"]="CAPPED_DEGREE"
+        print(f"{utc()} t={t} CAP degree nodes {nodes}; degree leaves scanned {prefix_partial}. Start {stamp}.",flush=True)
+        return out
+    # Sort edge sets, not the bit encoded integers. This is the published ID convention.
+    data=[]
+    for m in sols:
+        E=tuple(P[i] for i in bits(m))
+        blocks=tuple(tuple(v for v in block if v in B) for block in comps(V,E))
+        if any(len(d)!=2 for d in blocks):
+            continue
+        data.append((E,m,tuple(sorted(blocks))))
+    data.sort()
+    masks={i:m for i,(E,m,d) in enumerate(data)}
+    des={i:d for i,(E,m,d) in enumerate(data)}
+    parity={i:sum(u%t==0 and v-u==t-1 for u,v in E)%2 for i,(E,m,d) in enumerate(data)}
+    actual = set()
+    necessary = set()
+    # On this fixed geometry all nonzero future demand lies in one
+    # connected even-sum component with enough edge capacity; anchors
+    # are already closed. Only the remaining connectivity filter varies.
+    Df={v:d for v,d in residual.items() if d}
+    H=[(u,v) for u,v in f0 if u in Df and v in Df]
+    assert all(sum(v in e for e in H)>=d for v,d in Df.items())
+    assert len(comps(Df,H))==1 and sum(Df.values())%2==0
+    for i,(E,m,d) in enumerate(data):
+        if len(comps(range(4*t),E+S))==1:
+            actual.add(i)
+        if len(comps(range(4*t),E+F))==1:
+            necessary.add(i)
+    assert actual<=necessary
+    out.update(covers=len(data), necessary=len(necessary), exact=len(actual),
+               exact_parity=[sum(parity[i]==p for i in actual) for p in (0,1)],
+               exact_descriptors=len({des[i] for i in actual}),
+               all_descriptors=len(set(des.values())))
+    if t in (6,8):
+        with (source_dir/f"57-t{t:02}-covers.tsv").open(newline="") as f:
+            historical=list(csv.DictReader(f, delimiter="\t"))
+        assert len(historical)==len(data)
+        for i,row in enumerate(historical):
+            assert (int(row["id"]),int(row["edge_mask_hex"],16),int(row["compatible"]),
+                    row["first_failed_filter"],int(row["wrap_parity"]))==(
+                        i,masks[i],i in actual,"-" if i in necessary else "connectivity",parity[i]), row
+    keep=necessary if t in (6,8) else actual
+    ids=sorted(keep)
+    edges=[]
+    pairs=0
+    for ii,a in enumerate(ids):
+        ma=masks[a]
+        for jj in range(ii+1,len(ids)):
+            if pairs==PAIR_CAP:
+                out.update(status="CAPPED_PAIRS",pairs_scanned=pairs,partial_moves=len(edges))
+                print(f"{utc()} t={t} CAP pairs {pairs}; exact covers {len(actual)}, no complete move graph. Start {stamp}.",flush=True)
+                return out
+            pairs+=1
+            b=ids[jj]
+            m=masks[b]
+            if (ma^m).bit_count() not in (4,6) and parity[a]==parity[b]:
+                continue  # one winding must cross the chosen seam oddly
+            p=inspect(ma^m,ma,P,t)
+            if p is not None:
+                l,w=p
+                assert (parity[a]^parity[b])==w%2
+                edges.append((a,b,l,w))
+    audit = {}
+    if t in (6,8):
+        exact_edges, cn, cycle_hist = separate_cycle_audit(P,t,ids,[masks[i] for i in ids])
+        assert exact_edges == set(edges)
+        audit={"simple_path_calls":cn,"cycles_by_length_winding":cycle_hist,"edge_sets_equal":True}
+    ea=[(a,b,l,w) for a,b,l,w in edges if a in actual and b in actual]
+    D=component_report(sorted(actual),ea,actual,des,parity)
+    out.update(status="EXHAUSTED",pairs_scanned=pairs,exact_components=D,cycle_audit=audit)
+    if t in (6,8):
+        N=component_report(ids,edges,actual,des,parity)
+        assert D["face4"]["edges"]==prev["compatible_only"]["edges"]
+        assert D["face4"]["components"]==prev["compatible_only"]["vertices"]
+        assert N["face4"]["edges"]==prev["all_necessary"]["edges"]
+        assert N["face4"]["components_hitting_exact"]==prev["all_necessary"]["min_seeds_to_reach_all_completable_covers"]
+        out["necessary_components"]=N
+    witnesses={}
+    for l,w in sorted({(l,w) for a,b,l,w in ea}):
+        a,b=next((a,b) for a,b,ln,wn in ea if (ln,wn)==(l,w))
+        A=set(data[a][0]);C=set(data[b][0])
+        witnesses[f"{l}/{w}"]={"from_cover_id":a,"to_cover_id":b,
+                                  "from_edges":sorted(A),"removed":sorted(A-C),"inserted":sorted(C-A)}
+    out["move_witness_by_length_winding"]=witnesses
+    out["parity_witnesses"]=[{"id":j,"edges":data[j][0],"parity":p}
+                              for p in (0,1) for j in [next((i for i in sorted(actual) if parity[i]==p),None)] if j is not None]
+    print(f"{utc()} t={t}, start={stamp}, duration_ns={perf_counter_ns()-clk}; degree calls={nodes}; pairs={pairs}; exact={len(actual)}; audited_cycle_calls={audit.get('simple_path_calls','not run')}",flush=True)
+    for k,v in D.items():
+        print(f"  exact {k}: moves={v['edges']} comps={v['components']} max={v['best_exact_cover_reach']}; length/winding={v['moves_by_length_winding']}",flush=True)
+    if t in (6,8):
+        for k,v in N.items():
+            print(f"  through necessary {k}: moves={v['edges']} comps={v['components']} meeting_exact={v['components_hitting_exact']} max={v['best_exact_cover_reach']}",flush=True)
+    return out
+
+
+def main():
+    assert len(sys.argv)==4, "usage: moves59.py SOURCE-DIR FREEZE.md OUTPUT.json"
+    src,F,o=map(Path,sys.argv[1:])
+    assert sha256(F.read_bytes()).hexdigest()=="dbd34f99d87a909fc63b52b3929239245707f69234ce5a1b94f36b1040eaa09f"
+    rs=[case(t,src) for t in (6,8,10,12)]
+    o.write_text(json.dumps(rs,separators=(",",":"),sort_keys=True)+"\n")
+    print(f"{utc()} evidence {o.name}: {sha256(o.read_bytes()).hexdigest()}",flush=True)
+
+
+if __name__=="__main__":
+    main()
+

@@ -1,0 +1,104 @@
+"""Finite controls for the two row-insertion templates in Card 0059."""
+import csv
+import json
+from pathlib import Path
+import sys
+from datetime import datetime, timezone
+
+
+def edge(u,v):
+    return (u,v) if u<v else (v,u)
+
+
+def geometry(t):
+    rings={(c*t+r,c*t+r+1) for c in range(4) for r in range(t-1)}
+    rings |= {(c*t,c*t+t-1) for c in range(4)}
+    radials={(c*t+r,(c+1)*t+r) for c in range(3) for r in range(t)}
+    a=rings|radials
+    p={e for e in a if e[1]<3*t and e!=(0,1)}
+    p |= {(2*t+r,3*t+r) for r in range(4)}
+    p |= {(3*t+r,3*t+r+1) for r in range(3)}
+    s={(0,1),(3*t+3,3*t+4),(3*t,4*t-1)}
+    s|={(2*t+r,3*t+r) for r in range(4,t)}
+    s|={(3*t+r,3*t+r+1) for r in range(5,t-1,2)}
+    return a,p,s
+
+
+def ring_parity(H,t):
+    return len(H & {(c*t,c*t+t-1) for c in range(4)})%2
+
+
+def verify(H,t):
+    G,P,S=geometry(t)
+    assert H<=G
+    assert H-S<=P
+    assert H-P==S
+    A=[set() for _ in range(4*t)]
+    for u,v in H:
+        A[u].add(v)
+        A[v].add(u)
+    assert all(len(b)==2 for b in A)
+    # Reconstruct a tour order without graph-component routines.
+    path=[0,min(A[0])]
+    while True:
+        (new,)=A[path[-1]]-{path[-2]}
+        if new==0:
+            break
+        assert new not in path
+        path.append(new)
+    assert len(path)==4*t
+    return path,ring_parity(H-S,t)
+
+
+def branch(H,t,K):
+    assert (0,1) in H
+    actual=tuple(c for c in range(4) if (c*t+4,c*t+5) in H)
+    assert actual==K
+    assert K in ((0,),(0,1))
+    k=t+2
+    def relabel(u):
+        c,r=divmod(u,t)
+        return c*k+r+2*(r>=5)
+    W={edge(relabel(u),relabel(v)) for u,v in H
+       if not any((u,v)==(c*t+4,c*t+5) for c in K)}
+    a,b=[c*k+5 for c in range(4)],[c*k+6 for c in range(4)]
+    if K==(0,):
+        segments=[(4,a[0],a[1],a[2],a[3],b[3],b[2],b[1],b[0],7)]
+    else:
+        segments=[(4,a[0],b[0],7),
+                  (k+4,a[1],a[2],a[3],b[3],b[2],b[1],k+7)]
+    for seq in segments:
+        W |= {edge(u,v) for u,v in zip(seq,seq[1:])}
+    assert tuple(c for c in range(4) if (c*k+4,c*k+5) in W)==K
+    return W
+
+
+def main():
+    (d,)=sys.argv[1:]
+    d=Path(d)
+    stamps=lambda:datetime.now(timezone.utc).isoformat()
+    print(stamps(), "begin independent witness replay")
+    P=sorted(geometry(6)[1])
+    prev=json.loads((d/"57-COMPONENTS.json").read_text())[0]
+    assert P==list(map(tuple,prev["cut"]["past"]))
+    with (d/"57-t06-covers.tsv").open(newline="") as f:
+        rows={int(r["id"]):r for r in csv.DictReader(f,delimiter="\t")}
+    for i,K,b in ((97,(0,),0),(100,(0,1),1)):
+        q=rows[i]
+        assert int(q["compatible"])==1
+        mask=int(q["edge_mask_hex"],16)
+        T={e for j,e in enumerate(P) if mask>>j&1}|geometry(6)[2]
+        order,par=verify(T,6)
+        assert par==b==int(q["wrap_parity"])
+        W=branch(T,6,K)
+        order8,par=verify(W,8)
+        assert par==b
+        print("width-6 cover_ID",i,"pattern",K,"prefix-wrap-parity",b)
+        print("  t6 tour",order)
+        print("  t8 stretched tour",order8)
+    print(stamps(),"PASS two base tours and first insertion control; arbitrary repetition is the paper argument")
+
+
+if __name__=="__main__":
+    main()
+

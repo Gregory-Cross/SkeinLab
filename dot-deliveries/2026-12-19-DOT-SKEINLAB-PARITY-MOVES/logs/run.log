@@ -1,0 +1,25 @@
+2026-12-19T21:40:32.441571+00:00 t=6, start=2026-12-19T21:40:32.052129+00:00, duration_ns=389443329; degree calls=10007; pairs=41041; exact=158; audited_cycle_calls=129961
+  exact face4: moves=0 comps=158 max=1; length/winding={}
+  exact short46: moves=225 comps=11 max=104; length/winding={'6/0': 215, '6/1': 10}
+  exact short46+wrap1: moves=1207 comps=1 max=158; length/winding={'6/0': 215, '6/1': 10, '8/1': 77, '10/1': 330, '12/1': 275, '14/1': 200, '16/1': 70, '18/1': 30}
+  exact wrap1-only: moves=992 comps=1 max=158; length/winding={'6/1': 10, '8/1': 77, '10/1': 330, '12/1': 275, '14/1': 200, '16/1': 70, '18/1': 30}
+  through necessary face4: moves=359 comps=12 meeting_exact=12 max=83
+  through necessary short46: moves=766 comps=1 meeting_exact=1 max=158
+  through necessary short46+wrap1: moves=3798 comps=1 meeting_exact=1 max=158
+  through necessary wrap1-only: moves=3043 comps=1 meeting_exact=1 max=158
+2026-12-19T21:40:39.735231+00:00 t=8, start=2026-12-19T21:40:32.442242+00:00, duration_ns=7293031493; degree calls=68415; pairs=1054878; exact=415; audited_cycle_calls=1416405
+  exact face4: moves=0 comps=415 max=1; length/winding={}
+  exact short46: moves=655 comps=27 max=48; length/winding={'6/0': 655}
+  exact short46+wrap1: moves=5109 comps=1 max=415; length/winding={'6/0': 655, '10/1': 98, '12/1': 646, '14/1': 1529, '16/1': 1170, '18/1': 716, '20/1': 234, '22/1': 57, '24/1': 4}
+  exact wrap1-only: moves=4454 comps=1 max=415; length/winding={'10/1': 98, '12/1': 646, '14/1': 1529, '16/1': 1170, '18/1': 716, '20/1': 234, '22/1': 57, '24/1': 4}
+  through necessary face4: moves=3283 comps=4 meeting_exact=2 max=237
+  through necessary short46: moves=5853 comps=3 meeting_exact=2 max=237
+  through necessary short46+wrap1: moves=51174 comps=1 meeting_exact=1 max=415
+  through necessary wrap1-only: moves=45321 comps=1 meeting_exact=1 max=415
+2026-12-19T21:40:43.874033+00:00 t=10, start=2026-12-19T21:40:39.737491+00:00, duration_ns=4136562819; degree calls=464049; pairs=662976; exact=1152; audited_cycle_calls=not run
+  exact face4: moves=0 comps=1152 max=1; length/winding={}
+  exact short46: moves=2130 comps=50 max=96; length/winding={'6/0': 2130}
+  exact short46+wrap1: moves=24870 comps=1 max=1152; length/winding={'6/0': 2130, '10/1': 4, '12/1': 81, '14/1': 1243, '16/1': 4507, '18/1': 7589, '20/1': 5336, '22/1': 2863, '24/1': 899, '26/1': 203, '28/1': 15}
+  exact wrap1-only: moves=22740 comps=1 max=1152; length/winding={'10/1': 4, '12/1': 81, '14/1': 1243, '16/1': 4507, '18/1': 7589, '20/1': 5336, '22/1': 2863, '24/1': 899, '26/1': 203, '28/1': 15}
+2026-12-19T21:40:44.857234+00:00 t=12 CAP degree nodes 2000000; degree leaves scanned 61855. Start 2026-12-19T21:40:43.881046+00:00.
+2026-12-19T21:40:44.863075+00:00 evidence results.json: 6d39b482e15ffc4c68dc235d724e00a62d304f01c5f2c0ed3505cdee3bf99f25

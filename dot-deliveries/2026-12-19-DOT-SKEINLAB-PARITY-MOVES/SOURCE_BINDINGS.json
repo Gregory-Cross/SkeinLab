@@ -1,0 +1,38 @@
+[
+  {
+    "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/logs/COMPONENTS.json",
+    "sha256": "62522d92cd03a371615b0c08e2d153fe5e159d737760bd5c7011e61114b5a6f0",
+    "bytes": 10703
+  },
+  {
+    "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/logs/t06-covers.tsv",
+    "sha256": "1e15e062f0deaceb1ab7c751e3f4a055ff19684dcea3bd724cb54cba28b3a685",
+    "bytes": 14313
+  },
+  {
+    "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/logs/t08-covers.tsv",
+    "sha256": "a60dfa6cad9f32215d897c9de5e2291f6374cf1d9597f4e868ca5b65f6b60579",
+    "bytes": 68708
+  },
+  {
+    "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/REPORT.md",
+    "sha256": "e1af2c138cd997e7adc926b4950d4c7185dbc31db4ea993bafdc67df7666d362",
+    "bytes": 6375
+  },
+  {
+    "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/postimage/seed57.py.txt",
+    "sha256": "74b4670c4e47b3ad113db29339b23e26c35e5dcf23cb7c4ddc23fb643442b0c9",
+    "bytes": 15596
+  },
+  {
+    "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/REPORT.md",
+    "sha256": "49a9d795acf02b18250c2b50ac57b7211faa6c501d1551a425e45646936ce667",
+    "bytes": 5995
+  }
+]

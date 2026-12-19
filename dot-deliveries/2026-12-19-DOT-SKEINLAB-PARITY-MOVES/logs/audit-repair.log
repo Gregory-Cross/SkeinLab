@@ -1,0 +1,1 @@
+The first unpruned cycle-audit implementation hit the 2,000,000 path cap at width 8. It published no width-8 graph. The final separate audit drops a partial path only if no starting cover can alternate on it; it exhausted below the same cap. No bounds or tested populations changed.

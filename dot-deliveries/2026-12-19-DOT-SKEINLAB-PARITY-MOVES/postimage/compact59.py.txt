@@ -1,0 +1,17 @@
+"""Public summary projection: full partitions and witnesses replay from moves59."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+src,out=map(Path,sys.argv[1:])
+b=src.read_bytes()
+rows=json.loads(b)
+for row in rows:
+    w=row.get("exact_components",{}).get("short46",{}).get("component_and_cover_ids",[])
+    row["short46_singleton_exact_cover_ids"]=[x["ids"][0] for x in w if len(x["ids"])==1]
+    for arm in ("exact_components","necessary_components"):
+        for v in row.get(arm,{}).values():
+            del v["component_and_cover_ids"]
+report={"canonical_full_replay_sha256":sha256(b).hexdigest(),"widths":rows}
+out.write_text(json.dumps(report,sort_keys=True,separators=(",",":"))+"\n")
