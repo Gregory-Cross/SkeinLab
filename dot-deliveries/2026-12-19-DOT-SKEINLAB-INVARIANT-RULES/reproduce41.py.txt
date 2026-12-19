@@ -1,0 +1,482 @@
+"""Finite reproduction of Card 0030 T2 on Card 0041's frozen small panel.
+Numerical feature values and LP proposals are advisory. Tour labels, tie
+selector inputs, projection, and accepted LP inequalities use exact evidence.
+"""
+from collections import Counter, defaultdict
+from datetime import UTC, datetime
+from fractions import Fraction as Q
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations, permutations
+from math import lcm
+from pathlib import Path
+import argparse
+import json
+import random
+import sys
+import warnings
+import numpy as np
+import scipy
+import sklearn
+
+ROOT=Path(__file__).resolve().parent
+LEGACY=ROOT/"legacy"
+PIN=ROOT/"pinned30"
+sys.path[:0]=list(map(str,(LEGACY,PIN,PIN/"lib",PIN/"study")))
+import rules30 as eng
+import run25
+import t5a
+import t5b
+import lp35
+import check35
+
+FREEZE="a8577a5aeccab7c422f8d8bc1e8e642a82d4e058"
+SEAL30="9b9b3be20a491d04b8bc0b8c8510f76744ce1b697edfc624571adc2e9b32df58"
+CHECK_PATHS=("FREEZE-REMOTE.md","legacy/rules30.py","legacy/lp35.py","legacy/check35.py",
+             "legacy/t5a.py","legacy/t5a.json","legacy/t5b.py","legacy/t5b.json",
+             "pinned30/PINNED.json","legacy/PERMANENT-NEGATIVES.jsonl")
+EXACT={
+    "c17__base__d",
+    "c17__base__knn_rank_min",
+    "c17__base__knn_rank_max",
+}
+MODS=(
+    ("fits17","c17",run25.fits17),
+    ("geom18","c18",run25.geom18),
+    ("graph18","c18",run25.graph18),
+    ("struct18","c18",run25.struct18),
+    ("fit19","c19",run25.fit19),
+)
+NAMES5A={x["name"] for x in t5a.META}
+NAMES5B=set(t5b.NAMES)
+
+def utc():
+    return datetime.now(UTC).isoformat()
+
+def require(ok,msg):
+    if not ok:
+        raise ValueError(msg)
+
+def sha(path):
+    return sha256(Path(path).read_bytes()).hexdigest()
+
+def log(path,value):
+    with Path(path).open("a",encoding="utf8") as f:
+        f.write(json.dumps(value,sort_keys=True,separators=(",",":"),default=eng.plain_scalar)+"\n")
+
+@lru_cache(maxsize=None)
+def edges(n):
+    return tuple(combinations(range(n),2))
+
+@lru_cache(maxsize=None)
+def tours(n):
+    ix={e:j for j,e in enumerate(edges(n))}
+    ans=[]
+    for row in permutations(range(1,n)):
+        if row[0]>=row[-1]:
+            continue
+        t=(0,)+row
+        es=tuple(ix[tuple(sorted((u,v)))] for u,v in zip(t,t[1:]+t[:1]))
+        ans.append((t,es))
+    return tuple(ans)
+
+def labels(n,c):
+    ti=tours(n)
+    cc=tuple(sum(c[j] for j in es) for t,es in ti)
+    v=min(cc)
+    opt=tuple((t,es) for (t,es),cost in zip(ti,cc,strict=True) if cost==v)
+    freq=Counter(j for t,es in opt for j in es)
+    lab=tuple(2 if freq[j]==len(opt) else 1 if freq[j] else 0 for j in range(len(c)))
+    return v,lab,opt
+
+def full(n,c):
+    D=[[0]*n for _ in range(n)]
+    for z,(a,b) in zip(c,edges(n),strict=True):
+        D[a][b]=D[b][a]=z
+    return tuple(map(tuple,D))
+
+def qp(n,c):
+    v=tuple(map(Q,c))
+    s=[Q(0)]*n
+    for z,(a,b) in zip(v,edges(n),strict=True):
+        s[a]+=z
+        s[b]+=z
+    C=sum(v)
+    N=tuple(z-(s[a]+s[b])/(n-2)+2*C/((n-1)*(n-2))
+            for z,(a,b) in zip(v,edges(n),strict=True))
+    M=sum(map(abs,N))
+    require(not any(sum(row) for row in full(n,N)),"nonzero degree on rational projection")
+    return tuple(z/M for z in N) if M else N
+
+def clear(q):
+    scale=lcm(*(z.denominator for z in q))
+    d=tuple(z.numerator*(scale//z.denominator) for z in q)
+    return d,scale
+
+def lift(q):
+    b=1+max(0,-min(q))
+    return tuple(z+b for z in q)
+
+def caseid(n,c):
+    return sha256((str(n)+"|"+"|".join(map(str,c))).encode("ascii")).hexdigest()
+
+def draw(seed,role):
+    p=random.Random(seed)
+    for n,k in ((5,40),(6,36)):
+        for i in range(k):
+            r=12 if i%2==0 else 3
+            c=tuple(p.randrange(r+1) for _ in edges(n))
+            yield dict(id=f"{role}-{n}-{i:02d}",n=n,c=c,max_cost=r,pool=role)
+
+def controlrows():
+    for k,ln in enumerate((LEGACY/"PERMANENT-NEGATIVES.jsonl").read_text().splitlines(),1):
+        r=json.loads(ln)
+        r["c"]=tuple(r["c"])
+        r["original_id"]=r["id"]
+        r["id"]="permanent-"+str(k)
+        r["pool"]="permanent"
+        yield r
+
+def check_shifts(n,c):
+    q=qp(n,c)
+    rr=random.Random(int.from_bytes(sha256(("0041:T2:"+caseid(n,c)).encode("ascii")).digest()[:8],"big"))
+    potentials=[[Q(0)]*n]+[[Q(rr.randrange(-2,5)) for _ in range(n)] for _ in range(2)]+[
+         [Q(rr.randrange(-4,9),2) for _ in range(n)] for _ in range(2)]
+    records=[]
+    for p in potentials:
+        d=tuple(z+p[a]+p[b] for (a,b),z in zip(edges(n),c))
+        require(qp(n,d)==q,"projection changed under a frozen shift")
+        records.append([str(z) for z in p])
+    return q,records
+
+def meta():
+    x=(eng.make_meta(PIN/"COLUMN-BLOCKS.tsv")+eng.extra_meta(LEGACY/"t5a.json")
+       +eng.extra_meta(LEGACY/"t5b.json"))
+    require(len({z["name"] for z in x})==len(x),"duplicate 0030 column names")
+    return x
+
+def trans(n,c,q,arm):
+    """Only costs/Q enter. No label or incumbent enters any emitted column."""
+    if arm=="invariant":
+        v=q
+        w=lift(q)
+    else:
+        v=w=tuple(map(Q,c))
+    d,span=clear(w)
+    signed,_=clear(v)
+    d_f=np.array(full(n,tuple(map(float,w))),dtype=np.float64)
+    d_i=np.array(full(n,d),dtype=np.int64)
+    s_i=np.array(full(n,signed),dtype=np.int64)
+    A={}; F={}; errors={}
+    for m,p,mod in MODS:
+        try:
+            encoded = m in {"fits17","graph18","fit19"}
+            out=mod.features(d_i if encoded else d_f)
+            for k,value in out.items():
+                name=p+"__"+k
+                require(name not in A,"legacy producer duplicate")
+                z=np.asarray(value,dtype=np.float32)
+                require(z.shape==(len(c),),"bad legacy edge shape")
+                A[name]=z
+                F[name]=(("lifted-rational-int-encoding-f32/" if encoded else "lifted-f32/")+m
+                         if arm=="invariant" else "raw-f32/"+m)
+        except (AssertionError, ValueError, TypeError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as e:
+            errors[m]=type(e).__name__+":"+str(e)[:170]
+    # Exact signed values have the literal old ordinal semantics for these names.
+    # Use encoded ranks, never floating approximation of rational order/ties.
+    E=edges(n)
+    D=full(n,v)
+    order={z:j for j,z in enumerate(sorted(set(v)))}
+    rank=[tuple(sum(D[i][x]<D[i][j] for x in range(n) if x!=i)
+                    for i,j in (e,e[::-1])) for e in E]
+    f=np.array([float(z) for z in v],dtype=np.float64)
+    require(len(set(f))==len(order),"exact signed-Q cost ties lost in binary64 encoding")
+    A["c17__base__d"]=f
+    A["c17__base__knn_rank_min"]=np.array([min(z) for z in rank],dtype=np.float64)/(n-2)
+    A["c17__base__knn_rank_max"]=np.array([max(z) for z in rank],dtype=np.float64)/(n-2)
+    for k in EXACT:
+        F[k]="signed-exact-order" if arm=="invariant" else "raw-exact-order"
+    # T5A rule_only has an integer contract. The exact allowed lift cleared at
+    # a common denominator is a lossless homogeneous encoding: rank tests,
+    # path-over-max diagnostics, and squared-over-max^2 diagnostics agree.
+    require(span>=1 and (arm=="raw" or min(w)>=1),"invalid lifted denominator")
+    try:
+        mat=t5a.emit(d_i,rule_only=True)
+        for j,md in enumerate(t5a.META):
+            A[md["name"]]=mat[:,j]
+            F[md["name"]]="lifted-exact-integer-input/T5A" if arm=="invariant" else "raw-int/T5A"
+    except (AssertionError, ValueError, TypeError, RuntimeError, ArithmeticError) as e:
+        errors["T5A"]=type(e).__name__+":"+str(e)[:170]
+    # The existing T5B actions are homogeneous on exact signed integer costs;
+    # multiplying all rational entries by a common denominator changes no tie,
+    # strict move comparison, colour refinement, or normalized cone defect.
+    try:
+        mat,_=t5b.emit(s_i)
+        for j,name in enumerate(t5b.NAMES):
+            A[name]=mat[:,j]
+            F[name]="signed-exact-integer-input/T5B" if arm=="invariant" else "raw-int/T5B"
+    except (AssertionError, ValueError, TypeError, RuntimeError, ArithmeticError) as e:
+        errors["T5B"]=type(e).__name__+":"+str(e)[:170]
+    return A,F,errors
+
+def selected_engine():
+    source=(LEGACY/"rules30.py").read_bytes()
+    require(sha(LEGACY/"rules30.py")==SEAL30,"pinned 0030 candidate engine mismatch")
+    source=source.decode()
+    spot="    shortlist_m,cover_m=shortlist(multiple,8)\n"
+    require(source.count(spot)==1,"old pre-lock appearance changed")
+    hook=("    dump(out/'prelock-candidates.json', [dict(r, id=f'candidate-{i+1:04d}')"
+          " for i,(r,h) in enumerate(eligible)])\n")
+    namespace={"__name__":"_annotated_rule_search"}
+    exec(compile(source.replace(spot,hook+spot),str(LEGACY/"rules30.py"),"exec"),namespace)
+    return namespace["engine"]
+
+def priced(n,c,t):
+    require(len(t)==n and set(t)==set(range(n)),"bad incumbent")
+    ix=dict(zip(edges(n),c,strict=True))
+    return sum(ix[tuple(sorted((u,v)))] for u,v in zip(t,t[1:]+t[:1]))
+
+def prepare(inputs,arms,out,md):
+    logs=out/"case-inputs.jsonl"
+    recs=[]
+    tapes={arm:[] for arm in arms}
+    providers={arm:defaultdict(set) for arm in arms}
+    stats=Counter()
+    for case in inputs:
+        n,c=case["n"],case["c"]
+        q,pot=check_shifts(n,c)
+        v,yy,opt=labels(n,c)
+        if case["pool"]=="permanent":
+            require(list(yy)==case["labels"] and v==case["opt"],"permanent label differs")
+        cost=np.array(full(n,c),dtype=np.int64)
+        incumbent=tuple(map(int,run25.whole25.incumbent(cost)[0]))
+        # Pinned same verified cheap screening code and scheduling as T0.
+        _,b=run25._controls(cost,incumbent)
+        s=tuple(map(bool,b["checked"]["cheap"]))
+        require(not any(p and al for p,al in zip(s,yy,strict=True)),"cheap checker excluded protected edge")
+        hard=tuple((l==0 and not x) for l,x in zip(yy,s,strict=True))
+        word={z:j for j,z in enumerate(sorted(set(q)))}
+        r=dict(case,c=list(c),opt=v,labels=yy,opt_count=len(opt),optimal_incumbent=opt[0][0],
+               incumbent=incumbent,U=priced(n,c,incumbent),cheap=s,hard=hard,q=[str(z) for z in q],
+               q_order=[word[z] for z in q],q_sha256=sha256("|".join(map(str,q)).encode()).hexdigest(),
+               shift_potentials=pot,shift_concordance=5)
+        stats.update({case["pool"]+"/cases":1,case["pool"]+"/edges":len(c),case["pool"]+"/hard":sum(hard),
+                      case["pool"]+"/shift_checks":5,case["pool"]+"/zero_orbits":not any(q)})
+        for arm in arms:
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter("always")
+                emit,P,errors=trans(n,c,q,arm)
+            if errors:
+                log(out/"emitter-refusals.jsonl",dict(arm=arm,case=case["id"],errors=errors))
+            if w:
+                log(out/"emitter-warnings.jsonl",dict(arm=arm,case=case["id"],
+                    warnings=sorted({type(x.message).__name__+":"+str(x.message)[:170] for x in w})))
+            for k,p in P.items():
+                providers[arm][k].add(p)
+            zz=np.full((len(c),len(md)),np.nan,dtype=np.float64)
+            for j,z in enumerate(md):
+                a=emit.get(z["name"])
+                if a is not None:
+                    zz[:,j]=a
+            tapes[arm].append(zz)
+        recs.append(r)
+        log(logs,r)
+    return recs,{a:np.concatenate(tapes[a]) for a in arms},providers,dict(stats)
+
+def build(recs,F,md,arm):
+    vec=lambda name:np.asarray([x for r in recs for x in r[name]])
+    lengths=np.cumsum([0,*[len(x["c"]) for x in recs]])
+    B=eng.Bench({"costs":vec("q_order" if arm=="invariant" else "c"),"offsets":lengths,
+                 "n":np.array([x["n"] for x in recs]),"labels":vec("labels"),"hard":vec("hard")},
+                 [F],md)
+    return B
+
+def cols_and_lock(recs,F,md,arm,providers,fit,out):
+    p=out/arm
+    p.mkdir()
+    B=build(recs,F,md,arm)
+    maybe={i for i,k in enumerate(md) if eng.emitter_candidate(k) and np.isfinite(F[:,i]).any()}
+    for j,name in enumerate(md):
+        if name["name"] in providers and len(providers[name["name"]])!=1:
+            raise ValueError("ambiguous feature provider")
+    chosen,_=eng.dup_audit(B,p/"alphabet.json",maybe)
+    avail=[]
+    for j,x in enumerate(md):
+        v=F[:,j]
+        avail.append(dict(name=x["name"],kind=x["kind"],rule_eligible=eng.emitter_candidate(x),
+                   admitted=j in chosen,provider=sorted(providers.get(x["name"],set())),
+                   finite=int(np.isfinite(v).sum()),missing=int(np.sum(~np.isfinite(v)))))
+    eng.dump(p/"column-support.json",avail)
+    model=fit(B,chosen,p)
+    lock={name:sha(p/name) for name in ("rules-frozen.json","prelock-candidates.json")}
+    eng.dump(p/"DISCOVERY-LOCK.json",lock)
+    return model,lock
+
+def check_one(n,c,j,r):
+    v=r["opt"]; t=r["optimal_incumbent"]; U=priced(n,c,t)
+    if U!=v:
+        raise ValueError("bound test incumbent price mismatch")
+    try:
+        prop=lp35.solve(n,list(c),j)
+        es,e=check35.geometry(n,list(c),j)
+        xs=check35.sparse(prop["primal"],len(es),"PRIMAL")
+        x=[xs.get(k,Q(0)) for k in range(len(es))]
+        primal,ncuts=check35.primal(n,list(c),es,e,x)
+        dual=check35.dual(n,list(c),es,e,prop)
+        require(primal==dual==Q(prop["lp"]),"independent exact check disagrees")
+        require(not (r["labels"][j] and dual>U),"certified protected firing impossible")
+        return dict(lp=str(dual),U=U,t=t,strict=dual>U,checked_shores=ncuts,cert=prop)
+    except (RuntimeError,ValueError,OverflowError) as ex:
+        if str(ex) in ("bound test incumbent price mismatch","independent exact check disagrees","certified protected firing impossible"):
+            raise
+        return dict(status="unresolved",error=str(ex)[:250],U=U,t=t,strict=False)
+
+def decisions(B,rules):
+    cache={}
+    masks={}
+    for rr in rules:
+        mask=eng.evaluate(B,rr,cache=cache)
+        finite=np.logical_and.reduce([eng.score(B,a,cache=cache)!=eng.MISSING for a in rr["atoms"]])
+        masks[rr["id"]]=(mask,finite)
+    return masks
+
+def assess(recs,F,md,p,arm,proof_cache):
+    lock=json.loads((p/"DISCOVERY-LOCK.json").read_text())
+    require(all(sha(p/k)==d for k,d in lock.items()),"post-lock rule bytes changed")
+    bank=json.loads((p/"prelock-candidates.json").read_text())
+    r0=json.loads((p/"rules-frozen.json").read_text())
+    views={x:r0["locked_"+x+"_rules"] for x in ("any","multi")}
+    B=build(recs,F,md,arm)
+    group=defaultdict(list)
+    names={rr["id"]:rr for rr in bank}
+    for view,V in views.items():
+        for rr in V:
+            names[rr["id"]]=rr
+    masks=decisions(B,names.values())
+    for rr in names:
+        for g,r in enumerate(recs):
+            start,end=map(int,B.groups[g:g+2])
+            group[r["pool"]].append((rr,g,start,end))
+    # Audit each distinct original case/marked edge once, then bind all firings
+    # to that rational proof or refusal. Includes all candidate firings,
+    # both frozen views, the finite test and every permanent negative.
+    per_rule=defaultdict(Counter)
+    novel_families=defaultdict(set)
+    named=defaultdict(dict)
+    for pool,rows in group.items():
+        for rid,g,start,end in rows:
+            mask,finite=masks[rid]
+            local=np.flatnonzero(mask[start:end]).tolist()
+            r=recs[g]; n=r["n"];c=tuple(r["c"])
+            counter=per_rule[(pool,rid)]
+            elig=int(finite[start:end].sum())
+            counter.update(dict(cases=1,eligible=elig,rows=end-start,fires=len(local),
+                                applicable=bool(elig)))
+            for name in names[rid]["columns"]:
+                col=B.raw(name)[start:end]
+                val=col[np.isfinite(col)]
+                if len(val) and np.max(val)>np.min(val):
+                    meta0=B.meta[B.names[name]]
+                    novel_families[(pool,rid)].add((meta0["fit_family_id"],meta0["kind"]))
+            if "target" in r:
+                j=edges(n).index(tuple(r["target"]))
+                named[r["id"]][rid]={"label":"O" if r["labels"][j]==1 else "R",
+                       "fires":j in local,"eligible":bool(finite[start+j]),"rejected_rule":r["rejected_rule"]}
+            for j in local:
+                Y=r["labels"][j]
+                status="EOR"[Y]
+                proofkey=(n,c,j)
+                if proofkey not in proof_cache:
+                    proof0=check_one(n,c,j,r)
+                    proof_cache[proofkey]=proof0
+                    log(p.parent/"exact-LP.jsonl",dict(n=n,c=c,e=j,id=r["id"],label=status,**proof0))
+                proof=proof_cache[proofkey]
+                counter.update({status:1,"certified":proof["strict"],
+                                "unresolved":proof.get("status")=="unresolved",
+                                "hard_E":r["hard"][j]})
+                l=dict(pool=pool,rule=rid,case=r["id"],n=n,e=j,label=status,hard=r["hard"][j],
+                       certified=proof["strict"],lp=proof.get("lp"),status=proof.get("status","checked"))
+                if Y:
+                    oo=labels(n,c)[2]
+                    t=next(t for t,es in oo if j in es)
+                    l["protected_optimal_tour"]=t
+                log(p/"firings.jsonl",l)
+    control={}
+    for pool in group:
+        these=[i for i,r in enumerate(recs) if r["pool"]==pool]
+        pos=np.concatenate([np.arange(B.groups[i],B.groups[i+1]) for i in these])
+        for view,Cs in views.items():
+            hit=np.zeros(len(B.costs),bool);finite=hit.copy()
+            for rr in Cs:
+                h,f=masks[rr["id"]];hit|=h;finite|=f
+            idx=pos[np.flatnonzero(hit[pos])]
+            opt={"rules":len(Cs),"rows":len(pos),"eligible":int(finite[pos].sum()),"fires":len(idx),
+                 "E":int(sum(B.labels[idx]==0)),"O":int(sum(B.labels[idx]==1)),
+                 "R":int(sum(B.labels[idx]==2)),"hard_E":int(B.hard[idx].sum()),
+                 "hard_E_denominator":int(B.hard[pos].sum()),"certified":0,"unresolved":0}
+            for i in idx:
+                g=int(np.searchsorted(B.groups,i,side="right"))-1
+                z=recs[g];key=(z["n"],tuple(z["c"]),i-B.groups[g])
+                p0=proof_cache[key]
+                opt["certified"]+=p0["strict"]
+                opt["unresolved"]+=p0.get("status")=="unresolved"
+            control[pool+"/"+view]=opt
+    by_pool={f"{p0}/{r}":dict(v,active_families=sorted(novel_families[(p0,r)])) for (p0,r),v in per_rule.items()}
+    by_rule={}
+    for rid in names:
+        C=Counter()
+        for (key,t),x in per_rule.items():
+            if t==rid:C.update(x)
+        by_rule[rid]=dict(C,classification=("refuted-on-audited-panel" if C["O"] or C["R"] else
+             "finite-firings-certified-only" if C["fires"] and C["fires"]==C["certified"] else
+             "no-firings" if not C["fires"] else "finite-clear-not-all-LP-certified"))
+    summary=dict(arm=arm,loose_candidates=len(bank),locked_views={x:len(v) for x,v in views.items()},
+                 distinct_locked=len({json.dumps(rr["atoms"],sort_keys=True)
+                                      for v in views.values() for rr in v}),
+                 control=control,candidate_dispositions=dict(Counter(by_rule[r["id"]]["classification"] for r in bank)),
+                 all_rule_counts=by_rule,lock=lock,pool_counts=by_pool,named_controls=named)
+    eng.dump(p/"proof-summary.json",summary)
+    return summary
+
+def main():
+    a=argparse.ArgumentParser()
+    a.add_argument("--out",type=Path,required=True)
+    a.add_argument("--raw",action="store_true",help="same finite frames, raw context in a separate comparison arm")
+    cfg=a.parse_args()
+    p=cfg.out.resolve()
+    p.mkdir(parents=True,exist_ok=False)
+    t=utc()
+    require((ROOT/"FREEZE-REMOTE.md").is_file(),"frozen file not staged")
+    require("seeds 4141 and 4142" in (ROOT/"FREEZE-REMOTE.md").read_text(),"wrong freeze")
+    digest={f:sha(ROOT/f) for f in CHECK_PATHS}
+    eng.dump(p/"EXECUTION-INPUTS.json",dict(freeze=FREEZE,digests=digest,begin_utc=t,
+             python=sys.version,numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__))
+    print("BEGIN UTC",t,flush=True)
+    fit=selected_engine()
+    md=meta()
+    arms=["invariant","raw"] if cfg.raw else ["invariant"]
+    dev,F,Pdev,ds=prepare(draw(4141,"discovery"),arms,p,md)
+    m0={}
+    for arm in arms:
+        model,lock=cols_and_lock(dev,F[arm],md,arm,Pdev[arm],fit,p)
+        m0[arm]=dict(hard=model["hard"],stats=model["stats"],
+            selected_any=len(model["locked_any_rules"]),selected_multi=len(model["locked_multi_rules"]),
+            dev_any=model["coverage_any_edges"],dev_multi=model["coverage_multi_edges"],lock=lock)
+        print("RULES LOCKED",arm,utc(),json.dumps(m0[arm],sort_keys=True),flush=True)
+    test,G,Ptest,ts=prepare(draw(4142,"test"),arms,p,md)
+    require(not ({(r["n"],tuple(r["c"])) for r in dev}&{(r["n"],tuple(r["c"])) for r in test}),
+            "generated discovery/test case sets are not disjoint")
+    neg,H,Pneg,ns=prepare(controlrows(),arms,p,md)
+    require(len(neg)==5,"must replay five named permanent negatives")
+    proof_cache={}
+    verdict={}
+    for arm in arms:
+        s=assess(dev+test+neg,np.concatenate([F[arm],G[arm],H[arm]]),md,p/arm,arm,proof_cache)
+        verdict[arm]={k:s[k] for k in ("loose_candidates","locked_views","distinct_locked","control",
+                                      "candidate_dispositions")}
+    eng.dump(p/"SUMMARY.json",dict(begin=t,end=utc(),status="complete",sample_sizes=[len(dev),len(test),len(neg)],
+            exact_firing_edges=len(proof_cache),development=ds,test=ts,permanent=ns,models=m0,decisions=verdict))
+    print("END UTC",utc(),flush=True)
+
+if __name__=="__main__":
+    main()

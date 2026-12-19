@@ -1,0 +1,3 @@
+Status: PARTIAL. This recovers the original report and two postimages from verified saved copies. The private replay is not published. The original compressed finite-evidence tape, original references and full staged manifest are not in this partial delivery. In REPORT.md, references to ancillary files describe the original work; their inclusion is not claimed here. The original remote freeze stays intact.
+Lessons: Preserve the entire staged delivery and manifest before awaiting publication.
+New ideas: Automate a private, hash-bound staging checkpoint before opening a publication approval request.

@@ -1,0 +1,72 @@
+"""Compact and bind the complete frozen T2 replay without altering it."""
+from collections import Counter
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import json
+
+base=Path(__file__).resolve().parent
+r=base/"run-main"
+out=base/"delivery"
+out.mkdir(exist_ok=False)
+def get(name):
+    return json.loads((r/name).read_text())
+def outj(name,val):
+    (out/name).write_text(json.dumps(val,sort_keys=True,indent=2)+"\n",encoding="utf8")
+def bind(name):
+    h=sha256()
+    with name.open("rb") as file:
+        for b in iter(lambda:file.read(1<<20),b""):
+            h.update(b)
+    return dict(path=str(name.relative_to(base)),sha256=h.hexdigest(),bytes=name.stat().st_size)
+def roll(old,name):
+    return Counter(x.get(name) for x in old)
+
+M=get("SUMMARY.json")
+I=get("EXECUTION-INPUTS.json")
+U=dict(run=M,execution=I,columns={},named_permanent={},exact_lp={})
+for arm in M["models"]:
+    C=get(arm+"/column-support.json")
+    A=get(arm+"/alphabet.json")
+    P=get(arm+"/proof-summary.json")
+    n=Counter(x["state"] for x in A["columns"])
+    available=sum(bool(t["finite"]) for t in C)
+    unavail=[t["name"] for t in C if t["rule_eligible"] and not t["finite"]]
+    U["columns"][arm]=dict(columns=len(C),finite_any=available,grammar_eligible=sum(t["rule_eligible"] for t in C),
+        grammar_eligible_not_emitted_with_finite_value=len(unavail),unsupported_names=unavail,
+        alphabet_states=dict(n),admitted_tags=dict(Counter(
+                "/".join(t["provider"]) for t in C if t["admitted"])))
+    perm=[]
+    for k,data in sorted(P["named_controls"].items()):
+        trio=Counter(("candidate" if key.startswith("candidate") else key.split('-')[0]) for key in data)
+        targets={x for x,v in data.items() if v["fires"]}
+        scope={x for x,v in data.items() if v["eligible"]}
+        classify=lambda keys:dict(Counter(("candidate" if key.startswith("candidate") else key.split('-')[0])
+                                         for key in keys))
+        perm.append(dict(id=k,original_rule=next(iter(data.values()))["rejected_rule"],population=dict(trio),
+                label=next(iter(data.values()))["label"],target_firings=classify(targets),
+                target_applicable=classify(scope),locked_target_rules=sorted(x for x in targets if not x.startswith("candidate"))))
+    U["named_permanent"][arm]=perm
+for ln in (r/"exact-LP.jsonl").open():
+    a=json.loads(ln)
+    k=a["label"]
+    U["exact_lp"].setdefault(k,dict(rows=0,strict=0,unresolved=0))
+    U["exact_lp"][k]["rows"]+=1
+    U["exact_lp"][k]["strict"]+=a["strict"]
+    U["exact_lp"][k]["unresolved"]+=a.get("status")=="unresolved"
+for x in ("emitter-refusals","emitter-warnings"):
+    f=r/(x+".jsonl")
+    U[x]=len(f.read_text().splitlines()) if f.is_file() else 0
+outj("T2-COMPACT.json",U)
+with ZipFile(out/"SkeinLab-0041-T2-Replay.zip","w",compression=ZIP_DEFLATED,compresslevel=5) as z:
+    files=[base/"reproduce41.py",base/"package41.py",base/"FREEZE-REMOTE.md",out/"T2-COMPACT.json"]
+    files.extend(x for x in sorted(r.rglob("*")) if x.is_file())
+    for file in files:z.write(file,str(file.relative_to(base)))
+with ZipFile(out/"SkeinLab-0041-T2-Replay.zip") as z:
+    if (err:=z.testzip()) is not None:raise RuntimeError("CRC error: "+err)
+    count=len(z.infolist())
+outj("T2-EVIDENCE.json",dict(archive_members=count,archive=bind(out/"SkeinLab-0041-T2-Replay.zip"),
+                            compact=bind(out/"T2-COMPACT.json"),postimage=bind(base/"reproduce41.py"),
+                            packager=bind(base/"package41.py"),packaged_utc=datetime.now(UTC).isoformat()))
+print(json.dumps(U,sort_keys=True),flush=True)

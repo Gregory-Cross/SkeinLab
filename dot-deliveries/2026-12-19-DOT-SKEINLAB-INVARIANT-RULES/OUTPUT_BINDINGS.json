@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "bytes": 10785,
+      "path": "REPORT.md",
+      "sha256": "2ac70811ce74644195a86c80725c179368e26b484aece9aa6a89e191bc6d349f"
+    },
+    {
+      "bytes": 21656,
+      "path": "reproduce41.py.txt",
+      "sha256": "d9bfec341dba122250dbaac70b24fa1630f49037f712ff75f7c52d3cb047157d"
+    },
+    {
+      "bytes": 3704,
+      "path": "package41.py.txt",
+      "sha256": "39adbb1c4d64f589b1b8694856bff529d5f99ff6aa50b597f9f97cd570ee95b5"
+    },
+    {
+      "bytes": 605,
+      "path": "HANDOFF.md",
+      "sha256": "1915fd0544a92cdf02beedc862a736ce610ef6e5d13cea60825eb6a347faa28d"
+    },
+    {
+      "bytes": 313,
+      "path": "INPUT_BINDINGS.json",
+      "sha256": "14360ae0667e4c90a9a7480c7e83be6bc4c7bda908262c7f1d9b26fb0e913a6d"
+    }
+  ],
+  "omitted": [
+    "private replay archive",
+    "original compressed finite-evidence and ancillary staged files"
+  ],
+  "status": "PARTIAL"
+}

@@ -1,0 +1,6 @@
+{
+  "freeze_commit": "a8577a5aeccab7c422f8d8bc1e8e642a82d4e058",
+  "private_replay_sha256": "f0b95b54d2c1faaaf48794af2237a64e4cdc545706d2b18005f8089e53176543",
+  "record": "Partial recovery, not the original input manifest",
+  "report_sha256": "2ac70811ce74644195a86c80725c179368e26b484aece9aa6a89e191bc6d349f"
+}
