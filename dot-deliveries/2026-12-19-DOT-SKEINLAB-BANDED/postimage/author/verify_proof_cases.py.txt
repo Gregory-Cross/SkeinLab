@@ -1,0 +1,111 @@
+"""Independent paper-fixture replay for 0029. Not part of its panel."""
+from copy import deepcopy
+import itertools
+from pathlib import Path
+import sys
+
+location = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
+sys.path.insert(0, str(location.resolve()))
+import feasible29 as solver
+import feasible29_check as checker
+
+
+def exact(n, support):
+    """Subset expansion by path length, with independent set representation."""
+    neighbors = [{v if u == i else u for u,v in support if i in (u,v)}
+                 for i in range(n)]
+    seen = {(frozenset((0,)), 0)}
+    for _ in range(n-1):
+        seen = {(vertices|{v},v) for vertices,u in seen for v in neighbors[u]-vertices}
+    return n if any(0 in neighbors[u] for vertices,u in seen) else None
+
+
+def mk_edges(support):
+    return tuple((u,v,1) for u,v in sorted(support))
+
+
+def check(n, edges, payload, mode, strong):
+    return checker.check(n,edges,range_order(n),None,mode,payload,
+                         future_feasibility=True,positive_parity=strong)
+
+
+def range_order(n):
+    return tuple(range(n))
+
+
+base = {(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(5,6)}
+no_bridge = (
+    {(0,1),(2,3),(2,5),(4,6),(2,7),(2,9),(7,8),(9,10)} |
+    set(itertools.product((0,3,4),(7,8))) |
+    set(itertools.product((1,5,6),(9,10)))
+)
+fixtures = [
+    ("minimum", 7, base, (1,2), {(0,2)}, ("D",[26,5]), True),
+    ("static-first", 7, base-{(0,3)}, (1,2), {(0,2)}, ("p",[101,5]), False),
+    ("connection-first", 10, base-{(1,2)}|{(0,7),(7,8),(7,9),(8,9)},
+     (0,2), {(0,2)}, ("k",[127,1023]), False),
+    ("capacity-first", 4, {(0,1),(0,3),(1,2),(2,3)}, (1,2), set(),
+     ("c",[1,1,0]), False),
+    ("bridge-negative", 11, no_bridge, (4,6), {(2,3),(2,5),(4,6)}, ("D",[409,7]), True),
+]
+
+for name,n,support,trigger,selected,expected,extra in fixtures:
+    edges = mk_edges(support)
+    mask = sum(1<<edges.index((*e,1)) for e in selected)
+    event = edges.index((*trigger,1))
+    close = edges.index((0,1,1))
+    optimum = exact(n,support)
+    checked = {}
+    for mode,strong in itertools.product(("raw","rank"),(False,True)):
+        payload, log = solver.solve(n,edges,range_order(n),None,mode,
+                                   future_feasibility=True,positive_parity=strong)
+        assert check(n,edges,payload,mode,strong) == optimum
+        stage = next(r["stage"] for r in log
+                     if (r["close"],r["event"],r["x"]) == (close,"e",event))
+        branch = next(stages for edge,stages in payload["branches"] if edge==close)
+        keep,drops = branch[stage]
+        witness = [r for r in drops if r[0] == mask]
+        if not strong and extra:
+            assert mask in keep and not witness, (name,mode,strong,mask,witness)
+        else:
+            assert witness == [[mask,*expected]], (name,mode,strong,keep,witness)
+        if name=="minimum" and mode=="raw" and strong:
+            assert stage == 2 and event == 4 and mask == 2 and 0 in keep
+            assert mask in branch[stage-1][0]
+            mutations = [
+                ("FUTURE_CERT", lambda d,_,i: d[i][2].__setitem__(1,7)),
+                ("FUTURE_CERT", lambda d,_,i: d[i].__setitem__(2,[100,5])),
+                ("FUTURE_CERT", lambda d,_,i: d[i][2].__setitem__(0,27)),
+                ("FUTURE_REQUIRED", lambda d,_,i: d[i].__setitem__(1,"p")),
+                ("STAGE_COVER", lambda d,_,i: d.pop(i)),
+                ("KEEP_FUTURE", lambda d,k,i: k.append(d.pop(i)[0])),
+            ]
+            for reason, mutate in mutations:
+                bad = deepcopy(payload)
+                k,d = bad["branches"][0][1][stage]
+                index = next(i for i,r in enumerate(d) if r[0]==mask)
+                mutate(d,k,index)
+                try:
+                    check(n,edges,bad,mode,strong)
+                except checker.BoundaryRefused as exc:
+                    assert str(exc)==reason, (reason,exc)
+                else:
+                    raise AssertionError(reason)
+            print("six one-record receipt mutations refused as expected")
+        checked[(mode,strong)] = witness
+    print(name, n, f"exact_optimum={optimum}", f"selected={mask}",
+          f"static={checked['raw',False] or 'kept'}", f"strong={checked['raw',True]}")
+    
+# Exhibit the exact bridge property directly, not as a solver implication.
+remaining = no_bridge - {(0,1),(2,3),(2,5),(4,6)}
+possible = {(0,1),(2,3),(2,5),(4,6)}|{e for e in remaining if 2 not in e}
+def connected(es):
+    reached = {0}
+    while True:
+        more = reached | {v if u in reached else u for u,v in es
+                          if u in reached or v in reached}
+        if more==reached:
+            return len(reached)==11
+        reached = more
+assert connected(possible) and all(connected(possible-{e}) for e in possible)
+print("bridge-negative union stays connected after every one-edge deletion")

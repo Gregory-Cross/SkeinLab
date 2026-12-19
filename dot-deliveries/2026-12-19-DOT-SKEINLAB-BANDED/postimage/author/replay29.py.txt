@@ -1,0 +1,48 @@
+"""Replay an independently checked arm from the private card-0029 archive."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+from bench29 import ARMDICT, Audit, CAP, STAGE_CAP, choose_maxima
+import feasible29_check
+
+
+def replay(root, case, arm):
+    inp=root/"inputs"/(case+".json")
+    rec=root/"records"/(case+"."+arm+".json")
+    trace=root/"receipts"/(case+"."+arm+".trace.gz")
+    ref=root/"reference"/(case+".json")
+    c=json.loads(inp.read_bytes())
+    a=json.loads(rec.read_bytes())
+    r=json.loads(ref.read_bytes())
+    if not a["receipt_sha256"]:
+        raise SystemExit("administrative stop: no complete checked trace")
+    digest=hashlib.sha256(inp.read_bytes()).hexdigest()
+    assert digest==a["input_sha256"]==r["input_sha256"]
+    assert hashlib.sha256(trace.read_bytes()).hexdigest()==a["receipt_sha256"]
+    with gzip.open(trace,"rt") as f:z=json.load(f)
+    assert z["input_sha256"]==digest and z["arm"]==arm
+    order,mode,F,P=ARMDICT[arm]
+    assert z["order"]==c["order"][order] and (z["mode"],z["feasible"],z["strong"])==(mode,F,P)
+    audit=Audit(z["steps"])
+    opt=feasible29_check.check(c["n"],tuple(tuple(e) for e in c["edges"]),
+                               c["order"][order],None,mode,z["certificate"],
+                               audit=audit,prefix=z["stop"] is not None,
+                               future_feasibility=F,positive_parity=P,stop=z["stop"],
+                               cap=CAP,stage_cap=STAGE_CAP)
+    assert audit.count==len(z["steps"])==a["verified_stages"]
+    assert choose_maxima(z["steps"],mode=="rank")== (a["max_t"],a["maxima"])
+    if z["stop"] is None:
+        assert opt==r.get("cost")==a["computed_opt"]
+    else:
+        assert opt is None and a["computed_opt"] is None
+    print(json.dumps({"case":case,"arm":arm,"opt":opt,"checked_stages":audit.count,
+                      "status":a["status"],"stop":z["stop"]},sort_keys=True))
+
+
+if __name__=="__main__":
+    ap=argparse.ArgumentParser()
+    ap.add_argument("root",type=Path);ap.add_argument("case");ap.add_argument("arm",choices=ARMDICT)
+    a=ap.parse_args()
+    replay(a.root,a.case,a.arm)

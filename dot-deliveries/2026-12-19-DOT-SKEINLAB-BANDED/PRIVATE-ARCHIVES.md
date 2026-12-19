@@ -1,0 +1,5 @@
+# Owner-private replay set
+
+**SOURCE.** [ARCHIVES.json](logs/ARCHIVES.json) gives the SHA-256 and byte size of each checked ZIP and member counts. The 29 ZIPs have disjoint paths. Extract them together in a new folder. Shard 01 holds the member binding. The archive covers all 1,152 traces, including verified prefixes; all 84,284 replayed finalized stages; all offered degree-profile rows; and 289,600 stage-by-t maximum records including ties. Full public benchmark inputs and all aggregates remain re-derivable from the GitHub delivery; no private Library URL appears in this repository.
+
+For a specific run, `records/CASE.ARM.json` binds the matching `receipts/CASE.ARM.trace.gz` and the public input hash. Per-family `bags/*.bags.jsonl.gz` preserve completed stage maxima and ties, tagged by verified-completion or capped-prefix standing. Root files are documented in REPLAY.md. The independent ranking and exactness evidence does not rely on the visibility of a Library link for the published aggregate calculations.

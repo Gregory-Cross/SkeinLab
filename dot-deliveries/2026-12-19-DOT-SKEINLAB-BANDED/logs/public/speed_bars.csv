@@ -1,0 +1,11 @@
+nominal,order,arm_verified,baseline_verified,both_verified,arm_only,baseline_only,neither_verified,arm_only_ids,baseline_only_ids,common,wins,median_ratio_display,median_ratio_num,median_ratio_den,completion_bar,common_bar,win_bar,median_bar,passes
+12,B,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+12,M,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+14,B,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+14,M,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+16,B,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+16,M,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+18,B,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+18,M,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+20,B,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False
+20,M,0,0,0,0,0,12,,,0,0,n/a,,,True,False,,,False

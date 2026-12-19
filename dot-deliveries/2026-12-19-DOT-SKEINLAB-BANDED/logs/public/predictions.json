@@ -1,0 +1,358 @@
+{
+  "candidate_cap_reasons": {
+    "stage-cap": 970,
+    "total-cap": 74
+  },
+  "candidates": 120071620,
+  "completion_by_level": {
+    "6": 88,
+    "8": 20
+  },
+  "d_opportunities": {
+    "checked": 38407117,
+    "drops": 0,
+    "twins_compared": 384,
+    "twins_with_mismatch": []
+  },
+  "d_opportunities_by_family": {
+    "chords": {
+      "checked": 7094799,
+      "drops": 0
+    },
+    "circle": {
+      "checked": 6377686,
+      "drops": 0
+    },
+    "line": {
+      "checked": 7066058,
+      "drops": 0
+    },
+    "relabelled": {
+      "checked": 7490352,
+      "drops": 0
+    },
+    "staggered": {
+      "checked": 6058151,
+      "drops": 0
+    },
+    "thinned": {
+      "checked": 4320071,
+      "drops": 0
+    }
+  },
+  "ordering_diagnostic_by_family": {
+    "chords": {
+      "bag_relation": {
+        "M-larger": 4,
+        "equal": 12
+      },
+      "completions": {
+        "B": 4,
+        "M": 0
+      }
+    },
+    "circle": {
+      "bag_relation": {
+        "equal": 16
+      },
+      "completions": {
+        "B": 12,
+        "M": 12
+      }
+    },
+    "line": {
+      "bag_relation": {
+        "equal": 16
+      },
+      "completions": {
+        "B": 8,
+        "M": 8
+      }
+    },
+    "relabelled": {
+      "bag_relation": {
+        "M-larger": 16
+      },
+      "completions": {
+        "B": 8,
+        "M": 0
+      }
+    },
+    "staggered": {
+      "bag_relation": {
+        "M-larger": 16
+      },
+      "completions": {
+        "B": 16,
+        "M": 0
+      }
+    },
+    "thinned": {
+      "bag_relation": {
+        "M-larger": 6,
+        "M-smaller": 2,
+        "equal": 8
+      },
+      "completions": {
+        "B": 20,
+        "M": 20
+      }
+    }
+  },
+  "rank_availability": [
+    {
+      "arm": "B-FR",
+      "arm_only": [
+        "chords-w06-tied",
+        "chords-w06-wide",
+        "staggered-w08-tied",
+        "staggered-w08-wide"
+      ],
+      "baseline": "B-F",
+      "baseline_only": []
+    },
+    {
+      "arm": "B-FPR",
+      "arm_only": [
+        "chords-w06-tied",
+        "chords-w06-wide",
+        "staggered-w08-tied",
+        "staggered-w08-wide"
+      ],
+      "baseline": "B-FP",
+      "baseline_only": []
+    },
+    {
+      "arm": "B-R",
+      "arm_only": [],
+      "baseline": "B-raw",
+      "baseline_only": []
+    },
+    {
+      "arm": "M-FR",
+      "arm_only": [],
+      "baseline": "M-F",
+      "baseline_only": []
+    },
+    {
+      "arm": "M-FPR",
+      "arm_only": [],
+      "baseline": "M-FP",
+      "baseline_only": []
+    },
+    {
+      "arm": "M-R",
+      "arm_only": [],
+      "baseline": "M-raw",
+      "baseline_only": []
+    }
+  ],
+  "rank_only_checked_prefix_rates_by_family": {
+    "chords": {
+      "offered": 3936743,
+      "rank_drops": 317495
+    },
+    "circle": {
+      "offered": 3665970,
+      "rank_drops": 313376
+    },
+    "line": {
+      "offered": 4547802,
+      "rank_drops": 393396
+    },
+    "relabelled": {
+      "offered": 4149332,
+      "rank_drops": 356582
+    },
+    "staggered": {
+      "offered": 2641949,
+      "rank_drops": 158043
+    },
+    "thinned": {
+      "offered": 2153686,
+      "rank_drops": 95523
+    }
+  },
+  "t_peaks": {
+    "candidate-cap": {
+      "observations": [
+        {
+          "arm": "B-R",
+          "bag": 10,
+          "cap": 1,
+          "close": 0,
+          "kept": 1,
+          "name": "chords-w06-tied",
+          "ones": 0,
+          "stage": 0,
+          "stage_bag": 3,
+          "t": 0,
+          "twos": 0
+        },
+        {
+          "arm": "B-R",
+          "bag": 10,
+          "cap": 1,
+          "close": 0,
+          "kept": 1,
+          "name": "chords-w06-tied",
+          "ones": 5,
+          "stage": 1,
+          "stage_bag": 3,
+          "t": 2,
+          "twos": 0
+        },
+        {
+          "arm": "B-R",
+          "bag": 10,
+          "cap": 2,
+          "close": 0,
+          "kept": 2,
+          "name": "chords-w06-tied",
+          "ones": 15,
+          "stage": 5,
+          "stage_bag": 4,
+          "t": 4,
+          "twos": 0
+        },
+        {
+          "arm": "B-R",
+          "bag": 10,
+          "cap": 4,
+          "close": 0,
+          "kept": 4,
+          "name": "chords-w06-tied",
+          "ones": 63,
+          "stage": 14,
+          "stage_bag": 6,
+          "t": 6,
+          "twos": 0
+        },
+        {
+          "arm": "B-R",
+          "bag": 10,
+          "cap": 8,
+          "close": 0,
+          "kept": 8,
+          "name": "chords-w06-tied",
+          "ones": 255,
+          "stage": 27,
+          "stage_bag": 8,
+          "t": 8,
+          "twos": 0
+        },
+        {
+          "arm": "M-FPR",
+          "bag": 11,
+          "cap": 16,
+          "close": 0,
+          "kept": 16,
+          "name": "chords-w06-tied",
+          "ones": 2559,
+          "stage": 38,
+          "stage_bag": 10,
+          "t": 10,
+          "twos": 0
+        },
+        {
+          "arm": "M-FPR",
+          "bag": 12,
+          "cap": 32,
+          "close": 0,
+          "kept": 21,
+          "name": "staggered-w06-tied",
+          "ones": 4095,
+          "stage": 35,
+          "stage_bag": 12,
+          "t": 12,
+          "twos": 0
+        }
+      ],
+      "observed_max_offered_t": 12
+    },
+    "verified": {
+      "observations": [
+        {
+          "arm": "B-FPR",
+          "bag": 10,
+          "cap": 1,
+          "close": 0,
+          "kept": 1,
+          "name": "chords-w06-tied",
+          "ones": 0,
+          "stage": 0,
+          "stage_bag": 3,
+          "t": 0,
+          "twos": 0
+        },
+        {
+          "arm": "B-FPR",
+          "bag": 10,
+          "cap": 1,
+          "close": 0,
+          "kept": 1,
+          "name": "chords-w06-tied",
+          "ones": 5,
+          "stage": 1,
+          "stage_bag": 3,
+          "t": 2,
+          "twos": 0
+        },
+        {
+          "arm": "B-FPR",
+          "bag": 10,
+          "cap": 2,
+          "close": 0,
+          "kept": 2,
+          "name": "chords-w06-tied",
+          "ones": 15,
+          "stage": 5,
+          "stage_bag": 4,
+          "t": 4,
+          "twos": 0
+        },
+        {
+          "arm": "B-FPR",
+          "bag": 10,
+          "cap": 4,
+          "close": 0,
+          "kept": 4,
+          "name": "chords-w06-tied",
+          "ones": 63,
+          "stage": 14,
+          "stage_bag": 6,
+          "t": 6,
+          "twos": 0
+        },
+        {
+          "arm": "B-FPR",
+          "bag": 10,
+          "cap": 8,
+          "close": 0,
+          "kept": 8,
+          "name": "chords-w06-tied",
+          "ones": 255,
+          "stage": 27,
+          "stage_bag": 8,
+          "t": 8,
+          "twos": 0
+        },
+        {
+          "arm": "M-R",
+          "bag": 10,
+          "cap": 16,
+          "close": 1,
+          "kept": 11,
+          "name": "thinned-w06-tied",
+          "ones": 1535,
+          "stage": 26,
+          "stage_bag": 10,
+          "t": 10,
+          "twos": 0
+        }
+      ],
+      "observed_max_offered_t": 10
+    }
+  },
+  "verified_stages": 84284
+}

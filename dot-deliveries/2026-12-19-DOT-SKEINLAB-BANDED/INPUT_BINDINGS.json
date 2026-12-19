@@ -1,0 +1,50 @@
+{
+  "claim": "SOURCE",
+  "source_card": "0029",
+  "base": "352ca1d92b61448e8af8341456c1026c091771a9",
+  "first_commit": "0a56f3f2a7acf1c131d9525663d35ac0b69efe19",
+  "pc_hash_utc": "2026-12-19T07:35:02.7645070Z",
+  "inputs": [
+    {
+      "name": "inputs/owner-record-2026-12-19-dot-card-0029-duet-12.json",
+      "checked_sha256": "fcab293f8323692e7a5ae74790b2b007ba2d9fc1834c4e41584267b712910b7a",
+      "expected_sha256": "fcab293f8323692e7a5ae74790b2b007ba2d9fc1834c4e41584267b712910b7a"
+    },
+    {
+      "name": "owner-lines/owner-record-2026-12-19-dot-card-0029-duet-12.jsonl",
+      "checked_sha256": "c99e454d7642b5e91ecf88907363c42398f66042cc1b6ae5951ec960ab3019e3",
+      "expected_sha256": "c99e454d7642b5e91ecf88907363c42398f66042cc1b6ae5951ec960ab3019e3"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-SKEINREV-DOT-BOUNDARY-WIDTH-REVIEW/OUTPUT_BINDINGS.json",
+      "checked_sha256": "2e2879896291b097298bfdc7f726259ffcbe807f02311ffc582765b698e4b19a",
+      "expected_sha256": "2e2879896291b097298bfdc7f726259ffcbe807f02311ffc582765b698e4b19a"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-SKEINREV-DOT-FEASIBILITY-DECOMPOSITION-REVIEW/OUTPUT_BINDINGS.json",
+      "checked_sha256": "50442047a8648f453dddeb7c922e3f1a5fe174c280d7967eb0f33b7bf6586902",
+      "expected_sha256": "50442047a8648f453dddeb7c922e3f1a5fe174c280d7967eb0f33b7bf6586902"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-A-DOT-CARD-0026/OUTPUT_BINDINGS.json",
+      "checked_sha256": "801ed67178131308c49b138fbd2b3342e4bead0050e8fe68f0adadf7965d7617",
+      "expected_sha256": "801ed67178131308c49b138fbd2b3342e4bead0050e8fe68f0adadf7965d7617"
+    },
+    {
+      "name": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "checked_sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "expected_sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "review_members": [
+    {
+      "name": "0023 bound REVIEW.md",
+      "checked_sha256": "5ebca935447ab1e9695a2ec1b15f31097d68ea213bd27b4374f3cc1df6e35a23"
+    },
+    {
+      "name": "0026 feasibility REVIEW.md",
+      "checked_sha256": "809cac5f64e47a51ffa56aef826bf957c254ccf52c4455698b3d6e18d4aa5839"
+    }
+  ],
+  "scope": "No local edits. Benchmark is the public, post-freeze generated panel, no held-out material."
+}

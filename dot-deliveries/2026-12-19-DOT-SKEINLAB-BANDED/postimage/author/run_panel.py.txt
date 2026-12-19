@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Run only the independent reference on the 96 frozen JSON/text input pairs."""
+import argparse
+import collections
+import hashlib
+import json
+import subprocess
+import time
+from pathlib import Path
+
+from check_controls import check_tour
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("panel",type=Path)
+    p.add_argument("exe",type=Path)
+    p.add_argument("out",type=Path)
+    a=p.parse_args()
+    index=(a.panel/"INDEX.json").read_bytes()
+    rows=json.loads(index)
+    assert len(rows)==96
+    assert len({r["name"] for r in rows})==len(rows)
+    assert {p.stem for p in a.panel.glob("*.txt")}=={r["name"] for r in rows}
+    jobs=[]
+    for r in rows:
+        name=r["name"]
+        metadata=(a.panel/f"{name}.json").read_bytes()
+        if digest(metadata)!=r["input_sha256"]:
+            raise ValueError(f"input JSON hash mismatch: {name}")
+        g=json.loads(metadata)
+        source=a.panel/f"{name}.txt"
+        raw=source.read_bytes()
+        want=(str(g["n"])+"\n"+"\n".join(" ".join(map(str,row)) for row in g["edges"])+"\n").encode()
+        if raw!=want or g["n"]!=r["n"] or name!=g["name"] or len(g["edges"])!=r["edges"]:
+            raise ValueError(f"text input differs from SHA-bound graph: {name}")
+        jobs.append((r,raw,g))
+
+    executable=str(a.exe.resolve())
+    args=[executable,"-","90000","3000000"]
+    a.out.mkdir(parents=True,exist_ok=True)
+    allres=[]
+    for r,raw,g in jobs:
+        nominal=r["nominal"]
+        ts=time.perf_counter_ns()
+        try:
+            x=subprocess.run(args,input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                             check=True,timeout=93)
+            report=json.loads(x.stdout)
+        except subprocess.TimeoutExpired:
+            report={"status":"cap","reason":"external wall limit"}
+        ns=time.perf_counter_ns()-ts
+        if report["status"]=="exact":
+            check_tour(g["n"],g["edges"],report)
+        elif report["status"] in {"cap","infeasible"}:
+            assert "cost" not in report and "tour" not in report, report
+        else:
+            raise AssertionError(report)
+        record={"case":r["name"],"n":g["n"],"edges":r["edges"],"nominal":nominal,
+                "input_sha256":r["input_sha256"],"ref_text_sha256":digest(raw),
+                "ref_elapsed_ns":ns,**report}
+        out=a.out/f'{r["name"]}.json'
+        tmp=out.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(record,sort_keys=True)+"\n")
+        tmp.replace(out)
+        allres.append(record)
+    stats={
+        "cases":len(allres),
+        "status_counts":dict(collections.Counter(r["status"] for r in allres)),
+        "max_case_elapsed_ns":max(r["ref_elapsed_ns"] for r in allres),
+        "sum_case_elapsed_ns":sum(r["ref_elapsed_ns"] for r in allres),
+        "max_nodes":max(r.get("nodes",0) for r in allres),
+        "sum_nodes":sum(r.get("nodes",0) for r in allres),
+        "max_one_trees":max(r.get("one_trees",0) for r in allres),
+        "sum_one_trees":sum(r.get("one_trees",0) for r in allres),
+        "pinned_affinity":None,
+        "panel_index_sha256":digest(index),
+        "executable_sha256":digest(a.exe.read_bytes()),
+        "caps":{"wall_ms":90000,"node_cap":3000000},
+    }
+    if hasattr(__import__("os"),"sched_getaffinity"):
+        stats["pinned_affinity"]=sorted(__import__("os").sched_getaffinity(0))
+    (a.out.parent/"panel_summary.json").write_text(json.dumps(stats,sort_keys=True)+"\n")
+    print(json.dumps(stats,sort_keys=True))
+
+if __name__=="__main__":
+    main()

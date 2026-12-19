@@ -1,0 +1,121 @@
+"""Build checked bag maxima and sharded owner-private replay receipts."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+from zipfile import ZIP_STORED, ZipFile
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f,"sha256").hexdigest()
+
+
+def bag_rows(record, trace):
+    branch = trace["certificate"]["branches"]
+    cap = record["stop"]
+    assert trace["stop"] == cap
+    assert record["arm"] == trace["arm"] and record["input_sha256"] == trace["input_sha256"]
+    assert len(trace["steps"]) == record["verified_stages"]
+    assert sum(len(one[1]) for one in branch)==len(trace["steps"])
+    if cap is not None:
+        assert branch[-1][0] == cap["close"] and len(branch[-1][1])==cap["stage"]
+    run = record["name"]+"."+record["arm"]
+    for s in trace["steps"]:
+        local = {}
+        for row in s["degree_profiles"]:
+            co,ct,t,off,dc,dp,dk,dD,el,distinct,kept,dd,dg,db=row
+            assert off == dc+dp+dk+dD+dd+dg+db+kept
+            assert t == co.bit_count() and not co&ct and t%2==0
+            limit = 1 if t<=2 else (1<<(t//2-1))
+            if trace["mode"]=="rank":
+                assert kept<=limit
+            old=local.get(t)
+            # Preserve every tie at the highest count for each stage/t.
+            if old is None or kept>old[0]:
+                local[t]=(kept,[[co,ct,off,distinct]])
+            elif kept==old[0]:
+                old[1].append([co,ct,off,distinct])
+        counts=[s[k] for k in ("candidates","kept","capacity_drops","parity_drops",
+                              "connection_drops","strong_parity_drops","same_drops",
+                              "rank_drops","bound_drops")]
+        maxima=[[t,k,1 if t<=2 else (1<<(t//2-1)),ties]
+                for t,(k,ties) in sorted(local.items())]
+        yield [run,record["status"],s["close"],s["stage"],s["event"],s["x"],s["width"],
+               counts,maxima]
+
+
+def write_gzip_rows(path, rows):
+    with path.open("wb") as fp:
+        with gzip.GzipFile(fileobj=fp,mode="wb",mtime=0,compresslevel=3) as g:
+            for row in rows:
+                g.write((json.dumps(row,separators=(",",":"))+"\n").encode())
+
+
+def make(args):
+    args.out.mkdir(parents=True,exist_ok=False)
+    records=[]
+    members={}
+    all_traces={}
+    for item in sorted(args.runs.glob("*.json")):
+        if item.name=="INDEX.json":
+            continue
+        row=json.loads(item.read_bytes());records.append(row)
+        trace=args.runs/(item.stem+".trace.gz")
+        if row["receipt_sha256"] is not None:
+            assert trace.is_file() and sha(trace)==row["receipt_sha256"]
+            all_traces["receipts/"+trace.name]=trace
+        members["records/"+item.name]=item
+    assert len(records)==96*12
+    sub=args.out/"_bag"
+    sub.mkdir()
+    total_bags=total_maxima=0
+    for family in sorted({r["family"] for r in records}):
+        dest=sub/(family+".bags.jsonl.gz")
+        def rows():
+            nonlocal total_bags,total_maxima
+            for row in records:
+                if row["family"]!=family or row["receipt_sha256"] is None: continue
+                trace=all_traces["receipts/"+row["name"]+"."+row["arm"]+".trace.gz"]
+                with gzip.open(trace,"rt") as f: data=json.load(f)
+                summary=list(bag_rows(row,data))
+                total_bags+=len(summary)
+                total_maxima+=sum(len(s[-1]) for s in summary)
+                yield from summary
+        write_gzip_rows(dest,rows())
+        members["bags/"+dest.name]=dest
+    for p in sorted(args.panel.glob("*.json")): members["inputs/"+p.name]=p
+    for p in sorted(args.references.glob("*.json")): members["reference/"+p.name]=p
+    members.update(all_traces)
+    ordered=sorted(members.items(),key=lambda z:(z[0].startswith("receipts/"),z[0]))
+    hashes={path:{"bytes":src.stat().st_size,"sha256":sha(src)} for path,src in ordered}
+    manifest=args.out/"MEMBER-BINDINGS.json"
+    manifest.write_text(json.dumps(hashes,sort_keys=True,indent=2)+"\n")
+    ordered.insert(0,(manifest.name,manifest))
+    blocks=[[]]
+    used=0
+    for path, src in ordered:
+        need=src.stat().st_size+200+2*len(path)
+        if blocks[-1] and used+need>args.chunk_mib*(1<<20):
+            blocks.append([]);used=0
+        blocks[-1].append((path,src));used+=need
+    shards=[]
+    for i,files in enumerate(blocks,1):
+        dest=args.out/f"SkeinLab-0029-replay-{i:02d}.zip"
+        with ZipFile(dest,"w",compression=ZIP_STORED) as z:
+            for path,src in files: z.write(src,path)
+        with ZipFile(dest,"r") as z:
+            assert z.testzip() is None
+        shards.append(dict(file=dest.name,bytes=dest.stat().st_size,sha256=sha(dest),members=len(files)))
+    status=dict(records=len(records),certificates=len(all_traces),bag_rows=total_bags,
+                stage_t_rows=total_maxima,members_manifest_sha256=sha(manifest),shards=shards)
+    (args.out/"ARCHIVES.json").write_text(json.dumps(status,indent=2)+"\n")
+    print(json.dumps(status))
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    for name in ("runs","panel","references","out"):p.add_argument(name,type=Path)
+    p.add_argument("--chunk-mib",type=int,default=44)
+    make(p.parse_args())

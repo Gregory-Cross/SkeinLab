@@ -1,0 +1,12 @@
+56e6678c96feecc10d70b6d54af6465774a750444fffd1554c04d84778a32c2e  /tmp/d29/solver/feasible29.py
+405eae8a9529f0a02cabcba6611d87a5bc449e7f88c6c1af81643e9b060d20e2  /tmp/d29/solver/feasible29_check.py
+01e51f3457f3acf87c5f464c4bb8bdbfaabec8c344266b55d3d3ea175e95badf  verify_proof_cases.py
+six one-record receipt mutations refused as expected
+minimum 7 exact_optimum=7 selected=2 static=kept strong=[[2, 'D', [26, 5]]]
+static-first 7 exact_optimum=None selected=2 static=[[2, 'p', [101, 5]]] strong=[[2, 'p', [101, 5]]]
+connection-first 10 exact_optimum=None selected=2 static=[[2, 'k', [127, 1023]]] strong=[[2, 'k', [127, 1023]]]
+capacity-first 4 exact_optimum=4 selected=0 static=[[0, 'c', [1, 1, 0]]] strong=[[0, 'c', [1, 1, 0]]]
+bridge-negative 11 exact_optimum=11 selected=2144 static=kept strong=[[2144, 'D', [409, 7]]]
+bridge-negative union stays connected after every one-edge deletion
+56e6678c96feecc10d70b6d54af6465774a750444fffd1554c04d84778a32c2e  /tmp/d29/solver/feasible29.py
+405eae8a9529f0a02cabcba6611d87a5bc449e7f88c6c1af81643e9b060d20e2  /tmp/d29/solver/feasible29_check.py

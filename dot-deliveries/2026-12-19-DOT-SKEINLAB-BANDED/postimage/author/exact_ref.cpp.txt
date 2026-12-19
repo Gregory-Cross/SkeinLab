@@ -1,0 +1,366 @@
+#include <algorithm>
+#include <chrono>
+#include <climits>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <numeric>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+using I=std::int64_t;
+using Clock=std::chrono::steady_clock;
+constexpr I S=128;                 // All dual computations are exact integers.
+constexpr I INF=I(1)<<61;
+constexpr I LIM=(I(1)<<44);        // Clamp multipliers for a simple overflow bound.
+constexpr I WLIM=1000000000000LL;
+constexpr int VMAX=63;
+struct Edge { int a,b; I w; };
+struct DSU {
+    int p[VMAX],sz[VMAX];
+    explicit DSU(int n) { std::iota(p,p+n,0); std::fill(sz,sz+n,1); }
+    int find(int a) { while(p[a]!=a) {p[a]=p[p[a]]; a=p[a];} return a; }
+    bool join(int a,int b) {
+        a=find(a); b=find(b);
+        if(a==b) return false;
+        if(sz[a]<sz[b]) std::swap(a,b);
+        p[b]=a;sz[a]+=sz[b]; return true;
+    }
+};
+struct Tree {
+    bool valid=false;
+    I cost=0, val=0;
+    std::vector<int> ed;
+    std::vector<int> deg;
+};
+struct Reference {
+    int n, root=0, m;
+    std::vector<Edge> e;
+    std::vector<std::vector<int>> index, incident;
+    I upper=INF;
+    std::vector<int> best;
+    Clock::time_point stop;
+    std::uint64_t node_cap, nodes=0, propag_rejects=0, one_trees=0, dual_prunes=0,
+       tree_rejects=0, found_trees=0, updates=0;
+    bool capped=false;
+    Reference(int n_,std::vector<Edge> es,std::uint64_t cap, I millis)
+       : n(n_),m((int)es.size()),e(std::move(es)),index(n,std::vector<int>(n,-1)),incident(n),
+         stop(Clock::now()+std::chrono::milliseconds(millis)),node_cap(cap) {
+        for(int k=0;k<m;++k) {
+            auto [a,b,w]=e[k];
+            index[a][b]=index[b][a]=k;
+            incident[a].push_back(k); incident[b].push_back(k);
+        }
+        // Deterministic support-only root. This is neither a supplied sweep nor a decomposition.
+        for(int u=1;u<n;++u) if(incident[u].size()<incident[root].size()) root=u;
+    }
+    int other(int k,int u) const { return e[k].a^e[k].b^u; }
+    bool expired() {
+        if(capped || Clock::now()>=stop) { capped=true; return true; }
+        return false;
+    }
+    // Only original edges are accepted as a primal witness; recompute its exact cost.
+    void save(const std::vector<int>& vs) {
+        if((int)vs.size()!=n) throw std::logic_error("tour length");
+        std::vector<bool> visited(n,false);
+        I z=0;
+        for(int i=0;i<n;++i) {
+            int u=vs[i],v=vs[(i+1)%n];
+            if(u<0||u>=n||v<0||v>=n||visited[u]) throw std::logic_error("tour vertex");
+            visited[u]=true;
+            int k=index[u][v];
+            if(k<0) throw std::logic_error("tour nonedge");
+            z+=e[k].w;
+        }
+        if(z<upper) { ++updates; upper=z; best=vs; }
+    }
+    void save_edges(const std::vector<int>& ed) {
+        std::vector<std::vector<int>> g(n);
+        for(int k:ed) { g[e[k].a].push_back(e[k].b); g[e[k].b].push_back(e[k].a); }
+        std::vector<int> v;
+        int prev=-1,u=root;
+        for(int i=0;i<n;i++) {
+            if(g[u].size()!=2) throw std::logic_error("invalid 2-regular witness");
+            v.push_back(u);
+            int w=g[u][0]==prev?g[u][1]:g[u][0];
+            prev=u;u=w;
+        }
+        if(u!=root) throw std::logic_error("cycle does not close");
+        save(v);
+    }
+    // Optional initial upper bounds. These heuristics cannot exclude any branch.
+    void greedy() {
+        std::uint64_t r=0x28c1711cf17ab940ULL;
+        auto random=[&]() -> std::uint64_t {
+            r^=r<<13; r^=r>>7; r^=r<<17; return r;
+        };
+        auto w=[&](int a,int b) -> I { int k=index[a][b]; return k<0?INF:e[k].w; };
+        int attempts=std::max(8*n,64);
+        for(int p=0;p<attempts;++p) {
+            if(expired()) return;
+            int first=p%n;
+            int u=first;
+            std::uint64_t seen=std::uint64_t(1)<<u;
+            std::vector<int> v{u};
+            for(int t=1;t<n;++t) {
+                std::vector<std::pair<I,int>> cand;
+                for(int k:incident[u]) {
+                    int x=other(k,u);
+                    if(seen&(std::uint64_t(1)<<x)) continue;
+                    if(t==n-1 && index[x][first]<0) continue;
+                    if(t<n-1) {
+                        bool ok=false;
+                        for(int l:incident[x]) {
+                            int z=other(l,x);
+                            if(!(seen&(std::uint64_t(1)<<z))) {ok=true;break;}
+                        }
+                        if(!ok) continue;
+                    }
+                    cand.emplace_back(e[k].w,x);
+                }
+                if(cand.empty()) break;
+                std::sort(cand.begin(),cand.end());
+                int q=0;
+                if(p>=n && cand.size()>1 && random()%3==0) q=1+random()%(std::min((int)cand.size(),4)-1);
+                u=cand[q].second; seen|=std::uint64_t(1)<<u; v.push_back(u);
+            }
+            if((int)v.size()!=n) continue;
+            // Symmetric 2-opt on original legal edges only.
+            for(;;) {
+                if(expired()) return;
+                I bestDelta=0; int bi=-1,bj=-1;
+                for(int i=0;i+2<n;++i) for(int j=i+2;j<n;++j) {
+                    if(i==0 && j==n-1) continue;
+                    int a=v[i],b=v[i+1],c=v[j],d=v[(j+1)%n];
+                    if(index[a][c]<0||index[b][d]<0) continue;
+                    I delta=w(a,c)+w(b,d)-w(a,b)-w(c,d);
+                    if(delta<bestDelta) {bestDelta=delta;bi=i;bj=j;}
+                }
+                if(bi<0) break;
+                std::reverse(v.begin()+bi+1,v.begin()+bj+1);
+            }
+            save(v);
+        }
+    }
+    // st[e] = +1 forced, -1 forbidden, 0 free. Only necessary cycle conditions are propagated.
+    bool propagate(std::vector<std::int8_t>& st) {
+        int d[VMAX],a[VMAX];
+        for(;;) {
+            bool change=false;
+            // Fresh counts for each vertex after any previous vertex's changes.
+            for(int u=0;u<n;++u) {
+                d[u]=a[u]=0;
+                for(int k:incident[u]) {d[u]+=st[k]>0;a[u]+=st[k]>=0;}
+                if(d[u]>2||a[u]<2) return false;
+                if(d[u]==2||a[u]==2) {
+                    const std::int8_t f=d[u]==2?-1:1;
+                    for(int k:incident[u]) if(st[k]==0) {st[k]=f;change=true;}
+                }
+            }
+            if(change) continue;
+
+            DSU f(n);
+            int forced=0; bool cycle=false;
+            for(int k=0;k<m;++k) if(st[k]>0) {
+                ++forced;
+                if(!f.join(e[k].a,e[k].b)) cycle=true;
+            }
+            // Degrees are <=2: any forced cycle is closed and must be spanning.
+            if(cycle) {
+                if(forced!=n) return false;
+                if(f.sz[f.find(root)]!=n) return false;
+                return true;
+            }
+
+            // Every proper component must have >=2 crossing edges available (cut).
+            // For a forced path, closing an edge inside it is forbidden unless spanning.
+            int crossings[VMAX]={}, c1[VMAX],c2[VMAX];
+            for(int k=0;k<m;++k) if(st[k]==0) {
+                int a=f.find(e[k].a), b=f.find(e[k].b);
+                if(a==b) {
+                    if(f.sz[a]<n) {st[k]=-1;change=true;}
+                } else {
+                    if(crossings[a]==0) c1[a]=k;
+                    if(crossings[a]==1) c2[a]=k;
+                    if(crossings[b]==0) c1[b]=k;
+                    if(crossings[b]==1) c2[b]=k;
+                    ++crossings[a];++crossings[b];
+                }
+            }
+            for(int u=0;u<n;++u) if(f.find(u)==u&&f.sz[u]<n) {
+                if(crossings[u]<2) return false;
+                if(crossings[u]==2) {
+                    st[c1[u]]=st[c2[u]]=1; change=true;
+                }
+            }
+            if(!change) return true;
+        }
+    }
+
+    // Exact minimum constrained 1-tree. Nonroot forced edges pre-unioned (graphic matroid);
+    // greedy completion by adjusted cost. Independently choose 2 incident root edges.
+    Tree one_tree(const std::vector<std::int8_t>& st,const std::vector<I>& pi) {
+        ++one_trees;
+        Tree T; T.deg.assign(n,0); T.ed.reserve(n);
+        DSU d(n); std::vector<std::pair<I,int>> internal; internal.reserve(m);
+        std::vector<std::pair<I,int>> r; r.reserve(incident[root].size());
+        int need=2, got=0;
+        auto append=[&](int k,I cost) {
+            T.val+=cost; T.cost+=e[k].w; T.ed.push_back(k);
+            ++T.deg[e[k].a]; ++T.deg[e[k].b];
+        };
+        for(int k=0;k<m;++k) if(st[k]>=0) {
+            auto [a,b,w]=e[k]; I val=w*S+pi[a]+pi[b];
+            if(a==root||b==root) {
+                if(st[k]>0) {--need; append(k,val);}
+                else r.emplace_back(val,k);
+            } else {
+                if(st[k]>0) {
+                    if(!d.join(a,b)) return T;
+                    append(k,val);++got;
+                } else internal.emplace_back(val,k);
+            }
+        }
+        if(need<0||int(r.size())<need) return T;
+        if(got<n-2) {
+            std::sort(internal.begin(),internal.end());
+            for(auto [val,k]:internal) if(d.join(e[k].a,e[k].b)) {
+                append(k,val);
+                if(++got==n-2) break;
+            }
+        }
+        if(got!=n-2) return T;
+        std::sort(r.begin(),r.end());
+        for(int i=0;i<need;++i) append(r[i].second,r[i].first);
+        for(I p:pi) T.val-=2*p;
+        T.valid=true;
+        return T;
+    }
+
+    bool prunes(I q) const { return upper!=INF && q>S*(upper-1); }
+
+    void walk(std::vector<std::int8_t> st,std::vector<I> pi,int depth) {
+        if(expired()) return;
+        if(nodes>=node_cap) { capped=true;return; }
+        ++nodes;
+        if(!propagate(st)) {++propag_rejects;return;}
+        I strongest=-INF;
+        std::vector<I> bestPi=pi;
+        Tree chosen;
+        int rounds=depth==0?180:(depth<6?40:(depth<14?16:8));
+        for(int t=0;t<rounds;++t) {
+            if(expired()) return;
+            Tree T=one_tree(st,pi);
+            if(!T.valid) {++tree_rejects;return;}
+            if(prunes(T.val)) {++dual_prunes;return;}
+            int norm=0;
+            for(int d:T.deg) norm+=(d-2)*(d-2);
+            if(norm==0) {
+                if(T.val!=S*T.cost) throw std::logic_error("2-regular dual mismatch");
+                ++found_trees;
+                save_edges(T.ed);
+                return;
+            }
+            I q=T.val;
+            bool improved=q>strongest;
+            if(improved) {strongest=q;bestPi=pi;chosen=std::move(T);}
+            // Integer subgradient is a search policy, never a reason to prune.
+            I step;
+            if(upper!=INF) {
+                I gap=upper*S-q;
+                step=std::max(I(1),gap/(norm*(1+t/(1+rounds/4))));
+            } else {
+                I seed=std::max(I(1),std::min(I(1000000000000LL),(q<0?-q:q)/std::max(n,1)));
+                step=std::max(I(1),seed/(2+t));
+            }
+            const auto& g=improved?chosen.deg:T.deg;
+            for(int u=0;u<n;++u) pi[u]=std::clamp(pi[u]+step*(g[u]-2),-LIM,LIM);
+        }
+
+        // The reference proof is a binary partition over one present, undecided edge
+        // of an overfull vertex. Force and exclude exhaust every admissible cycle.
+        int branch=-1;
+        int best_over=-1,best_avail=INT_MAX,best_forced=-1;
+        I best_adj=-INF;
+        for(int u=0;u<n;++u) if(chosen.deg[u]>2) {
+            int f=0,a=0;
+            for(int k:incident[u]) { f+=st[k]>0; a+=st[k]==0; }
+            // Prefer a genuinely constrained overfull vertex, then a high-priced edge.
+            int over=chosen.deg[u]-2;
+            if(f<best_forced || (f==best_forced && a>best_avail) ||
+               (f==best_forced && a==best_avail && over<best_over)) continue;
+            bool better=(f>best_forced || a<best_avail || over>best_over);
+            for(int k:chosen.ed) if(st[k]==0&&(e[k].a==u||e[k].b==u)) {
+                I q=S*e[k].w+bestPi[other(k,u)];
+                if(better||q>best_adj) {
+                    branch=k; best_forced=f;best_avail=a;best_over=over; best_adj=q;better=false;
+                }
+            }
+        }
+        if(branch<0) throw std::logic_error("non-cycle has no undecided degree surplus");
+        st[branch]=-1;
+        walk(st,bestPi,depth+1);
+        if(capped) return;
+        st[branch]=1;
+        walk(std::move(st),std::move(bestPi),depth+1);
+    }
+
+    void solve() {
+        if(n<3) return;
+        if(std::any_of(incident.begin(),incident.end(),[](const auto& x){return x.size()<2;})) return;
+        greedy();
+        if(!capped) walk(std::vector<std::int8_t>(m,0),std::vector<I>(n,0),0);
+        expired();
+    }
+    void out() const {
+        const char* status=capped?"cap":upper==INF?"infeasible":"exact";
+        std::cout<<"{\"status\":\""<<status<<"\""
+                 <<",\"nodes\":"<<nodes<<",\"one_trees\":"<<one_trees
+                 <<",\"propagation_rejects\":"<<propag_rejects<<",\"one_tree_rejects\":"<<tree_rejects
+                 <<",\"bound_prunes\":"<<dual_prunes<<",\"optimal_tree_leaves\":"<<found_trees
+                 <<",\"incumbent_updates\":"<<updates;
+        if(!capped&&upper!=INF) {
+            std::cout<<",\"cost\":"<<upper<<",\"tour\":[";
+            for(int i=0;i<n;++i) std::cout<<(i?",":"")<<best[i];
+            std::cout<<"]";
+        }
+        std::cout<<"}\n";
+    }
+};
+
+int main(int argc,char**argv) {
+    try {
+        if(argc>4) throw std::invalid_argument("usage: exact_ref [file|-] [wall_ms] [node_cap]");
+        std::ifstream stream;
+        if(argc>1&&std::string(argv[1])!="-") {
+            stream.open(argv[1]);
+            if(!stream) throw std::runtime_error("cannot open input");
+        }
+        std::istream& in=stream.is_open()?static_cast<std::istream&>(stream):std::cin;
+        I millis=argc>2?std::stoll(argv[2]):25000;
+        std::uint64_t cap=argc>3?std::stoull(argv[3]):3000000;
+        if(millis<=0 || millis>86400000 || (argc>3&&argv[3][0]=='-')) throw std::invalid_argument("invalid cap");
+        int n;
+        if(!(in>>n)||n<0||n>VMAX) throw std::invalid_argument("input must start with 0<=n<=63");
+        std::vector<Edge> e;
+        std::vector<std::vector<bool>> seen(n,std::vector<bool>(n,false));
+        in>>std::ws;
+        while(in.peek()!=std::char_traits<char>::eof()) {
+            int a,b; I w;
+            if(!(in>>a>>b>>w)) throw std::invalid_argument("invalid edge triple");
+            if(a<0||a>=n||b<0||b>=n||a==b||seen[a][b]||w < -WLIM||w > WLIM)
+                throw std::invalid_argument("invalid or duplicate edge");
+            seen[a][b]=seen[b][a]=true;
+            e.push_back({a,b,w});
+            in>>std::ws;
+        }
+        Reference ref(n,std::move(e),cap,millis);
+        ref.solve(); ref.out();
+        return 0;
+    } catch(const std::exception& e) {
+        std::cerr<<"exact_ref: "<<e.what()<<"\n";
+        return 2;
+    }
+}

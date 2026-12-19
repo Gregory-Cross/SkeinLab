@@ -1,0 +1,130 @@
+"""Reducer-only controls. Synthetic fixtures are not panel evidence."""
+import json
+import tempfile
+import unittest
+from fractions import Fraction
+from pathlib import Path
+
+import reduce as m
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class CohortControls(unittest.TestCase):
+    def test_common_filter_exact_boundary_at_four_wins_and_four_fifths(self):
+        names = [f"fixture-{i}" for i in range(8)]
+        cases = {k:{"index":{"nominal":12}} for k in names}
+        table = {}
+        for i,k in enumerate(names):
+            for arm in m.ARMS:
+                time = [50,70,80,80,100,120,1,1][i] if arm == "B-FR" else 100
+                table[k,arm] = dict(status="verified", total_ns=time, solve_ns=time,
+                                   replay_ns=0, order_ns=5, max_t=8,
+                                   **{c:0 for c in m.COUNTERS})
+        table[names[6],"M-raw"]["status"] = "candidate-cap"
+        table[names[7],"B-F"]["status"] = "wall-cap"
+        common = {k for k in names if all(table[k,a]["status"]=="verified" for a in m.ARMS)}
+        pairs,bars = m.comparison_tables(table,cases,common)
+        d = next(r for r in pairs if r["scope"]=="all-12" and r["nominal"]==12 and r["arm"]=="B-FR")
+        b = next(r for r in bars if r["nominal"]==12 and r["order"]=="B")
+        desc = next(r for r in pairs if r["scope"]=="pairwise-descriptive" and r["nominal"]==12 and r["arm"]=="B-FR")
+        self.assertEqual((d["common"],d["wins"],d["losses"],d["ties"]),(6,4,1,1))
+        self.assertEqual(Fraction(d["median_ratio_num"],d["median_ratio_den"]),Fraction(4,5))
+        self.assertTrue(b["passes"])
+        self.assertEqual((b["arm_verified"], b["baseline_verified"]),(8,7))
+        self.assertEqual(desc["common"],7)
+        self.assertNotIn(names[6],d["ids"])
+        self.assertIn(names[6],desc["ids"])
+        self.assertEqual(d["arm_sum"],500)
+        self.assertEqual(d["baseline_sum"],600)
+
+    def test_no_common_support_is_not_zero_time_ratio(self):
+        d, med=m.compare({},[], "B-FR","B-F",scope="all-12",level=20)
+        self.assertIsNone(med)
+        self.assertEqual(d["median_ratio_display"],"n/a")
+        self.assertEqual(d["median_ratio_den"],"")
+
+
+class BindingControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = m.read_panel(ROOT/"panel")
+        cls.refs = {k:m.read_reference(ROOT/"ref/out"/(k+".json"),case)
+                    for k,case in cls.cases.items()}
+        cls.present = {p.stem:m.load_json(p) for p in (ROOT/"runs").glob("*.json")
+                       if p.name!="INDEX.json"}
+        by_status = {}
+        for d in cls.present.values():
+            by_status.setdefault(d["status"],d)
+        cls.known = by_status
+
+    def test_live_row_controls(self):
+        prefix = self.known.get("candidate-cap")
+        full = self.known.get("verified")
+        self.assertIsNotNone(prefix)
+        self.assertIsNotNone(full)
+        for r in (prefix,full):
+            n=r["name"]
+            m.summary_row(r,self.cases[n],self.refs[n])
+        cap = dict(prefix, stop=dict(prefix["stop"], stage=prefix["stop"]["stage"]+1))
+        cap_reference = self.refs[cap["name"]]
+        with self.assertRaises(m.AuditError):
+            m.summary_row(cap,self.cases[cap["name"]],cap_reference)
+        bad_drops = dict(full, strong_parity_checks=full["strong_parity_checks"]+1)
+        with self.assertRaises(m.AuditError):
+            m.summary_row(bad_drops,self.cases[full["name"]],self.refs[full["name"]])
+        if full["opt"] is not None:
+            bad_opt = dict(full,opt=full["opt"]+1)
+            with self.assertRaises(m.AuditError):
+                m.summary_row(bad_opt,self.cases[full["name"]],self.refs[full["name"]])
+
+    def test_actual_public_roundtrip_without_reporting_incomplete_panel(self):
+        subset = list(self.known.values())
+        table,peaks = m.summarize_runs(subset,self.cases,self.refs,require_complete=False)
+        with tempfile.TemporaryDirectory() as td:
+            dest=Path(td)
+            runs=[]
+            for _,v in sorted(table.items()):
+                k=dict(v)
+                k["stop"]=json.dumps(k["stop"],separators=(",",":")) if k["stop"] else ""
+                runs.append(k)
+            m.write_csv(dest/"runs.csv",runs,m.RUN_FIELDS)
+            m.write_csv(dest/"peaks.csv",peaks,m.PEAK_FIELDS)
+            loaded,pp=m.csv_records(dest/"runs.csv",dest/"peaks.csv")
+            rebound,p2=m.summarize_runs(loaded,self.cases,self.refs,require_complete=False)
+            self.assertEqual(table,rebound)
+            self.assertEqual(peaks,p2)
+            self.assertEqual(pp,p2)
+            with self.assertRaises(m.AuditError):
+                m.summarize_runs(loaded,self.cases,self.refs)
+
+    def test_complete_synthetic_admin_roundtrip(self):
+        # No timing is asserted about the actual panel. Exercise all 1,152
+        # keys under an explicit invented administrative disposition.
+        src=[]
+        for name, case in self.cases.items():
+            ref=self.refs[name]
+            idx=case["index"]
+            for arm in m.ARMS:
+                order=arm[0]
+                src.append({k:idx[k] for k in ("name","input_sha256","n","family","nominal","weight")}
+                    |dict(arm=arm,bag=idx["bag"][order],order_ns=idx["ordering_ns"][order],
+                          status="wall-cap",reference_status=None,wall_observed_ns=m.WALL_NS+1))
+        table,peaks=m.summarize_runs(src,self.cases,self.refs)
+        with tempfile.TemporaryDirectory() as td:
+            dest=Path(td)/"audit"
+            a=m.run_output(table,peaks,self.cases,self.refs,dest)
+            rows,pp=m.csv_records(dest/"runs.csv",dest/"peaks.csv")
+            refs=m.public_references(dest/"reference.csv",self.cases)
+            tab,p2=m.summarize_runs(rows,self.cases,refs)
+            self.assertEqual((table,peaks),(tab,p2))
+            self.assertEqual(pp,p2)
+            b=m.run_output(tab,p2,self.cases,refs,Path(td)/"reproduced")
+            self.assertEqual(a,b)
+            self.assertFalse(a["verified_predeclared_rule"])
+            self.assertEqual(a["common_all12_n"],0)
+            self.assertEqual(a["status_counts"],{"wall-cap":1152})
+
+
+if __name__ == "__main__":
+    unittest.main()

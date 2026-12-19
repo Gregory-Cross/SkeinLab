@@ -1,0 +1,227 @@
+"""Run one arm in isolation or the frozen complete paired panel."""
+import argparse
+import concurrent.futures
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import subprocess
+import sys
+from time import perf_counter_ns
+from threading import Event
+from panel29 import ARMS, encode
+
+CAP = 250000
+STAGE_CAP = 18000
+LIMIT = 90
+COUNTS = ("candidates","kept","same_drops","rank_drops","capacity_drops",
+          "parity_drops","connection_drops","strong_parity_drops","bound_drops",
+          "strong_parity_checks")
+ARMDICT = {x[0]:x[1:] for x in ARMS}
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def write(path, data):
+    t = path.with_suffix(path.suffix+".tmp")
+    t.write_bytes(encode(data))
+    t.replace(path)
+
+
+class Audit:
+    CHECKS = (
+        ("close","close"),("stage","stage"),("event","event"),("target","x"),
+        ("width","width"),("candidates","candidates"),("kept","kept"),
+        ("xor","rank_drops"),("identical","same_drops"),("bound","bound_drops"),
+        ("bound_checks","attempts"),("t","t"),("profile_bins","profiles"),
+        ("future_checks","future_checks"),("capacity_drops","capacity_drops"),
+        ("parity_drops","parity_drops"),("connection_drops","connection_drops"),
+        ("future_profiles","future_profiles"),("strong_parity_drops","strong_parity_drops"),
+        ("degree_profiles","degree_profiles"))
+
+    def __init__(self, telemetry):
+        self.expected = telemetry
+        self.count = 0
+
+    def append(self, observed):
+        if self.count >= len(self.expected):
+            raise ValueError("extra replay stage")
+        supplied = self.expected[self.count]
+        for a,b in self.CHECKS:
+            if observed[a] != supplied[b]:
+                raise ValueError(("audit mismatch", self.count, a,observed[a],supplied[b]))
+        supplied["W_k_cap_checked"] = observed["w_k_bound"]
+        self.count += 1
+
+
+def base_record(inp, timing, arm, status):
+    order,_,_,_ = ARMDICT[arm]
+    return {k:inp[k] for k in ("name","n","family","nominal","weight")} | dict(
+        arm=arm,input_sha256=timing["input_sha256"],status=status,opt=None,
+        reference_status=None,reference_opt=None,solve_ns=0,replay_ns=0,total_ns=0,
+        order_ns=timing["ordering_ns"][order],bag=inp["bag"][order],max_t=0,max_t_kept=0,
+        verified_stages=0,stop=None,maxima=[],receipt_sha256=None) | {k:0 for k in COUNTS}
+
+
+def choose_maxima(T, enforce):
+    best = {}
+    max_t = 0
+    for stage in T:
+        max_t = max(max_t,stage["t"])
+        stage_count = stage["candidates"]
+        rows = stage["degree_profiles"]
+        assert sum(x[3] for x in rows) == stage_count
+        assert sum(x[10] for x in rows) == stage["kept"]
+        assert [sum(x[i] for x in rows) for i in range(4,8)] == [
+            stage[k] for k in ("capacity_drops","parity_drops","connection_drops","strong_parity_drops")]
+        assert (stage_count == stage["kept"]+sum(stage[k] for k in
+                ("same_drops","rank_drops","capacity_drops","parity_drops",
+                 "connection_drops","strong_parity_drops","bound_drops")))
+        for row in rows:
+            one,two,t,ct,dc,dp,dk,ds,e,distinct,kept = row[:11]
+            assert t == one.bit_count() and one & two == 0 and t % 2 == 0
+            assert ct==dc+dp+dk+ds+e and 0<=kept<=distinct<=e
+            assert len(row)==14 and sum(row[11:])+kept==e
+            cap = 1 if t < 2 else 1<<(t//2-1)
+            if enforce and kept>cap:
+                raise RuntimeError(("STOP: finalized profile above rank bound",
+                                    t,kept,cap,stage["close"],stage["stage"],one,two))
+            if t not in best or kept>best[t][1]:
+                best[t]=[t,kept,cap,stage["close"],stage["stage"],one,two,ct,distinct]
+    return max_t,[best[t] for t in sorted(best)]
+
+
+def arm_once(input_file, ref_dir, arm, run_dir, timing):
+    import feasible29 as solve
+    import feasible29_check as check
+    c=read(input_file)
+    if hashlib.sha256(input_file.read_bytes()).hexdigest()!=timing["input_sha256"]:
+        raise ValueError("input hash")
+    order_type,mode,f,p=ARMDICT[arm]
+    order=tuple(c["order"][order_type])
+    e=tuple(tuple(v) for v in c["edges"])
+    n=c["n"]; stop=None
+    begun=perf_counter_ns()
+    try:
+        cert,T=solve.solve(n,e,order,None,mode,cap=CAP,stage_cap=STAGE_CAP,
+                           future_feasibility=f,positive_parity=p)
+    except solve.BoundaryCensored as ex:
+        cert,T,stop=ex.payload,ex.summary,ex.stop
+    mid=perf_counter_ns()
+    a=Audit(T)
+    opt=check.check(n,e,order,None,mode,cert,audit=a,prefix=stop is not None,
+                    future_feasibility=f,positive_parity=p,stop=stop,cap=CAP,stage_cap=STAGE_CAP)
+    end=perf_counter_ns()
+    if a.count!=len(T):
+        raise ValueError("missing replay stages")
+    if stop and (cert["branches"][-1][0]!=stop["close"] or len(cert["branches"][-1][1])!=stop["stage"] or opt is not None):
+        raise ValueError("unchecked/invalid capped result")
+    name=c["name"]
+    ref_file=ref_dir/(name+".json")
+    ref=read(ref_file) if ref_file.exists() else {}
+    if ref and ref.get("input_sha256")!=timing["input_sha256"]:
+        raise ValueError("reference input binding")
+    ref_status=ref.get("status")
+    if stop:
+        status="candidate-cap"
+    elif ref_status in {"exact","infeasible"}:
+        status="verified"
+        if opt!=ref.get("cost"):
+            raise ValueError(("independent reference",name,arm,opt,ref))
+    else:
+        status="reference-cap"
+    met=base_record(c,timing,arm,status)
+    max_t,best=choose_maxima(T,mode=="rank")
+    met.update(opt=opt if status=="verified" else None,computed_opt=opt,reference_status=ref_status,
+               reference_opt=ref.get("cost"),solve_ns=mid-begun,replay_ns=end-mid,total_ns=end-begun,
+               max_t=max_t,max_t_kept=max((b[0] for b in best if b[1]),default=0),
+               verified_stages=len(T),stop=stop,maxima=best,
+               peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    met.update({k:sum(stage[k] for stage in T) for k in COUNTS})
+    if met["candidates"]>CAP or any(stage["candidates"]>STAGE_CAP for stage in T):
+        raise ValueError("executed beyond candidate budget")
+    pre=run_dir/(name+"."+arm)
+    receipt=encode(dict(input_sha256=met["input_sha256"],arm=arm,order=order,mode=mode,feasible=f,
+                        strong=p,certificate=cert,stop=stop,steps=T))
+    out=Path(str(pre)+".trace.gz")
+    tmp=Path(str(out)+".tmp")
+    with tmp.open("wb") as fp:
+        with gzip.GzipFile(fileobj=fp,mode="wb",mtime=0,compresslevel=2) as g:g.write(receipt)
+    tmp.replace(out)
+    met["receipt_sha256"]=hashlib.sha256(out.read_bytes()).hexdigest()
+    write(Path(str(pre)+".json"),met)
+    print(name,arm,status,len(T),max_t,(end-begun)//1_000_000,flush=True)
+
+
+def panel(panel_dir,ref_dir,run_dir,workers,offset=0):
+    run_dir.mkdir(parents=True,exist_ok=True)
+    index=read(panel_dir/"INDEX.json")
+    # Samples stay at fixed assignments; each worker is a controller and
+    # therefore arms run as one child at a time.
+    cpus=sorted(os.sched_getaffinity(0))
+    cpus=cpus[offset:offset+workers]
+    assert len(cpus)==workers
+    timing=run_dir/"INDEX.json"
+    write(timing,{r["name"]:r for r in index})
+    cancel=Event()
+    def runner(slot):
+        for ci in range(slot,len(index),workers):
+            r=index[ci];name=r["name"];infile=panel_dir/(name+".json");c=read(infile)
+            choices=list(ARMDICT)
+            shift=ci%len(choices)
+            for arm in choices[shift:]+choices[:shift]:
+                if cancel.is_set():
+                    return
+                p=run_dir/(name+"."+arm+".json")
+                if p.exists():continue
+                env=os.environ.copy()
+                env["D29_CPU"]=str(cpus[slot])
+                began=perf_counter_ns()
+                try:
+                    # Program uses process CPU affinity. Wall threshold is
+                    # separately checked on the measured solve+replay window.
+                    subprocess.run([sys.executable,"-B",__file__,"one",str(infile),str(ref_dir),
+                                    arm,str(run_dir),str(timing)],check=True,env=env,timeout=LIMIT+2)
+                except subprocess.TimeoutExpired:
+                    w=base_record(c,r,arm,"wall-cap")
+                    w["wall_observed_ns"]=perf_counter_ns()-began
+                    write(p,w)
+                    print(name,arm,"wall-cap",flush=True)
+                except BaseException:
+                    cancel.set()
+                    raise
+                else:
+                    z=read(p)
+                    if z["total_ns"]>LIMIT*1_000_000_000:
+                        z["wall_observed_ns"]=z["total_ns"]
+                        z["status"]="wall-cap"
+                        z["opt"]=None
+                        write(p,z)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures=[pool.submit(runner,i) for i in range(workers)]
+        for done in concurrent.futures.as_completed(futures):done.result()
+
+
+if __name__=="__main__":
+    ap=argparse.ArgumentParser()
+    sub=ap.add_subparsers(dest="verb",required=True)
+    p=sub.add_parser("panel")
+    for name in ("panel","reference","out"):p.add_argument(name,type=Path)
+    p.add_argument("--workers",type=int,default=4)
+    p.add_argument("--offset",type=int,default=0)
+    a=sub.add_parser("one")
+    a.add_argument("input",type=Path);a.add_argument("reference",type=Path)
+    a.add_argument("arm",choices=ARMDICT);a.add_argument("out",type=Path)
+    a.add_argument("timing",type=Path)
+    args=ap.parse_args()
+    if args.verb=="panel":
+        panel(args.panel.resolve(),args.reference.resolve(),args.out.resolve(),args.workers,args.offset)
+    else:
+        if "D29_CPU" in os.environ:os.sched_setaffinity(0,{int(os.environ["D29_CPU"])})
+        cap=1024**3
+        resource.setrlimit(resource.RLIMIT_AS,(cap,cap))
+        arm_once(args.input,args.reference,args.arm,args.out,read(args.timing)[args.input.stem])

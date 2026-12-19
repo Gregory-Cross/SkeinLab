@@ -1,0 +1,12 @@
+2026-12-19T07:39:53Z
+git version 2.56.1
+Python 3.12.16
+g++ (Debian 14.2.0-19) 14.2.0
+Linux 6.18.64 x86_64
+pid 2's current affinity list: 0-8
+7620aa68a0ed04a8de1aa5f39b027d3c204dad39224750ef2c3494f19955e61b  panel29.py
+b095e75490ecc9d31bc812e1cc26881305d479ee5339f7c38aa8470b0e510a84  bench29.py
+abee87580d822a3e8bc91c185f6b7009f89262195fa3bd096bf72fab806d2994  pack29.py
+56e6678c96feecc10d70b6d54af6465774a750444fffd1554c04d84778a32c2e  solver/feasible29.py
+405eae8a9529f0a02cabcba6611d87a5bc449e7f88c6c1af81643e9b060d20e2  solver/feasible29_check.py
+4b04998dfad301ef17a66cf2d03b116ff1c545fbf3a9a26f9a6f8fba7dcf112a  ref/exact_ref.cpp

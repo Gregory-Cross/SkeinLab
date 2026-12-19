@@ -1,0 +1,183 @@
+{
+  "records": 1152,
+  "certificates": 1152,
+  "bag_rows": 84284,
+  "stage_t_rows": 289600,
+  "members_manifest_sha256": "c864b9bcfe19305bca6ad0edeb619f083b642697d17d3f9fa2a3287413a9e0da",
+  "shards": [
+    {
+      "file": "SkeinLab-0029-replay-01.zip",
+      "bytes": 33607869,
+      "sha256": "b321aa8b441089cff246cf7e5e6daeb1b52d192b86f6923ec90ecd36eaa3caec",
+      "members": 3
+    },
+    {
+      "file": "SkeinLab-0029-replay-02.zip",
+      "bytes": 38510179,
+      "sha256": "47b4ddb32ec2835caca16b67e2bb82aef2cc0d2ed9ed95a9256bf4febd2da3cb",
+      "members": 2
+    },
+    {
+      "file": "SkeinLab-0029-replay-03.zip",
+      "bytes": 44889872,
+      "sha256": "282a51b2e5700e22eacba5a52682cf5fe9fc99433b8e8d36c9cfec0930dc44c6",
+      "members": 1367
+    },
+    {
+      "file": "SkeinLab-0029-replay-04.zip",
+      "bytes": 45860123,
+      "sha256": "4b9cd7a3991e9c7ccf65acbfd62747700674c06f790b027f5e5046ad19ec7dbb",
+      "members": 48
+    },
+    {
+      "file": "SkeinLab-0029-replay-05.zip",
+      "bytes": 46083846,
+      "sha256": "af88837683c6a8ab7153432555d2293d861bd849c7c10bad349375b6d391f585",
+      "members": 47
+    },
+    {
+      "file": "SkeinLab-0029-replay-06.zip",
+      "bytes": 45559997,
+      "sha256": "b15b400c0d2ae91b6611733da6845e060466f87ed2dd0f42102759f5db5d2c7c",
+      "members": 40
+    },
+    {
+      "file": "SkeinLab-0029-replay-07.zip",
+      "bytes": 45822031,
+      "sha256": "d43aa7a0b3a3217e7871eec4a744d4fe80d6e8c32c10c1cf8701719c14d957ed",
+      "members": 42
+    },
+    {
+      "file": "SkeinLab-0029-replay-08.zip",
+      "bytes": 45865492,
+      "sha256": "9e0feda83fea3686b06dbd35d227cbd7b12140d939368f7283c929c0bd5af301",
+      "members": 43
+    },
+    {
+      "file": "SkeinLab-0029-replay-09.zip",
+      "bytes": 45593372,
+      "sha256": "c1eb22107d1726462775634bfa729d23155e95eb0b2943f4d4abcaf32e762ac8",
+      "members": 63
+    },
+    {
+      "file": "SkeinLab-0029-replay-10.zip",
+      "bytes": 46005732,
+      "sha256": "cfe683e88b75d685c2f167e84fcad78d791a19a18ab570cae94021e194eb76b3",
+      "members": 48
+    },
+    {
+      "file": "SkeinLab-0029-replay-11.zip",
+      "bytes": 45958997,
+      "sha256": "079ab309187f8985c970ca3021610c69724501bddabdcb9bc269d378f3647a4a",
+      "members": 42
+    },
+    {
+      "file": "SkeinLab-0029-replay-12.zip",
+      "bytes": 45664167,
+      "sha256": "daf8b111e8f0f742570bb20001aad379d967cecc616f28f343dc53e8886d23a4",
+      "members": 40
+    },
+    {
+      "file": "SkeinLab-0029-replay-13.zip",
+      "bytes": 45288705,
+      "sha256": "9890d1ffc7f242ef4b254a210455395310db8c83c02da6648ba1be677a4c6c26",
+      "members": 51
+    },
+    {
+      "file": "SkeinLab-0029-replay-14.zip",
+      "bytes": 46068491,
+      "sha256": "0686ba5dd1213bfd32bcd0732545b011d9933b0aa4d79c9b91576b375b7d71d7",
+      "members": 45
+    },
+    {
+      "file": "SkeinLab-0029-replay-15.zip",
+      "bytes": 44888914,
+      "sha256": "f9ba8546b6f13c67e417df27156a53194d8de3d5fcee4d01aeb7b426663d831a",
+      "members": 39
+    },
+    {
+      "file": "SkeinLab-0029-replay-16.zip",
+      "bytes": 45050168,
+      "sha256": "086c5e0c5898c4bb43722acc1d06cdc304bef424e1bf380bfab310a9c46db7b5",
+      "members": 32
+    },
+    {
+      "file": "SkeinLab-0029-replay-17.zip",
+      "bytes": 46021630,
+      "sha256": "9e054fe88a8eb634d8c5b04f0e15b3a56e124d81bcdfd3b0ac23e432d1d0a8ac",
+      "members": 39
+    },
+    {
+      "file": "SkeinLab-0029-replay-18.zip",
+      "bytes": 45986062,
+      "sha256": "b76293cf3e3f452f8bab53860b06a210ecbf2753594a80901a72c6a89092edee",
+      "members": 28
+    },
+    {
+      "file": "SkeinLab-0029-replay-19.zip",
+      "bytes": 45622052,
+      "sha256": "fd849f6f26c31e1b649107b98d0803f185a8b1fb5fed401f445e32b802b69ab1",
+      "members": 28
+    },
+    {
+      "file": "SkeinLab-0029-replay-20.zip",
+      "bytes": 41046244,
+      "sha256": "72cfe8ceecdc10b46d55bdd6faf0e9eb58902c5be3cbff6ee9e06c8598e3393e",
+      "members": 16
+    },
+    {
+      "file": "SkeinLab-0029-replay-21.zip",
+      "bytes": 45623197,
+      "sha256": "3c6951d09ae5ad9dbef1ceb03a8ac6196c643d973787ea91cccda82b3fd32f03",
+      "members": 22
+    },
+    {
+      "file": "SkeinLab-0029-replay-22.zip",
+      "bytes": 45828492,
+      "sha256": "d6783b40cf19835f2dcab539763d3914f0ffd7b34ddbded41ec07945637bb7db",
+      "members": 20
+    },
+    {
+      "file": "SkeinLab-0029-replay-23.zip",
+      "bytes": 45434989,
+      "sha256": "f5c9279d49d89e516761d9c4ad41d72bed9ba548adefedccd9cfcaddcf79f967",
+      "members": 33
+    },
+    {
+      "file": "SkeinLab-0029-replay-24.zip",
+      "bytes": 45686769,
+      "sha256": "52ddd6585627cc2da80c464fc4de9c421c5d46a20691ef6bee04d9a6e1b75e9e",
+      "members": 46
+    },
+    {
+      "file": "SkeinLab-0029-replay-25.zip",
+      "bytes": 45360213,
+      "sha256": "e13eb30927f8791fa65b42b171949295e059c39b3307538ec94f30d55e3b3ca6",
+      "members": 66
+    },
+    {
+      "file": "SkeinLab-0029-replay-26.zip",
+      "bytes": 45798632,
+      "sha256": "360e780effe082e0722f99fd96751672f8e3fd648cadbf6836a365cb12d27d68",
+      "members": 52
+    },
+    {
+      "file": "SkeinLab-0029-replay-27.zip",
+      "bytes": 46114598,
+      "sha256": "52011da5b63a2101cbf6a7c10d8cb544d78f8b2d39c7412c43de98b01e1c757a",
+      "members": 82
+    },
+    {
+      "file": "SkeinLab-0029-replay-28.zip",
+      "bytes": 45966700,
+      "sha256": "f5c2feaf787efb500e9c7cbd03ee69fd52e8b90746f9720d042f8ac82a6c934a",
+      "members": 84
+    },
+    {
+      "file": "SkeinLab-0029-replay-29.zip",
+      "bytes": 28784059,
+      "sha256": "bf7c8a0279212a454f7261aed7af2bc876dbf8b6d9338cf039910c9e19dc0acc",
+      "members": 36
+    }
+  ]
+}
