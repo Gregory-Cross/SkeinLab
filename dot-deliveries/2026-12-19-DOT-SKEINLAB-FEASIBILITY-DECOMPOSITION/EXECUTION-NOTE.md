@@ -1,0 +1,1 @@
+SOURCE. Before any study data, amended the author runner so a nonzero solver/checker subprocess stops new launches across the other timing shards. No roster, mode, limit, result, proof or metric changed.

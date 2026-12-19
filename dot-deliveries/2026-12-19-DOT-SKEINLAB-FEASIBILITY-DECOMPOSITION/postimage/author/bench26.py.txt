@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from threading import Event
 import gzip
 import json
 import resource
@@ -138,12 +139,14 @@ def one(inp,arm,out):
 
 def run(outa,outb, cores):
     tasks=[(p,j,n) for j,n in enumerate(panel26.names()) for p in (outa,outb)]
+    failed=Event()
     def shard(slot):
         core=cores[slot]
         for p,j,name in tasks[slot::len(cores)]:
             inp=p/(name+'.input.json.gz')
             r=(j+(p==outb))%len(ARMS)
             for arm,*_ in ARMS[r:]+ARMS[:r]:
+                if failed.is_set():return
                 rec=p/(name+'.'+arm+'.record.json')
                 if rec.exists():continue
                 stamp=time.perf_counter_ns()
@@ -156,7 +159,9 @@ def run(outa,outb, cores):
                                    family=c['family'],n=c['n'],arm=arm,elapsed_ns=time.perf_counter_ns()-stamp))
                     print(c['pool'],name,arm,'wall-cap',flush=True)
                 else:
-                    if proc.returncode:raise RuntimeError((name,arm,proc.returncode))
+                    if proc.returncode:
+                        failed.set()
+                        raise RuntimeError((name,arm,proc.returncode))
     with ThreadPoolExecutor(max_workers=len(cores)) as ex:
         tuple(ex.map(shard,range(len(cores))))
 
