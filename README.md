@@ -64,6 +64,8 @@ The identity search found no new identities for these counts. On 100 new, larger
 - Every bound carries a certificate, re-checked in exact rational arithmetic (dynamic-program potentials, subtour-LP duals, 1-trees).
 - Larger instances report the gap between their best tour and their best bound.
 
+**Track B, exact rules that exclude an edge.** Six families of exact rule decide, for one instance and one of its edges, that no optimal tour uses that edge: an exchange around a witness city, wider exchanges with blocked continuations and path conditions, bounded universal repairs, forced-edge lower bounds against an incumbent tour (LP duals with odd cuts, and 1-trees), one certificate envelope over all of them, and the exact obstruction checker of the feature study. Each checker reads a finite certificate and either returns the edge or refuses with a named tag; none of them imports a proposer, so nothing that searched can tell a checker what to conclude. The rules, the limit that belongs to each reported number, and the obstruction statement are in [handoffs/TRACKB-EXACT.md](handoffs/TRACKB-EXACT.md), with the proof texts in [handoffs/trackb/](handoffs/trackb/). They add no stored claim: `results/` does not read them.
+
 The lemmas that make those checkers sound are in [handoffs/B1-LEMMAS.md](handoffs/B1-LEMMAS.md). An independent review cleared them, and each lemma claim is bound to the exact text and checker source that review read: if either changes, the lemma and every bound that rests on it read unknown again, at once in the live reading (`python run_all.py --check`) and in `results/` from the next run. Since card S1-R4 each lemma also binds the stage's code version and the files it read. The gate review `reviews/REVIEW-B1-R2.md` read those. Card D8-2 then moved the code version; `reviews/REVIEW-KRQ-D8-2.md` read the new one, with the files the stage read, and approved these lemmas again on the mathematics of that review, and its lines in `reviews/gate.json` make the lemmas, and the bounds that rest on them, read yes. `results/UNKNOWNS.json.gz` lists every open statement.
 
 `python run_all.py` rebuilds every result in about 80 minutes, and [results/REPORT.md](results/REPORT.md) shows them. See [PLAN.md](PLAN.md) for what comes next, and the notes in [handoffs/](handoffs/) for details.
@@ -77,7 +79,7 @@ Python 3 with the standard library only (tested on Python 3.14):
     python run_all.py                          # about 80 minutes; writes results/
     python run_all.py --stage B1               # one stage and the ones after it, reusing hash-checked outputs
     python run_all.py --check                  # the live reading of results/: is each stored proof still reviewed?
-    python run_tests.py                        # the suite, pinned as a run (card D8-2): 488 tests
+    python run_tests.py                        # the suite, pinned as a run (card D8-2): 539 tests
 
 ## Two tracks
 
