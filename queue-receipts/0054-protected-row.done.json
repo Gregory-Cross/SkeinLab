@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0054-protected-row",
+  "head": "baea6a3681e009dca14c8ed829078f166d35eedb",
+  "status": "SEALED",
+  "summary": "Exact replay refuted base multi-04: it fires on required edge (0,6), whose forced/avoiding optima are 37/42.",
+  "done_at": "2026-12-19T21:32:21.382397962Z"
+}

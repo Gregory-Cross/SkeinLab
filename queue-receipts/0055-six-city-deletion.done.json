@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0055-six-city-deletion",
+  "head": "2f703ab4d59058e8d0e100491c858c95982671d4",
+  "status": "SEALED",
+  "summary": "The minimum is seven cities: no six-city forced-face witness exists; a seven-city metric has LP_e = OPT = 72, forced tour optimum 73, and 120/120 strict direct deletions.",
+  "done_at": "2026-12-19T21:32:21.382397962Z"
+}

@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0057-completable-seed",
+  "head": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+  "status": "SEALED",
+  "summary": "A real seed cannot reach all compatible covers at either cut: best 83/158 at width 6 and 237/415 at width 8; wrap parity blocks crossing.",
+  "done_at": "2026-12-19T21:32:21.382397962Z"
+}
