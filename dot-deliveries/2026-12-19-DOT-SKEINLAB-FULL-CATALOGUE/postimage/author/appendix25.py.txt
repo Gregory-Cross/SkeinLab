@@ -1,0 +1,305 @@
+"""Locked descriptive adversarial appendix; no concealed pools or training."""
+import argparse
+from collections import Counter, defaultdict
+import gzip
+import json
+from itertools import combinations
+from pathlib import Path
+from re import fullmatch, match
+from time import perf_counter_ns
+import warnings
+
+import numpy as np
+from scipy.optimize import OptimizeWarning
+
+import run25
+import stats25
+from generate25 import fingerprint
+from labels25 import label
+
+HERE = Path(__file__).resolve().parent
+CAP = 4
+FAMILIES = (
+ ("exchange-0012","903d8d04b73c7e9a61c64da509f82ec823c08730","EXPECTED-26.json"),
+ ("wider-0013","2f37d08607f0de8b8e63d7d0fac475b9612f90db","test_wider_exchange.py.txt"),
+ ("focus-0016","3306a723d4619aa48ca616c7c32fb9c6f6fe52ee","focus.json"),
+ ("train-0017","a88d838cd9e69fdbfe338c7da337d08dd87a3d1b","train-counterexamples.json"),
+ ("adverse-0017","a88d838cd9e69fdbfe338c7da337d08dd87a3d1b","adverse-counterexamples.json"),
+ ("static-0017","a88d838cd9e69fdbfe338c7da337d08dd87a3d1b","adversaries.json"),
+ ("bridge-0020","e79d6077b547524aece676ca3bfebef9ab6116ef","CHECKED-BRIDGE.json"),
+ ("near-0020","e79d6077b547524aece676ca3bfebef9ab6116ef","V2-CASES.json"),
+)
+EDIT = {-1:"down",0:"base",1:"up"}
+OPP = {"full_main":"matched","full_h4":"matched_h4","full_h8":"matched_h8",
+       "full_no_rate":"matched_no_rate"}
+
+
+def _family(s):
+    m=match(r"^([0-9a-f]{40}):(dot-deliveries/[A-Z0-9./_a-z-]+)(?= |$)",s)
+    if not m:return None
+    commit,source=m.groups()
+    file=source.rsplit("/",1)[1]
+    return next((group for group,h,p in FAMILIES if (commit,file)==(h,p)),None)
+
+
+def _locked():
+    run25._require_code()
+    sup=json.loads((HERE/"ADVERSARY-LOCK.json").read_text())
+    if fullmatch(r"[a-f0-9]{40}",sup["commit"]) is None:
+        raise ValueError("missing public adversarial implementation lock")
+    for name in ("appendix25.py","ADVERSARIAL-FREEZE.md"):
+        if run25.sha(HERE/name)!=sup["files"][name]:
+            raise ValueError("appendix source digest mismatch")
+    mod=json.loads((HERE/"MODEL-LOCK.json").read_text())
+    if fullmatch(r"[a-f0-9]{40}",mod["commit"]) is None:
+        raise ValueError("missing public model lock")
+    expected={"manifest.json"}|{f"model-{s}-{t}.json" for s in stats25.SALTS for t in stats25.TARGETS}
+    if set(mod["files"])!=expected:
+        raise ValueError("appendix requires the manifest and all 15 salt-target model files")
+    for name,h in mod["files"].items():
+        if run25.sha(HERE/"models"/name)!=h:
+            raise ValueError("sealed model digest mismatch")
+    return sup["commit"],mod["commit"]
+
+
+def _valid(c):
+    return (type(c) is list and 8<=len(c)<=16 and
+        all(type(r) is list and len(r)==len(c) for r in c) and
+        all(type(d) is int and d==c[b][a] and (d==0 if a==b else 0<d<=10**12)
+            for a,row in enumerate(c) for b,d in enumerate(row)))
+
+
+def _read(library,expected):
+    if run25.sha(library)!=expected:
+        raise ValueError("private 0024 library hash mismatch")
+    by=defaultdict(list)
+    reject=Counter()
+    for line in library.read_text().splitlines():
+        x=json.loads(line)
+        group=_family(x["source"])
+        if group is None:
+            reject["source_out_of_scope"]+=1
+        elif x["problem"]!="cycle" or not _valid(x["matrix"]):
+            reject["domain_"+group]+=1
+        else:
+            by[group].append((x["id"],x["source"],x["target"],tuple(map(tuple,x["matrix"]))))
+    chosen=[]
+    meta=defaultdict(Counter)
+    seen=set()
+    for group,_,_ in FAMILIES:
+        meta[group]["valid"]=len(by[group])
+        for row in sorted(by[group],key=lambda x:x[0]):
+            _,_,_,C=row
+            tag=fingerprint(C)
+            if tag in seen:
+                meta[group]["duplicate_base"]+=1
+                continue
+            if meta[group]["base"]>=CAP:
+                meta[group]["cap"]+=1
+                continue
+            chosen.append((group,row))
+            meta[group]["base"]+=1
+            seen.add(tag)
+    return chosen,reject,meta,seen
+
+
+def _edit(C,A,d):
+    M=[list(row) for row in C]
+    u,v=A
+    M[u][v]+=d
+    M[v][u]+=d
+    if not 0<=M[u][v]<=10**12:
+        return None
+    return tuple(map(tuple,M))
+
+
+def _check_edit(base,alt,i,d):
+    y0,y1=base["labels"][i],alt["labels"][i]
+    if y0 not in (1,2):raise ValueError("unprotected selected edge")
+    if d==-1:
+        ok=alt["opt"]==base["opt"]-1 and y1==2
+    elif y0==1:
+        ok=alt["opt"]==base["opt"] and y1==0
+    else:
+        ok=alt["opt"]==base["opt"]+1 and y1 in (1,2)
+    if not ok:raise ValueError("one-edge sensitivity identity disagrees")
+
+
+def _target(Y,H):
+    V=np.full((len(Y),3),-1,dtype=np.int8)
+    V[:,1]=np.asarray(H,dtype=np.int8)
+    if np.any(Y[~H]!=0):
+        raise ValueError("cheap proof excluded a protected edge")
+    V[H,0]=(Y[H]==0).astype(np.int8)
+    Q=H&(Y>0);V[Q,2]=(Y[Q]==1).astype(np.int8)
+    return V
+
+
+def _base_variants(selected,meta,seen):
+    for group,(id_,source,t,C) in selected:
+        L=label(C)
+        E=tuple(combinations(range(len(C)),2))
+        raw=tuple(sorted(t)) if type(t) is list and len(t)==2 else ()
+        prior=E.index(raw) if raw in E else -1
+        Y=L["labels"]
+        if prior>=0 and Y[prior]>0:
+            ai=prior
+            meta[group]["pointed_protected"]+=1
+        else:
+            ai=Y.index(1) if 1 in Y else Y.index(2)
+            meta[group]["fallback_protected"]+=1
+        A=E[ai]
+        yield dict(family=group,case=id_,source=source,anchor=A,arc=ai,
+                   delta=0,n=len(C),matrix=C,exact=L)
+        for d in (-1,1):
+            D=_edit(C,A,d)
+            if D is None:
+                meta[group]["invalid_"+EDIT[d]]+=1
+                continue
+            tag=fingerprint(D)
+            if tag in seen:
+                meta[group]["duplicate_"+EDIT[d]]+=1
+                continue
+            seen.add(tag)
+            Q=label(D)
+            _check_edit(L,Q,ai,d)
+            meta[group][EDIT[d]]+=1
+            yield dict(family=group,case=id_,source=source,anchor=A,arc=ai,
+                       delta=d,n=len(C),matrix=D,exact=Q)
+
+
+def run(library,expected,out):
+    locks=_locked()
+    names=json.loads((HERE/"SCHEMA.json").read_text())["names"]
+    M=json.loads((HERE/"models"/"manifest.json").read_text())
+    if M["names"]!=names or M["targets"]!=list(stats25.TARGETS) or M["arms"]!=list(stats25.ARMS):
+        raise ValueError("appendix/model schema or conventions disagree")
+    selected,rejected,meta,seen=_read(library,expected)
+    out.mkdir(parents=False,exist_ok=False)
+    warnings.simplefilter("ignore",OptimizeWarning)
+    if not selected:
+        raise ValueError("no eligible public-provenance base")
+    X,Y,grp,details=[],[],[],[]
+    start=0
+    counters=defaultdict(lambda:[Counter(),Counter(),Counter()])
+    literal=defaultdict(lambda:[Counter(),Counter(),Counter()])
+    edit_counter=defaultdict(lambda:[Counter(),Counter(),Counter()])
+    edit_literal=defaultdict(lambda:[Counter(),Counter(),Counter()])
+    v1mode=Counter()
+    for r in _base_variants(selected,meta,seen):
+        C=r["matrix"];A=np.asarray(C,dtype=np.int64);times={}
+        t=perf_counter_ns()
+        _,F,B,inc,tm,_=run25._fields(A,None,schema=names)
+        times["features_and_bound_check_ns"]=perf_counter_ns()-t
+        H=~np.asarray(B["checked"]["cheap"],dtype=bool)
+        z=np.asarray(r["exact"]["labels"],dtype=np.int8)
+        V=_target(z,H)
+        t=perf_counter_ns()
+        kval,avail,mode=run25.feature21._v1(C)
+        times["v1_ns"]=perf_counter_ns()-t
+        tags=tuple(run25._v1_key(k if all(avail) else k+tuple(map(int,avail))) for k in kval)
+        row={k:r[k] for k in ("family","case","n","delta","arc")}
+        row.update(id=run25._case_id(A),start=start,end=start+len(F),
+                   literal=mode=="pinned-binary" and r["exact"]["opt"]==len(C),v1_mode=mode)
+        v1facts=[tags,z.tolist(),V.tolist()]
+        run25._floor_groups(row,v1facts,counters,v1mode,literal)
+        alias=row["family"]+":"+EDIT[row["delta"]]
+        run25._floor_groups({**row,"family":alias},v1facts,edit_counter,Counter(),edit_literal)
+        details.append({**r,"id":row["id"],"proof":B["proposal"]["receipts"],
+                        "incumbent":inc[0],"hard":H.tolist(),"times":times,
+                        "targets":V.tolist(),"v1_mode":mode})
+        grp.append(row);X.append(F);Y.append(V);start+=len(F)
+    d={"X":np.concatenate(X),"Y":np.concatenate(Y),"groups":grp}
+    ids=list(range(len(grp)))
+    selections={f"family:{f}":[i for i,r in enumerate(grp) if r["family"]==f]
+                for f,_,_ in FAMILIES}
+    for f,_,_ in FAMILIES:
+        for q in EDIT.values():
+            selections[f"family:{f}:{q}"]=[i for i,r in enumerate(grp) if r["family"]==f and EDIT[r["delta"]]==q]
+    selections["all"]=ids
+    scores=[]
+    row_index={(r["case"],r["delta"]):j for j,r in enumerate(grp)}
+    paired_work=[]
+    for i,r in enumerate(grp):
+        if not r["delta"]:continue
+        j=row_index[r["case"],0]; q=details[i];b=details[j]
+        arc=r["arc"];old=b["exact"]["labels"];new=q["exact"]["labels"]
+        C=meta[r["family"]]
+        C[f"arc_{EDIT[r['delta']]}_{old[arc]}_to_{new[arc]}"]+=1
+        C[f"all_label_changes_{EDIT[r['delta']]}"]+=sum(a!=b for a,b in zip(old,new,strict=True))
+        C[f"cheap_open_changes_{EDIT[r['delta']]}"]+=sum(a!=b for a,b in zip(q["hard"],b["hard"],strict=True))
+        paired_work.append((i,j))
+    for s in stats25.SALTS:
+        for target,target_name in enumerate(stats25.TARGETS):
+            lock=json.loads((HERE/"models"/f"model-{s}-{target_name}.json").read_text())
+            if lock["salt"]!=s or lock["target"]!=target_name or set(lock["arms"])!=set(stats25.ARMS):
+                raise ValueError("sealed salt/target/arm manifest mismatch")
+            cohorts={}
+            status={a:m["status"] for a,m in lock["arms"].items()}
+            logits={}; observations={}
+            for arm,model in lock["arms"].items():
+                if model["status"]!="fit":continue
+                obs,_=stats25.observations(d,model,ids,target)
+                _,pred=stats25.score(d,model,ids)
+                observations[arm]=obs
+                logits[arm]=pred
+            for box,where in selections.items():
+                ap={a:stats25.summaries(d,[obs[i] for i in where]).get("all",{})
+                    for a,obs in observations.items()}
+                gl={a:ap[a].get("AP_both")-ap[b].get("AP_both") for a,b in OPP.items()
+                    if a in ap and b in ap and ap[a].get("AP_both") is not None and ap[b].get("AP_both") is not None}
+                changes={}
+                n_pair=0;n_kept=0;n_lost=0;n_gained=0
+                for i,j in paired_work:
+                    if i not in where:continue
+                    r1,r0=grp[i],grp[j]
+                    a,b=r1["start"]+r1["arc"],r0["start"]+r0["arc"]
+                    yes1,yes0=d["Y"][a,target]>=0,d["Y"][b,target]>=0
+                    n_pair+=1;n_kept+=int(yes1 and yes0);n_gained+=int(yes1 and not yes0);n_lost+=int(yes0 and not yes1)
+                    if yes1 and yes0:
+                        for arm,p in logits.items():changes.setdefault(arm,[]).append(float(p[a])-float(p[b]))
+                cohorts[box]={"scores":ap,"fit_minus_matched_no_ci":gl,"edit_pairs":n_pair,
+                    "edited_arc_kept":n_kept,"edited_arc_enters":n_gained,"edited_arc_leaves":n_lost,
+                    "edited_arc_logit_range":{a:[min(v),max(v)] for a,v in changes.items()}}
+            scores.append({"salt":s,"target":target_name,"status":status,"cohorts":cohorts})
+    keys={"all"}|{f for f,_,_ in FAMILIES}|{f+":"+q for f,_,_ in FAMILIES for q in EDIT.values()}
+    look=lambda a,b,k:a.get(k,b.get(k,[Counter()]*3))
+    for raw,other in ((counters,edit_counter),(literal,edit_literal)):
+        suffix={k for k in keys if ":" in k}
+        for k in set(keys)|{"both:"+k for k in keys}:
+            if k.removeprefix("both:") in suffix:
+                raw[k]=look(other,raw,k)
+    floor={layer:{k:[run25._bound(c) for c in obs.get(k,[Counter()]*3)]
+                  for k in sorted(keys|{"both:"+k for k in keys})}
+           for layer,obs in (("extended",counters),("literal",literal))}
+    run25.put(out/"aggregate.json",{"locks":locks,"cases":len(grp),"admission":meta,
+        "out_of_scope":rejected,"scores":scores,"empirical_v1_floor":floor,
+        "protected_cheap_false_exclusions":0,"inference_scope":"descriptive dependent panel; no gate or CI"})
+    (out/"private-details.json.gz").write_bytes(gzip.compress((run25._json(details)+"\n").encode(),mtime=0))
+    print(json.dumps({"cases":len(grp),"admission":meta,"out_of_scope":rejected},sort_keys=True))
+
+
+def self_test():
+    C=((0,1,1,1),(1,0,1,1),(1,1,0,1),(1,1,1,0))
+    L=label(C); arc=(0,1)
+    for d in (-1,1):
+        _check_edit(L,label(_edit(C,arc,d)),0,d)
+    E=((0,1,5,1),(1,0,1,5),(5,1,0,1),(1,5,1,0))
+    for d in (-1,1):
+        _check_edit(label(E),label(_edit(E,arc,d)),0,d)
+    known="903d8d04b73c7e9a61c64da509f82ec823c08730:dot-deliveries/public/EXPECTED-26.json item"
+    assert _family(known)=="exchange-0012" and _family(known.replace("EXPECTED-26","secret")) is None
+    assert not _valid([list(r) for r in C])
+    print("four exact arc perturbation examples plus allowlist/domain controls")
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--library",type=Path)
+    p.add_argument("--library-sha")
+    p.add_argument("--out",type=Path)
+    a=p.parse_args()
+    if a.self_test:self_test()
+    elif a.library and a.library_sha and a.out:run(a.library,a.library_sha,a.out)
+    else:p.error("supply private library, its checked hash, and fresh output directory")
