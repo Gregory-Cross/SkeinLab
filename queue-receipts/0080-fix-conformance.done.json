@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0080-fix-conformance",
+  "head": "50009d5c037e4fb2795ed43b3773a8f1b73dbb00",
+  "status": "PARTIAL",
+  "summary": "Five conformance findings have outside patches and passing paired desk controls; pinned native and ordinary-visit replays remain not run.",
+  "done_at": "2026-12-19T23:11:21Z"
+}
