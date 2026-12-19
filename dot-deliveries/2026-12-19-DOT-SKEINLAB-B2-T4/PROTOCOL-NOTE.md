@@ -1,0 +1,3 @@
+# T4 protocol note | locked before the T4 run
+
+PROPOSED refinement of the frozen fixed-complement comparison. Record three different checks on the same frozen cohort, in increasing scope: (i) strict local improvement within the identical local descriptor, independent of complement; (ii) strict improvement within each realized complementary descriptor that could use the edge, allowing the local descriptor to change while keeping the complement fixed; (iii) comparison of the two complete conditional optima on the checked residual support, allowing the chosen complement to differ. None changes the selected cases, input scope or refusal on ties. The third is a reference boundary-DP computation, not a proof of transferable dominance.
