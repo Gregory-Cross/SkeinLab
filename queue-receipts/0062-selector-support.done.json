@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0062-selector-support",
+  "head": "185c3e6d459ddd9f126a1cb260a4cd517d8a273e",
+  "status": "SEALED",
+  "summary": "Proved the frozen grid selector picks the teeth/path cut at every even width at least six, with necessary-filter CKN rank 2^(t/2−1)−1 and physical rank one.",
+  "done_at": "2026-12-19T21:53:15.619392373Z"
+}
