@@ -1,0 +1,299 @@
+"""Card 0033 R3: predeclared exact-width wrapper for the pinned T3/T4 kernels.
+
+Run propose and score in order in separate Python processes. Propose never
+opens score labels. Every proof must replay before any scored record is read.
+Input identity is from selected roster addresses, pinned bytes, and T0 census.
+"""
+import argparse
+import csv
+import gzip
+import json
+from collections import Counter
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+import struct
+import warnings
+
+
+def need(x, msg):
+    if not x:
+        raise ValueError(msg)
+
+
+def jtext(o):
+    return json.dumps(o, separators=(",", ":"), sort_keys=True) + "\n"
+
+
+def cid(C):
+    return sha256(b"\x02" + struct.pack("<I", len(C)) +
+                  b"".join(struct.pack("<q", x) for row in C for x in row)).hexdigest()
+
+
+def widths(n, E):
+    """One most balanced legal capped split per exact width, L first."""
+    verts = tuple(range(n))
+    bests = {}
+    for k in (2, 3, 4):
+        best = None
+        reason = "no-separator" if len(E) <= 36 else "combined-edge-cap"
+        nlegal = 0
+        if len(E) <= 36:
+            for B in combinations(verts, k):
+                BS = set(B)
+                rem = tuple(v for v in verts if v not in BS)
+                interior = frozenset(rem)
+                es = tuple((a, b) for a, b in E if a in interior and b in interior)
+                for i in range(len(rem) - 1):
+                    imbalance = abs(2 * (i + 1) - len(rem))
+                    if best is not None and imbalance > best[0][0]:
+                        continue
+                    for tail in combinations(rem[1:], i):
+                        L = (rem[0],) + tail
+                        LS = set(L)
+                        if any((a in LS) != (b in LS) for a, b in es):
+                            continue
+                        nlegal = 1 # Existence, not a tally; dominated splits can be skipped.
+                        R = tuple(v for v in rem if v not in LS)
+                        RS = set(R)
+                        BA = tuple(j for j, (a, b) in enumerate(E) if a not in RS and b not in RS)
+                        if not len(E) - 18 <= len(BA) <= 18:
+                            continue
+                        key = (imbalance, B, L)
+                        if best is None or key < best[0]:
+                            best = (key, (B, L, R),
+                                    (BA, tuple(j for j in range(len(E)) if j not in BA)))
+        if best is not None:
+            reason = "eligible"
+        elif nlegal:
+            reason = "individual-edge-cap"
+        bests[k] = (reason, None if best is None else best[1:])
+    return bests
+
+
+def census(directory, take_scores):
+    from generate25 import FAMILIES
+    idx = {}
+    for p in sorted(directory.glob("DEV-CENSUS-*.csv")):
+        with p.open(newline="", encoding="utf8") as f:
+            for r in csv.DictReader(f):
+                key = (r["family"], int(r["n"]), int(r["draw"]))
+                if key[0] in FAMILIES and key[1] in (8, 10, 12) and key[2] in (0, 1, 2):
+                    need(key not in idx, "duplicate scheduled row: " + str(key))
+                    vals = ("case_id", "start", "end", "incumbent_cost", "screen_excluded")
+                    if take_scores:
+                        vals += ("hard_E", "opt", "opt_count", "E", "O", "R")
+                    idx[key] = {q: (r[q] if q == "case_id" else int(r[q])) for q in vals}
+    return idx
+
+
+def check_screen(C, row, p, tour):
+    from bounds18_check import verify
+    E0 = tuple(combinations(range(len(C)), 2))
+    need(p["forced"] == [], "forced rung entered cheap screen")
+    ret = verify(C, tour, p)
+    screen = [j for j, x in enumerate(ret["cheap"]) if x]
+    need(list(ret["cheap"]) == list(ret["closed"]) and
+         int(ret["tour_cost"]) == row["incumbent_cost"] and
+         len(screen) == row["screen_excluded"], "pinned cheap screen disagreed: " + row["case_id"])
+    need(row["end"] - row["start"] == len(E0), "cost size disagrees with census")
+    return E0, screen, int(ret["tour_cost"])
+
+
+def propose(args):
+    from generate25 import FAMILIES, generate
+    from whole25 import incumbent
+    from bounds18 import analyze
+    from join30 import propose_region
+    from join30_check import verify
+    from ripple30 import propagate
+    from ripplecheck30 import replay
+    import numpy as np
+
+    hist = census(args.census, False)
+    with args.capsules.open("x", encoding="utf8") as out:
+        for f in FAMILIES:
+            for n in (8, 10, 12):
+                for i in (0, 1, 2):
+                    key = (f, n, i)
+                    if key not in hist:
+                        out.write(jtext(dict(key=key, why="no-pinned-census-row")))
+                        continue
+                    C, _ = generate("skein-25-dev-v1", "development", f, n, i)
+                    row = hist[key]
+                    need(cid(C) == row["case_id"], "frozen cost identity did not reproduce: " + str(key))
+                    W = np.asarray(C, dtype=np.int64)
+                    tour = incumbent(W)[0]
+                    prop = analyze(W, tour, target_budget=0)
+                    p = prop["receipts"]
+                    E0, D0, U = check_screen(C, row, p, tour)
+                    need([j for j, x in enumerate(prop["cheap"]) if x] == D0,
+                         "cheap proposer and checker masks disagree")
+                    D,F,events = propagate(n,D0)
+                    need(replay(n,D0,(),events) == (D,F), "R0-inclusive logical replay mismatch")
+                    S0 = tuple(j for j in range(len(E0)) if j not in D0)
+                    S = tuple(E0[j] for j in S0)
+                    scans = {}
+                    for k, (why, q) in widths(n, S).items():
+                        r = dict(why=why)
+                        if q is not None:
+                            proof = propose_region(C,S,q)
+                            verify(C,S,proof)
+                            r["proof"] = proof
+                        scans[str(k)] = r
+                    out.write(jtext(dict(key=key,id=row["case_id"],tour=tour,U=U,screen=p,screen_E=D0,
+                                         ripple=events,D=sorted(D),F=sorted(F),scans=scans)))
+                    out.flush()
+
+
+def manifest(directory):
+    index = {}
+    seal = json.loads((directory/"ARCHIVE-MEMBERS-SEAL.json").read_text(encoding="utf8"))
+    if isinstance(seal, dict) and isinstance(seal.get("readable_shards"), dict):
+        seal = seal["readable_shards"]
+    for p in sorted(directory.glob("ARCHIVE-MEMBERS-*.jsonl")):
+        blob = p.read_bytes()
+        item = seal[p.name]
+        need(sha256(blob).hexdigest() == item["sha256"] and
+             len(blob) == item["bytes"], "historical shard seal mismatch " + p.name)
+        for line in blob.splitlines():
+            r = json.loads(line)
+            name = r["path"]
+            if name.startswith("dev/receipts/") and name.endswith(".json.gz"):
+                index[name.rsplit("/",1)[1][:-len(".json.gz")]] = r
+    return index
+
+
+def gzip_digest(record, m):
+    """Historical 0025 format: gzip level 2, zero mtime, canonical JSON."""
+    raw = gzip.compress(jtext(record).encode(), compresslevel=2, mtime=0)
+    # gzip mtime=0 can encode either the platform OS or neutral tag 255.
+    return [sha256(raw[:9]+bytes([os_id])+raw[10:]).hexdigest()
+            for os_id in (3,255)] if len(raw) == m["bytes"] else []
+
+
+def score(args):
+    from generate25 import FAMILIES, generate
+    from labels25 import label, exhaustive
+    from join30_check import verify
+    from ripplecheck30 import replay
+    scoring = census(args.census, True)
+    old_receipts = manifest(args.manifest)
+    gs, escores, matched = [], [], []
+    hist_misses = []
+    full_expected = [(f,n,i) for f in FAMILIES for n in (8, 10, 12) for i in (0, 1, 2)]
+    with args.capsules.open(encoding="utf8") as source:
+        ac = [json.loads(line) for line in source]
+    need([tuple(x["key"]) for x in ac] == full_expected, "missing/misordered frozen draws")
+    for x in ac:
+        key = tuple(x["key"])
+        f,n,i = key
+        if key not in scoring:
+            need(x.get("why") == "no-pinned-census-row", "missing census unexpectedly")
+            for k in (2,3,4):
+                gs.append(dict(family=f,n=n,draw=i,k=k,why=x["why"]))
+            continue
+        row = scoring[key]
+        C,_ = generate("skein-25-dev-v1", "development", f,n,i)
+        need(cid(C)==x["id"]==row["case_id"], "case commitment changed")
+        E0, D0, U = check_screen(C, row, x["screen"], x["tour"])
+        need(D0==x["screen_E"] and U==x["U"],"cheap witness mask corruption")
+        D,F = replay(n,D0,(),x["ripple"])
+        need(sorted(D)==x["D"] and sorted(F)==x["F"],"logical replay mismatch")
+        live = [e for e in range(len(E0)) if e not in D0]
+        S = tuple(E0[e] for e in live)
+        expected_splits = widths(n,S)
+        for k, (why,q) in expected_splits.items():
+            p = x["scans"][str(k)]
+            need(p["why"] == why, "cut eligibility mismatch")
+            if q is not None:
+                need(p["proof"]["separator"]==list(map(list,q[0])) and
+                     p["proof"]["owned"]==list(map(list,q[1])), "noncanonical cut")
+                verify(C,S,p["proof"])
+        # Exact labels are accessed only after replay of all proof layers.
+        T = label(C)
+        yt = T["labels"]
+        if n==8:
+            need(exhaustive(C)==T,"independent original brute labels disagree")
+        need(T["opt"]==row["opt"] and T["count"]==row["opt_count"] and
+             all(yt.count(q)==row["EOR"[q]] for q in range(3)) and
+             len([j for j in live if yt[j]==0])==row["hard_E"], "pinned label census mismatch")
+        need(not any(yt[e] for e in D) and all(yt[e]==2 for e in F),
+             "screen or propagation touched a protected/nonrequired edge")
+        commitment = old_receipts[x["id"]]
+        record = dict(id=x["id"],input_n=n,label=T,cheap=[int(j in D0) for j in range(len(E0))],
+                      U=x["U"],tour=x["tour"],proof=x["screen"])
+        got = gzip_digest(record, commitment)
+        same_orig = commitment["sha256"] in got
+        matched.append(dict(case=x["id"],bytes=commitment["bytes"],sha256=commitment["sha256"],
+                            evidence="historical-exact-bytes" if same_orig else "receipt-byte-mismatch"))
+        if not same_orig:
+            hist_misses.append(x["id"])
+        for k, (why,q) in expected_splits.items():
+            p = x["scans"][str(k)]
+            row0 = dict(case=x["id"],family=f,n=n,draw=i,k=k,why=why,screen_closed=len(D0),
+                        t3_added=len(D)-len(D0),t3_forced=len(F),open_screen=len(live),
+                        hard_screen=row["hard_E"],hard_t3=sum(yt[e]==0 and e not in D for e in live))
+            gs.append(row0)
+            if q is None:
+                continue
+            proof = p["proof"]
+            need(proof["opt"]==T["opt"],"residual join lost original optimum")
+            row0.update(separator=proof["separator"],owned=list(map(len,proof["owned"])),
+                        states=list(map(len,proof["tables"])),arcs=proof["compatible_pairs"],
+                        rank=proof["rank"])
+            for j, omit, insert, same, point, full in proof["rows"]:
+                e = live[j]
+                y = yt[e]
+                inferred = 0 if full else (2 if omit is None or omit>T["opt"] else 1)
+                need(inferred==y and same<=point<=full,"join labeled/proved wrong edge")
+                a,b = E0[e]
+                # Global forced/avoiding optima here mean residual-support optima.
+                escores.append(dict(case=x["id"],family=f,n=n,draw=i,k=k,edge=[a,b],
+                                    label="EOR"[y],at_t3=(e in D),
+                                    same_state=bool(same),pointwise=bool(point),
+                                    fixed_piece=bool(full)))
+    for name, rows in (("CUTS.jsonl",gs),("EDGES.jsonl",escores),("SCREEN-HISTORICAL-REPLAY.jsonl",matched)):
+        (args.out/name).write_text("".join(map(jtext,rows)),encoding="utf8")
+    need(not hist_misses,"historical cheap receipt mismatch; do not credit cohort: "+", ".join(hist_misses))
+    count = {}
+    for group, keys in (("overall",()),("width",("k",)),("family",("family",)),
+                        ("size",("n",)),("family-size-width",("family","n","k"))):
+        tags = sorted({tuple(z[q] for q in keys) for z in gs})
+        result = []
+        for t in tags:
+            scans = [z for z in gs if tuple(z[q] for q in keys)==t]
+            elig = [z for z in scans if z["why"]=="eligible"]
+            edges = [z for z in escores if tuple(z[q] for q in keys)==t]
+            def totals(q,p):
+                er=[z for z in edges if z[q] and p(z)]
+                unique={(z["case"],tuple(z["edge"])) for z in er}
+                return dict(occurrences=len(er),unique=len(unique),graphs=len({a for a,b in unique}),
+                            repeated_graph_edges=len(er)-len(unique))
+            result.append(dict(group=t,scheduled=len(scans),eligible=len(elig),
+                               eligible_unique_graphs=len({z["case"] for z in elig}),
+                               eligibility=dict(Counter(z["why"] for z in scans)),
+                               eligible_screen_E=totals("fixed_piece",lambda z: z["label"]=="E"),
+                               eligible_t3_E=totals("fixed_piece",lambda z: z["label"]=="E" and not z["at_t3"]),
+                               beyond_screen={q:totals(q,lambda z:True) for q in
+                                              ("same_state","pointwise","fixed_piece")},
+                               beyond_t3={q:totals(q,lambda z:not z["at_t3"]) for q in
+                                          ("same_state","pointwise","fixed_piece")}))
+        count[group]=result
+    (args.out/"SUMMARY.json").write_text(json.dumps(count,indent=2,sort_keys=True)+"\n",encoding="utf8")
+    print(jtext(count["overall"]+count["width"]),end="")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("mode", choices=("propose","score"))
+    p.add_argument("census",type=Path)
+    p.add_argument("capsules",type=Path)
+    p.add_argument("--out",type=Path)
+    p.add_argument("--manifest",type=Path)
+    a = p.parse_args()
+    (propose if a.mode=="propose" else score)(a)
+
+
+if __name__=="__main__":
+    main()

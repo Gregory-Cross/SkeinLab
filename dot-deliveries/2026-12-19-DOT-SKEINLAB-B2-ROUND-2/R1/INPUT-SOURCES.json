@@ -1,0 +1,203 @@
+{
+  "files": [
+    {
+      "bytes": 7911,
+      "local": "src/1_METHOD.md",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T1/METHOD.md",
+      "sha256": "adf57b3e5e777142440d14126ec69f1d47c17a748240aaef493c5c553b108dc4"
+    },
+    {
+      "also_materialize": "runtime/check_t1.py",
+      "bytes": 5358,
+      "local": "src/1_postimage_author_check_t1.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T1/postimage/author/check_t1.py.txt",
+      "sha256": "1bcaa75310113081ddc2a703283fcd870d6e6783ddd21e27ece3ae8fee4c4b87"
+    },
+    {
+      "also_materialize": "runtime/run_t1.py",
+      "bytes": 15416,
+      "local": "src/1_postimage_author_run_t1.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T1/postimage/author/run_t1.py.txt",
+      "sha256": "742f256899068fda01b982db701d5a19529b77f705b9b6a25ba67daef474fc48"
+    },
+    {
+      "bytes": 18519,
+      "local": "src/2_RESULTS.md",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/RESULTS.md",
+      "sha256": "1f9851a612894bac05da99ddc96ba86e7d2fb04163fe1a0227f4525bde8306db"
+    },
+    {
+      "bytes": 29077,
+      "local": "src/2_logs_expanded_CERTIFICATE-OVERLAP.json",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/CERTIFICATE-OVERLAP.json",
+      "sha256": "e42925f1008a9f65e89cf0e748b9a910714674c31b08db6422b8dce10cee2422"
+    },
+    {
+      "bytes": 60263,
+      "local": "src/2_logs_expanded_dev-firing.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/dev-firing.csv",
+      "sha256": "9e162585c0b29a14fbc421f625959fea6e86c74f560e6afcee13771c587780bd"
+    },
+    {
+      "bytes": 42971,
+      "local": "src/2_logs_expanded_rules-frozen.json",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/rules-frozen.json",
+      "sha256": "2b0eef8759b4522b1773db62fd30e4900662e20a9fa39618156f5ffd5763bf27"
+    },
+    {
+      "bytes": 89953,
+      "local": "src/B2-T0_logs_DEV-CENSUS-001.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-001.csv",
+      "sha256": "090df82bdb018ffcb989091a43873d718fb691988b5b2783fb43ea6b4f03b620"
+    },
+    {
+      "bytes": 89909,
+      "local": "src/B2-T0_logs_DEV-CENSUS-002.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-002.csv",
+      "sha256": "b9f92d8f97e0563681ecac971760f3de247beec119615a938ad8fdb23266a0a0"
+    },
+    {
+      "bytes": 89990,
+      "local": "src/B2-T0_logs_DEV-CENSUS-003.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-003.csv",
+      "sha256": "86e17339df7234ce2d289cd139e4838a85c1e372c4ee7528f274927be401b0de"
+    },
+    {
+      "bytes": 89919,
+      "local": "src/B2-T0_logs_DEV-CENSUS-004.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-004.csv",
+      "sha256": "9cd1c36cf740f9cc17faa0589bbf827cee77ff718eeba8d2d426299cea9fb83c"
+    },
+    {
+      "bytes": 89997,
+      "local": "src/B2-T0_logs_DEV-CENSUS-005.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-005.csv",
+      "sha256": "905ab4d55a7c5166cb67c338f587abb0d3c21d6d4bb2a4f69e470bd6f69b7270"
+    },
+    {
+      "bytes": 89999,
+      "local": "src/B2-T0_logs_DEV-CENSUS-006.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-006.csv",
+      "sha256": "6a3975c50c5b4fc0fb3a1fc8538819c6c5ceea17d78e6862518e068e61c1a1d0"
+    },
+    {
+      "bytes": 89922,
+      "local": "src/B2-T0_logs_DEV-CENSUS-007.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-007.csv",
+      "sha256": "f85367ef9a33ef6ffc5faa0370036243fcd460a3e44bf84c442517831fefc8b9"
+    },
+    {
+      "bytes": 89911,
+      "local": "src/B2-T0_logs_DEV-CENSUS-008.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-008.csv",
+      "sha256": "540e2a618a636e585623bfe21bd079b72a024619d54b03645e7e63f8981b558e"
+    },
+    {
+      "bytes": 11199,
+      "local": "src/B2-T0_logs_DEV-CENSUS-009.csv",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/logs/DEV-CENSUS-009.csv",
+      "sha256": "77177a642bac4f2ee4425f3a79bdef4679c6c6f078bb8cbf5cb4a516be36f053"
+    },
+    {
+      "bytes": 122493,
+      "local": "src/B2-T2_logs_base_falsification.json",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/falsification.json",
+      "sha256": "7872a385e4f8190d88642f952295a8c827277a22876470f972d601c80ed203b9"
+    },
+    {
+      "bytes": 124537,
+      "local": "src/B2-T2_logs_expanded_falsification.json",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/falsification.json",
+      "sha256": "0d6c380495ef10e313a71413d4dcb6e35d1d78fd5e10a42c43f4d1ba0ca40e5a"
+    },
+    {
+      "bytes": 5130,
+      "local": "src/B2-T2_postimage_reconcile30.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/postimage/reconcile30.py.txt",
+      "sha256": "24ec735598368d6448fc4c93443787c7cb4bbb9051358e0f17859499f797b90d"
+    },
+    {
+      "also_materialize": "runtime/exchange.py",
+      "bytes": 983,
+      "local": "src/EXCHANGE-CHECK_postimage_skeinlab_exchange.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/postimage/skeinlab/exchange.py.txt",
+      "sha256": "f464e7cd1c7ea635a31479ce5d759a7b8e68e49fc42c0eb29769e4c08175cd53"
+    },
+    {
+      "also_materialize": "runtime/exchange_check.py",
+      "bytes": 2053,
+      "local": "src/EXCHANGE-CHECK_postimage_skeinlab_exchange_check.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/postimage/skeinlab/exchange_check.py.txt",
+      "sha256": "4ca4080907a123a00f1f5feae8ca94390579edaca67a9e986eac464669b7a753"
+    },
+    {
+      "also_materialize": "runtime/bounds18.py",
+      "bytes": 15678,
+      "local": "src/FITS-AT-SCALE_author_bounds18.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18.py.txt",
+      "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff"
+    },
+    {
+      "also_materialize": "runtime/bounds18_check.py",
+      "bytes": 8126,
+      "local": "src/FITS-AT-SCALE_author_bounds18_check.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+    },
+    {
+      "bytes": 13615,
+      "local": "src/FULL-CATALOGUE_postimage_author_run25.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/run25.py.txt",
+      "sha256": "e3ee69520a2623d3049cadd43d70196d145827aa8220536e410087831812b494"
+    },
+    {
+      "also_materialize": "runtime/generate25.py",
+      "bytes": 14710,
+      "local": "src/FULL-CATALOGUE_postimage_author_study_generate25.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/generate25.py.txt",
+      "sha256": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f"
+    },
+    {
+      "also_materialize": "runtime/labels25.py",
+      "bytes": 4690,
+      "local": "src/FULL-CATALOGUE_postimage_author_study_labels25.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/labels25.py.txt",
+      "sha256": "8f68c86823ff24d811b1472ad2473534405b913688e3919ec77188cb80a8185d"
+    },
+    {
+      "also_materialize": "runtime/whole25.py",
+      "bytes": 11025,
+      "local": "src/FULL-CATALOGUE_postimage_author_whole25.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/whole25.py.txt",
+      "sha256": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87"
+    },
+    {
+      "also_materialize": "runtime/wider_exchange.py",
+      "bytes": 4370,
+      "local": "src/WIDER-EXCHANGE_postimage_skeinlab_wider_exchange.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDER-EXCHANGE/postimage/skeinlab/wider_exchange.py.txt",
+      "sha256": "b679951eeb4524689fba643751e72e6ec1bf5615edaebdbe78117b29bb250e86"
+    },
+    {
+      "also_materialize": "runtime/wider_exchange_check.py",
+      "bytes": 4482,
+      "local": "src/WIDER-EXCHANGE_postimage_skeinlab_wider_exchange_check.py.txt",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDER-EXCHANGE/postimage/skeinlab/wider_exchange_check.py.txt",
+      "sha256": "4a643c35d7ac9f8d65c3d3dce1c2c5878a40e8c440fc6d63dced4e4537212a80"
+    }
+  ],
+  "owner_private_regenerated_cost_tape": {
+    "archive": {
+      "basename": "r1-private-cost-tape.zip",
+      "bytes": 33360,
+      "sha256": "beb357ec4a4bd01be702fa4b98286c7364a8222b58bf89f1491ad621a1616cec"
+    },
+    "basename": "cases-with-regenerated-costs.json",
+    "bytes": 149232,
+    "sha256": "71ed84728433aa62a253f26a83879dfcc88b6dface59b1a57d49159b0abdc9d7",
+    "status": "not committed"
+  },
+  "runtime_frozen": "5f992bdecb3ce72f5ad0e776e745a68b0d308699",
+  "source_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+  "source_root": "dot-deliveries/2026-12-19-DOT-SKEINLAB-"
+}

@@ -1,0 +1,1648 @@
+{
+  "applied": 0,
+  "arms": {
+    "BASE": {
+      "all_rules": {
+        "distinct_cases_with_typed_unsafe_fires": [
+          85,
+          73
+        ],
+        "typed_E_unsafe_EOR_columns": {
+          "any-02": [
+            35,
+            35,
+            0,
+            0
+          ],
+          "multi-01": [
+            53,
+            53,
+            0,
+            0
+          ],
+          "multi-02": [
+            96,
+            97,
+            0,
+            0
+          ],
+          "multi-03": [
+            35,
+            35,
+            0,
+            0
+          ],
+          "multi-04": [
+            43,
+            43,
+            0,
+            0
+          ],
+          "multi-05": [
+            30,
+            11,
+            0,
+            0
+          ],
+          "multi-06": [
+            44,
+            44,
+            0,
+            0
+          ],
+          "multi-07": [
+            26,
+            15,
+            0,
+            0
+          ],
+          "multi-08": [
+            28,
+            31,
+            1,
+            0
+          ]
+        },
+        "union_typed_E_unsafe_EOR": [
+          268,
+          249,
+          1,
+          0
+        ]
+      },
+      "any_fit_and_multi_fit_arm_original_unsafe": {
+        "locked_any_rules": [
+          268,
+          249,
+          1,
+          0
+        ],
+        "locked_multi_rules": [
+          268,
+          249,
+          1,
+          0
+        ]
+      },
+      "flagged_rules": null,
+      "old_full_development_any_fit_and_multi_fit_hard_E_coverage": [
+        283,
+        283
+      ],
+      "probe": {
+        "allowed": "fa5ad48356c1256f7b609756e75912b3a6251c",
+        "applied": false,
+        "case": "d83ee44b072ecf6d7d4a3d2830938400e962b4ec948a04b1f87ddb0a1d3a2b37",
+        "checked_conditional_optima_with_without": [
+          58,
+          58
+        ],
+        "checked_label": "O",
+        "forced": "0",
+        "n": 18,
+        "r0_replay_from_final_support": [],
+        "refused_atom_replacements": 3,
+        "rule": "multi-08",
+        "target": [
+          5,
+          8
+        ],
+        "typed": [
+          true,
+          true,
+          false
+        ],
+        "undecided": "fa5ad48356c1256f7b609756e75912b3a6251c",
+        "untyped_counterfactual": [
+          true,
+          true,
+          true
+        ]
+      },
+      "public_case_rows": 87,
+      "raw_T2_firing_incidences": 414,
+      "typed_operand_domains": {
+        "any-02": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "self"
+            ]
+          ]
+        ],
+        "multi-01": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__degree_max",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c19__halin19__wheel_graph_opt_tour",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__spectralgraph__weight",
+              "self"
+            ]
+          ]
+        ],
+        "multi-02": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__knn_edge",
+              "cheapest_2_partner_all"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__additive_tree__hops",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__resistance_absres",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__ultrametric__single_link_absres",
+              "self"
+            ]
+          ]
+        ],
+        "multi-03": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__spectralgraph__weight",
+              "self"
+            ]
+          ]
+        ],
+        "multi-04": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__degree_max",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c19__halin19__wheel_graph_opt_tour",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c19__halin19__wheel_graph_opt_tour",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__hyperbolic__geodesic_rank_min",
+              "self"
+            ]
+          ]
+        ],
+        "multi-05": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__degree_max",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c19__halin19__wheel_graph_opt_tour",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_max",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c17__ultrametric__single_link_absres",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__affinity",
+              "both_end_exists"
+            ]
+          ]
+        ],
+        "multi-06": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__knn_edge",
+              "cheapest_2_partner_all"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__resistance_absres",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__ultrametric__single_link_absres",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__resistance_rank_shift_min",
+              "self"
+            ]
+          ]
+        ],
+        "multi-07": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__isomap__d1_rank_shift_min",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c19__halin19__wheel_graph_opt_tour",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__isomap__d1_rank_shift_min",
+              "self"
+            ]
+          ]
+        ],
+        "multi-08": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__knn_edge",
+              "cheapest_2_partner_all"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__resistance_res",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__spectral__resistance_absres",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__ultrametric__single_link_absres",
+              "self"
+            ]
+          ]
+        ]
+      }
+    },
+    "EXPANDED": {
+      "all_rules": {
+        "distinct_cases_with_typed_unsafe_fires": [
+          221,
+          2155
+        ],
+        "typed_E_unsafe_EOR_columns": {
+          "any-02": [
+            50,
+            50,
+            0,
+            0
+          ],
+          "any-03": [
+            52,
+            7620,
+            3309,
+            6968
+          ],
+          "any-05": [
+            34,
+            7576,
+            2195,
+            5620
+          ],
+          "any-06": [
+            45,
+            4,
+            0,
+            0
+          ],
+          "any-08": [
+            27,
+            4,
+            0,
+            0
+          ],
+          "multi-01": [
+            68,
+            68,
+            0,
+            0
+          ],
+          "multi-02": [
+            52,
+            7359,
+            462,
+            107
+          ],
+          "multi-03": [
+            50,
+            50,
+            0,
+            0
+          ],
+          "multi-04": [
+            44,
+            44,
+            0,
+            0
+          ],
+          "multi-05": [
+            34,
+            7365,
+            429,
+            130
+          ],
+          "multi-06": [
+            29,
+            4,
+            0,
+            0
+          ],
+          "multi-07": [
+            54,
+            54,
+            0,
+            0
+          ],
+          "multi-08": [
+            35,
+            4,
+            0,
+            0
+          ]
+        },
+        "union_typed_E_unsafe_EOR": [
+          284,
+          9908,
+          4180,
+          8264
+        ]
+      },
+      "any_fit_and_multi_fit_arm_original_unsafe": {
+        "locked_any_rules": [
+          275,
+          9908,
+          4180,
+          8264
+        ],
+        "locked_multi_rules": [
+          269,
+          9585,
+          669,
+          148
+        ]
+      },
+      "flagged_rules": {
+        "distinct_cases_with_typed_unsafe_fires": [
+          65,
+          2116
+        ],
+        "typed_E_unsafe_EOR_columns": {
+          "any-03": [
+            52,
+            7620,
+            3309,
+            6968
+          ],
+          "any-05": [
+            34,
+            7576,
+            2195,
+            5620
+          ],
+          "multi-02": [
+            52,
+            7359,
+            462,
+            107
+          ],
+          "multi-05": [
+            34,
+            7365,
+            429,
+            130
+          ]
+        },
+        "union_typed_E_unsafe_EOR": [
+          65,
+          9787,
+          4180,
+          8264
+        ]
+      },
+      "old_full_development_any_fit_and_multi_fit_hard_E_coverage": [
+        317,
+        310
+      ],
+      "probe": {
+        "allowed": "a3882c8",
+        "applied": false,
+        "case": "6a6894b49001a133183fddc90f84fda74b283391102ad528fdb84663dbfeb86f",
+        "checked_conditional_optima_with_without": [
+          243,
+          253
+        ],
+        "checked_label": "R",
+        "forced": "82c8",
+        "n": 8,
+        "r0_replay_from_final_support": [
+          [
+            "f",
+            3,
+            4
+          ],
+          [
+            "f",
+            6,
+            0
+          ],
+          [
+            "f",
+            7,
+            2
+          ],
+          [
+            "f",
+            9,
+            4
+          ],
+          [
+            "f",
+            15,
+            2
+          ]
+        ],
+        "refused_atom_replacements": 1,
+        "rule": "any-03",
+        "target": [
+          3,
+          6
+        ],
+        "typed": [
+          false
+        ],
+        "undecided": "a380000",
+        "untyped_counterfactual": [
+          true
+        ]
+      },
+      "public_case_rows": 2159,
+      "raw_T2_firing_incidences": 659,
+      "typed_operand_domains": {
+        "any-02": [
+          [
+            [
+              "ORIGINAL-instance",
+              "mixed_best_endpoint_basin_fraction",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "two_opt_edge_frequency",
+              "self"
+            ]
+          ]
+        ],
+        "any-03": [
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_trop_path_r2_signed",
+              "all_incident"
+            ]
+          ]
+        ],
+        "any-05": [
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_trop_path_r4_signed",
+              "all_incident"
+            ]
+          ]
+        ],
+        "any-06": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__d",
+              "self"
+            ]
+          ]
+        ],
+        "any-08": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_rng_margin",
+              "self"
+            ]
+          ]
+        ],
+        "multi-01": [
+          [
+            [
+              "ORIGINAL-instance",
+              "nn_multistart_edge_frequency",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "two_opt_edge_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__mds__d3_rank_min",
+              "self"
+            ]
+          ]
+        ],
+        "multi-02": [
+          [
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_trop_path_r2_signed",
+              "all_incident"
+            ]
+          ]
+        ],
+        "multi-03": [
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_gabriel_fraction",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "mixed_best_endpoint_basin_fraction",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "two_opt_edge_frequency",
+              "self"
+            ]
+          ]
+        ],
+        "multi-04": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_min",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "mixed_best_endpoint_basin_fraction",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "two_opt_edge_frequency",
+              "self"
+            ]
+          ]
+        ],
+        "multi-05": [
+          [
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_trop_path_r4_signed",
+              "all_incident"
+            ]
+          ]
+        ],
+        "multi-06": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "b2a_gabriel_margin",
+              "self"
+            ]
+          ]
+        ],
+        "multi-07": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__additive_tree__nj_nnls_rank_shift_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_min",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "nn_multistart_edge_frequency",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "two_opt_edge_frequency",
+              "self"
+            ]
+          ]
+        ],
+        "multi-08": [
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_min",
+              "self"
+            ],
+            [
+              "ORIGINAL-instance",
+              "c18__curvature__knn_edge",
+              "self"
+            ]
+          ],
+          [
+            [
+              "ORIGINAL-instance",
+              "c17__base__knn_rank_max",
+              "both_end_exists"
+            ],
+            [
+              "ORIGINAL-instance",
+              "mixed_best_start_frequency",
+              "self"
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "bound_fixtures": {
+    "adaptive_uncapped_K5": [
+      {
+        "cap": null,
+        "excluded": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "forced": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ],
+        "queries": 10,
+        "roots_used": [
+          0,
+          1
+        ]
+      },
+      {
+        "cap": null,
+        "excluded": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "forced": [],
+        "queries": 19,
+        "roots_used": [
+          0,
+          1
+        ]
+      }
+    ],
+    "fixed_root_uncapped_K5": [
+      {
+        "cap": null,
+        "excluded": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "forced": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "queries": 10,
+        "roots_used": [
+          0
+        ]
+      },
+      {
+        "cap": null,
+        "excluded": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "forced": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "queries": 23,
+        "roots_used": [
+          0
+        ]
+      }
+    ],
+    "one_query_K4": [
+      {
+        "cap": 1,
+        "excluded": [],
+        "forced": [],
+        "queries": 1,
+        "roots_used": [
+          0
+        ]
+      },
+      {
+        "cap": 1,
+        "excluded": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "forced": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "queries": 1,
+        "roots_used": [
+          0
+        ]
+      }
+    ]
+  },
+  "n6_fixture": {
+    "delete_R0_control": {
+      "reached_states": 59,
+      "terminal": [
+        {
+          "checker_accepts": false,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ]
+          ],
+          "new_exclusions": [
+            [
+              2,
+              3
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              4,
+              0
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              9,
+              [
+                2,
+                1,
+                3
+              ]
+            ],
+            [
+              "f",
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "checker_accepts": false,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              9,
+              [
+                2,
+                1,
+                3
+              ]
+            ],
+            [
+              "f",
+              11,
+              2
+            ],
+            [
+              "p",
+              13,
+              [
+                3,
+                1,
+                2,
+                5
+              ]
+            ],
+            [
+              "f",
+              12,
+              3
+            ],
+            [
+              "f",
+              4,
+              0
+            ]
+          ]
+        },
+        {
+          "checker_accepts": true,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "p",
+              9,
+              [
+                2,
+                1,
+                3
+              ]
+            ],
+            [
+              "f",
+              11,
+              2
+            ],
+            [
+              "p",
+              13,
+              [
+                3,
+                1,
+                2,
+                5
+              ]
+            ],
+            [
+              "f",
+              12,
+              3
+            ],
+            [
+              "p",
+              14,
+              [
+                4,
+                3,
+                1,
+                2,
+                5
+              ]
+            ],
+            [
+              "f",
+              4,
+              5
+            ],
+            [
+              "f",
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "checker_accepts": false,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              4,
+              0
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              14,
+              [
+                4,
+                0,
+                5
+              ]
+            ],
+            [
+              "p",
+              9,
+              [
+                2,
+                1,
+                3
+              ]
+            ],
+            [
+              "f",
+              12,
+              4
+            ],
+            [
+              "f",
+              11,
+              2
+            ]
+          ]
+        },
+        {
+          "checker_accepts": false,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              4,
+              0
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              14,
+              [
+                4,
+                0,
+                5
+              ]
+            ],
+            [
+              "f",
+              12,
+              4
+            ],
+            [
+              "p",
+              13,
+              [
+                3,
+                4,
+                0,
+                5
+              ]
+            ],
+            [
+              "f",
+              11,
+              5
+            ],
+            [
+              "f",
+              6,
+              1
+            ]
+          ]
+        },
+        {
+          "checker_accepts": false,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              4,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              4,
+              0
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              14,
+              [
+                4,
+                0,
+                5
+              ]
+            ],
+            [
+              "f",
+              12,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    "pinned_R0": {
+      "reached_states": 67,
+      "terminal": [
+        {
+          "checker_accepts": true,
+          "forced": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "new_exclusions": [
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ]
+          ],
+          "trace": [
+            [
+              "f",
+              6,
+              1
+            ],
+            [
+              "f",
+              5,
+              1
+            ],
+            [
+              "f",
+              4,
+              0
+            ],
+            [
+              "f",
+              3,
+              0
+            ],
+            [
+              "p",
+              14,
+              [
+                4,
+                0,
+                5
+              ]
+            ],
+            [
+              "f",
+              12,
+              4
+            ],
+            [
+              "d",
+              13,
+              3
+            ],
+            [
+              "f",
+              11,
+              5
+            ],
+            [
+              "d",
+              9,
+              3
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "pin": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+  "residual_only_descriptors": {
+    "allowed_degree": "count of surviving incident edges, not a fitted original ordinal",
+    "forced_incidence": "count of verified forced incident edges",
+    "target_eligibility": "mask of surviving non-forced targets, not an antecedent"
+  },
+  "source_sha256": {
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/dev-firing.csv": "afd45da1a69ded77713246eecfcd9a5870ce5591539394fedb0554345ea4749c",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/rules-frozen.json": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/dev-firing.csv": "9e162585c0b29a14fbc421f625959fea6e86c74f560e6afcee13771c587780bd",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/rules-frozen.json": "2b0eef8759b4522b1773db62fd30e4900662e20a9fa39618156f5ffd5763bf27",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/BOUND-FIXTURES.json": "5710c71d6db9e601fb1331471c2ac2a8b6eff9f480e781342d7205acc948029f",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/RESIDUAL-PROBE-BASE.json": "c647f66530a495313df7b5442995384e7220057975986a3d3537ca5d76809ca1",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/RESIDUAL-PROBE-EXPANDED.json": "a3a7f4efc2752ef01a20ddc57f206b5f18b4bb6fc4daa024f0ff79151b384ff7",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-BASE-00.jsonl": "d7c7ffcf3cfd30a50928f65dd4a727a607922b80c0c6dbd6b13d994b252c2c21",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-00.jsonl": "17e4fd3435013f5bb05687e57660d53bbe53a74f58e9d2b1d8b58762ff77c8cb",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-01.jsonl": "c3c655bbf0466b28d19af7e4f07a4c5785612f8c35c0ecc86b1c56e62d219d89",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-02.jsonl": "7c6f5b7808a678fec97387cef959d75b2ec6b64e7be243237bf5978568df2011",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-03.jsonl": "bf69cc5e8ac75d41f5d5b75ed2f993bb799d30816d64d9a844026b05ef7fd12a",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-04.jsonl": "853e56cb243176e58a987af2df67463596e0d07288dc26c41f105e097c706c40",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-05.jsonl": "ccf6ce5b09af1163b69ef88e9973755764518bdc037c33b259f0358234687adf",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/postimage/fixturecheck30.py.txt": "bc20e8bb52fc7e97c576ab21622083aed779a53ce4aa22af11fc5752992ba9d3",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/postimage/ripple30.py.txt": "1ac336d23558e2eccfdc6a1e14900c3c5aacc17886ec6c2a3e2de12d3cb72c04",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/postimage/ripplecheck30.py.txt": "8e2c0adc1a709950ba624560673248d5db363cb6f3b26b54e88b0365eb08b807",
+    "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/label19.py.txt": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b"
+  }
+}

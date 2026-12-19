@@ -1,0 +1,17 @@
+{
+  "name": "SkeinLab-0033-Replay.zip",
+  "bytes": 150475,
+  "sha256": "b69102f716b113d93077181473a143ac6f0e4e6dc9fcb4eb9cde6f1bb9e81f6f",
+  "members": [
+    {
+      "name": "r1-private-cost-tape.zip",
+      "bytes": 33360,
+      "sha256": "beb357ec4a4bd01be702fa4b98286c7364a8222b58bf89f1491ad621a1616cec"
+    },
+    {
+      "name": "0033-R3-REPLAY.zip",
+      "bytes": 116857,
+      "sha256": "3dbd9e7014d1cee9d83c98f98362085507cff449ebba2708629d6f9e2a5649f9"
+    }
+  ]
+}

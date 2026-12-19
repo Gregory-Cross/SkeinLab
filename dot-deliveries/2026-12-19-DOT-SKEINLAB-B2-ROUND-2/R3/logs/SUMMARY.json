@@ -1,0 +1,1426 @@
+{
+  "family": [
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 54,
+          "repeated_graph_edges": 36,
+          "unique": 18
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 45,
+          "repeated_graph_edges": 27,
+          "unique": 18
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 32,
+          "repeated_graph_edges": 14,
+          "unique": 18
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 48,
+          "repeated_graph_edges": 32,
+          "unique": 16
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 39,
+          "repeated_graph_edges": 23,
+          "unique": 16
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 26,
+          "repeated_graph_edges": 10,
+          "unique": 16
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 2,
+        "occurrences": 54,
+        "repeated_graph_edges": 36,
+        "unique": 18
+      },
+      "eligible_t3_E": {
+        "graphs": 2,
+        "occurrences": 48,
+        "repeated_graph_edges": 32,
+        "unique": 16
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "circle"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 8,
+          "occurrences": 142,
+          "repeated_graph_edges": 91,
+          "unique": 51
+        },
+        "pointwise": {
+          "graphs": 8,
+          "occurrences": 112,
+          "repeated_graph_edges": 67,
+          "unique": 45
+        },
+        "same_state": {
+          "graphs": 8,
+          "occurrences": 86,
+          "repeated_graph_edges": 41,
+          "unique": 45
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 7,
+          "occurrences": 111,
+          "repeated_graph_edges": 72,
+          "unique": 39
+        },
+        "pointwise": {
+          "graphs": 6,
+          "occurrences": 81,
+          "repeated_graph_edges": 48,
+          "unique": 33
+        },
+        "same_state": {
+          "graphs": 6,
+          "occurrences": 60,
+          "repeated_graph_edges": 27,
+          "unique": 33
+        }
+      },
+      "eligibility": {
+        "eligible": 25,
+        "individual-edge-cap": 2
+      },
+      "eligible": 25,
+      "eligible_screen_E": {
+        "graphs": 8,
+        "occurrences": 142,
+        "repeated_graph_edges": 91,
+        "unique": 51
+      },
+      "eligible_t3_E": {
+        "graphs": 7,
+        "occurrences": 111,
+        "repeated_graph_edges": 72,
+        "unique": 39
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "clustered"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 5,
+          "occurrences": 66,
+          "repeated_graph_edges": 44,
+          "unique": 22
+        },
+        "pointwise": {
+          "graphs": 5,
+          "occurrences": 66,
+          "repeated_graph_edges": 44,
+          "unique": 22
+        },
+        "same_state": {
+          "graphs": 5,
+          "occurrences": 39,
+          "repeated_graph_edges": 17,
+          "unique": 22
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 18,
+          "repeated_graph_edges": 12,
+          "unique": 6
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 18,
+          "repeated_graph_edges": 12,
+          "unique": 6
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 7,
+          "repeated_graph_edges": 1,
+          "unique": 6
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 6,
+        "eligible": 18,
+        "no-separator": 3
+      },
+      "eligible": 18,
+      "eligible_screen_E": {
+        "graphs": 5,
+        "occurrences": 66,
+        "repeated_graph_edges": 44,
+        "unique": 22
+      },
+      "eligible_t3_E": {
+        "graphs": 2,
+        "occurrences": 18,
+        "repeated_graph_edges": 12,
+        "unique": 6
+      },
+      "eligible_unique_graphs": 6,
+      "group": [
+        "drill"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 5,
+          "occurrences": 66,
+          "repeated_graph_edges": 44,
+          "unique": 22
+        },
+        "pointwise": {
+          "graphs": 5,
+          "occurrences": 48,
+          "repeated_graph_edges": 26,
+          "unique": 22
+        },
+        "same_state": {
+          "graphs": 5,
+          "occurrences": 35,
+          "repeated_graph_edges": 13,
+          "unique": 22
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 3,
+          "occurrences": 48,
+          "repeated_graph_edges": 32,
+          "unique": 16
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 30,
+          "repeated_graph_edges": 14,
+          "unique": 16
+        },
+        "same_state": {
+          "graphs": 3,
+          "occurrences": 19,
+          "repeated_graph_edges": 3,
+          "unique": 16
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 5,
+        "occurrences": 66,
+        "repeated_graph_edges": 44,
+        "unique": 22
+      },
+      "eligible_t3_E": {
+        "graphs": 3,
+        "occurrences": 48,
+        "repeated_graph_edges": 32,
+        "unique": 16
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "gaussian"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 27,
+          "repeated_graph_edges": 18,
+          "unique": 9
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 25,
+          "repeated_graph_edges": 16,
+          "unique": 9
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 22,
+          "repeated_graph_edges": 13,
+          "unique": 9
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 18,
+          "repeated_graph_edges": 12,
+          "unique": 6
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 16,
+          "repeated_graph_edges": 10,
+          "unique": 6
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 14,
+          "repeated_graph_edges": 8,
+          "unique": 6
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 2,
+        "occurrences": 27,
+        "repeated_graph_edges": 18,
+        "unique": 9
+      },
+      "eligible_t3_E": {
+        "graphs": 2,
+        "occurrences": 18,
+        "repeated_graph_edges": 12,
+        "unique": 6
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "grid"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 4,
+          "occurrences": 45,
+          "repeated_graph_edges": 30,
+          "unique": 15
+        },
+        "pointwise": {
+          "graphs": 4,
+          "occurrences": 37,
+          "repeated_graph_edges": 22,
+          "unique": 15
+        },
+        "same_state": {
+          "graphs": 4,
+          "occurrences": 31,
+          "repeated_graph_edges": 16,
+          "unique": 15
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 3,
+          "occurrences": 36,
+          "repeated_graph_edges": 24,
+          "unique": 12
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 28,
+          "repeated_graph_edges": 16,
+          "unique": 12
+        },
+        "same_state": {
+          "graphs": 3,
+          "occurrences": 24,
+          "repeated_graph_edges": 12,
+          "unique": 12
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 4,
+        "occurrences": 45,
+        "repeated_graph_edges": 30,
+        "unique": 15
+      },
+      "eligible_t3_E": {
+        "graphs": 3,
+        "occurrences": 36,
+        "repeated_graph_edges": 24,
+        "unique": 12
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "kalmanson"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 8,
+          "occurrences": 90,
+          "repeated_graph_edges": 51,
+          "unique": 39
+        },
+        "pointwise": {
+          "graphs": 8,
+          "occurrences": 76,
+          "repeated_graph_edges": 44,
+          "unique": 32
+        },
+        "same_state": {
+          "graphs": 8,
+          "occurrences": 42,
+          "repeated_graph_edges": 20,
+          "unique": 22
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 7,
+          "occurrences": 72,
+          "repeated_graph_edges": 40,
+          "unique": 32
+        },
+        "pointwise": {
+          "graphs": 6,
+          "occurrences": 58,
+          "repeated_graph_edges": 33,
+          "unique": 25
+        },
+        "same_state": {
+          "graphs": 6,
+          "occurrences": 30,
+          "repeated_graph_edges": 14,
+          "unique": 16
+        }
+      },
+      "eligibility": {
+        "eligible": 21,
+        "individual-edge-cap": 6
+      },
+      "eligible": 21,
+      "eligible_screen_E": {
+        "graphs": 8,
+        "occurrences": 90,
+        "repeated_graph_edges": 51,
+        "unique": 39
+      },
+      "eligible_t3_E": {
+        "graphs": 7,
+        "occurrences": 72,
+        "repeated_graph_edges": 40,
+        "unique": 32
+      },
+      "eligible_unique_graphs": 8,
+      "group": [
+        "metric"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 4,
+          "occurrences": 33,
+          "repeated_graph_edges": 22,
+          "unique": 11
+        },
+        "pointwise": {
+          "graphs": 4,
+          "occurrences": 31,
+          "repeated_graph_edges": 20,
+          "unique": 11
+        },
+        "same_state": {
+          "graphs": 4,
+          "occurrences": 18,
+          "repeated_graph_edges": 7,
+          "unique": 11
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 18,
+          "repeated_graph_edges": 12,
+          "unique": 6
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 16,
+          "repeated_graph_edges": 10,
+          "unique": 6
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 8,
+          "repeated_graph_edges": 2,
+          "unique": 6
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 4,
+        "occurrences": 33,
+        "repeated_graph_edges": 22,
+        "unique": 11
+      },
+      "eligible_t3_E": {
+        "graphs": 2,
+        "occurrences": 18,
+        "repeated_graph_edges": 12,
+        "unique": 6
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "nonmetric"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 3,
+          "occurrences": 45,
+          "repeated_graph_edges": 30,
+          "unique": 15
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 45,
+          "repeated_graph_edges": 30,
+          "unique": 15
+        },
+        "same_state": {
+          "graphs": 3,
+          "occurrences": 34,
+          "repeated_graph_edges": 19,
+          "unique": 15
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 1,
+          "occurrences": 15,
+          "repeated_graph_edges": 10,
+          "unique": 5
+        },
+        "pointwise": {
+          "graphs": 1,
+          "occurrences": 15,
+          "repeated_graph_edges": 10,
+          "unique": 5
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 12,
+          "repeated_graph_edges": 7,
+          "unique": 5
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 3,
+        "occurrences": 45,
+        "repeated_graph_edges": 30,
+        "unique": 15
+      },
+      "eligible_t3_E": {
+        "graphs": 1,
+        "occurrences": 15,
+        "repeated_graph_edges": 10,
+        "unique": 5
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "obstacle"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 6,
+          "occurrences": 83,
+          "repeated_graph_edges": 46,
+          "unique": 37
+        },
+        "pointwise": {
+          "graphs": 4,
+          "occurrences": 30,
+          "repeated_graph_edges": 19,
+          "unique": 11
+        },
+        "same_state": {
+          "graphs": 3,
+          "occurrences": 24,
+          "repeated_graph_edges": 14,
+          "unique": 10
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 6,
+          "occurrences": 78,
+          "repeated_graph_edges": 43,
+          "unique": 35
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 25,
+          "repeated_graph_edges": 16,
+          "unique": 9
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 20,
+          "repeated_graph_edges": 12,
+          "unique": 8
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 3,
+        "eligible": 20,
+        "individual-edge-cap": 1,
+        "no-separator": 3
+      },
+      "eligible": 20,
+      "eligible_screen_E": {
+        "graphs": 6,
+        "occurrences": 83,
+        "repeated_graph_edges": 46,
+        "unique": 37
+      },
+      "eligible_t3_E": {
+        "graphs": 6,
+        "occurrences": 78,
+        "repeated_graph_edges": 43,
+        "unique": 35
+      },
+      "eligible_unique_graphs": 8,
+      "group": [
+        "road"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 1,
+          "occurrences": 15,
+          "repeated_graph_edges": 10,
+          "unique": 5
+        },
+        "pointwise": {
+          "graphs": 1,
+          "occurrences": 12,
+          "repeated_graph_edges": 7,
+          "unique": 5
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 10,
+          "repeated_graph_edges": 5,
+          "unique": 5
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 1,
+          "occurrences": 9,
+          "repeated_graph_edges": 6,
+          "unique": 3
+        },
+        "pointwise": {
+          "graphs": 1,
+          "occurrences": 6,
+          "repeated_graph_edges": 3,
+          "unique": 3
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 4,
+          "repeated_graph_edges": 1,
+          "unique": 3
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 1,
+        "occurrences": 15,
+        "repeated_graph_edges": 10,
+        "unique": 5
+      },
+      "eligible_t3_E": {
+        "graphs": 1,
+        "occurrences": 9,
+        "repeated_graph_edges": 6,
+        "unique": 3
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "sphere"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 9,
+          "occurrences": 267,
+          "repeated_graph_edges": 159,
+          "unique": 108
+        },
+        "pointwise": {
+          "graphs": 9,
+          "occurrences": 210,
+          "repeated_graph_edges": 116,
+          "unique": 94
+        },
+        "same_state": {
+          "graphs": 9,
+          "occurrences": 160,
+          "repeated_graph_edges": 71,
+          "unique": 89
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 6,
+          "occurrences": 214,
+          "repeated_graph_edges": 124,
+          "unique": 90
+        },
+        "pointwise": {
+          "graphs": 6,
+          "occurrences": 157,
+          "repeated_graph_edges": 81,
+          "unique": 76
+        },
+        "same_state": {
+          "graphs": 6,
+          "occurrences": 125,
+          "repeated_graph_edges": 54,
+          "unique": 71
+        }
+      },
+      "eligibility": {
+        "eligible": 24,
+        "individual-edge-cap": 1,
+        "no-separator": 2
+      },
+      "eligible": 24,
+      "eligible_screen_E": {
+        "graphs": 9,
+        "occurrences": 267,
+        "repeated_graph_edges": 159,
+        "unique": 108
+      },
+      "eligible_t3_E": {
+        "graphs": 6,
+        "occurrences": 214,
+        "repeated_graph_edges": 124,
+        "unique": 90
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "supnick"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 5,
+          "occurrences": 22,
+          "repeated_graph_edges": 5,
+          "unique": 17
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 5,
+          "repeated_graph_edges": 2,
+          "unique": 3
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 1,
+          "repeated_graph_edges": 0,
+          "unique": 1
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 5,
+          "occurrences": 21,
+          "repeated_graph_edges": 5,
+          "unique": 16
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 4,
+          "repeated_graph_edges": 2,
+          "unique": 2
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 1,
+          "repeated_graph_edges": 0,
+          "unique": 1
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 3,
+        "eligible": 11,
+        "individual-edge-cap": 7,
+        "no-separator": 6
+      },
+      "eligible": 11,
+      "eligible_screen_E": {
+        "graphs": 5,
+        "occurrences": 22,
+        "repeated_graph_edges": 5,
+        "unique": 17
+      },
+      "eligible_t3_E": {
+        "graphs": 5,
+        "occurrences": 21,
+        "repeated_graph_edges": 5,
+        "unique": 16
+      },
+      "eligible_unique_graphs": 7,
+      "group": [
+        "tie-rich"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 2,
+          "occurrences": 17,
+          "repeated_graph_edges": 9,
+          "unique": 8
+        },
+        "pointwise": {
+          "graphs": 2,
+          "occurrences": 11,
+          "repeated_graph_edges": 5,
+          "unique": 6
+        },
+        "same_state": {
+          "graphs": 2,
+          "occurrences": 8,
+          "repeated_graph_edges": 3,
+          "unique": 5
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 1,
+          "occurrences": 14,
+          "repeated_graph_edges": 7,
+          "unique": 7
+        },
+        "pointwise": {
+          "graphs": 1,
+          "occurrences": 8,
+          "repeated_graph_edges": 3,
+          "unique": 5
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 5,
+          "repeated_graph_edges": 1,
+          "unique": 4
+        }
+      },
+      "eligibility": {
+        "eligible": 26,
+        "no-separator": 1
+      },
+      "eligible": 26,
+      "eligible_screen_E": {
+        "graphs": 2,
+        "occurrences": 17,
+        "repeated_graph_edges": 9,
+        "unique": 8
+      },
+      "eligible_t3_E": {
+        "graphs": 1,
+        "occurrences": 14,
+        "repeated_graph_edges": 7,
+        "unique": 7
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "torus"
+      ],
+      "scheduled": 27
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 3,
+          "occurrences": 33,
+          "repeated_graph_edges": 22,
+          "unique": 11
+        },
+        "pointwise": {
+          "graphs": 3,
+          "occurrences": 19,
+          "repeated_graph_edges": 8,
+          "unique": 11
+        },
+        "same_state": {
+          "graphs": 3,
+          "occurrences": 15,
+          "repeated_graph_edges": 4,
+          "unique": 11
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 1,
+          "occurrences": 27,
+          "repeated_graph_edges": 18,
+          "unique": 9
+        },
+        "pointwise": {
+          "graphs": 1,
+          "occurrences": 13,
+          "repeated_graph_edges": 4,
+          "unique": 9
+        },
+        "same_state": {
+          "graphs": 1,
+          "occurrences": 13,
+          "repeated_graph_edges": 4,
+          "unique": 9
+        }
+      },
+      "eligibility": {
+        "eligible": 27
+      },
+      "eligible": 27,
+      "eligible_screen_E": {
+        "graphs": 3,
+        "occurrences": 33,
+        "repeated_graph_edges": 22,
+        "unique": 11
+      },
+      "eligible_t3_E": {
+        "graphs": 1,
+        "occurrences": 27,
+        "repeated_graph_edges": 18,
+        "unique": 9
+      },
+      "eligible_unique_graphs": 9,
+      "group": [
+        "uniform"
+      ],
+      "scheduled": 27
+    }
+  ],
+  "overall": [
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 67,
+          "occurrences": 1005,
+          "repeated_graph_edges": 617,
+          "unique": 388
+        },
+        "pointwise": {
+          "graphs": 63,
+          "occurrences": 772,
+          "repeated_graph_edges": 453,
+          "unique": 319
+        },
+        "same_state": {
+          "graphs": 60,
+          "occurrences": 557,
+          "repeated_graph_edges": 257,
+          "unique": 300
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 49,
+          "occurrences": 747,
+          "repeated_graph_edges": 449,
+          "unique": 298
+        },
+        "pointwise": {
+          "graphs": 41,
+          "occurrences": 514,
+          "repeated_graph_edges": 285,
+          "unique": 229
+        },
+        "same_state": {
+          "graphs": 39,
+          "occurrences": 368,
+          "repeated_graph_edges": 156,
+          "unique": 212
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 12,
+        "eligible": 361,
+        "individual-edge-cap": 17,
+        "no-separator": 15
+      },
+      "eligible": 361,
+      "eligible_screen_E": {
+        "graphs": 67,
+        "occurrences": 1005,
+        "repeated_graph_edges": 617,
+        "unique": 388
+      },
+      "eligible_t3_E": {
+        "graphs": 49,
+        "occurrences": 747,
+        "repeated_graph_edges": 449,
+        "unique": 298
+      },
+      "eligible_unique_graphs": 128,
+      "group": [],
+      "scheduled": 405
+    }
+  ],
+  "size": [
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 17,
+          "occurrences": 163,
+          "repeated_graph_edges": 107,
+          "unique": 56
+        },
+        "pointwise": {
+          "graphs": 15,
+          "occurrences": 140,
+          "repeated_graph_edges": 88,
+          "unique": 52
+        },
+        "same_state": {
+          "graphs": 14,
+          "occurrences": 89,
+          "repeated_graph_edges": 38,
+          "unique": 51
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 11,
+          "occurrences": 88,
+          "repeated_graph_edges": 57,
+          "unique": 31
+        },
+        "pointwise": {
+          "graphs": 9,
+          "occurrences": 65,
+          "repeated_graph_edges": 38,
+          "unique": 27
+        },
+        "same_state": {
+          "graphs": 8,
+          "occurrences": 43,
+          "repeated_graph_edges": 17,
+          "unique": 26
+        }
+      },
+      "eligibility": {
+        "eligible": 128,
+        "no-separator": 7
+      },
+      "eligible": 128,
+      "eligible_screen_E": {
+        "graphs": 17,
+        "occurrences": 163,
+        "repeated_graph_edges": 107,
+        "unique": 56
+      },
+      "eligible_t3_E": {
+        "graphs": 11,
+        "occurrences": 88,
+        "repeated_graph_edges": 57,
+        "unique": 31
+      },
+      "eligible_unique_graphs": 44,
+      "group": [
+        8
+      ],
+      "scheduled": 135
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 23,
+          "occurrences": 385,
+          "repeated_graph_edges": 249,
+          "unique": 136
+        },
+        "pointwise": {
+          "graphs": 23,
+          "occurrences": 337,
+          "repeated_graph_edges": 210,
+          "unique": 127
+        },
+        "same_state": {
+          "graphs": 22,
+          "occurrences": 236,
+          "repeated_graph_edges": 111,
+          "unique": 125
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 17,
+          "occurrences": 282,
+          "repeated_graph_edges": 181,
+          "unique": 101
+        },
+        "pointwise": {
+          "graphs": 16,
+          "occurrences": 234,
+          "repeated_graph_edges": 142,
+          "unique": 92
+        },
+        "same_state": {
+          "graphs": 16,
+          "occurrences": 160,
+          "repeated_graph_edges": 69,
+          "unique": 91
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 6,
+        "eligible": 120,
+        "individual-edge-cap": 6,
+        "no-separator": 3
+      },
+      "eligible": 120,
+      "eligible_screen_E": {
+        "graphs": 23,
+        "occurrences": 385,
+        "repeated_graph_edges": 249,
+        "unique": 136
+      },
+      "eligible_t3_E": {
+        "graphs": 17,
+        "occurrences": 282,
+        "repeated_graph_edges": 181,
+        "unique": 101
+      },
+      "eligible_unique_graphs": 42,
+      "group": [
+        10
+      ],
+      "scheduled": 135
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 27,
+          "occurrences": 457,
+          "repeated_graph_edges": 261,
+          "unique": 196
+        },
+        "pointwise": {
+          "graphs": 25,
+          "occurrences": 295,
+          "repeated_graph_edges": 155,
+          "unique": 140
+        },
+        "same_state": {
+          "graphs": 24,
+          "occurrences": 232,
+          "repeated_graph_edges": 108,
+          "unique": 124
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 21,
+          "occurrences": 377,
+          "repeated_graph_edges": 211,
+          "unique": 166
+        },
+        "pointwise": {
+          "graphs": 16,
+          "occurrences": 215,
+          "repeated_graph_edges": 105,
+          "unique": 110
+        },
+        "same_state": {
+          "graphs": 15,
+          "occurrences": 165,
+          "repeated_graph_edges": 70,
+          "unique": 95
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 6,
+        "eligible": 113,
+        "individual-edge-cap": 11,
+        "no-separator": 5
+      },
+      "eligible": 113,
+      "eligible_screen_E": {
+        "graphs": 27,
+        "occurrences": 457,
+        "repeated_graph_edges": 261,
+        "unique": 196
+      },
+      "eligible_t3_E": {
+        "graphs": 21,
+        "occurrences": 377,
+        "repeated_graph_edges": 211,
+        "unique": 166
+      },
+      "eligible_unique_graphs": 42,
+      "group": [
+        12
+      ],
+      "scheduled": 135
+    }
+  ],
+  "width": [
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 50,
+          "occurrences": 249,
+          "repeated_graph_edges": 0,
+          "unique": 249
+        },
+        "pointwise": {
+          "graphs": 50,
+          "occurrences": 249,
+          "repeated_graph_edges": 0,
+          "unique": 249
+        },
+        "same_state": {
+          "graphs": 50,
+          "occurrences": 249,
+          "repeated_graph_edges": 0,
+          "unique": 249
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 33,
+          "occurrences": 169,
+          "repeated_graph_edges": 0,
+          "unique": 169
+        },
+        "pointwise": {
+          "graphs": 33,
+          "occurrences": 169,
+          "repeated_graph_edges": 0,
+          "unique": 169
+        },
+        "same_state": {
+          "graphs": 33,
+          "occurrences": 169,
+          "repeated_graph_edges": 0,
+          "unique": 169
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 4,
+        "eligible": 109,
+        "individual-edge-cap": 9,
+        "no-separator": 13
+      },
+      "eligible": 109,
+      "eligible_screen_E": {
+        "graphs": 50,
+        "occurrences": 249,
+        "repeated_graph_edges": 0,
+        "unique": 249
+      },
+      "eligible_t3_E": {
+        "graphs": 33,
+        "occurrences": 169,
+        "repeated_graph_edges": 0,
+        "unique": 169
+      },
+      "eligible_unique_graphs": 109,
+      "group": [
+        2
+      ],
+      "scheduled": 135
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 64,
+          "occurrences": 368,
+          "repeated_graph_edges": 0,
+          "unique": 368
+        },
+        "pointwise": {
+          "graphs": 60,
+          "occurrences": 268,
+          "repeated_graph_edges": 0,
+          "unique": 268
+        },
+        "same_state": {
+          "graphs": 54,
+          "occurrences": 187,
+          "repeated_graph_edges": 0,
+          "unique": 187
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 46,
+          "occurrences": 280,
+          "repeated_graph_edges": 0,
+          "unique": 280
+        },
+        "pointwise": {
+          "graphs": 37,
+          "occurrences": 180,
+          "repeated_graph_edges": 0,
+          "unique": 180
+        },
+        "same_state": {
+          "graphs": 33,
+          "occurrences": 123,
+          "repeated_graph_edges": 0,
+          "unique": 123
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 4,
+        "eligible": 124,
+        "individual-edge-cap": 6,
+        "no-separator": 1
+      },
+      "eligible": 124,
+      "eligible_screen_E": {
+        "graphs": 64,
+        "occurrences": 368,
+        "repeated_graph_edges": 0,
+        "unique": 368
+      },
+      "eligible_t3_E": {
+        "graphs": 46,
+        "occurrences": 280,
+        "repeated_graph_edges": 0,
+        "unique": 280
+      },
+      "eligible_unique_graphs": 124,
+      "group": [
+        3
+      ],
+      "scheduled": 135
+    },
+    {
+      "beyond_screen": {
+        "fixed_piece": {
+          "graphs": 67,
+          "occurrences": 388,
+          "repeated_graph_edges": 0,
+          "unique": 388
+        },
+        "pointwise": {
+          "graphs": 62,
+          "occurrences": 255,
+          "repeated_graph_edges": 0,
+          "unique": 255
+        },
+        "same_state": {
+          "graphs": 48,
+          "occurrences": 121,
+          "repeated_graph_edges": 0,
+          "unique": 121
+        }
+      },
+      "beyond_t3": {
+        "fixed_piece": {
+          "graphs": 49,
+          "occurrences": 298,
+          "repeated_graph_edges": 0,
+          "unique": 298
+        },
+        "pointwise": {
+          "graphs": 36,
+          "occurrences": 165,
+          "repeated_graph_edges": 0,
+          "unique": 165
+        },
+        "same_state": {
+          "graphs": 23,
+          "occurrences": 76,
+          "repeated_graph_edges": 0,
+          "unique": 76
+        }
+      },
+      "eligibility": {
+        "combined-edge-cap": 4,
+        "eligible": 128,
+        "individual-edge-cap": 2,
+        "no-separator": 1
+      },
+      "eligible": 128,
+      "eligible_screen_E": {
+        "graphs": 67,
+        "occurrences": 388,
+        "repeated_graph_edges": 0,
+        "unique": 388
+      },
+      "eligible_t3_E": {
+        "graphs": 49,
+        "occurrences": 298,
+        "repeated_graph_edges": 0,
+        "unique": 298
+      },
+      "eligible_unique_graphs": 128,
+      "group": [
+        4
+      ],
+      "scheduled": 135
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "pointer_sha256": "042ebd58c0a380f7e139a2a6d81ef5ec1e0296c9399e1d31337399066d1c7539",
+  "card_sha256": "a85b89fa5c53c19f1ad01747d0efe511a0d262cf2a39d141361ebcb06724d0c3",
+  "direction_sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "verified_inputs": [
+    "owner-record-2026-12-19-skeinlab-b2-direction.json 39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+    "owner-record-2026-12-19-skeinlab-b2-direction.jsonl 5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d",
+    "owner-record-2026-12-19-dot-queue-standing-authorization.json 81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+    "DOT-QUEUE-RULES-R1.md d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73",
+    "DOT-RULES-R2.md 84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+    "OUTPUT_BINDINGS.json 65a63d3974b869e320a3a01a12e5b88504c9cc084e995344521f65b1e19eb731",
+    "OUTPUT_BINDINGS.json a092e89026280a29553044780944fe8e2b90aa8cd2db34d37991c8782e2e63ae",
+    "OUTPUT_BINDINGS.json 1bf665fe1f8a6b9c64420d252a65964a4071bf488335333fc5c40dfdb2327c5c",
+    "OUTPUT_BINDINGS.json b531e8fdf9f584b26ba185cd78e44b8af61ca90ec276df5ae7e2a022438c4e0d"
+  ],
+  "bound_members": [
+    {
+      "name": "REVIEW.md",
+      "sha256": "bd4173dc4b3ee2eb34fc833106913368135ed0d66c1a5be3566cde3f718c0c6f"
+    },
+    {
+      "name": "LEMMAS.md",
+      "sha256": "ddf74bba2f6a487e6a983cc2fd5010239a3b54077ffa320edad89c1f3a97130a"
+    }
+  ],
+  "original_delivery": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+  "receipt": "f55dec05c60d085453b684a9bfeb1361d4bf9f60"
+}

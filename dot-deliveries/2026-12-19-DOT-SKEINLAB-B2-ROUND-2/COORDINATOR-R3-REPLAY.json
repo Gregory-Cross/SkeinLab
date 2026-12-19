@@ -1,0 +1,35 @@
+{
+  "columns": [
+    "eligible_hard_E",
+    "certified_pointwise",
+    "eligible_E_not_T3",
+    "certified_pointwise_not_T3"
+  ],
+  "union_key": "0",
+  "widths": {
+    "0": [
+      388,
+      319,
+      298,
+      229
+    ],
+    "2": [
+      249,
+      249,
+      169,
+      169
+    ],
+    "3": [
+      368,
+      268,
+      280,
+      180
+    ],
+    "4": [
+      388,
+      255,
+      298,
+      165
+    ]
+  }
+}

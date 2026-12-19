@@ -1,0 +1,27 @@
+{
+  "cohort_hard_screen": 454,
+  "cohort_hard_t3": 363,
+  "graphs": 135,
+  "k2feasible_forced_join": 135,
+  "k2no_forced_join": 34,
+  "k3feasible_forced_join": 141,
+  "k3no_forced_join": 39,
+  "k4feasible_forced_join": 126,
+  "k4no_forced_join": 39,
+  "scored_protected_occurrences": {
+    "O": 801,
+    "R": 3211
+  },
+  "screen_excluded": 4139,
+  "t3_added": 91,
+  "t3_forced": 842,
+  "width_overlap": {
+    "2": 37,
+    "2+3": 15,
+    "2+3+4": 111,
+    "2+4": 6,
+    "3": 12,
+    "3+4": 42,
+    "4": 6
+  }
+}

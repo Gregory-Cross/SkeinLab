@@ -1,0 +1,428 @@
+"""Finite audit of 0030's locked T2/T3 receipt scopes. No solver or exclusions."""
+import csv
+import hashlib
+import itertools
+import json
+from pathlib import Path
+import subprocess
+import sys
+from types import ModuleType
+
+PIN = "28dab15174caa3fd73d207a4192d1d9b1e5a2f46"
+PREFIX = "dot-deliveries/2026-12-19-DOT-SKEINLAB-"
+T2, T3, L19 = [PREFIX + s for s in ("B2-T2", "B2-T3", "COMPLETE-LABELS")]
+ORIGINAL = "ORIGINAL-instance"
+RESIDUAL = "RESIDUAL-support"
+FLAGGED = ("multi-02", "multi-05", "any-03", "any-05")
+CASES = {
+    "BASE": ("multi-08", 18, (5, 8), 1),
+    "EXPANDED": ("any-03", 8, (3, 6), 2),
+}
+CONTEXTS = {
+    "self": "ordinal among the complete original case edge rows",
+    "all_incident": "universal context over original incident edges; min can rise after deletion",
+    "both_end_exists": "existential context over original endpoint neighbourhoods",
+    "cheapest_2_partner_all": "original cost-selected context; neighbour eligibility cannot be replaced",
+}
+RESIDUAL_TYPES = {
+    "allowed_degree": "count of surviving incident edges, not a fitted original ordinal",
+    "forced_incidence": "count of verified forced incident edges",
+    "target_eligibility": "mask of surviving non-forced targets, not an antecedent",
+}
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def edges(n):
+    return tuple(itertools.combinations(range(n), 2))
+
+
+def load_json(blob):
+    return json.loads(blob)
+
+
+def bind(repo):
+    digests = {}
+
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(repo), *args], check=True, stdout=subprocess.PIPE
+        ).stdout
+
+    def read(path):
+        data = git("show", PIN + ":" + path)
+        digests[path] = hashlib.sha256(data).hexdigest()
+        return data
+
+    def paths(subtree):
+        return git("ls-tree", "-r", "--name-only", PIN, subtree).decode().splitlines()
+
+    return read, paths, digests
+
+
+def original_ast(rule):
+    """Return the domain of every existing operand, fail closed on new shapes."""
+    typed = []
+    for atom in rule["atoms"]:
+        require(atom["op"] in (">=", "<=") and type(atom["cut"]) is int, "unknown comparison")
+        row = []
+        for name, context in (atom[k] for k in ("left", "right") if atom.get(k) is not None):
+            require(type(name) is str and name not in RESIDUAL_TYPES and context in CONTEXTS,
+                    "unregistered or residual ordinal operand")
+            row.append((ORIGINAL, name, context))
+        require(row, "empty atom")
+        typed.append(tuple(row))
+    return tuple(typed)
+
+
+def test_ordinal(atom, score):
+    """A typed value must come from the same original-case operand comparison."""
+    domain, number = score
+    require(domain == ORIGINAL, "original antecedent refuses a residual statistic")
+    require(type(number) is int, "expected exact ordinal or sentinel")
+    if number == -32768:
+        return False
+    if atom["op"] == ">=":
+        return number >= atom["cut"]
+    require(atom["op"] == "<=", "unknown comparison")
+    return number <= atom["cut"]
+
+
+def project_original(rule, typed_original_fire, typed_eligibility):
+    """Projection is the only crossing: an already evaluated mask meets U."""
+    od, oid, of = typed_original_fire
+    rd, rid, ri = typed_eligibility
+    require((od, rd) == (ORIGINAL, RESIDUAL) and oid == rid, "cross-domain mask or case mismatch")
+    require(original_ast(rule), "missing rule")
+    require(all(type(x) is int and x >= 0 for x in (of, ri)), "invalid mask")
+    return of & ri
+
+
+def dispatch_original(evaluate, original_case, case_id, rule, typed_eligibility):
+    """Adapter for an existing evaluator: never hand it residual support.
+    
+    evaluate takes a frozen original-case rule and returns an edge-index mask.
+    It has no access to the eligibility mask or to any residual feature provider.
+    """
+    original_ast(rule)
+    orig_fire = evaluate(original_case, rule)
+    require(type(orig_fire) is int and orig_fire >= 0, "bad original evaluator mask")
+    return project_original(rule, (ORIGINAL, case_id, orig_fire), typed_eligibility)
+
+
+def selected(blob):
+    frozen = load_json(blob)
+    out = {}
+    seen = set()
+    for key in ("locked_multi_rules", "locked_any_rules"):
+        for rule in frozen[key]:
+            tag = json.dumps(rule["atoms"], sort_keys=True)
+            if tag not in seen:
+                require(rule["id"] not in out, "duplicate rule ID")
+                out[rule["id"]] = rule
+            seen.add(tag)
+    return out
+
+
+def tuple_mask(indices, m):
+    require(len(indices) == len(set(indices)), "duplicate edge number")
+    require(all(type(x) is int and 0 <= x < m for x in indices), "edge number outside case")
+    return sum(1 << x for x in indices)
+
+
+def read_raw(read, arm, rules):
+    """Independent earlier T2 ORIGINAL-context firing CSV; not state-masked."""
+    csv_path = T2 + "/logs/" + arm.lower() + "/dev-firing.csv"
+    rows = csv.DictReader(read(csv_path).decode().splitlines())
+    out = {}
+    for row in rows:
+        s, q, n = row["case_id"], row["rule"], int(row["n"])
+        require(q in rules and row["edge_label"] == "0", "T2 lock/label conflict")
+        key = (s, q, n)
+        e = (int(row["u"]), int(row["v"]))
+        bit = 1 << edges(n).index(e)
+        require(not out.get(key, 0) & bit, "duplicate original firing")
+        out[key] = out.get(key, 0) | bit
+    return out
+
+
+def shot_rows(read, paths, arm, rules, raw):
+    """These public 0030 masks are already restricted to certified U."""
+    bycase = {}
+    seen = set()
+    for path in paths(T3 + "/logs"):
+        if "/SHOTS-" + arm + "-" not in path:
+            continue
+        for line in read(path).splitlines():
+            s, n, rows = load_json(line)
+            require(s not in bycase and len(s) == 64, "duplicate or invalid case")
+            rr = {}
+            for q, *data in rows:
+                require(q in rules and q not in rr and len(data) == 4, "unbound rule or mask")
+                a, e, o, r = (int(x, 16) for x in data)
+                require(all(0 <= x < 1 << len(edges(n)) for x in (a, e, o, r)), "bad bit mask")
+                require(not ((e & o) | (e & r) | (o & r) | (a & (o | r))), "label conflict")
+                require(a & ~raw.get((s, q, n), 0) == 0, "original projection not a T2 firing")
+                seen.add(q)
+                rr[q] = (a, e, o, r)
+            bycase[s] = (n, rr)
+    require(seen == set(rules), "missing rule receipt")
+    return bycase
+
+
+def aggregate(bycase, rules):
+    per = {q: [0, 0, 0, 0] for q in rules}
+    union = [0, 0, 0, 0]
+    c = [0, 0]
+    for n, rr in bycase.values():
+        masks = [0, 0, 0, 0]
+        for q, rr0 in rr.items():
+            if q not in per:
+                continue
+            for z, mask in enumerate(rr0):
+                per[q][z] += mask.bit_count()
+                masks[z] |= mask
+        a, e, o, r = masks
+        require(not ((e & o) | (e & r) | (o & r) | (a & (o | r))), "cross-rule label conflict")
+        for z, mask in enumerate(masks):
+            union[z] += mask.bit_count()
+        c[0] += bool(a)
+        c[1] += bool(e | o | r)
+    return {"typed_E_unsafe_EOR_columns": per, "union_typed_E_unsafe_EOR": union,
+            "distinct_cases_with_typed_unsafe_fires": c}
+
+
+def exec_module(read, path):
+    # Only known pinned, public source constants are passed by the caller.
+    data = read(path)
+    env = {"__name__": "_card0033_import"}
+    exec(compile(data, path, "exec"), env)
+    return env
+
+
+def residual_stats(n, case, live, forced):
+    es = edges(n)
+    require(type(live) is int and type(forced) is int and 0 <= live < 1 << len(es)
+            and 0 <= forced <= live and not forced & ~live, "invalid residual support")
+    deg = [0] * n
+    fi = [0] * n
+    for j, (a,b) in enumerate(es):
+        if live >> j & 1:
+            deg[a] += 1
+            deg[b] += 1
+        if forced >> j & 1:
+            fi[a] += 1
+            fi[b] += 1
+    return {"allowed_degree": (RESIDUAL, case, tuple(deg)),
+            "forced_incidence": (RESIDUAL, case, tuple(fi)),
+            "target_eligibility": (RESIDUAL, case, live & ~forced)}
+
+
+def bound_fixture_audit(read, replay_env):
+    ripple = ModuleType("ripplecheck30")
+    ripple.__dict__.update(replay_env)
+    old = sys.modules.get("ripplecheck30")
+    sys.modules["ripplecheck30"] = ripple
+    try:
+        verify = exec_module(read, T3 + "/postimage/fixturecheck30.py.txt")["verify"]
+    finally:
+        if old is None:
+            del sys.modules["ripplecheck30"]
+        else:
+            sys.modules["ripplecheck30"] = old
+    data = load_json(read(T3 + "/logs/BOUND-FIXTURES.json"))
+    arms = {}
+    for tag, n, adaptive, cap in (("adaptive_uncapped_K5", 5, True, None),
+                                  ("fixed_root_uncapped_K5", 5, False, None),
+                                  ("one_query_K4", 4, False, 1)):
+        a = data[tag]
+        arms[tag] = []
+        for m in a["arms"]:
+            z = m["log"]
+            require(verify(n, a["costs"], z, m["query_order"], adaptive, cap),
+                    "bound fixture receipt was refused")
+            arms[tag].append({"excluded": [edges(n)[i] for i in z["out"]],
+                              "forced": [edges(n)[i] for i in z["forced"]],
+                              "roots_used": sorted({c["root"] for c in z["checks"] if "root" in c}),
+                              "queries": sum("root" in c for c in z["checks"]), "cap":cap})
+    return arms
+
+
+def replay_probe(read, arm, rules, bycase, propagate, replay, independent_dp, raw):
+    q, n, target, label = CASES[arm]
+    p = load_json(read(T3 + "/logs/RESIDUAL-PROBE-" + arm + ".json"))
+    require((p["rule"], p["n"], tuple(p["target"]), int(p["exact_label"]))
+            == (q, n, target, label) and not p["applied"], "probe identity mismatch")
+    s = p["case"]
+    es = edges(n)
+    i = es.index(target)
+    require(i == p["position_in_case"], "wrong probe edge index")
+    r = rules[q]
+    require([row["atom"] for row in p["atoms"]] == r["atoms"], "lock/probe atom mismatch")
+    ast = original_ast(r)
+    full = (1 << len(es)) - 1
+    allowed = tuple_mask(p["allowed_after"], len(es))
+    excluded = set(range(len(es))) - set(p["allowed_after"])
+    d, f, trace = propagate(n, excluded)
+    require(d == excluded and tuple(replay(n, excluded, (), trace)) == (d, f),
+            "public probe support is not an R0-inclusive fixed exclusion mask")
+    stats = residual_stats(n, s, allowed, tuple_mask(f, len(es)))
+    U = stats["target_eligibility"][2]
+    v = 1 << i
+    require(U & v, "expected target in certified undecided set")
+    qn, rr0 = bycase[s]
+    require(n == qn and rr0[q][label+1] & v and not rr0[q][0] & v, "shot/probe mismatch")
+    for rule, masks in rr0.items():
+        require(project_original(rules[rule], (ORIGINAL, s, raw.get((s, rule, n), 0)),
+                                 (RESIDUAL, s, U)) == masks[0],
+                "typed intersection disagrees with original projection receipt")
+    typed = [test_ordinal(a, (ORIGINAL, z["orig_rank"])) for a, z in zip(r["atoms"], p["atoms"], strict=True)]
+    unt = [test_ordinal(a, (ORIGINAL, z["residual_rank"])) for a, z in zip(r["atoms"], p["atoms"], strict=True)]
+    # Untyped here is precisely T3's diagnostic counterfactual: never executed as locked dispatch.
+    require(typed == [z["orig_passes"] for z in p["atoms"]] and unt == [z["residual_passes"] for z in p["atoms"]]
+            and not all(typed) and all(unt), "frozen trace failed")
+    refusals = 0
+    for atom, row in zip(r["atoms"], p["atoms"], strict=True):
+        try:
+            test_ordinal(atom, (RESIDUAL, row["residual_rank"]))
+        except ValueError:
+            refusals += 1
+    require(refusals == len(ast), "typed gate admitted residual ordinal")
+    M = [[0]*n for _ in range(n)]
+    require(len(p["costs"]) == len(es) and all(type(x) is int and x >= 0 for x in p["costs"]), "bad costs")
+    for c, (a, b) in zip(p["costs"], es, strict=True):
+        M[a][b] = M[b][a] = c
+    # Use unchanged card 0019 conditioned DP, with only its caller cap raised at n=18.
+    present = independent_dp(M, target, True, cap=n)
+    absent = independent_dp(M, target, False, cap=n)
+    require(min(present, absent) == p["exact_optimum"] and present == p["exact_optimum"], "edge not protected")
+    require((present == absent) == (label == 1), "optional/required label mismatch")
+    witness = p["independent_conditioned_witnesses"]["with"]["tour"]
+    require(sorted(witness) == list(range(n))
+            and target in [tuple(sorted((a,b))) for a,b in zip(witness,witness[1:]+witness[:1])]
+            and sum(M[a][b] for a,b in zip(witness,witness[1:]+witness[:1])) == present, "tour price mismatch")
+    return {"rule": q, "case": s, "n": n, "target": target, "typed": typed,
+            "untyped_counterfactual": unt, "refused_atom_replacements": refusals,
+            "allowed": format(allowed & full, "x"), "forced": format(tuple_mask(f, len(es)), "x"),
+            "undecided": format(U, "x"), "r0_replay_from_final_support": trace,
+            "checked_conditional_optima_with_without": [present, absent], "checked_label": "O" if label==1 else "R",
+            "applied": False}
+
+
+def fixture(read, propagate, replay):
+    path = T3 + "/postimage/ripple30.py.txt"
+    src = read(path).decode()
+    start = src.index("            if len(fixed) == 2:")
+    end = src.index("        adj = ", start)
+    no_r0 = src[:start] + src[end:]
+    cut = "        keys = sorted(actions)"
+    initial = {(0,1), (0,2), (0,3), (1,4), (1,5), (2,4)}
+    es = edges(6)
+    X = frozenset(es.index(e) for e in initial)
+
+    def terminal_all(text):
+        ns = {"__name__": "_fixture"}
+        exec(compile(text.split(cut,1)[0] + "        return actions\n", path, "exec"), ns)
+        pending = [(X, frozenset(), [])]
+        seen = set()
+        terminal = {}
+        while pending:
+            d, f, tr = pending.pop()
+            require(not d & f, "fixture seed conflict")
+            if (d, f) in seen:
+                continue
+            seen.add((d, f))
+            steps = ns["propagate"](6, d, f)
+            if not isinstance(steps, dict):
+                terminal[d, f] = tr
+                continue
+            for kind, j in sorted(steps):
+                pending.append((d | {j} if kind == "d" else d, f | {j} if kind == "f" else f,
+                                tr + [steps[kind, j]]))
+        return terminal, len(seen)
+
+    results = {}
+    for name, txt in [("pinned_R0",src), ("delete_R0_control",no_r0)]:
+        ts, sz = terminal_all(txt)
+        report = []
+        for (d, f), trace in sorted(ts.items(),key=lambda z:sorted(z[0][0])):
+            accepted = True
+            try:
+                replay(6, X, (), trace)
+            except ValueError:
+                accepted = False
+            require(accepted or name == "delete_R0_control", "checker rejected original closure")
+            report.append({"new_exclusions": [es[k] for k in sorted(d-X)],
+                           "forced": [es[k] for k in sorted(f)], "checker_accepts":accepted, "trace":trace})
+        results[name] = {"reached_states": sz, "terminal": report}
+    require(len(results["pinned_R0"]["terminal"]) == 1
+            and len(results["delete_R0_control"]["terminal"]) >= 2, "expected n=6 control distinction")
+    for order in ("lex", "rev", "random"):
+        d, f, tr = propagate(6, X, order=order)
+        require(tuple(replay(6, X, (), tr)) == (d, f), "original routine/checker disagree")
+    return results
+
+
+def main(repo):
+    read, paths, sha = bind(repo)
+    P = exec_module(read, T3 + "/postimage/ripple30.py.txt")["propagate"]
+    r_env = exec_module(read, T3 + "/postimage/ripplecheck30.py.txt")
+    R = r_env["replay"]
+    dp = exec_module(read, L19 + "/scripts/label19.py.txt")["independent_dp"]
+    f = fixture(read, P, R)
+    b = bound_fixture_audit(read, r_env)
+    A = {}
+    for arm in ("BASE", "EXPANDED"):
+        file = T2 + "/logs/" + arm.lower() + "/rules-frozen.json"
+        frozen = load_json(read(file))
+        rules = selected(read(file))
+        typed_operands = {k:original_ast(v) for k, v in rules.items()}
+        raw = read_raw(read, arm, rules)
+        bycase = shot_rows(read, paths, arm, rules, raw)
+        ALL = aggregate(bycase, rules)
+        key = lambda v: json.dumps(v["atoms"], sort_keys=True)
+        atom_ids = {key(v): k for k,v in rules.items()}
+        subsets = {k: {atom_ids[key(v)] for v in frozen[k]}
+                   for k in ("locked_any_rules", "locked_multi_rules")}
+        subset_arms = {k:aggregate(bycase,ss)["union_typed_E_unsafe_EOR"] for k,ss in subsets.items()}
+        q, n, target, _ = CASES[arm]
+        unprotected_test = lambda orig, rule: 1
+        require(dispatch_original(unprotected_test, object(), "fixture", rules[q],
+                                  (RESIDUAL, "fixture", 1)) == 1
+                and dispatch_original(unprotected_test, object(), "fixture", rules[q],
+                                      (RESIDUAL, "fixture", 0)) == 0, "adapter mask check failed")
+        for invalid in [(ORIGINAL,"fixture",1), (RESIDUAL,"different case",1)]:
+            try:
+                dispatch_original(unprotected_test, object(), "fixture", rules[q], invalid)
+            except ValueError:
+                pass
+            else:
+                raise ValueError("adapter admitted wrong mask domain or case")
+        try:
+            original_ast({"atoms":[{"left":["allowed_degree","self"],"op":">=","cut":2}]})
+        except ValueError:
+            pass
+        else:
+            raise ValueError("residual descriptor entered original rule AST")
+        four = aggregate(bycase, FLAGGED) if arm == "EXPANDED" else None
+        if four is not None:
+            observed = {k for k,a in ALL["typed_E_unsafe_EOR_columns"].items() if a[2] or a[3]}
+            require(observed == set(FLAGGED), "expanded flagged rule IDs differ")
+        A[arm] = {"public_case_rows":len(bycase), "all_rules":ALL, "flagged_rules":four,
+                  "raw_T2_firing_incidences":sum(a.bit_count() for a in raw.values()),
+                  "typed_operand_domains":typed_operands,
+                  "any_fit_and_multi_fit_arm_original_unsafe":subset_arms,
+                  "old_full_development_any_fit_and_multi_fit_hard_E_coverage":
+                      [frozen["coverage_any_edges"], frozen["coverage_multi_edges"]],
+                  "probe":replay_probe(read,arm,rules,bycase,P,R,dp,raw)}
+    sha_note = {k:sha[k] for k in sorted(sha)}
+    print(json.dumps({"pin":PIN, "arms":A, "n6_fixture":f, "bound_fixtures":b, "source_sha256":sha_note,
+                      "residual_only_descriptors":RESIDUAL_TYPES, "applied":0},
+                     sort_keys=True, indent=2))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

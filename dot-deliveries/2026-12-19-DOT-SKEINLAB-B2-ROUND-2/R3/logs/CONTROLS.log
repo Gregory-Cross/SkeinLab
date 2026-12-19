@@ -1,0 +1,19 @@
+test_complete_no_cut (test_join30.Join.test_complete_no_cut) ... ok
+test_context_needed_for_same_state_obstruction (test_join30.Join.test_context_needed_for_same_state_obstruction) ... ok
+test_fixed_piece_not_fixed_complement (test_join30.Join.test_fixed_piece_not_fixed_complement) ... ok
+test_fixed_sparse_fuzz_against_brute (test_join30.Join.test_fixed_sparse_fuzz_against_brute) ... ok
+test_fixed_support_rank_no_prediction (test_join30.Join.test_fixed_support_rank_no_prediction) ... ok
+test_hand_bounded_separator_against_brute (test_join30.Join.test_hand_bounded_separator_against_brute) ... ok
+test_rank_three_factor_two_minor (test_join30.Join.test_rank_three_factor_two_minor) ... ok
+test_refusals (test_join30.Join.test_refusals) ... ok
+test_bound_query_before_logic_refused (test_ripple30.RippleTest.test_bound_query_before_logic_refused) ... ok
+test_capped_n4 (test_ripple30.RippleTest.test_capped_n4) ... ok
+test_five_vertex_all_compatible_seeds (test_ripple30.RippleTest.test_five_vertex_all_compatible_seeds) ... ok
+test_hamilton_cycle_tie (test_ripple30.RippleTest.test_hamilton_cycle_tie) ... ok
+test_nonmonotone_uncapped (test_ripple30.RippleTest.test_nonmonotone_uncapped) ... ok
+test_refusals (test_ripple30.RippleTest.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.947s
+
+OK

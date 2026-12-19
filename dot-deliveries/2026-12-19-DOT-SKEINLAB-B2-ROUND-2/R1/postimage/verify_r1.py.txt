@@ -1,0 +1,93 @@
+"""R1 public proof replay: no optimization proposer and no held-out data."""
+from fractions import Fraction
+from hashlib import sha256
+from pathlib import Path
+import csv
+import json
+import sys
+
+import numpy as np
+import bounds18_check
+import check_t1
+import generate25
+import labels25
+
+
+def read(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+def records(p):
+    with p.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+def key(C):
+    D=np.asarray(C,dtype="<i8")
+    return sha256(b"\x02"+len(D).to_bytes(4,"little")+D.tobytes()).hexdigest()
+
+def check(c,e,t,r):
+    try:
+        z=check_t1.verify_lp(c,e,t,r["subtour_receipt"])
+    except ValueError as bad:
+        assert r["why_not"]=="checker-refused:"+str(bad)
+        assert r["verified_bound"] is None and not r["full"] and not r["strict"]
+    else:
+        assert str(z["bound"])==r["verified_bound"] and z["strict"]==r["strict"] and z["full"]==r["full"]
+
+def main(out,src):
+    dev={(r["rule"],r["case_id"],r["u"],r["v"]):r for r in records(src/"2_logs_expanded_dev-firing.csv")
+         if r["rule"] in {"multi-06","multi-07"}}
+    proposals=read(out/"cases.json"); Z={}
+    for x in proposals:
+        g=x["census"]
+        D,_=generate25.generate("skein-25-dev-v1","dev",g["family"],int(g["n"]),int(g["draw"]))
+        c=tuple(tuple(map(int,row)) for row in D)
+        D=np.asarray(D,dtype=np.int64)
+        assert key(D)==g["case_id"]
+        t=tuple(x["incumbent"])
+        assert sorted(t)==list(range(len(c)))
+        U=sum(c[a][b] for a,b in zip(t,t[1:]+t[:1]))
+        assert U==int(g["incumbent_cost"])
+        s=bounds18_check.verify(D,t,x["screen_receipt"])
+        rr=labels25.label(D)
+        assert rr["opt"]==int(g["opt"]) and rr["count"]==int(g["opt_count"])
+        for r in x["checks"]:
+            e=tuple(r["edge"])
+            j=check_t1.edges(len(c)).index(e)
+            assert rr["labels"][j]==0 and not s["cheap"][j]
+            check(c,e,t,r)
+            k=(g["case_id"],*map(str,e))
+            assert k not in Z
+            Z[k]=r
+    cov=set()
+    for r in records(out/"FIRINGS.csv"):
+        a=(r["rule"],r["case_id"],r["u"],r["v"])
+        d=dev.pop(a)
+        k=a[1:]
+        z=Z[k]
+        assert all(r[u]==d[u] for u in ("n","edge_label","hard_E","row"))
+        assert r["strict"]==str(z["strict"])
+        assert (r["verified_bound"] or None)==z["verified_bound"]
+        cov.add(k)
+    assert not dev and cov==set(Z)
+    for x in read(out/"negative-controls.json"):
+        n=x["n"]; c=[[0]*n for _ in range(n)]
+        E=check_t1.edges(n)
+        for (a,b),w in zip(E,x["costs"],strict=True):
+            c[a][b]=c[b][a]=w
+        c=tuple(map(tuple,c))
+        assert key(c)==x["case_id"]
+        j=E.index(tuple(x["checker"]["edge"]))
+        a=labels25.exhaustive(c)
+        assert (a["opt"],a["count"],a["counts"][j],a["labels"][j])==(x["optimum"],x["optimum_count"],x["with_edge_count"],1)
+        r=x["checker"]
+        e=tuple(r["edge"])
+        for use,t in x["witnesses"].items():
+            t=tuple(t)
+            assert check_t1.price(c,t)==x["optimum"]
+            assert str(any(tuple(sorted((a,b)))==e for a,b in zip(t,t[1:]+t[:1])))==use
+        check(c,e,tuple(x["witnesses"]["False"]),r)
+        assert not r["strict"] and Fraction(r["verified_bound"])==x["optimum"]
+    print("ALL REPLAYED",len(proposals),"instances;",len(Z),"distinct pairs;",sum(z["strict"] for z in Z.values()),"strict; 2 optional controls")
+
+if __name__=="__main__":
+    main(*map(Path,sys.argv[1:]))

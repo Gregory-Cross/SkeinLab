@@ -1,0 +1,15 @@
+{
+  "archive": "0033-R3-REPLAY.zip",
+  "bytes": 116857,
+  "files": {
+    "CAPSULES.jsonl": {
+      "bytes": 523240,
+      "sha256": "b1210fd9e0aa15b122bae3ae2efef3ac9febca466c17600e0e6314a3679c9d1d"
+    },
+    "EDGES.jsonl": {
+      "bytes": 1064432,
+      "sha256": "3be482af39175420dd0ab3ba9ea9d43750af54b18d0b15a35dcf40a3c4d18015"
+    }
+  },
+  "sha256": "3dbd9e7014d1cee9d83c98f98362085507cff449ebba2708629d6f9e2a5649f9"
+}

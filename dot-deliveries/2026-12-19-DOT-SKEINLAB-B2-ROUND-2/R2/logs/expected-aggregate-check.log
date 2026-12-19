@@ -1,0 +1,9 @@
+BASE all rules and union: MATCH [268, 249, 1, 0]
+BASE any_fit and multi_fit arm masks: {'locked_any_rules': [268, 249, 1, 0], 'locked_multi_rules': [268, 249, 1, 0]}
+BASE old calibrated any_fit, multi_fit hard_E coverage: [283, 283]
+EXPANDED all rules and union: MATCH [284, 9908, 4180, 8264]
+EXPANDED any_fit and multi_fit arm masks: {'locked_any_rules': [275, 9908, 4180, 8264], 'locked_multi_rules': [269, 9585, 669, 148]}
+EXPANDED old calibrated any_fit, multi_fit hard_E coverage: [317, 310]
+adaptive_uncapped_K5 [5, 2] verified
+fixed_root_uncapped_K5 [3, 3] verified
+one_query_K4 [0, 2] verified
