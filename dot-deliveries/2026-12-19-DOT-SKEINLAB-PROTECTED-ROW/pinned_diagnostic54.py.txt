@@ -1,0 +1,48 @@
+"""Non-authoritative comparison with exact pinned historical emitter source."""
+from datetime import datetime, timezone
+from itertools import combinations
+from pathlib import Path
+import json
+import sys
+sys.path.insert(0,sys.argv[1])
+import numpy as np
+import scipy
+import fits17
+import graph18
+import fit19
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+def rank(v):
+    return [4096*int(np.count_nonzero(v<x))//44 for x in v]
+
+start=clock()
+d=json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
+proof=json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))
+E=tuple(combinations(range(10),2))
+c=np.zeros((10,10),dtype=np.int64)
+for (i,j),w in zip(E,d['costs_twice']):
+    c[i,j]=c[j,i]=w
+p=fits17.features(c)
+q=graph18.features(c)
+s=fit19.features(c)
+knn=rank(p['base__knn_rank_min'])
+hyp=rank(p['hyperbolic__geodesic_rank_min'])
+deg=rank(q['curvature__degree_max'])
+wh=rank(s['halin19__wheel_graph_opt_tour'])
+if hyp!=proof['all_edge_hyperbolic_ordinals']:
+    raise ArithmeticError('native full-column hyperbolic ordinals differ')
+points=tuple(tuple(d[k]) for k in ('target','control'))
+out=[]
+for e,z in zip(points,proof['contexts']):
+    k=E.index(e)
+    score=[deg[k]-wh[k],knn[k]-wh[k],hyp[k]]
+    if score!=z['scores'] or wh[k]!=z['wheel_ordinal']:
+        raise ArithmeticError('native context disagrees')
+    out.append(dict(edge=e, scores=score, wheel_ordinal=wh[k]))
+print(json.dumps(dict(scope="floating implementation diagnostic only",
+                      started_utc=start,finished_utc=clock(),
+                      numpy=np.__version__, scipy=scipy.__version__,
+                      radius=float(p['hyperbolic__radius'][0]),
+                      all_45_ordinals_match=True,contexts=out)))

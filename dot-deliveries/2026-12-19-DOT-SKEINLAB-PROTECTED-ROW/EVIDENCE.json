@@ -1,0 +1,27 @@
+{
+  "card": "0054",
+  "evidence": {
+    "CASE.json": {
+      "bytes": 833,
+      "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36"
+    },
+    "CERTIFICATE.json": {
+      "bytes": 39438,
+      "sha256": "dbdff71e8b439364ae39aed3487c1322a8e74b562b2b66b8118dfd8d2b6682c4"
+    },
+    "independent-dp.log": {
+      "bytes": 492,
+      "sha256": "523bba22a908e0b84c3841614b5c015ce8e46c64b93446dc303f58a18d441a89"
+    },
+    "pinned-diagnostic.log": {
+      "bytes": 402,
+      "sha256": "160fc533be02296d32e081bdb5b1e00be4a973f6a5d249f5d629523ada348d16"
+    },
+    "replay.log": {
+      "bytes": 874,
+      "sha256": "9de81d21653fefb656f847cd423a86e0d794d6af7db3d9ffb2990fe853f7b2a5"
+    }
+  },
+  "result": "one exact required-edge firing refutes locked base multi-04",
+  "status": "SEALED"
+}

@@ -1,0 +1,107 @@
+{
+  "authority_seals": [
+    {
+      "name": "0054-protected-row.pointer.json",
+      "sha256": "9bedd2c0f99a6f7100f8078465f213ba127b78a5870af8c4d72203dec783d37d",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "DOT-CARD-0054-PROTECTED-ROW.md",
+      "sha256": "ca7fafff2662e200942558bf8ae46d6c0e0bc39ed9bcdc096893105520db7495",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "DOT-QUEUE-RULES-R3.md",
+      "sha256": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "0052 imported REPORT.md",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369",
+      "verified_by": "queue intake"
+    },
+    {
+      "name": "0045 imported REPORT.md",
+      "sha256": "c035b2a6f69de327dbe390d4e3ca3f0381e2aa5f6b10f9ff7164691adaccb308",
+      "verified_by": "queue intake"
+    }
+  ],
+  "card": "0054",
+  "frozen_case": {
+    "bytes": 833,
+    "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36"
+  },
+  "historical_sources": {
+    "28dab15174caa3fd73d207a4192d1d9b1e5a2f46": {
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/rules-frozen.json": {
+        "bytes": 51259,
+        "sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/postimage/rules30.py.txt": {
+        "bytes": 39826,
+        "sha256": "9b9b3be20a491d04b8bc0b8c8510f76744ce1b697edfc624571adc2e9b32df58"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/fit19.py.txt": {
+        "bytes": 27767,
+        "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/geom18.py.txt": {
+        "bytes": 12809,
+        "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/graph18.py.txt": {
+        "bytes": 16151,
+        "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/struct18.py.txt": {
+        "bytes": 15148,
+        "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/author/fits.py.txt": {
+        "bytes": 16211,
+        "sha256": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6"
+      }
+    },
+    "4a9753f7517fa2d93dedb6a5081a377482b04b87": {
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md": {
+        "bytes": 17949,
+        "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+      }
+    },
+    "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e": {
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/FREEZE.md": {
+        "bytes": 1469,
+        "sha256": "93841a67d4f5b31126e6875f375cbb65c07817d932313cd9eed0b31bcf7f536d"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/REPORT.md": {
+        "bytes": 5839,
+        "sha256": "c035b2a6f69de327dbe390d4e3ca3f0381e2aa5f6b10f9ff7164691adaccb308"
+      },
+      "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/replay_rounded45.py.txt": {
+        "bytes": 6299,
+        "sha256": "d4e81733a293ed5a14b91de673aa78bc798cea0d55d138e392157670cc1ad7a1"
+      }
+    }
+  },
+  "scope": "one ordinary original, zero shift, one nearby edge control, pinned locked base multi-04"
+}

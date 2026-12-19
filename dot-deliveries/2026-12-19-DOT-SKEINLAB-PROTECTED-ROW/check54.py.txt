@@ -1,0 +1,89 @@
+"""Independent Held-Karp check of both conditional optima and the original rule."""
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+def need(x, msg):
+    if not x:
+        raise ValueError(msg)
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+def check_edge(C, edge):
+    n=len(C)
+    mask_all=(1<<(n-1))-1
+    M={}
+    def add(d,k,v):
+        if k not in d or v<d[k]:
+            d[k]=v
+    def used(a,b):
+        return tuple(sorted((a,b)))==edge
+    for i in range(1,n):
+        M[1<<(i-1),i,used(0,i)]=C[0][i]
+    optimum={}
+    for mask in range(1,mask_all+1):
+        for last in range(1,n):
+            for flag in (False,True):
+                key=(mask,last,flag)
+                if key not in M:
+                    continue
+                z=M[key]
+                if mask==mask_all:
+                    add(optimum,flag or used(last,0),z+C[last][0])
+                for nxt in range(1,n):
+                    bit=1<<(nxt-1)
+                    if not mask&bit:
+                        add(M,(mask|bit,nxt,flag or used(last,nxt)),z+C[last][nxt])
+    need(set(optimum)=={True,False},"both classes reachable")
+    return optimum[True],optimum[False],len(M)
+
+start=clock()
+case_b=Path(sys.argv[1]).read_bytes()
+proof=json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
+locked_b=Path(sys.argv[3]).read_bytes()
+need(sha256(locked_b).hexdigest()==
+     '11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472',
+     'wrong historical lock bytes')
+case=json.loads(case_b); book=json.loads(locked_b)
+need(sha256(case_b).hexdigest()==proof["case_sha256"],'case mismatch')
+rule=[r for r in book['locked_multi_rules'] if r['id']=='multi-04']
+need(len(rule)==1,"missing/duplicate historical rule")
+rule=rule[0]['atoms']
+C=[[0]*case['n'] for _ in range(case['n'])]
+for (u,v),w in zip(case['edge_order'],case['costs_twice']):
+    C[u][v]=C[v][u]=w
+out=[]
+for z in proof['contexts']:
+    e=tuple(z['edge'])
+    fi,fo,sz=check_edge(C,e)
+    need([fi,fo]==[z['inside_optimum_twice'],z['outside_optimum_twice']],
+         'enumeration != independent conditional DP')
+    for name,seen,opt in [('inside_tour',True,fi),('outside_tour',False,fo)]:
+        cyc=z[name]
+        need(set(cyc)==set(range(case['n'])) and len(cyc)==case['n'],'not a tour')
+        legs=[tuple(sorted((a,b))) for a,b in zip(cyc,cyc[1:]+cyc[:1])]
+        need((e in legs)==seen and sum(C[a][b] for a,b in legs)==opt,'bad tour witness')
+    i=case['edge_order'].index(z['edge'])
+    columns={'c18__curvature__degree_max':z['degree_max_ordinal'],
+             'c19__halin19__wheel_graph_opt_tour':z['wheel_ordinal'],
+             'c17__base__knn_rank_min':z['raw_knn_ordinal'],
+             'c17__hyperbolic__geodesic_rank_min':proof['all_edge_hyperbolic_ordinals'][i]}
+    scores=[]
+    for a in rule:
+        L,j=a['left']
+        need(j=='self' and a['op']=='>=', 'unexpected source atom')
+        rhs=0
+        if 'right' in a:
+            R,j=a['right']
+            need(j=='self', 'unexpected source reducer')
+            rhs=columns[R]
+        scores.append(columns[L]-rhs)
+    fired=all(q>=a['cut'] for q,a in zip(scores,rule))
+    need(scores==z['scores'] and fired==z['fires'],'locked rule decision mismatch')
+    out.append(dict(edge=e,inside_twice=fi,outside_twice=fo,dp_states=sz,
+                    locked_rule_scores=scores,fires=fired))
+print(json.dumps(dict(started_utc=start,finished_utc=clock(),
+                      source_rule_sha256=sha256(locked_b).hexdigest(),status='PASS',data=out)))

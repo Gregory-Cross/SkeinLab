@@ -1,0 +1,30 @@
+"""Canonical freeze fixture: Python 3 standard library only."""
+from hashlib import sha256
+from itertools import combinations
+import json
+from random import Random
+from pathlib import Path
+import sys
+
+def fixture():
+    E=tuple(combinations(range(10),2))
+    rng=Random(4501)
+    for _ in range(55):
+        base=[rng.randint(0,20) for e in E]
+    shift=[0]*10  # slot zero; the independent shift stream is not used
+    return dict(original=54,shift_slot=0,n=10,edge_order=[list(e) for e in E],
+                base_costs=base,potential_twice=shift,
+                costs_twice=[2*c+shift[u]+shift[v] for (u,v),c in zip(E,base)],
+                target=[0,6],control=[0,5],
+                historical_expected_optimum=37,
+                historical_pins=dict(schedule="4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+                                     locked_rule="28dab15174caa3fd73d207a4192d1d9b1e5a2f46"))
+
+def canonical(z):
+    return (json.dumps(z,sort_keys=True,separators=(",",":"))+"\n").encode("ascii")
+
+if __name__=="__main__":
+    b=canonical(fixture())
+    with Path(sys.argv[1]).open("xb") as f:
+        f.write(b)
+    print(sha256(b).hexdigest())

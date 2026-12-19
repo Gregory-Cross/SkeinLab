@@ -1,0 +1,422 @@
+"""Exact interval replay of the two frozen Card 0054 contexts.
+
+Endpoint storage: a signed integer counts units of 10**-54.
+Standard library; no floating value participates in any certificate.
+"""
+from datetime import datetime, timezone
+from fractions import Fraction
+from functools import cmp_to_key
+from hashlib import sha256
+from itertools import combinations, permutations
+import json
+from pathlib import Path
+from random import Random
+import sys
+
+S = 10**54
+EPS = S // 10**24
+N = 10
+EDGES = tuple(combinations(range(N), 2))
+FIXTURE_SHA = "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36"
+
+def need(condition, why):
+    if not condition:
+        raise ValueError(why)
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+def ceildiv(a, b):
+    return -((-a) // b)
+
+class B:
+    __slots__ = ('lo', 'hi')
+    def __init__(self, lo, hi):
+        need(type(lo) is int and type(hi) is int and lo <= hi, 'invalid interval')
+        self.lo, self.hi = lo, hi
+
+    def __add__(self, q):
+        return B(self.lo + q.lo, self.hi + q.hi)
+
+    def __neg__(self):
+        return B(-self.hi, -self.lo)
+
+    def __sub__(self, q):
+        return self + (-q)
+
+    def __mul__(self, q):
+        v = tuple(a*b for a in (self.lo,self.hi) for b in (q.lo,q.hi))
+        return B(min(v)//S, ceildiv(max(v), S))
+
+    def div(self, q):
+        need(q.sign() != 0, 'interval denominator includes zero')
+        v = tuple((a*S,b) if b>0 else (-a*S,-b)
+                  for a in (self.lo,self.hi) for b in (q.lo,q.hi))
+        return B(min(a//b for a,b in v), max(ceildiv(a,b) for a,b in v))
+
+    def sq(self):
+        a,b = min(abs(self.lo),abs(self.hi)),max(abs(self.lo),abs(self.hi))
+        return B(a*a//S if self.sign() else 0, ceildiv(b*b, S))
+
+    def sign(self):
+        return 1 if self.lo>0 else -1 if self.hi<0 else 0
+
+    def abs_min(self):
+        return min(abs(self.lo),abs(self.hi)) if self.sign() else 0
+
+    def clamp_min(self, v):
+        return B(max(self.lo,v),max(self.hi,v))
+
+    def enc(self):
+        return [self.lo,self.hi]
+
+def I(v):
+    q = Fraction(v)
+    return B(q.numerator*S//q.denominator,ceildiv(q.numerator*S,q.denominator))
+
+def isum(v):
+    t=I(0)
+    for q in v:
+        t=t+q
+    return t
+
+def imax(v):
+    x=list(v)
+    return B(max(q.lo for q in x),max(q.hi for q in x))
+
+def floor_sqrt(z):
+    need(z>=0,"negative square root")
+    if z==0:
+        return 0
+    x = 1 << ((z.bit_length() + 1)//2)
+    while True:
+        y = (x + z//x)//2
+        if y>=x:
+            need(x*x<=z<(x+1)*(x+1),"integer sqrt postcondition")
+            return x
+        x=y
+
+def root(x):
+    need(x.lo>=0,"negative interval square root")
+    a,b=floor_sqrt(x.lo*S),floor_sqrt(x.hi*S)
+    return B(a,b+int(b*b!=x.hi*S))
+
+_COSH={}
+def cosh_point(x):
+    """At rational grid point x/S: sum through k=48 and bound positive tail."""
+    if x in _COSH:
+        return _COSH[x]
+    need(0<=x<=32*S,'cosh argument out of certified range')
+    if x==0:
+        return I(1)
+    n=48
+    z=B(x,x).sq()
+    term=acc=I(1)
+    for k in range(1,n+1):
+        term=(term*z).div(I((2*k-1)*(2*k)))
+        acc=acc+term
+    first=(term*z).div(I((2*n+1)*(2*n+2)))
+    ratio=z.div(I((2*n+3)*(2*n+4)))
+    tail=first.div(I(1)-ratio)
+    result=B(acc.lo, acc.hi+tail.hi)
+    _COSH[x]=result
+    return result
+
+def cosh(x):
+    need(x.lo>=0,"cosh needs positive-axis monotonicity")
+    return B(cosh_point(x.lo).lo, cosh_point(x.hi).hi)
+
+def inv_cosh_point(y):
+    """Bracket the inverse cosh of an exact grid point y/S."""
+    need(y>=S,"acosh domain")
+    if y==S:
+        return I(0)
+    a,b=0,S
+    while cosh_point(b).lo<=y:
+        b*=2
+    while b-a>EPS:
+        for t in (a+(b-a)//2,a+3*(b-a)//8,a+5*(b-a)//8):
+            q=cosh_point(t)
+            if q.hi<y:
+                a=t
+                break
+            if q.lo>y:
+                b=t
+                break
+        else:
+            raise ValueError("inverse cosh bracket did not separate")
+    return B(a,b)
+
+def acosh(x):
+    return B(inv_cosh_point(x.lo).lo,inv_cosh_point(x.hi).hi)
+
+def inertia(A,t):
+    """Count negative pivots in a symmetric exact Schur elimination."""
+    R=[[q- B(t,t) if i==j else q for j,q in enumerate(row)]
+       for i,row in enumerate(A)]
+    signs=[]
+    n=len(A)
+    for c in range(n):
+        p=R[c][c]
+        if not p.sign():
+            return None
+        signs.append(p.sign())
+        for j in range(c+1,n):
+            z=R[j][c].div(p)
+            for k in range(j,n):
+                R[j][k]=R[j][k]-z*R[c][k]
+                R[k][j]=R[j][k]
+    return signs
+
+def eigen_bracket(A,k):
+    """Eigenvalue at ascending index k, simple, with signed-pivot certificate."""
+    r=S+max(sum(max(abs(q.lo),abs(q.hi)) for q in row) for row in A)
+    lo,hi=-r,r
+    slo,shi=inertia(A,lo),inertia(A,hi)
+    need(slo==[1]*len(A) and shi==[-1]*len(A),"bad outer inertia")
+    while hi-lo>EPS:
+        mid=lo+(hi-lo)//2
+        for t in (mid,lo+3*(hi-lo)//8,lo+5*(hi-lo)//8):
+            s=inertia(A,t)
+            if s is None:
+                continue
+            if s.count(-1)<=k:
+                lo,slo=t,s
+            else:
+                hi,shi=t,s
+            break
+        else:
+            raise ValueError('cannot separate LDL probes at eigenvalue index '+str(k))
+    need(slo.count(-1)==k and shi.count(-1)==k+1,"eigenvalue not certified simple")
+    return B(lo,hi), [slo,shi]
+
+def anchor_eigenvector(A,lam,anchor):
+    """Solve principal subsystem with component anchor fixed to one."""
+    rr=[i for i in range(len(A)) if i!=anchor]
+    W=[[A[i][j]-lam if i==j else A[i][j] for j in rr]+[-A[i][anchor]] for i in rr]
+    for i in range(len(rr)):
+        j=max(range(i,len(rr)),key=lambda j: W[j][i].abs_min())
+        if not W[j][i].sign():
+            return None
+        W[i],W[j]=W[j],W[i]
+        p=W[i][i]
+        W[i]=[v.div(p) for v in W[i]]
+        for j in range(len(rr)):
+            if j!=i:
+                g=W[j][i]
+                W[j]=[q-g*v for q,v in zip(W[j],W[i])]
+    v=[I(1)]*len(A)
+    for i,j in enumerate(rr):
+        v[j]=W[i][-1]
+    return v
+
+def eig(A,k):
+    lam,signs=eigen_bracket(A,k)
+    for anchor in range(len(A)):
+        v=anchor_eigenvector(A,lam,anchor)
+        if v is not None:
+            return lam,v,dict(index=k,bracket=lam.enc(),pivot_signs_lo_hi=signs,anchor=anchor)
+    raise ValueError('no certified nonzero principal minor at eigenbasis selection')
+
+def read_fixture(path):
+    b=Path(path).read_bytes()
+    need(sha256(b).hexdigest()==FIXTURE_SHA,'frozen case byte hash changed')
+    f=json.loads(b)
+    need(f['n']==10 and f['original']==54 and f['shift_slot']==0
+         and f['target']==[0,6] and f['control']==[0,5],'frozen context')
+    need([tuple(e) for e in f['edge_order']]==list(EDGES),'edge ordering')
+    gen=Random(4501)
+    for _ in range(55):
+        costs=[gen.randint(0,20) for e in EDGES]
+    need(f['base_costs']==costs and f['potential_twice']==[0]*N
+         and f['costs_twice']==[2*w for w in costs],'0045 schedule replay')
+    C=[[0]*N for _ in range(N)]
+    for (u,v),w in zip(EDGES,f['costs_twice']):
+        C[u][v]=C[v][u]=w
+    return f,C
+
+def positive_unit(C):
+    p=sorted(C[u][v] for u,v in EDGES if C[u][v]>0)
+    return max(Fraction(1),Fraction(p[(len(p)-1)//2]+p[len(p)//2],2)) if p else Fraction(1)
+
+def hyperbolic(C):
+    unit=positive_unit(C)
+    z=[[I(w).div(I(unit)) for w in row] for row in C]
+    extent=imax([I(1)]+[z[u][v] for u,v in EDGES])
+    arms=[]
+    for f in ('0.35','0.70','1.40'):
+        radius=extent*I(f)
+        A=[[cosh(q.div(radius)) for q in row] for row in z]
+        x=[]
+        es=[]
+        for k in (0,1):
+            lam,v,e=eig(A,k)
+            need(lam.hi<0 or lam.lo>=0,"sign of spatial eigenvalue")
+            norm=root(isum(q.sq() for q in v))
+            mag=root((-lam).clamp_min(0))
+            x.append([q.div(norm)*mag for q in v])
+            es.append(e)
+        T=[root(I(1)+isum(q[i].sq() for q in x)) for i in range(N)]
+        distances={}
+        for u,v in EDGES:
+            g=(T[u]*T[v]-isum(q[u]*q[v] for q in x)).clamp_min(S)
+            distances[u,v]=radius*acosh(g)
+        loss=isum((distances[e]-z[e[0]][e[1]]).sq() for e in EDGES)
+        arms.append((f,radius,es,distances,loss))
+    winners=[i for i,(*_,loss) in enumerate(arms)
+             if all(loss.hi<A[-1].lo for j,A in enumerate(arms) if j!=i)]
+    need(len(winners)==1,'radius-choice stress intervals not strictly ordered')
+    k=winners[0]
+    d=arms[k][-2]
+    tolerance=imax([I(1)]+list(d.values()))*I('0.000000000001')
+    ranks={}
+    margin=[]
+    def dist(a,b):
+        return d[tuple(sorted((a,b)))]
+    for u,v in EDGES:
+        a=[]
+        for x,y in ((u,v),(v,u)):
+            r=0
+            for w in range(N):
+                if w in (x,y):
+                    continue
+                gap=dist(x,w)-dist(x,y)+tolerance
+                need(gap.hi<0 or gap.lo>=0,
+                     'fitted strict rank comparison overlaps tolerance: '+str((x,w,y)))
+                r+=gap.hi<0
+                margin.append(gap.abs_min())
+            a.append(r)
+        ranks[u,v]=a
+    return ranks,dict(normalizing_unit=str(unit),winner=k,
+                      comparison_count=len(margin),
+                      smallest_margin_lo=min(margin),
+                      tolerance=tolerance.enc(),
+                      arms=[dict(multiplier=f,radius=r.enc(),eigenpairs=e,
+                                 sum_squared_error=s.enc(),
+                                 distance=[q.enc() for q in m.values()])
+                            for f,r,e,m,s in arms])
+
+def ordinal(v):
+    n=len(v)
+    return {e:4096*sum(t<v[e] for t in v.values())//(n-1) for e in EDGES}
+
+def mds(C):
+    mean=[Fraction(sum(w*w for w in r),N) for r in C]
+    global_mean=Fraction(sum(mean),N)
+    A=[[I(Fraction(-C[i][j]**2+mean[i]+mean[j]-global_mean,2))
+        for j in range(N)] for i in range(N)]
+    e=eig(A,N-1),eig(A,N-2)
+    need(all(lam.lo>0 for lam,_,_ in e),"top two MDS axes not positive")
+    return e[0][1],e[1][1],[q[-1] for q in e]
+
+def wheel(C):
+    X,Y,cert=mds(C)
+    h=min(range(N),key=lambda i:(sum(C[i]),i))
+    nodes=[i for i in range(N) if i!=h]
+    for shear in (0,1,-1,2,-2,3,-3):
+        V={i:(X[i]-X[h],Y[i]-Y[h]+I(shear)*(X[i]-X[h])) for i in nodes}
+        if all(y.sign() for x,y in V.values()):
+            break
+    else:
+        raise ValueError('no certified MDS half-plane separation')
+    def cmp(i,j):
+        x,y=V[i]
+        a,b=V[j]
+        if y.sign()!=b.sign():
+            return -1 if y.sign()>0 else 1
+        s=(x*b-y*a).sign()
+        need(s!=0,'uncertified MDS angular order')
+        return -s
+    rim=sorted(nodes,key=cmp_to_key(cmp))
+    need(all(cmp(i,j)<0 for i,j in combinations(rim,2)),'inconsistent certified wheel order')
+    pair=lambda a,b:tuple(sorted((a,b)))
+    spokes=[(a,b) for a,b in zip(rim,rim[1:]+rim[:1])]
+    cycle={pair(a,b) for a,b in spokes}
+    tours=[]
+    for a,b in spokes:
+        D=(cycle-{pair(a,b)})|{pair(h,a),pair(h,b)}
+        tours.append((sum(C[u][v] for u,v in D),sorted(D),pair(a,b)))
+    value=min(t[0] for t in tours)
+    wins=[t[1] for t in tours if t[0]==value]
+    needed=[(0,6),(0,5)]
+    need(all(len({e in T for T in wins})==1 for e in needed),
+         'tied source wheel minimum does not determine target membership')
+    # Every wheel tour has exactly N edges, so the ordinal of 1 is fixed.
+    m0=ordinal({e: int(e in wins[0]) for e in EDGES})
+    return m0,dict(eigenpairs=cert,hub=h,shear=shear,rim=rim,cycles=tours,
+                   optimum_twice=value,minimizer_count=len(wins),chosen_edges=wins[0])
+
+def cost_only(C):
+    far={i:max((j for j in range(N) if j!=i),key=lambda j:(C[i][j],j)) for i in range(N)}
+    bad=[e for e in EDGES if far[e[0]]==e[1] and far[e[1]]==e[0]]
+    d=[N-1-sum(i in e for e in bad) for i in range(N)]
+    curvature=ordinal({(u,v): max(d[u],d[v]) for u,v in EDGES})
+    raw=ordinal({(u,v): min(sum(C[i][j]<C[u][v] for j in range(N) if j!=i)
+                           for i in (u,v)) for u,v in EDGES})
+    return raw,curvature,bad
+
+def exact_tours(C, cases):
+    count=0
+    best=None
+    optimal_count=0
+    out={e:[None,None,None,None] for e in cases}
+    for carry in permutations(range(1,N)):
+        if carry[0]>carry[-1]:
+            continue
+        t=(0,)+carry
+        legs=list(zip(t,t[1:]+(0,)))
+        cost=sum(C[a][b] for a,b in legs)
+        count+=1
+        if best is None or cost<best:
+            best,optimal_count=cost,0
+        optimal_count+=cost==best
+        for u,v in cases:
+            e=(u,v)
+            side=int(e in legs or (v,u) in legs)
+            a=out[e]
+            if a[side] is None or cost<a[side]:
+                a[side],a[side+2]=cost,t
+    need(count==181440 and best==74 and optimal_count==1,'historical label replay')
+    return out,dict(optimum_twice=best,minimizer_count=optimal_count,unoriented_tours=count)
+
+def main(fixture):
+    f,C=read_fixture(fixture)
+    contexts=[tuple(f[k]) for k in ('target','control')]
+    hyper,he=hyperbolic(C)
+    hyp=ordinal({e:min(v) for e,v in hyper.items()})
+    knn,curv,bad=cost_only(C)
+    wh,we=wheel(C)
+    targets,te=exact_tours(C,contexts)
+    out=[]
+    for e in contexts:
+        outside,inside,tnot,tin=targets[e]
+        lab='R' if inside<outside else 'E' if outside<inside else 'O'
+        scores=[curv[e]-wh[e],knn[e]-wh[e],hyp[e]]
+        predicate=[a>=b for a,b in zip(scores,(2503,1954,2821))]
+        out.append(dict(edge=e,raw_knn_ordinal=knn[e],degree_max_ordinal=curv[e],
+                        wheel_ordinal=wh[e],hyperbolic_shorter_count=hyper[e],
+                        scores=scores,passes=predicate,fires=all(predicate),
+                        inside_optimum_twice=inside,outside_optimum_twice=outside,
+                        inside_tour=tin,outside_tour=tnot,label=lab))
+    need(out[0]['label']=='R' and out[1]['raw_knn_ordinal']<1954 and not out[1]['fires'],
+         'protected row or frozen control did not reproduce')
+    return dict(endpoint_denominator=S,case_sha256=FIXTURE_SHA,
+                curvature_missing_edges=bad,contexts=out,hyperbolic=he,
+                wheel=we,exact_tour_evidence=te,
+                all_edge_hyperbolic_shorter_counts=[hyper[e] for e in EDGES],
+                all_edge_hyperbolic_ordinals=[hyp[e] for e in EDGES])
+
+if __name__=='__main__':
+    started=clock()
+    try:
+        r=main(sys.argv[1])
+        r.update(started_utc=started,finished_utc=clock())
+        with Path(sys.argv[2]).open('x',encoding='utf-8') as f:
+            json.dump(r,f,indent=2)
+            f.write('\n')
+    except (ValueError,ArithmeticError) as e:
+        print(json.dumps(dict(status='UNRESOLVED',quantity=str(e),started_utc=started,
+                              finished_utc=clock())))
+        raise
+    print(json.dumps(dict(status='PASS',contexts=r['contexts'],started_utc=started,
+                          finished_utc=r['finished_utc'])))
