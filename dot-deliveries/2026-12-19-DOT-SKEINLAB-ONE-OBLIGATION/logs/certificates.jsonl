@@ -1,0 +1,10 @@
+{"avoid":288,"case":"170","certificates":{"B":[4,[[0,6,3,3],[3,6,0,-1]]],"D":[[4,6],4,[[0,3],[3,-1]]]},"edge":[0,3],"force":298,"id":"tsp:5c77929a1e51ccc67dd749d56dd2dd1bda017dfafa73d78ee9d2f897997071a7","prior_band":"B"}
+{"avoid":49,"case":"278","certificates":{"B":[7,[[0,3,3,1],[1,3,0,-1]]],"D":[[3,7],3,[[0,-1],[1,7],[2,1],[4,-1],[5,1],[6,-1],[8,-1]]]},"edge":[0,1],"force":50,"id":"tsp:ecc03fde94dbe6e1343cc22df7caa0c8ebdfb70f28c964640fb06699d7e83d54","prior_band":"B"}
+{"avoid":5,"case":"403","certificates":{"B":[3,[[0,2,3,1],[0,4,1,4],[1,2,0,-1],[1,4,1,4],[2,4,1,4]]]},"edge":[0,1],"force":6,"id":"tsp:be9b02bed4118c7798101ae7872de04293bd7e5bef8e4682d50796aa4f32d9ab","prior_band":"B"}
+{"avoid":7,"case":"457","certificates":{"D":[[0,1],0,[[2,-1],[3,2]]]},"edge":[2,3],"force":8,"id":"tsp:cbb8d626c17adbc7863ef5d2e19cebcddb2ac2be4c8658d85969c6548796200d","prior_band":"B"}
+{"avoid":6,"case":"554","certificates":{"B":[5,[[0,4,0,-1],[3,4,3,0]]],"D":[[4,5],4,[[0,3],[1,0],[2,0],[3,-1]]]},"edge":[0,3],"force":7,"id":"tsp:f7bf01c65de89bbad349f4c88f77cf937326dd89fa819fb5c5d67188d52ff617","prior_band":"B"}
+{"avoid":13,"case":"363","certificates":{"D":[[1,3],1,[[2,4],[4,-1]]]},"edge":[2,4],"force":16,"id":"tsp:70c63a058365734fbfc3413ad8a0bd0e17653a6c825a68c51446b76869cb5cbb","prior_band":"D"}
+{"avoid":8,"case":"435","certificates":{"D":[[0,1],0,[[2,-1],[3,2]]]},"edge":[2,3],"force":9,"id":"tsp:c652cfdc821decdb0ac11fd006f9fd37a5257cf4ce9eecdad8048a3f3ec80f47","prior_band":"D"}
+{"avoid":263,"case":"617","certificates":{"D":[[1,11],1,[[4,-1],[8,4]]]},"edge":[4,8],"force":266,"id":"tsp:0fee1b5b73912266ddee47a6c6bc48478c0829cec4432ed153a0eaaf5b724d2e","prior_band":"D"}
+{"avoid":12,"case":"647","certificates":{"D":[[4,8],4,[[0,-1],[3,0]]]},"edge":[0,3],"force":14,"id":"tsp:d2b9997166e2ef4eec64260523ef345bd4dc195f1b29332938467242fa2c98e2","prior_band":"D"}
+{"avoid":6,"case":"547","certificates":{"B":[5,[[1,3,0,-1],[1,4,3,2],[2,3,3,1],[2,4,0,-1],[3,4,0,-1]]]},"edge":[1,2],"force":7,"id":"tsp:acc26ede430752161253abbe200b2b0bc6cb78d56f501a61588728daea69cee0","prior_band":"multi"}

@@ -1,0 +1,116 @@
+{
+  "certified": {
+    "B": {
+      "B": 4,
+      "D": 4,
+      "both": 3,
+      "union": 5
+    },
+    "D": {
+      "D": 4,
+      "both": 0,
+      "union": 4
+    },
+    "multi": {
+      "B": 1,
+      "both": 0,
+      "union": 1
+    }
+  },
+  "cohort": {
+    "B": 18,
+    "D": 26,
+    "multi": 348,
+    "protected": 6484
+  },
+  "owner_rule_no_random_baseline": true,
+  "per_certificate_shape": {
+    "B_with_four_leaf": 5,
+    "D_with_four_leaf": 8
+  },
+  "plan_setup_ns": 1074013,
+  "protected_optional": 3052,
+  "protected_required": 3432,
+  "reasons": {
+    "B": {
+      "B_blocked-pair": 14,
+      "D_marked-branches": 5,
+      "D_no-single-mark": 9
+    },
+    "D": {
+      "B_blocked-pair": 5,
+      "B_over-two-pairs": 21,
+      "D_marked-branches": 22
+    },
+    "multi": {
+      "B_blocked-pair": 17,
+      "B_over-two-pairs": 330,
+      "D_no-single-mark": 348
+    },
+    "protected": {
+      "B_blocked-pair": 466,
+      "B_over-two-pairs": 5736,
+      "B_size": 282,
+      "D_marked-branches": 519,
+      "D_no-single-mark": 5965
+    }
+  },
+  "remaining_excluded_gap_hist": {
+    "1": 263,
+    "10": 3,
+    "11": 3,
+    "12": 3,
+    "14": 2,
+    "17": 2,
+    "2": 32,
+    "20": 1,
+    "21": 1,
+    "3": 23,
+    "4": 10,
+    "5": 14,
+    "6": 7,
+    "7": 5,
+    "8": 6,
+    "9": 7
+  },
+  "search_and_check_ns": {
+    "B": {
+      "B_check": 1891310,
+      "B_search": 8149238,
+      "D_check": 4971077,
+      "D_search": 13951008
+    },
+    "D": {
+      "B_search": 5637154,
+      "D_check": 6033360,
+      "D_search": 30841451
+    },
+    "multi": {
+      "B_check": 707112,
+      "B_search": 232449809,
+      "D_search": 79054068
+    },
+    "protected": {
+      "B_search": 3219522642,
+      "D_search": 1101072159
+    }
+  },
+  "work": {
+    "B": {
+      "B_K_calls": 120,
+      "D_K_calls": 151
+    },
+    "D": {
+      "B_K_calls": 31,
+      "D_K_calls": 426
+    },
+    "multi": {
+      "B_K_calls": 160,
+      "D_K_calls": 0
+    },
+    "protected": {
+      "B_K_calls": 3338,
+      "D_K_calls": 6957
+    }
+  }
+}

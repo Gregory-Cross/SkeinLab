@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "card": "0014",
+  "sealed": "2026-12-18T18:57:55.223511-06:00",
+  "files": [
+    {
+      "path": "FREEZE.md",
+      "bytes": 3369,
+      "sha256": "d8f69261759aa1fe803651fdcbbb8007eef9a2088fbd59e5b9ccd7f686033ad2"
+    },
+    {
+      "path": "GRAMMAR.md",
+      "bytes": 8265,
+      "sha256": "f0cb2b5759138594413a68ebe70c8f5e93cc9d36937b8e6687e78383d14a4d60"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 2494,
+      "sha256": "8587e758794cb5ad819e4bf6b4d4d56041eaa0bcbeb637831f8ba3da8992da33"
+    },
+    {
+      "path": "INPUT_BINDINGS.json",
+      "bytes": 1341,
+      "sha256": "7134144dc261c6323851b3fa72f7fcee4baa8edbf8bf4f4453172a8ade525fa8"
+    },
+    {
+      "path": "OPEN-EDGES.md",
+      "bytes": 2444,
+      "sha256": "45812df6678832514cd50b2e86948c5fa78d92a9ce5ac1145bbcb10fa292f878"
+    },
+    {
+      "path": "RESULTS.md",
+      "bytes": 4564,
+      "sha256": "1851074ed943a2d5e58cdd9d5a1df6107d80ea0d0445cac672c3906c938d32dd"
+    },
+    {
+      "path": "logs/certificate-replay.txt",
+      "bytes": 108,
+      "sha256": "d8972155d254b192257aacaf048f32ca83961dc143cfc5ea4a7217cecac10e00"
+    },
+    {
+      "path": "logs/certificates.jsonl",
+      "bytes": 2093,
+      "sha256": "b6600608ecc6ebf05743254139a74298bd63378a5e1cc55bddeb635f0c0f93db"
+    },
+    {
+      "path": "logs/frontier.tsv",
+      "bytes": 57676,
+      "sha256": "b30ca9b42bf1e675c118a3786f95544639b3f49c0c4a3d2332a6e09c5c79638e"
+    },
+    {
+      "path": "logs/guards-replay.txt",
+      "bytes": 160,
+      "sha256": "c2334bac0870a76afa95884db3aa8a36776fb78f5778e64891936b781df73087"
+    },
+    {
+      "path": "logs/guards.txt",
+      "bytes": 6110,
+      "sha256": "84898bdd0826c35faf5b72a21dfbbd2143540e1237ddc1a274294890af4745fc"
+    },
+    {
+      "path": "logs/mutations.txt",
+      "bytes": 1039,
+      "sha256": "64a9ef5e5fd2bae9a5d2dfc1ae71f5e54c5683f438329932d4c995bee448262d"
+    },
+    {
+      "path": "logs/outcomes.json",
+      "bytes": 2023,
+      "sha256": "ebe6a42bfe548ef7d6ff70f2d1a0a1619dde23bee40fe8e73bbd67b91eae8740"
+    },
+    {
+      "path": "logs/remaining.tsv",
+      "bytes": 56357,
+      "sha256": "43678cd938c19f2c7e66470ce4cb6a1fd4107cf4e8191ae707f86f69969784d8"
+    },
+    {
+      "path": "logs/run.txt",
+      "bytes": 1026,
+      "sha256": "ccf7101ce1edf0c9a8fcc5746fe0fd2fcdcf5c98bbe8b16639936cac54241588"
+    },
+    {
+      "path": "logs/source-binding.txt",
+      "bytes": 1119,
+      "sha256": "dbf008381686f3f611b53ba717588180a46c509367b476a96faf77a645ad3662"
+    },
+    {
+      "path": "logs/stdout.txt",
+      "bytes": 1469,
+      "sha256": "4a0c8bcb9c1f6790bf3680dc1f01578a4dd302e4de9bd88c6dc680d1eec8532f"
+    },
+    {
+      "path": "postimage/skeinlab/one_obligation.py.txt",
+      "bytes": 4651,
+      "sha256": "660b3a87c8485d3f5bd19fa32d66af084b71db6e8f9c2b368c969025c802d38c"
+    },
+    {
+      "path": "postimage/skeinlab/one_obligation_check.py.txt",
+      "bytes": 6064,
+      "sha256": "f08cda8d29c92c00562aae5fb78cba038897c47560b8ecb956c27fbc966dfbbc"
+    },
+    {
+      "path": "postimage/tests/test_one_obligation.py.txt",
+      "bytes": 3979,
+      "sha256": "ee7289dc0ab43cd65b714595a48d782d01d78ea98012d8da29f512224949dd12"
+    },
+    {
+      "path": "scripts/measure.py.txt",
+      "bytes": 6001,
+      "sha256": "b24ac9db61d413f98a36d24360b261cabe1205418e9df74e9877c381da9aad0d"
+    },
+    {
+      "path": "scripts/mutate.py.txt",
+      "bytes": 1539,
+      "sha256": "dc59ad25b440b5a1dd89f9bc0f156c631f3eaf490e3ec81b52ced4cf381736a4"
+    }
+  ]
+}

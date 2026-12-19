@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "card": "0014",
+  "host": "acer1",
+  "inputs": [
+    {
+      "file": "2026-12-19-CLAUDE-A-DOT-CARD-0013/OUTPUT_BINDINGS.json",
+      "sha256": "282863264a2b91a1063da84727543f348b8d7c848d741d75697700e3f08f3492",
+      "verified_members": 2
+    },
+    {
+      "file": "2026-12-19-CLAUDE-SKEINREV-DOT-EXCHANGE-REVIEW/OUTPUT_BINDINGS.json",
+      "sha256": "f2452de636f3ff4d5a24765b66744b3cbe2888285ddaad8e175368861a82fda5",
+      "verified_members": 16
+    },
+    {
+      "file": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "parents": [
+    {
+      "commit": "2f37d08607f0de8b8e63d7d0fac475b9612f90db",
+      "sha256": "56895c805a22e4dbae255f9dc398bfaffdaf582477e9b229cb22e0cb0e96a5e9",
+      "members": 22
+    },
+    {
+      "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "sha256": "0ea87cdeac827080abf341d2ea2d999841eb7e8ae11a0aa3c605784f4e793790",
+      "members": 19
+    }
+  ],
+  "data": {
+    "commit": "986fabba382541a142f3b2c0cd36958b99de8cd7",
+    "source": "Four public B1 blobs independently rehashed by pinned 0012 corpus loader. See its FILES record. No held-out content read."
+  },
+  "grammar": "3fab7a90c51860a6892cbd9352c43db66f9554df",
+  "freeze": "b784cfeacf6bcc2245dc49f4e57888a98f4ba505"
+}

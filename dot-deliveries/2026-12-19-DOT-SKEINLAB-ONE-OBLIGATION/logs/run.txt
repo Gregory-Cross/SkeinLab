@@ -1,0 +1,11 @@
+grammar=3fab7a90c51860a6892cbd9352c43db66f9554df time=2026-12-18T18:54:26-06:00 parent=2f37d08607f0de8b8e63d7d0fac475b9612f90db tree=0ffd02d8edaa640afecb148b245cbbed6b5189e3
+freeze=b784cfeacf6bcc2245dc49f4e57888a98f4ba505 time=2026-12-18T18:56:29-06:00 parent=3fab7a90c51860a6892cbd9352c43db66f9554df tree=78e60c7c29fb7731a60946109e9fb877e3a22454
+f0cb2b5759138594413a68ebe70c8f5e93cc9d36937b8e6687e78383d14a4d60  delivery/GRAMMAR.md
+d8f69261759aa1fe803651fdcbbb8007eef9a2088fbd59e5b9ccd7f686033ad2  delivery/FREEZE.md
+b24ac9db61d413f98a36d24360b261cabe1205418e9df74e9877c381da9aad0d  delivery/scripts/measure.py.txt
+Python 3.13.5
+git version 2.56.1
+comparison_start=2026-12-18T18:56:49-06:00
+Initialization exit 1: pinned 0012 helper imports both prior inert postimages, not yet materialized in scratch. No cohort predictions computed or emitted. Copied the two exact pinned 0012 postimages to scratch, no freeze/source changes; restarted.
+comparison_restart=2026-12-18T18:57:01-06:00
+comparison_end=2026-12-18T18:57:06-06:00
