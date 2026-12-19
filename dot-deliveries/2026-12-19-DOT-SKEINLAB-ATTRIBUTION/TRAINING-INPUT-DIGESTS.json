@@ -1,0 +1,15 @@
+{
+  "claim": "SOURCE",
+  "edge_rows": 375180,
+  "files": {
+    "base/study/dev/X.npy": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "base/study/dev/cost-matrices.jsonl.gz": "e211a52e3999198b21c82704bd52baf55554fd8065c9239a6f24dfea39f75664",
+    "base/study/dev/targets.npy": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+    "dev_t/X_T.npy": "81afff3c8f38341c7d823b0fe161ba55bee9e818aa2b2d1c182095a46ca10091",
+    "dev_t/roster.json": "e56096533399e5f425b5a94917a09eee7c4c4e18b315a282e3ab502d87a5e527"
+  },
+  "independent_small_cost_controls": 15,
+  "same_development": 6360,
+  "timing_index_note": "Regenerated timing-bearing index is not a normative input byte pin; the original X, cost matrices and targets match exactly.",
+  "verified_target_rows": 375180
+}

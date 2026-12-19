@@ -1,0 +1,461 @@
+"""Conditional Card 0027 symbolic falsifier. No operation runs on import.
+
+Propose only from salt-25001 outer development learning graphs. A second
+invocation consumes a separately confirmed public candidate+seed lock and a
+deduplication ledger. All row-level refutations and graphs remain private.
+"""
+import argparse
+from collections import Counter
+from fractions import Fraction
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+
+import model27
+
+SALT = 25001
+TARGETS = ("excluded", "optional")
+SUPPORTED = {"excluded": "original cheap-open", "optional": "original cheap-open; in some exact optimum"}
+SIZES = (8, 10, 12, 14)
+FRESH_FAMILIES = (("id", "uniform"), ("id", "road"), ("id", "tie-rich"), ("id", "nonmetric"),
+                  ("annulus", "annulus"), ("ripple", "ripple"), ("checkerboard", "checkerboard"))
+FRESH_PER_CELL = 16
+CHUNK = 2048
+MIN_ROWS, MIN_GRAPHS = 12, 4
+CANDIDATE_NAME = "SYMBOLIC-CANDIDATES.json"
+
+
+def hexstring(s, n):
+    return isinstance(s, str) and len(s) == n and all(c in "0123456789abcdef" for c in s)
+
+
+def digest(p):
+    h = sha256()
+    with Path(p).open("rb") as f:
+        while b := f.read(1 << 20):
+            h.update(b)
+    return h.hexdigest()
+
+
+def json_read(p):
+    return json.loads(Path(p).read_text(encoding="utf-8"))
+
+
+def json_new(p, obj):
+    with Path(p).open("x", encoding="utf-8") as f:
+        json.dump(obj, f, sort_keys=True, indent=2, allow_nan=False)
+        f.write("\n")
+
+
+def jsonline(f, obj):
+    f.write(json.dumps(obj, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n")
+
+
+def gate_facts(id_gate, annulus_gate):
+    pools = [json_read(id_gate), json_read(annulus_gate)]
+    report = {}
+    for t in TARGETS:
+        common = []
+        for s in model27.SALTS:
+            checks = []
+            for q, pool, slice_ in zip(pools, ("id", "annulus"), ("gate", "all"), strict=True):
+                row = q[t].get(str(s))
+                if row is None:
+                    raise ValueError("missing primary contrast row")
+                if (row["pool"], row["slice"], row["salt"], row["contrast"], row["arm"],
+                    row["reference"], row["target"]) != (pool, slice_, s, "F|S", "CTSF", "CTS", t):
+                    raise ValueError("wrong target, cohort or contrast for symbolic gate")
+                dd, lo = row["delta"], row["low"]
+                passed = dd is not None and lo is not None and dd >= .01 and lo > 0
+                if bool(row["clears"]) != passed:
+                    raise ValueError("inconsistent exact gate rule")
+                checks.append(passed)
+            if all(checks):
+                common.append(s)
+        if len(common) >= 4:
+            report[t] = common
+    return report
+
+
+def batches(rows):
+    for b in range(0, len(rows), CHUNK):
+        yield slice(b, min(len(rows), b + CHUNK))
+
+
+def f_covariance(x, rows, yy, ww, cols):
+    """Population covariance after standardising each nonconstant atom."""
+    mean = np.zeros(len(cols))
+    low, high = np.full(len(cols), np.inf), np.full(len(cols), -np.inf)
+    target_mean = ww @ yy
+    for part in batches(rows):
+        a = np.asarray(x[rows[part], :][:, cols], dtype=np.float64)
+        if not np.isfinite(a).all():
+            raise ValueError("nonfinite discovery input")
+        mean += ww[part] @ a
+        low, high = np.minimum(low, a.min(axis=0)), np.maximum(high, a.max(axis=0))
+    var, cov = np.zeros(len(cols)), np.zeros(len(cols))
+    for part in batches(rows):
+        z = np.asarray(x[rows[part], :][:, cols], dtype=np.float64) - mean
+        var += ww[part] @ np.square(z)
+        cov += (ww[part] * (yy[part] - target_mean)) @ z
+    if np.any(var[high > low] <= 0):
+        raise ValueError("nonconstant atom has invalid variance")
+    ans = [(j, float(cov[k] / np.sqrt(var[k]))) for k, j in enumerate(cols) if high[k] > low[k]]
+    return sorted(ans, key=lambda p: (-abs(p[1]), p[0]))[:6]
+
+
+def pull(x, rows, cols):
+    ans = np.empty((len(rows), len(cols)), dtype=np.float32)
+    for part in batches(rows):
+        ans[part] = x[rows[part], :][:, cols]
+    if not np.isfinite(ans).all():
+        raise ValueError("nonfinite discovery atom/guard")
+    return ans
+
+
+def quartiles(col):
+    """Three un-interpolated order statistics; duplicates produce one cutoff."""
+    take = [(len(col) - 1) * k // 4 for k in (1, 2, 3)]
+    a = np.partition(col, take)
+    return sorted(set(map(float, a[take])))
+
+
+def literal(j, name, op, cutoff):
+    return dict(index=j, column=name, op=op, cutoff_hex=cutoff.hex())
+
+
+def match(a, lit):
+    cut = float.fromhex(lit["cutoff_hex"])
+    if lit["op"] == "<=":
+        return a <= cut
+    if lit["op"] == ">":
+        return a > cut
+    raise ValueError("non-grammar relation")
+
+
+def clauses(x, y, w, names, blocks, graph, candidates):
+    cols = [k for k, _ in candidates] + [k for k, b in enumerate(blocks) if b in ("C", "T")]
+    views = pull(x, graph["rows"], cols)
+    yy, gid = (y == 1), graph["index"]
+    rules = []
+    guards = []
+    for p, j in enumerate(cols[len(candidates):], len(candidates)):
+        col = views[:, p]
+        if np.min(col) == np.max(col):
+            continue
+        for cut in quartiles(col):
+            for op in ("<=", ">"):
+                g = literal(j, names[j], op, cut)
+                guards.append((g, match(col, g)))
+    for p, (j, covariance) in enumerate(candidates):
+        col = views[:, p]
+        best = None
+        for cut in quartiles(col):
+            for op in ("<=", ">"):
+                base = literal(j, names[j], op, cut)
+                keep = match(col, base)
+                idx = np.flatnonzero(keep)
+                lhit, lgid = yy[idx], gid[idx]
+                if len(idx) < MIN_ROWS or not lhit.any() or len(np.unique(lgid)) < MIN_GRAPHS:
+                    continue
+                for guard, bits in ((None, None), *guards):
+                    active = slice(None) if bits is None else bits[idx]
+                    hit = lhit[active]
+                    n, pos = len(hit), int(hit.sum())
+                    if n < MIN_ROWS or not pos:
+                        continue
+                    score0 = Fraction(n - pos, n)
+                    if best is not None and score0 > best[0][0]:
+                        continue
+                    gs = len(np.unique(lgid[active]))
+                    if gs < MIN_GRAPHS:
+                        continue
+                    terms = [base] if guard is None else [base, guard]
+                    key = (score0, -gs, -n, len(terms),
+                           tuple((v["index"], v["op"], float.fromhex(v["cutoff_hex"])) for v in terms))
+                    if best is None or key < best[0]:
+                        best = (key, terms, idx[active], gs)
+        if best is not None:
+            _, terms, hits, gs = best
+            rules.append((dict(terms=terms, atom_covariance=covariance, development_support_edges=len(hits),
+                               development_support_graphs=gs, development_refutations=int((~yy[hits]).sum()),
+                               development_support_graph_weight=float(w[hits].sum())), hits, views, cols))
+    return rules
+
+
+def priced_opt(C, edge, force):
+    """Independent integer suffix DP, with reconstructed tour and its exact price."""
+    n = len(C)
+    if any(type(c) is not int or c < 0 or c > 10**12 for row in C for c in row):
+        raise ValueError("integer cost envelope")
+    if not 4 <= n <= 18 or any(len(row) != n for row in C) or any(
+        C[i][j] != C[j][i] or i == j and C[i][j] != 0 for i in range(n) for j in range(n)
+    ):
+        raise ValueError("bad symmetric cost matrix")
+    root, endpoint = edge
+    if not (0 <= root < endpoint < n):
+        raise ValueError("noncanonical target edge")
+    allmask = (1 << n) - 1
+    inf = n * 10**12 + 1
+
+    def forbidden(a, b):
+        return not force and (a == root and b == endpoint or a == endpoint and b == root)
+
+    @lru_cache(maxsize=None)
+    def suffix(a, left):
+        if not left:
+            return inf if forbidden(a, root) else C[a][root]
+        best = inf
+        remain = left
+        while remain:
+            bit = remain & -remain
+            remain ^= bit
+            b = bit.bit_length() - 1
+            if not forbidden(a, b):
+                best = min(best, C[a][b] + suffix(b, left ^ bit))
+        return best
+
+    left = allmask ^ (1 << root)
+    tour = [root, endpoint] if force else [root]
+    if force:
+        left ^= (1 << endpoint)
+    tail = suffix(tour[-1], left)
+    opt = tail + (C[root][endpoint] if force else 0)
+    if opt >= inf:
+        raise AssertionError("complete graph unexpectedly infeasible")
+    while left:
+        a = tour[-1]
+        for b in range(n):
+            bit = 1 << b
+            if left & bit and not forbidden(a, b) and C[a][b] + suffix(b, left ^ bit) == tail:
+                left ^= bit
+                tail -= C[a][b]
+                tour.append(b)
+                break
+        else:
+            raise AssertionError("witness reconstruction failed")
+    suffix.cache_clear()
+    cycle = list(zip(tour, tour[1:] + tour[:1], strict=True))
+    if (set(tour) != set(range(n)) or len(tour) != n or
+        sum(C[a][b] for a, b in cycle) != opt or
+        any(tuple(sorted((a, b))) == edge for a, b in cycle) != force):
+        raise AssertionError("bad reconstructed conditional witness")
+    return dict(price=opt, tour=tour)
+
+
+def witness(C, xy, edge, expected, truth, evidence):
+    h, z = priced_opt(C, edge, True), priced_opt(C, edge, False)
+    inc, out = h["price"], z["price"]
+    label = 0 if inc > out else 2 if out > inc else 1
+    if label != expected or min(inc, out) != truth:
+        raise AssertionError("independent conditional optimum disagrees with exact DP")
+    return dict(cost=C, native_chart=xy, edge=edge, included=h, excluded=z, exact_label=label,
+                opt=truth, antecedent=evidence)
+
+
+def dev_case(meta):
+    import data27
+    g = data27.generate25
+    C, xy = g.generate(g.DEV_SEED, "dev", meta["family"], meta["n"], meta.get("i", meta.get("index")))
+    if data27.run25._case_id(C) != meta["id"]:
+        raise AssertionError("development witness graph does not match verified roster")
+    return C, xy, data27.labels25.label(C)
+
+
+def training_views(path, tie_path):
+    """Get mmap target views; the extractor never materialises held-out labels."""
+    meta = json_read(path / "index.json")
+    x = np.load(path / "X.npy", mmap_mode="r", allow_pickle=False)
+    y = np.load(path / "targets.npy", mmap_mode="r", allow_pickle=False)
+    tie = np.load(tie_path, mmap_mode="r", allow_pickle=False)
+    names = meta["names"] + list(model27.TIE_EXTRAS)
+    targets = tuple(meta.get("targets", model27.ORIGINAL_TARGETS))
+    if (len(names) != len(set(names)) or x.shape != (meta["rows"], 1000) or
+        tie.dtype != np.float32 or tie.shape != (len(x), len(model27.TIE_EXTRAS)) or
+        set(targets) != set(model27.TARGETS) or y.shape != (len(x), len(targets))):
+        raise ValueError("development corpus/schema mismatch")
+    cases = [dict(r, lo=r["start"], hi=r["end"]) for r in meta["groups"]]
+    model27.validate_cases(cases, len(x))
+    return model27.JoinedDev(x, tie), dict(zip(targets, (y[:, j] for j in range(len(targets))),
+                                               strict=True)), names, cases
+
+
+def propose(args):
+    passing = gate_facts(args.id_gate, args.annulus_gate)
+    if not passing:
+        raise ValueError("zero qualifying targets: do not inspect training features or run symbolic tier")
+    x, yy, names, cases = training_views(args.dev, args.ties)
+    blocks = model27.read_blocks(args.blocks, names)
+    train, held = model27.split(cases, list(range(len(cases))), SALT, "outer")
+    if set(train).intersection(held) or len(train) + len(held) != len(cases):
+        raise AssertionError("wrong symbolic training scope")
+    cends = [m["hi"] for m in cases]
+    report = dict(schema="card-0027-symbolic-1", salt=SALT, train_graphs=len(train), outer_nonlearning_graphs_used=0,
+                  train_graph_ids_sha256=sha256("\n".join(cases[j]["id"] for j in train).encode()).hexdigest(),
+                  code_sha256=digest(__file__), blocks_sha256=digest(args.blocks),
+                  gate_inputs={"id": digest(args.id_gate), "annulus": digest(args.annulus_gate)},
+                  eligible_targets=passing, candidates=[])
+    with gzip.open(args.refutations, "xt", encoding="utf-8") as ref:
+        for target in TARGETS:
+            if target not in passing:
+                continue
+            yy0 = yy[target]
+            ix, y, w = model27.training_rows(yy0, cases, train)
+            graph = dict(rows=ix, index=np.searchsorted(cends, ix, side="right"))
+            cand = f_covariance(x, ix, y, w, [j for j, b in enumerate(blocks) if b == "F"])
+            for j, (r, matched, v, cols) in enumerate(clauses(x, y, w, names, blocks, graph, cand), 1):
+                r.update(rule=f"{target}-{j:02d}", target=target, domain=SUPPORTED[target], conclusion=1)
+                report["candidates"].append(r)
+                for k, i in enumerate(matched[y[matched] == 0]):
+                    meta = cases[graph["index"][i]]
+                    ei = int(ix[i]) - meta["lo"]
+                    e = tuple(combinations(range(meta["n"]), 2))[ei]
+                    raw = [float(v[i, cols.index(t["index"])]).hex() for t in r["terms"]]
+                    row = dict(rule=r["rule"], case=meta["id"], family=meta["family"], n=meta["n"],
+                               edge=e, eligible_label=0, antecedent_hex=raw)
+                    if k == 0:
+                        C, xy, tr = dev_case(meta)
+                        expected = tr["labels"][ei]
+                        if expected not in ((1, 2) if target == "excluded" else (2,)):
+                            raise AssertionError("development target marker disagrees with exact label")
+                        row["independent_witness"] = witness(C, xy, e, expected, tr["opt"], raw)
+                    jsonline(ref, row)
+    report["private_dev_refutations_sha256"] = digest(args.refutations)
+    json_new(args.proposal, report)
+
+
+def verify_launch(a):
+    p = json_read(a.proposal)
+    launch = json_read(a.lock)
+    if not hexstring(launch.get("commit"), 40):
+        raise ValueError("confirmed public candidate commit required")
+    expected = {"SYMBOLIC-CANDIDATES.json": digest(a.proposal), "SYMBOLIC-PROTOCOL.md": digest(a.protocol),
+                "SYMBOLIC-SEED.sha256": digest(a.seed_commitment), "symbolic27.py.txt": digest(__file__)}
+    if launch.get("files") != expected or p.get("code_sha256") != expected["symbolic27.py.txt"]:
+        raise ValueError("locked symbolic candidate/protocol/code changed")
+    if p.get("schema") != "card-0027-symbolic-1" or p.get("salt") != SALT:
+        raise ValueError("wrong symbolic proposal schema")
+    eligible = p["eligible_targets"]
+    if not eligible or not set(eligible) <= set(TARGETS) or any(
+        len(set(s)) < 4 or not set(s) <= set(model27.SALTS) for s in eligible.values()
+    ):
+        raise ValueError("candidate manifest does not bind a qualifying gate")
+    seen = json_read(a.used_fingerprints)
+    if (launch.get("used_fingerprints_sha256") != digest(a.used_fingerprints) or
+        len(seen) < 6360 or len(seen) != len(set(seen)) or not all(hexstring(z, 64) for z in seen)):
+        raise ValueError("incomplete or altered confirmed used-graph fingerprint ledger")
+    commitment = Path(a.seed_commitment).read_text(encoding="ascii").strip()
+    if not hexstring(commitment, 64):
+        raise ValueError("bad fresh symbolic commitment")
+    if not p["candidates"]:
+        raise ValueError("no supported candidates: no fresh input required")
+    return p, launch, set(seen), commitment
+
+
+def fresh(a):
+    p, launch, seen, commitment = verify_launch(a)
+    import data27
+    rows = p["candidates"]
+    names, blocks = data27.NAMES, model27.read_blocks(a.blocks, list(data27.NAMES))
+    if p["blocks_sha256"] != digest(a.blocks):
+        raise ValueError("symbolic candidate block map changed")
+    ids = [r["rule"] for r in rows]
+    by_target = Counter(r["target"] for r in rows)
+    if len(ids) != len(set(ids)) or not set(by_target) <= set(p["eligible_targets"]) or max(by_target.values()) > 6:
+        raise ValueError("rule roster violates qualifying target or six-rule cap")
+    for r in rows:
+        terms = r["terms"]
+        if r["conclusion"] != 1 or r["domain"] != SUPPORTED[r["target"]] or len(terms) not in (1, 2):
+            raise ValueError("bad symbolic consequent, eligibility or grammar")
+        for k, t in enumerate(terms):
+            i = t["index"]
+            if (type(i) is not int or not 0 <= i < len(names) or t["column"] != names[i] or
+                blocks[i] not in ("F" if k == 0 else "CT") or
+                t["op"] not in ("<=", ">") or not np.isfinite(float.fromhex(t["cutoff_hex"]))):
+                raise ValueError("literal not in frozen symbolic grammar")
+    raw = Path(a.token).read_bytes()   # First access after lock and grammar checks.
+    if len(raw) != 65 or raw[-1:] != b"\n" or not hexstring(raw[:64].decode("ascii"), 64):
+        raise ValueError("wrong seed token encoding")
+    if sha256(raw).hexdigest() != commitment:
+        raise ValueError("symbolic reveal token does not match public commitment")
+    seed = "skein-27-post-candidate-v1:" + raw[:64].decode("ascii")
+    stats = {j: Counter() for j in ids}
+    checks = {}
+    counts = Counter()
+    a.out.mkdir(exist_ok=False, parents=True)
+    cases_p, fals_p = a.out / "SYMBOLIC-FRESH-REPLAY.jsonl.gz", a.out / "SYMBOLIC-FRESH-REFUTATIONS.jsonl.gz"
+    with gzip.open(cases_p, "xt", encoding="utf-8") as replay, gzip.open(fals_p, "xt", encoding="utf-8") as fals:
+        for pool, family in FRESH_FAMILIES:
+            for n in SIZES:
+                for j in range(FRESH_PER_CELL):
+                    counts[family, n, "scheduled"] += 1
+                    C, xy = data27._generate(seed, pool, family, n, j)
+                    fp = data27.generate25.fingerprint(C)
+                    case = data27.run25._case_id(C)
+                    roster = dict(case=case, fingerprint=fp, family=family, n=n, index=j)
+                    if fp in seen:
+                        counts[family, n, "dedup"] += 1
+                        jsonline(replay, dict(roster, skipped="fingerprint collision"))
+                        continue
+                    counts[family, n, "admitted"] += 1
+                    seen.add(fp)
+                    x, hard, _, _ = data27._case(C, xy)
+                    truth = data27.labels25.label(C)
+                    label = np.asarray(truth["labels"], dtype=np.int8)
+                    if len(label) != len(hard) or not np.isin(label, (0, 1, 2)).all() or np.any(label[~hard] != 0):
+                        raise ValueError("bad exact labels or cheap replay claimed a protected edge")
+                    if j == 0 and n == 8 and data27.labels25.exhaustive(C) != truth:
+                        raise AssertionError("independent anchored permutation oracle disagreed")
+                    edges = tuple(combinations(range(n), 2))
+                    hits = {}
+                    for rule in rows:
+                        rn, t = rule["rule"], rule["target"]
+                        elig = hard if t == "excluded" else (hard & (label > 0))
+                        good = (label == (0 if t == "excluded" else 1))
+                        matched = elig.copy()
+                        for lit in rule["terms"]:
+                            matched &= match(x[:, lit["index"]], lit)
+                        si = np.flatnonzero(matched)
+                        bad = np.flatnonzero(matched & ~good)
+                        stats[rn].update({"eligible_edges": int(elig.sum()), "matched_edges": len(si),
+                                          "matched_graphs": int(len(si) > 0), "refuted_edges": len(bad),
+                                          "refuted_graphs": int(len(bad) > 0)})
+                        hits[rn] = list(map(int, si))
+                        for i in bad:
+                            raw = [float(x[i, v["index"]]).hex() for v in rule["terms"]]
+                            jsonline(fals, dict(roster, rule=rn, edge=edges[i], exact_label=int(label[i]),
+                                                antecedent_hex=raw))
+                            if rn not in checks:
+                                checks[rn] = dict(roster, **witness(C, xy, edges[i], int(label[i]), truth["opt"], raw))
+                    jsonline(replay, dict(roster, cost=C, native_chart=xy,
+                                          hard=hard.tolist(), matches=hits, **truth))
+    first = a.out / "SYMBOLIC-EXACT-WITNESSES.json"
+    json_new(first, checks)
+    result = dict(status="Falsification only; survival or zero matches establishes no proof.",
+                  remote_candidate_commit=launch["commit"], candidate_sha256=digest(a.proposal), number_scheduled=
+                  len(FRESH_FAMILIES) * len(SIZES) * FRESH_PER_CELL,
+                  by_family_n=[[f, n, k, v] for (f, n, k), v in sorted(counts.items())],
+                  by_rule=stats, private_sha256={f.name: digest(f) for f in (cases_p, fals_p, first)})
+    json_new(a.out / "SYMBOLIC-RESULTS.json", result)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    tasks = parser.add_subparsers(dest="operation", required=True)
+    p = tasks.add_parser("propose")
+    for x in ("id-gate", "annulus-gate", "dev", "ties", "blocks", "proposal", "refutations"):
+        p.add_argument("--" + x, required=True, type=Path)
+    f = tasks.add_parser("fresh")
+    for x in ("proposal", "protocol", "lock", "used-fingerprints", "seed-commitment", "token", "blocks", "out"):
+        f.add_argument("--" + x, required=True, type=Path)
+    a = parser.parse_args()
+    (propose if a.operation == "propose" else fresh)(a)
+
+
+if __name__ == "__main__":
+    main()

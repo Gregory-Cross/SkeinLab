@@ -1,0 +1,211 @@
+"""Check every frozen model receipt and independently replay training aliases.
+
+No learner, generator, scoring or feature import. Optional full alias replay
+uses only original 0025 development features and the pinned tie sidecar.
+"""
+import argparse
+from collections import Counter, defaultdict
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import numpy as np
+
+SALT = tuple(range(25001, 25006))
+TARGET = ("excluded", "optional", "difficulty")
+ARM = ("CT", "CTF", "CTS", "CTSF", "CTSF_dup")
+SELECT = ("CGT", "CGTF", "CGTS", "CGTSF", "CGTSF")
+BPRIORITY = dict(zip("CGTSF",range(5)))
+A = (.001,.01,.1)
+
+
+def sha(p):
+    d=sha256()
+    with p.open("rb") as f:
+        for b in iter(lambda:f.read(1024*1024),b""):
+            d.update(b)
+    return d.hexdigest()
+
+
+def stable_key(*z):
+    return int.from_bytes(sha256("\x1f".join(map(str,z)).encode()).digest()[:16], "big")
+
+
+def layers(g, salt):
+    n=len(g)
+    def assign(m,domain):
+        buckets=defaultdict(list)
+        for i in m:
+            buckets[g[i]["family"],g[i]["n"]].append(i)
+        h=set()
+        for ids in buckets.values():
+            if len(ids)>1:
+                ordered=sorted(ids,key=lambda j:(stable_key(domain,salt,g[j]["id"]),j))
+                h.update(ordered[:max(1,len(ordered)//5)])
+        return [i for i in m if i not in h], [i for i in m if i in h]
+    a,_=assign(range(n),"split25")
+    b,c=assign(a,"inner27")
+    return a,b,c
+
+
+def sample(g, ids, y, salt, t, cap):
+    rows=[];mass=[]
+    for j in ids:
+        rec=g[j]
+        b,e=(rec[k] for k in ("start","end"))
+        s=y[b:e]
+        m=int(np.count_nonzero(s>=0))
+        if not m:
+            continue
+        for c in (0,1):
+            group=np.flatnonzero(s==c)+b
+            k=min(len(group),cap if cap else len(group))
+            if not k:
+                continue
+            if k<len(group):
+                r=np.random.default_rng(stable_key("sample27",salt,t,rec["id"],c))
+                group=np.sort(r.choice(group,k,replace=False))
+            rows.extend(group)
+            mass.extend([len(np.flatnonzero(s==c))/(k*m)]*k)
+    w=np.asarray(mass)
+    return np.asarray(rows),w/w.sum()
+
+
+def received_groups(d,p):
+    constants=d["constant_columns"]
+    ls=d["alias_columns_to_representative"]
+    alias=dict(ls)
+    if constants!=sorted(set(constants)) or len(alias)!=len(ls):
+        raise ValueError("duplicate constant or alias in receipt")
+    active=set(range(p))-set(constants)
+    if not (set(alias) <= active and set(alias.values()) <= active-set(alias)):
+        raise ValueError("noncanonical or nonactive representatives")
+    return constants,alias
+
+
+def cold_groups(raw, d, block, rows, weights):
+    c0, a0=received_groups(d,len(block))
+    mu=np.asarray(d["normalizer_mean"])
+    sigma=np.asarray(d["normalizer_sd"])
+    unique=defaultdict(list)
+    constants=set()
+    alias={}
+    checks=0
+    for i in sorted(range(len(block)), key=lambda k:(BPRIORITY[block[k]],k)):
+        v=raw[:,i].astype(float)
+        if np.all(v==v[0]):
+            constants.add(i)
+            if sigma[i]!=1 or abs(mu[i]-v[0])>1e-12*max(1,abs(v[0])):
+                raise ValueError("wrong normalization of constant")
+            continue
+        m=np.sum(weights*v)
+        sd=np.sqrt(np.sum(weights*(v-m)**2))
+        if (abs(m-mu[i])>1e-10*max(1,abs(m)) or
+                abs(sd-sigma[i])>1e-10*max(1,sd) or sigma[i]<=0):
+            raise ValueError("wrong train-only normalization")
+        z=(v-mu[i])/sigma[i]
+        z[z==0.]=0.
+        tag=z.astype("<f8",copy=False).tobytes()
+        key=sha256(tag).digest()
+        for j in unique[key]:
+            prior=(raw[:,j].astype(float)-mu[j])/sigma[j]
+            if np.all(z==prior):
+                alias[i]=j
+                break
+        else:
+            unique[key].append(i)
+        checks+=len(rows)
+    if constants!=set(c0) or alias!=a0:
+        raise ValueError(("incomplete/wrong structural duplicate receipt",
+                          sorted(constants^set(c0)), sorted(alias.items()^a0.items())[:12]))
+    return checks
+
+
+def run(d, ties, columns, model_root, cold_limit):
+    idx=json.loads((d/"index.json").read_bytes())
+    G=idx["groups"]
+    tnames=idx.get("targets",("excluded","difficulty","optional"))
+    nc=len(idx["names"])
+    y=np.load(d/"targets.npy",mmap_mode="r",allow_pickle=False)
+    base=np.load(d/"X.npy",mmap_mode="r",allow_pickle=False)
+    tie=np.load(ties,mmap_mode="r",allow_pickle=False)
+    with columns.open(newline="") as f:
+        bs=list(csv.DictReader(f,delimiter="\t"))
+    if idx["names"]!=[q["column"] for q in bs] or len(bs)!=1000:
+        raise ValueError("frozen original column table mismatch")
+    b=[q["block"] for q in bs]+["T"]*tie.shape[1]
+    counters=Counter()
+    alias_crosses=Counter()
+    done=[]
+    for salt in SALT:
+        outer, inner, valid=layers(G,salt)
+        def lockids(ix):
+            return sha256("\n".join(G[j]["id"] for j in ix).encode()).hexdigest()
+        for t in TARGET:
+            p=model_root/f"model-s{salt}-{t}.json"
+            obj=json.loads(p.read_bytes())
+            if (obj["salt"],obj["target"],obj["names"][:nc])!=(salt,t,idx["names"]):
+                raise ValueError(f"wrong score axes {p}")
+            if obj["names"][nc:]!=["tie__best_seed_count","tie__edge_count","tie__edge_share","tie__tour_count"]:
+                raise ValueError("unknown tie extension")
+            hashes=(obj["outer_train_ids_sha256"],obj["inner_train_ids_sha256"],
+                    obj["inner_validation_ids_sha256"])
+            if hashes!=(lockids(outer),lockids(inner),lockids(valid)):
+                raise ValueError("split receipt disagrees with pinned whole development cases")
+            yc=y[:,tnames.index(t)]
+            r1,w1=sample(G,valid,yc,salt,t,None)
+            if obj["valid_rows"]!=len(r1):
+                raise ValueError("validation row count disagrees")
+            stage_names=["inner","refit"]
+            for j, (ph, part) in enumerate(zip(stage_names,(inner,outer))):
+                q=obj[ph]
+                rows,w=sample(G,part,yc,salt,t,12)
+                if q["rows"]!=len(rows) or abs(q["positive_weight"]-(w@yc[rows]))>1e-11:
+                    raise ValueError("training rows / graph-mass mismatch")
+                constant, duplicate=received_groups(q,len(b))
+                for x,z in duplicate.items():
+                    if (BPRIORITY[b[z]],z)>(BPRIORITY[b[x]],x):
+                        raise ValueError("wrong duplicate representative priority")
+                    if b[x]!=b[z]:
+                        alias_crosses[b[x]+"→"+b[z]]+=1
+                if cold_limit>len(done):
+                    raw=np.asfortranarray(np.hstack((base[rows,:],tie[rows,:])))
+                    counters["standardized_values"]+=cold_groups(raw,q,b,rows,w)
+                    counters["full_alias_replays"]+=1
+            for arm,types in zip(ARM,SELECT):
+                fit=obj["models"][arm]
+                k=sorted((j for j in range(len(b)) if j not in set(constant) and b[j] in types),
+                         key=lambda q:(BPRIORITY[b[q]],q))
+                if arm=="CTSF_dup":
+                    k=[j for j in k if j not in duplicate]
+                if k!=fit["cols"]:
+                    raise ValueError(f"feature layout does not match freezer {arm}")
+                prior=fit["validation"]
+                if sorted(q["alpha"] for q in prior)!=list(A):
+                    raise ValueError("missing or additional tuning candidates")
+                win=min(prior,key=lambda q:(q["val_loss"],-q["alpha"]))
+                if win["alpha"]!=fit["alpha"]:
+                    raise ValueError("training CV rule violated")
+                v=np.asarray(fit["coefficients"])
+                mu=np.asarray(obj["refit"]["normalizer_mean"])
+                sigma=np.asarray(obj["refit"]["normalizer_sd"])
+                expected=np.zeros(len(b)+1)
+                expected[np.asarray(k)+1]=v[1:]/sigma[k]
+                expected[0]=v[0]-(mu[k]*expected[np.asarray(k)+1]).sum()
+                if not np.allclose(fit["raw_coefficients"],expected,rtol=1e-10,atol=1e-11):
+                    raise ValueError("frozen raw scoring coefficients inconsistent")
+                counters["arm_receipts"]+=1
+            done.append({"file":p.name,"sha256":sha(p),"inner_alias_columns":len(obj["inner"]["alias_columns_to_representative"]),
+                         "refit_alias_columns":len(duplicate),"refit_constant_columns":len(constant)})
+    return {"status":"PASS", "models":len(done), "checks":dict(counters), "aliases_by_block":dict(alias_crosses),
+            "frozen_model_checks":done}
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    for a in ["dev","ties","columns","models"]:
+        p.add_argument("--"+a,required=True,type=Path)
+    p.add_argument("--cold",type=int,default=1,help="number of models (both phases) to independently recompute all exact training aliases")
+    q=p.parse_args()
+    print(json.dumps(run(q.dev,q.ties,q.columns,q.models,q.cold), sort_keys=True, ensure_ascii=True))

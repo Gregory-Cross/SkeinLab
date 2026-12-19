@@ -1,0 +1,69 @@
+"""Pack anonymized public per-instance AP tables without filtering any outcome.
+
+The NPZ has no pickle objects. Rows are in the CSV's public instance order.
+AP[f,t,s,a], sample counts in classes[f,t,(0,1)], null mean and shift
+arrays use the same t/s/a axes. Empty cells are exact NaN, not zeros.
+"""
+import argparse
+import csv
+import gzip
+import json
+from pathlib import Path
+import numpy as np
+
+TARGETS=('excluded','difficulty','optional')
+SALTS=(25001,25002,25003,25004,25005)
+ARMS=('CT','CTF','CTS','CTSF','CTSF_dup')
+
+
+def _p(name):return float(name) if name else np.nan
+
+
+def run(src,out):
+    ids=[]; fs=[];ns=[];pools=set()
+    aa=[];nn=[];ss=[];cl=[]
+    with gzip.open(src,'rt',newline='') as f:
+        prev=''
+        for r in csv.DictReader(f):
+            j,t,s,a=r['graph'],r['target'],int(r['salt']),r['arm']
+            pools.add(r['pool'])
+            if j!=prev:
+                if ids and len(present)!=len(TARGETS)*len(SALTS)*len(ARMS):raise ValueError('incomplete case')
+                if ids and int(j)!=int(ids[-1])+1:raise ValueError('case order')
+                ids.append(j);fs.append(r['family']);ns.append(int(r['n']))
+                aa.append(np.full((len(TARGETS),len(SALTS),len(ARMS)),np.nan))
+                nn.append(aa[-1].copy());ss.append(aa[-1].copy())
+                cl.append(np.full((len(TARGETS),2),-1,dtype=np.int16))
+                prev=j
+                present=set()
+            ijk=TARGETS.index(t),SALTS.index(s),ARMS.index(a)
+            if ijk in present:raise ValueError('duplicate row')
+            present.add(ijk)
+            if len(present)==len(TARGETS)*len(SALTS)*len(ARMS):
+                assert (cl[-1]>=0).all() or ijk[0]==len(TARGETS)-1
+            y=(int(r['negative']),int(r['positive']))
+            if cl[-1][ijk[0],0]>=0 and tuple(cl[-1][ijk[0]])!=y:
+                raise ValueError('changed eligible cohort')
+            cl[-1][ijk[0]]=y
+            aa[-1][ijk]=_p(r['AP']);nn[-1][ijk]=_p(r['shuffle_mean_AP']);ss[-1][ijk]=_p(r['shift_AP'])
+    assert len(pools)==1
+    assert len(present)==len(TARGETS)*len(SALTS)*len(ARMS)
+    A=np.array(aa);G=np.array(cl);F=np.array(fs);N=np.array(ns)
+    assert (G>=0).all()
+    for subset in range(len(ids)):
+        for x in range(3):
+            if G[subset,x,1]:
+                assert np.isfinite(A[subset,x]).all()
+            else:
+                assert np.isnan(A[subset,x]).all()
+    # Store measured APs verbatim as float64. Shuffles and shift APs belong
+    # in the full private replay, not needed for headline reconstruction.
+    np.savez_compressed(out, graph=np.array(ids),family=F,n=N,pool=np.array(sorted(pools)),
+                        targets=np.array(TARGETS),salts=np.array(SALTS),arms=np.array(ARMS),
+                        AP=A,classes=G)
+    print(json.dumps({'rows':len(ids),'pool':min(pools),'bytes':out.stat().st_size,'arms':ARMS}))
+
+
+if __name__=='__main__':
+    a=argparse.ArgumentParser();a.add_argument('src',type=Path);a.add_argument('out',type=Path)
+    x=a.parse_args();run(x.src,x.out)

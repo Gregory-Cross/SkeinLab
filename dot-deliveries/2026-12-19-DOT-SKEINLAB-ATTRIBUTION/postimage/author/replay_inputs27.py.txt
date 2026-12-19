@@ -1,0 +1,164 @@
+"""Independent private cost/label/mask and vertex-potential replay.
+
+Checks every joined score record and exact cost identity without importing any
+producer code. Independent small-n truth oracle is forward/backward counting
+in the optimal path DAG, not 0025's complementary-set edge-count algorithm.
+"""
+import argparse
+from collections import Counter
+import gzip
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+from random import Random
+
+import numpy as np
+
+
+def cost_id(c):
+    a = np.asarray(c, dtype="<i8")
+    return sha256(b"\x02" + len(a).to_bytes(4, "little") + a.tobytes()).hexdigest()
+
+
+def edgeindex(u, v, n):
+    a, b = min(u, v), max(u, v)
+    return (a * (2*n-a-1) // 2) + b - a - 1
+
+
+def dp_labels(c):
+    n = len(c)
+    m = n - 1
+    top = (1 << m) - 1
+    inf = 10**20
+    dist = [[inf] * m for _ in range(top+1)]
+    forward = [[0] * m for _ in range(top+1)]
+    backward = [[0] * m for _ in range(top+1)]
+
+    def bits(x):
+        while x:
+            b = x & -x
+            yield b, b.bit_length()-1
+            x ^= b
+
+    for b, v in bits(top):
+        dist[b][v] = c[0][v+1]
+        forward[b][v] = 1
+    for mask in range(1, top):
+        rest = list(bits(top ^ mask))
+        for _, u in bits(mask):
+            val, cnt = dist[mask][u], forward[mask][u]
+            for b, v in rest:
+                nxt = mask | b
+                price = val + c[u+1][v+1]
+                if price < dist[nxt][v]:
+                    dist[nxt][v] = price
+                    forward[nxt][v] = cnt
+                elif price == dist[nxt][v]:
+                    forward[nxt][v] += cnt
+    opt = min(c[u+1][0] + p for u, p in enumerate(dist[top]))
+    directed = 0
+    counts = [0] * (n*(n-1)//2)
+    for u in range(m):
+        if dist[top][u] + c[u+1][0] == opt:
+            backward[top][u] = 1
+            directed += forward[top][u]
+            counts[edgeindex(0, u+1, n)] += forward[top][u]
+    for mask in range(top-1, 0, -1):
+        rest = list(bits(top ^ mask))
+        for _, u in bits(mask):
+            val = dist[mask][u]
+            for b, v in rest:
+                nxt = mask | b
+                suffixes = backward[nxt][v]
+                if suffixes and val + c[u+1][v+1] == dist[nxt][v]:
+                    backward[mask][u] += suffixes
+                    counts[edgeindex(u+1, v+1, n)] += forward[mask][u] * suffixes
+    for b, v in bits(top):
+        counts[edgeindex(0, v+1, n)] += backward[b][v]
+    if directed < 2 or directed % 2 or any(k % 2 for k in counts) or sum(counts) != n * directed:
+        raise ValueError("incorrect forward/backward mass identity")
+    return opt, directed//2, [0 if q == 0 else 2 if q == directed else 1 for q in counts]
+
+
+def triangles(c, pi):
+    n = len(c)
+    a = b = 0
+    for i,j,k in combinations(range(n), 3):
+        xx, yy, zz = c[i][j], c[i][k], c[j][k]
+        u, v, w = xx-yy-zz, yy-xx-zz, zz-xx-yy
+        a += int(u>0) + int(v>0) + int(w>0)
+        b += int(u>2*pi[k]) + int(v>2*pi[j]) + int(w>2*pi[i])
+    den = n*(n-1)*(n-2)//2
+    return a/den, b/den
+
+
+def expect_shift(c, key):
+    vals = sorted(c[u][v] for u, v in combinations(range(len(c)),2))
+    ub = (vals[len(vals)//2]+vals[(len(vals)-1)//2])//20
+    private_domain = json.dumps(["shift-0027-v1", key], separators=(",",":"),
+                                ensure_ascii=True).encode()
+    rng = Random(int.from_bytes(sha256(private_domain).digest(),"big"))
+    return ub, [rng.randrange(ub+1) for _ in range(len(c))]
+
+
+def check(pool_dir, n14=True):
+    audited = Counter()
+    pool = pool_dir.name
+    with gzip.open(pool_dir/"edges-and-inputs.jsonl.gz", "rt") as raw:
+        for p in sorted((pool_dir/"score").glob("chunk-*.npz")):
+            with np.load(p, allow_pickle=False) as z:
+                cjson = json.loads(z["cases_json"].item())
+                ys, y_all, masks = z["y"], z["raw_labels"], z["shifted_hard"]
+            for meta in cjson:
+                line = next(raw, None)
+                if not line:
+                    raise ValueError(f"{pool}: score edge/graph has no source matrix")
+                r = json.loads(line)
+                c = r["cost"]
+                sl = slice(meta["lo"], meta["hi"])
+                for k,v in meta.items():
+                    if r[k] != v:
+                        raise ValueError(f"{pool}: inconsistent archived record {k}")
+                if (len(c) != r["n"] or any(len(row) != len(c) for row in c) or
+                    any(type(v) is not int or not 0<=v<=10**12 for row in c for v in row) or
+                    any(c[i][i] or any(c[i][j]!=c[j][i] for j in range(i)) for i in range(len(c)))):
+                    raise ValueError(f"{pool}: matrix not on declared domain")
+                if r["id"] != cost_id(c):
+                    raise ValueError(f"{pool}: raw matrix ID disagreement")
+                if (not np.array_equal(ys[sl], np.asarray(r["target_rows"])[:, [0,2,1]]) or
+                    not np.array_equal(y_all[sl], r["raw_labels"]) or
+                    not np.array_equal(masks[sl], r["shift_open"])):
+                    raise ValueError(f"{pool}: exact labels or shift retain decisions not aligned with scores")
+                ub, pi = expect_shift(c, r["id"])
+                if [ub, pi] != [r["pi_max"], r["pi"]]:
+                    raise ValueError(f"{pool}: potential commitment disagrees")
+                a,b = triangles(c, pi)
+                if abs(r["triangle_rate"] - a)>1e-15 or abs(r["shift_triangle_rate"] - b)>1e-15:
+                    raise ValueError(f"{pool}: original/shifted triangle counts disagree")
+                audited["graph_records"] += 1
+                audited["score_edge_rows"] += len(r["raw_labels"])
+                audited["original_metric"] += (a == 0)
+                audited["shifted_metric"] += (b == 0)
+                if r["index"] == 0 and (r["n"] == 8 or (r["n"] == 14 and n14)):
+                    v0, t0, l0 = dp_labels(c)
+                    shifted = [[0 if i==j else c[i][j]+pi[i]+pi[j] for j in range(len(c))]
+                               for i in range(len(c))]
+                    v1,t1,l1 = dp_labels(shifted)
+                    if [v0,t0,l0] != [r["opt"],r["optimal_tours"],r["raw_labels"]] or (
+                        v1,t1,l1) != (v0+2*sum(pi),t0,l0):
+                        raise ValueError(f"{pool}: independent original/shifted DP disagrees")
+                    audited["independent_both_DPs"] += 1
+        if next(raw, None):
+            raise ValueError(f"{pool}: raw record has no score graph")
+    if not audited["graph_records"]:
+        raise ValueError(f"{pool}: no score chunks")
+    return {"pool":pool, "status":"PASS", "checks":dict(audited)}
+
+
+if __name__ == "__main__":
+    q=argparse.ArgumentParser()
+    q.add_argument("directory", type=Path)
+    q.add_argument("--skip-n14", action="store_true")
+    x=q.parse_args()
+    print(json.dumps(check(x.directory, not x.skip_n14),sort_keys=True))
