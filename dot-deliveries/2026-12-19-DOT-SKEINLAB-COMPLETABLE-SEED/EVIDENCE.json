@@ -1,0 +1,27 @@
+{
+  "card": "0057",
+  "evidence": [
+    {
+      "bytes": 222545,
+      "description": "canonical complete census, regenerable from public postimages",
+      "file": "t06-census.json",
+      "sha256": "cbd3097fa54748075234857b65f7779d2966cf0a214bea105eb552fbec6cdb76",
+      "t": 6
+    },
+    {
+      "bytes": 1156304,
+      "description": "canonical complete census, regenerable from public postimages",
+      "file": "t08-census.json",
+      "sha256": "9d8940a6b42301cf8090381f21a4a7ab11a75a1eb8189dc4ec01e53956ea44f0",
+      "t": 8
+    }
+  ],
+  "reproducibility_logs": [
+    "logs/byte-replay.log",
+    "logs/geometry-audit.log",
+    "logs/historical-crosscheck.log",
+    "logs/run.log"
+  ],
+  "status": "SEALED",
+  "status_scope": "fixed t=6 and t=8 cylinder cuts with the same reserved edge"
+}

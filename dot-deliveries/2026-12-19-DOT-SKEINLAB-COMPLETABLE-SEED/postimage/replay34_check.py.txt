@@ -1,0 +1,71 @@
+"""Cross-check the compact experiment against public pinned 0044/0034 replay code."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+
+import cut34
+import run44
+
+
+def require(test, why):
+    if not test:
+        raise ValueError(why)
+
+
+def mask(edge_list):
+    return tuple(map(tuple, edge_list))
+
+
+def check(path):
+    live = json.loads(path.read_text(encoding="utf-8"))
+    cut = live["cut"]
+    t = cut["t"]
+    historical, = (g for g in run44.events(t, True)
+                   if list(g["close"]) == cut["close"] and g["index"] == cut["index"])
+    want = json.loads(json.dumps({k: historical[k] for k in cut}))
+    require(cut == want, "named geometry is not the pinned 0044 geometry")
+    B = historical["boundary"]
+
+    def ports(descriptor):
+        return tuple((B.index(u), B.index(v)) for u, v in descriptor)
+
+    prefix, old_p = cut34.enumerate_side(cut["n"], historical["past"], B, historical["interior"])
+    complement = tuple(sorted(set(range(cut["n"])) - set(B) - set(historical["interior"])))
+    suffix, old_s = cut34.enumerate_side(cut["n"], historical["future"], B, complement,
+                                         historical["close"])
+    require(prefix["status"] == suffix["status"] == "exhausted", "historical check capped")
+    require(prefix["covers"] == live["prefix_census"]["path_covers"], "raw cover count")
+    require(suffix["covers"] == live["suffix_census"]["path_covers"], "suffix cover count")
+    require(old_s == {ports(s["descriptor"]): (mask(s["edges"]), 1) for s in live["suffix"]},
+            "full suffix data differs")
+    histogram = {}
+    classes = [set(), set(), set()]
+    for p in live["prefixes"]:
+        cover = mask(p["edges"])
+        m = ports(p["descriptor"])
+        require(cut34.trace(cover, B, set(B) | set(historical["interior"])) == m,
+                "path descriptor differs from historical checker")
+        require(cut34.exits(historical, cover) == p["filter_failure"], "filter mismatch")
+        require(any(cut34.merge_is_cycle(m, z, t) for z in old_s) == p["completable"],
+                "compatibility mismatch")
+        histogram[m] = histogram.get(m, 0) + 1
+        classes[0].add(m)
+        if p["filter_failure"] is None:
+            classes[1].add(m)
+        if p["completable"]:
+            classes[2].add(m)
+    require(histogram == {m: val[1] for m, val in old_p.items()}, "descriptor multiplicities")
+    ckn_ranks = [cut34.reduce_rows([cut34.ckn(m, t) for m in k], 1 << (t // 2 - 1))[0]
+                 for k in classes]
+    require(ckn_ranks == ([4, 4, 3] if t == 6 else [8, 8, 4]), "historical CKN ranks differ")
+    out = dict(t=t, event=cut["index"], reserved_edge=cut["close"], ckn_ranks=ckn_ranks,
+               matching_descriptors=[len(c) for c in classes], concrete_prefixes_checked=len(live["prefixes"]),
+               original_prefix=prefix, original_suffix=suffix)
+    print(datetime.now(timezone.utc).isoformat(timespec="microseconds"), json.dumps(out, sort_keys=True))
+
+
+if __name__ == "__main__":
+    require(len(sys.argv) > 1, "usage: PYTHONPATH=historical_dir python -B ... census.json...")
+    for source in sys.argv[1:]:
+        check(Path(source))

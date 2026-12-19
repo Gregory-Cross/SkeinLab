@@ -1,0 +1,374 @@
+"""Card 0057: exact, fixed-cut cover re-pairing census at t=6 and t=8."""
+from datetime import datetime, timezone
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import sys
+
+LIMIT = 1_000_000
+FREEZE_SHA = "0b87f3af787ba1fe2c9a6f15af1204fce29685800f9fcbc2de99bf9debd38443"
+FIXED = {
+    6: (71, (0, 1, 16, 17, 18, 21), ((0, 1), (16, 22), (17, 23), (18, 23), (21, 22)), 10),
+    8: (91, (0, 1, 20, 21, 22, 23, 24, 27),
+        ((0, 1), (20, 28), (21, 29), (22, 30), (23, 31), (24, 31), (27, 28), (29, 30)), 33),
+}
+
+
+def need(condition, cause):
+    if not condition:
+        raise ValueError(cause)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def dump(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+def stable_edge(x, y):
+    return (min(x, y), max(x, y))
+
+
+def degree(vertices, edges):
+    out = dict.fromkeys(vertices, 0)
+    for x, y in edges:
+        if x in out and y in out:
+            out[x] += 1
+            out[y] += 1
+    return out
+
+
+def components(vertices, edges):
+    adjacent = {v: set() for v in vertices}
+    for x, y in edges:
+        if x in adjacent and y in adjacent:
+            adjacent[x].add(y)
+            adjacent[y].add(x)
+    left = set(vertices)
+    parts = []
+    while left:
+        queue = [min(left)]
+        left.remove(queue[0])
+        seen = set(queue)
+        while queue:
+            v = queue.pop()
+            for w in adjacent[v] & left:
+                left.remove(w)
+                seen.add(w)
+                queue.append(w)
+        parts.append(tuple(sorted(seen)))
+    return tuple(parts)
+
+
+def fixed_cut(t):
+    """Rebuild the inherited schedule and keep only the 0044 named cut."""
+    n = 4 * t
+    E = tuple(sorted(
+        {stable_edge(c * t + r, c * t + (r + 1) % t) for r in range(t) for c in range(4)}
+        | {(c * t + r, (c + 1) * t + r) for r in range(t) for c in range(3)}
+    ))
+    all_vertices = set(range(n))
+    manifests = []
+    blank = []
+    for k, close in enumerate(E):
+        if close[0] != 0:
+            continue
+        last = list(range(n))
+        avail = set(E) - {close}
+        for u, v in avail:
+            last[u] = max(last[u], v)
+        timeline = []
+        for i in range(n):
+            if i not in close:
+                timeline.append(("i", i))
+            timeline.extend(("e", j) for j, e in enumerate(E) if e in avail and e[1] == i)
+            timeline.extend(("f", v) for v in range(n) if v not in close and last[v] == i)
+        live, retired, seen = set(close), set(), set()
+        for step, (kind, target) in enumerate(timeline):
+            if kind == "i":
+                live.add(target)
+            elif kind == "e":
+                seen.add(E[target])
+            elif kind == "f":
+                live.remove(target)
+                retired.add(target)
+            if len(live) != t:
+                continue
+            blank.append((close, step))
+            future = avail - seen
+            D_p = {v: (1 if v in live else 2) for v in live | retired}
+            D_s = {v: (1 if v in live else 2) for v in all_vertices - retired - set(close)}
+            p, s = degree(D_p, seen), degree(D_s, future)
+            if any(p[v] < x for v, x in D_p.items()) or any(s[v] < x for v, x in D_s.items()):
+                continue
+            key = (min(p[v] for v in live), sum(p[v] for v in live), len(retired), -k, -step)
+            manifests.append(dict(t=t, n=n, edges=E, close=close, boundary=tuple(sorted(live)),
+                                  interior=tuple(sorted(retired)), past=tuple(sorted(seen)),
+                                  future=tuple(sorted(future)), index=step, kind=kind, target=target,
+                                  criterion=key))
+    chosen = [g for g in manifests if g["index"] == FIXED[t][0] and g["close"] == (0, 1)]
+    need(len(chosen) == 1, "pinned event missing or ambiguous")
+    best = chosen[0]
+    need(best["boundary"] == FIXED[t][1], "boundary disagrees with pinned event")
+    need((len(blank), len(manifests)) == ((26, 6) if t == 6 else (23, 6)),
+         "selector count disagrees with 0044")
+    return best, dict(t_width_events=len(blank), capacity_admitted=len(manifests))
+
+
+def enumeration_inputs(edges, goal, fixed):
+    available = tuple(e for e in edges if all(v in goal for v in e))
+    residual = goal.copy()
+    need(len(set(available)) == len(available), "unexpected duplicated edge")
+    need(not set(available) & set(fixed), "fixed edge duplicated in choices")
+    for u, v in fixed:
+        residual[u] -= 1
+        residual[v] -= 1
+    need(all(k >= 0 for k in residual.values()), "fixed edge overfills degree")
+    return residual, available
+
+
+def via_vertices(edges, goal, fixed):
+    """Resolve each vertex's remaining incident bundle in increasing order."""
+    rem, avail = enumeration_inputs(edges, goal, fixed)
+    V = sorted(rem)
+    later = {i: tuple(b for a, b in avail if a == i) for i in V}
+    hits, picked = [], list(fixed)
+    nodes = 0
+
+    def visit(i):
+        nonlocal nodes
+        nodes += 1
+        need(nodes <= LIMIT, "capped in vertex-bundle enumeration")
+        if i == len(V):
+            hits.append(tuple(sorted(picked)))
+            return
+        u = V[i]
+        amt = rem[u]
+        options = (v for v in later[u] if rem[v])
+        for take in combinations(options, amt):
+            for v in take:
+                rem[v] -= 1
+                picked.append((u, v))
+            visit(i + 1)
+            for v in take:
+                rem[v] += 1
+                picked.pop()
+
+    visit(0)
+    need(len(hits) == len(set(hits)), "duplicated concrete degree solution")
+    return tuple(sorted(hits)), nodes
+
+
+def via_edges(edges, goal, fixed):
+    """Independent binary edge-subset enumeration with degree-capacity cuts."""
+    rem, avail = enumeration_inputs(edges, goal, fixed)
+    # Different recursion and branch order; all constraints are reinstated at leaves.
+    avail = tuple(sorted(avail, key=lambda e: (e[1], e[0]), reverse=True))
+    remaining = degree(rem, avail)
+    hits, picked = [], list(fixed)
+    nodes = 0
+
+    def visit(i):
+        nonlocal nodes
+        nodes += 1
+        need(nodes <= LIMIT, "capped in independent edge-subset enumeration")
+        if i == len(avail):
+            need(all(x == 0 for x in rem.values()), "accepted impossible leaf")
+            hits.append(tuple(sorted(picked)))
+            return
+        u, v = avail[i]
+        remaining[u] -= 1
+        remaining[v] -= 1
+        if rem[u] <= remaining[u] and rem[v] <= remaining[v]:
+            visit(i + 1)
+        if 0 < rem[u] <= remaining[u] + 1 and 0 < rem[v] <= remaining[v] + 1:
+            rem[u] -= 1
+            rem[v] -= 1
+            picked.append((u, v))
+            visit(i + 1)
+            picked.pop()
+            rem[u] += 1
+            rem[v] += 1
+        remaining[u] += 1
+        remaining[v] += 1
+
+    if all(rem[v] <= remaining[v] for v in rem):
+        visit(0)
+    need(len(hits) == len(set(hits)), "duplicated edge-subset degree solution")
+    return tuple(sorted(hits)), nodes
+
+
+def census(edges, goal, boundary, fixed=()):
+    legal, forward = via_vertices(edges, goal, fixed)
+    control, backward = via_edges(edges, goal, fixed)
+    need(legal == control, "degree-solution enumerations disagree")
+    out = {}
+    for C in legal:
+        need(degree(goal, C) == goal, "wrong degree in census")
+        need(set(C) <= set(edges) | set(fixed), "unsupported cover edge")
+        # With degrees one or two, each component is a path or a cycle.
+        # Count endpoints separately; all components must have two.
+        endpoints = tuple(tuple(sorted(set(part) & set(boundary)))
+                          for part in components(goal, C))
+        if all(len(pair) == 2 for pair in endpoints):
+            out[C] = tuple(sorted(endpoints))
+    return out, dict(total_degree_solutions=len(legal), path_covers=len(out),
+                     descriptors=len(set(out.values())), vertex_nodes=forward, edge_nodes=backward,
+                     status="exhausted")
+
+
+def filter_failure(cut, cover):
+    """Card 0034 cut34.py:exits; reserved-edge endpoints have no residual demand."""
+    use_demand = {v: (1 if v in cut["boundary"] else 2) for v in range(cut["n"])
+                  if v not in cut["interior"] and v not in cut["close"]}
+    use = tuple((u, v) for u, v in cut["future"] if u in use_demand and v in use_demand)
+    degrees = degree(use_demand, use)
+    if any(degrees[v] < d for v, d in use_demand.items()):
+        return "capacity"
+    vertices = tuple(range(cut["n"]))
+    if any(sum(use_demand.get(v, 0) for v in block) % 2
+           for block in components(vertices, cut["future"])):
+        return "static_parity"
+    if len(components(vertices, use + cover + (cut["close"],))) != 1:
+        return "connectivity"
+    if any(sum(use_demand[v] for v in block) % 2 for block in components(use_demand, use)):
+        return "strong_parity"
+    return None
+
+
+def matches_alternate(prefix, suffix, boundary):
+    p = {a: b for e in prefix for a, b in (e, e[::-1])}
+    s = {a: b for e in suffix for a, b in (e, e[::-1])}
+    need(set(p) == set(s) == set(boundary), "incomplete contraction")
+    v = boundary[0]
+    for count in range(1, len(boundary) // 2 + 1):
+        v = s[p[v]]
+        if v == boundary[0]:
+            return count == len(boundary) // 2
+    raise AssertionError("composed matching walk did not close")
+
+
+def matches_full(prefix, suffix, n):
+    union = prefix + suffix
+    need(len(set(union)) == n and len(union) == n, "invalid full support union")
+    need(all(x == 2 for x in degree(range(n), union).values()), "glue has wrong degree")
+    return len(components(range(n), union)) == 1
+
+
+def re_pair(covers, allowed):
+    """Enumerate both alternate pairings, then independently check all pairs."""
+    idx = {c: i for i, c in enumerate(covers)}
+    adj = set()
+    for i, C in enumerate(covers):
+        old = set(C)
+        for e, f in combinations(C, 2):
+            a, b = e
+            c, d = f
+            if len({a, b, c, d}) != 4:
+                continue
+            for repl in ((stable_edge(a, c), stable_edge(b, d)),
+                         (stable_edge(a, d), stable_edge(b, c))):
+                if not set(repl) <= allowed or set(repl) & old:
+                    continue
+                co = tuple(sorted((old - {e, f}) | set(repl)))
+                if co in idx:
+                    adj.add(stable_edge(i, idx[co]))
+    alternative = set()
+    S = [set(c) for c in covers]
+    for i, j in combinations(range(len(S)), 2):
+        left, right = S[i] - S[j], S[j] - S[i]
+        if len(left) == len(right) == 2:
+            a = sorted(v for edge in left for v in edge)
+            b = sorted(v for edge in right for v in edge)
+            if a == b and len(set(a)) == 4:
+                alternative.add((i, j))
+    need(alternative == adj, "adjacency enumerations disagree")
+    return tuple(sorted(adj))
+
+
+def subgraph(covers, descriptors, E, marked, keep):
+    V = set(keep)
+    E = tuple((a, b) for a, b in E if a in V and b in V)
+    parts = []
+    for block in components(V, E):
+        good = sorted(set(block) & marked)
+        parts.append(dict(ids=block, moves=sum(x in block and y in block for x, y in E),
+                          all_descriptors=len({descriptors[covers[i]] for i in block}),
+                          completable_ids=good,
+                          completable_descriptors=len({descriptors[covers[i]] for i in good})))
+    return dict(vertices=len(V), edges=len(E), components=parts,
+                best_completable_seed_covers=max((len(p["completable_ids"]) for p in parts), default=0),
+                best_completable_seed_descriptors=max((p["completable_descriptors"] for p in parts),
+                                                     default=0),
+                min_seeds_to_reach_all_completable_covers=sum(bool(p["completable_ids"]) for p in parts))
+
+
+def run(t):
+    cut, selector = fixed_cut(t)
+    n, B = cut["n"], cut["boundary"]
+    prefix_goal = {v: 2 for v in cut["interior"]} | dict.fromkeys(B, 1)
+    suffix_goal = {v: (1 if v in B else 2) for v in range(n) if v not in cut["interior"]}
+    desc, past = census(cut["past"], prefix_goal, B)
+    suffix, future = census(cut["future"], suffix_goal, B, (cut["close"],))
+    need(tuple(suffix) == (FIXED[t][2],), "suffix disagrees with exact named cut")
+    need(past["descriptors"] == FIXED[t][3], "raw descriptor count disagrees with 0044")
+    C = list(desc)
+    flags = [filter_failure(cut, cover) for cover in C]
+    kept = {i for i, flag in enumerate(flags) if flag is None}
+    completed = set()
+    for i, cover in enumerate(C):
+        direct = [matches_full(cover, s, n) for s in suffix]
+        port_walk = [matches_alternate(desc[cover], m, B) for m in suffix.values()]
+        need(direct == port_walk, "concrete completion and alternating path contraction differ")
+        if any(direct):
+            completed.add(i)
+    need(completed <= kept, "necessary filter rejected a genuine completion")
+    if t == 6:
+        need(len({desc[C[i]] for i in completed}) == 4, "0044 compatible descriptor disagreement")
+    E = re_pair(C, set(cut["past"]))
+    seam = {(c * t, c * t + t - 1) for c in range(4)}
+    wrap = [len(set(cover) & seam) % 2 for cover in C]
+    need(all(wrap[a] == wrap[b] for a, b in E), "wrap parity changed in a single re-pairing")
+    return dict(cut=cut, selector=selector, prefix_census=past, suffix_census=future,
+                suffix=[dict(edges=s, descriptor=m) for s, m in suffix.items()],
+                prefixes=[dict(id=i, edges=e, descriptor=desc[e], filter_failure=flags[i],
+                               completable=i in completed, wrap_parity=wrap[i]) for i, e in enumerate(C)],
+                degree_legal_moves=[dict(a=i, b=j, remove=sorted(set(C[i]) - set(C[j])),
+                                         add=sorted(set(C[j]) - set(C[i]))) for i, j in E],
+                compatible_only=subgraph(C, desc, E, completed, completed),
+                all_necessary=subgraph(C, desc, E, completed, kept))
+
+
+def main():
+    need(len(sys.argv) == 3, "usage: seed57.py FREEZE.md output_dir")
+    frozen = Path(sys.argv[1]).read_bytes()
+    need(sha256(frozen).hexdigest() == FREEZE_SHA, "freeze hash mismatch")
+    output = Path(sys.argv[2])
+    output.mkdir(exist_ok=True)
+    for t in (6, 8):
+        print(utc(), f"t={t} START", flush=True)
+        result = run(t)
+        payload = dump(result)
+        (output / f"t{t:02d}-census.json").write_text(payload, encoding="utf-8")
+        print(utc(), f"t={t} END", dump({
+            "sha256": sha256(payload.encode()).hexdigest(),
+            "prefix": result["prefix_census"],
+            "suffix": result["suffix_census"],
+            "compatible_components": [(len(c["ids"]), c["completable_descriptors"])
+                                       for c in result["compatible_only"]["components"]],
+            "necessary_components": [(len(c["ids"]), len(c["completable_ids"]), c["completable_descriptors"])
+                                      for c in result["all_necessary"]["components"]],
+        }).rstrip(), flush=True)
+        informative = result["compatible_only"]["vertices"] > 1 and len({
+            p["descriptor"] for p in result["prefixes"] if p["completable"]
+        }) > 1
+        if t == 6 and not informative:
+            print(utc(), "t=8 not run: t=6 was not an informative nonvacuous cut", flush=True)
+            break
+
+
+if __name__ == "__main__":
+    main()

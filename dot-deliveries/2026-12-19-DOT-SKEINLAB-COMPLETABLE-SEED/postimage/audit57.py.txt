@@ -1,0 +1,140 @@
+"""Bind exact census files; give compact witnesses, component counts, and topology checks."""
+from collections import deque
+from datetime import datetime, timezone
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import sys
+
+
+def require(test, why):
+    if not test:
+        raise ValueError(why)
+
+
+def stamp():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def min_path(start, adjacency, accept):
+    Q = deque([(start,)])
+    seen = {start}
+    while Q:
+        path = Q.popleft()
+        if accept(path[-1]):
+            return path
+        for a in sorted(adjacency[path[-1]] - seen):
+            seen.add(a)
+            Q.append(path + (a,))
+    return ()
+
+
+def select_path(R, compatible, E):
+    adjacency = {i: set() for i in R}
+    for u, v in E:
+        if u in adjacency and v in adjacency:
+            adjacency[u].add(v)
+            adjacency[v].add(u)
+    candidates = []
+    for i in sorted(compatible):
+        seq = min_path(i, adjacency,
+                       lambda v: v in compatible and R[i]["descriptor"] != R[v]["descriptor"])
+        if seq:
+            candidates.append(seq)
+    return min(candidates, key=lambda p: (len(p), p))
+
+
+def audit(path):
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    G = data["cut"]
+    t, n = G["t"], G["n"]
+    known = {tuple(e) for e in G["edges"]}
+    wrap_edges = {(c*t, (c+1)*t-1) for c in range(4)}
+    faces = set()
+    for c in range(3):
+        for r in range(t):
+            uv = (r + 1) % t
+            cyc = (c*t+r, c*t+uv, (c+1)*t+uv, (c+1)*t+r)
+            faces.add(frozenset(tuple(sorted((a,b))) for a,b in zip(cyc, cyc[1:] + cyc[:1])))
+    found = set()
+    for a,b,c,d in combinations(range(n), 4):
+        for cyc in ((a,b,c,d),(a,b,d,c),(a,c,b,d)):
+            F = frozenset(tuple(sorted((u,v))) for u,v in zip(cyc, cyc[1:] + cyc[:1]))
+            if F <= known:
+                found.add(F)
+    require(faces == found and len(faces) == 3*t, "4-cycle not the boundary of an elementary face")
+    require(all(len(F & wrap_edges) % 2 == 0 for F in faces), "face toggles wrap parity")
+    R = {r["id"]: r for r in data["prefixes"] if r["filter_failure"] is None}
+    C = {i for i, r in R.items() if r["completable"]}
+    E = {(r["a"],r["b"]): r for r in data["degree_legal_moves"]}
+    require(all(frozenset(tuple(e) for e in z["remove"] + z["add"]) in faces for z in E.values()),
+            "re-pairing is not a face switch")
+    require(not any(i in C and j in C for i, j in E), "found a compatible-only edge")
+    route = select_path(R, C, E)
+    require(len(route) == 3 and route[1] not in C, "two-switch bridge absent")
+    parity_example = [min(i for i in C if R[i]["wrap_parity"] == p) for p in (0, 1)]
+
+    def witness(i):
+        c = R[i]
+        require(c["wrap_parity"] == len({tuple(e) for e in c["edges"]} & wrap_edges) % 2,
+                "incorrect example parity")
+        return dict(c, wrap_edges=sorted({tuple(e) for e in c["edges"]} & wrap_edges))
+
+    tables = []
+    for comp in data["all_necessary"]["components"]:
+        ids = comp["ids"]
+        row = {k: comp[k] for k in ("moves", "all_descriptors", "completable_descriptors")}
+        row.update(minimum_id=ids[0], vertices=len(ids), compatible=len(comp["completable_ids"]),
+                   parity=R[ids[0]]["wrap_parity"])
+        require(all(R[i]["wrap_parity"] == row["parity"] for i in ids), "mixed parity component")
+        tables.append(row)
+    best = max(data["all_necessary"]["components"], key=lambda x: len(x["completable_ids"]))
+    result = dict(
+        t=t, cut=G, full_census_file=path.name, full_census_bytes=len(raw),
+        full_census_sha256=sha256(raw).hexdigest(), sides=[data["prefix_census"], data["suffix_census"]],
+        suffix=data["suffix"],
+        total_degree_legal_moves=len(E),
+        compatible_only={k: v for k, v in data["compatible_only"].items() if k != "components"},
+        all_necessary={k: v for k, v in data["all_necessary"].items() if k != "components"},
+        all_necessary_components=tables,
+        best_seed=min(best["completable_ids"]),
+        listed_4cycles=len(faces),
+        wrap_parity_witnesses=[witness(i) for i in parity_example],
+        shortest_cross_descriptor_route=[witness(i) for i in route],
+        shortest_cross_descriptor_route_moves=[E[tuple(sorted((i,j)))] for i,j in zip(route, route[1:])],
+    )
+    # Compact cover list: the data is not opaque; reconstruct each mask against cut.past.
+    stand = {tuple(e): k for k,e in enumerate(G["past"])}
+    comp_min_id = {i: row["ids"][0] for row in data["all_necessary"]["components"] for i in row["ids"]}
+    ledger = ["id\tedge_mask_hex\tport_mate_id\tcompatible\tfirst_failed_filter\twrap_parity\tnecessary_component_min_id\n"]
+    descriptors = sorted({tuple(map(tuple, c["descriptor"])) for c in data["prefixes"]})
+    lookup = {m: i for i,m in enumerate(descriptors)}
+    for c in data["prefixes"]:
+        lines = (
+            c["id"], format(sum(1 << stand[tuple(e)] for e in c["edges"]), "x"),
+            lookup[tuple(map(tuple,c["descriptor"]))], int(c["completable"]),
+            c["filter_failure"] or "-", c["wrap_parity"], comp_min_id.get(c["id"], "-"))
+        ledger.append("\t".join(map(str,lines))+"\n")
+    result["descriptors_by_id"] = descriptors
+    result["degree_legal_move_edges_sha256"] = sha256(
+        "".join(f"{i}\t{j}\n" for i,j in sorted(E)).encode()).hexdigest()
+    return result, "".join(ledger)
+
+
+def main():
+    require(len(sys.argv) > 2, "usage: audit57.py OUTDIR t06-census.json [t08-census.json]")
+    out = Path(sys.argv[1])
+    reports = []
+    for a in sys.argv[2:]:
+        R, ledger = audit(Path(a))
+        reports.append(R)
+        print(stamp(), R["t"], R["listed_4cycles"], "face checks passed", flush=True)
+        (out / f"t{R['t']:02d}-covers.tsv").write_text(ledger, encoding="utf-8")
+    (out / "COMPONENTS.json").write_text(json.dumps(reports, sort_keys=True, separators=(",", ":")) + "\n",
+                                         encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

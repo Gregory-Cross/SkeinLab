@@ -1,0 +1,21 @@
+{
+  "files": {
+    "EVIDENCE.json": "d4bd0de7fd428d3993618e53310e3f2289c778034656082bfd77696ee668f60a",
+    "FREEZE.md": "0b87f3af787ba1fe2c9a6f15af1204fce29685800f9fcbc2de99bf9debd38443",
+    "HANDOFF.md": "d63d373dfa12a92ce8a4c14e506da656656a10a84b4058be7e383d6572fe4d24",
+    "INPUT_BINDINGS.json": "ad3edb7d667ad4dd94adfc80711a7435457a81d367b66811fed0cd01417daa3d",
+    "REFERENCES.md": "c1a3f046ff30d700bd8428486d5c3141f91d1650e7df4fba1a348b4de58e4dc9",
+    "REPLAY.md": "c00024151a55c49e4266db59032bf30823313e663944474c414475c894b8e7a3",
+    "REPORT.md": "e1af2c138cd997e7adc926b4950d4c7185dbc31db4ea993bafdc67df7666d362",
+    "logs/COMPONENTS.json": "62522d92cd03a371615b0c08e2d153fe5e159d737760bd5c7011e61114b5a6f0",
+    "logs/byte-replay.log": "9a7bc3b74ef88779fd540964571be31d1568fc74f1eda7d306abba2ec10d4e47",
+    "logs/geometry-audit.log": "47adb836de36d1c18cb79af69f5e5c2271fe194924424901787dffe805ac6958",
+    "logs/historical-crosscheck.log": "4e88c56d9445b0f78f155303062b67b7a2265f26377843f7f93cd95480bb7844",
+    "logs/run.log": "aae39f37c672961fc26f2994aebe51e200a4eede212e2ddf4bd20ba87b0edabd",
+    "logs/t06-covers.tsv": "1e15e062f0deaceb1ab7c751e3f4a055ff19684dcea3bd724cb54cba28b3a685",
+    "logs/t08-covers.tsv": "a60dfa6cad9f32215d897c9de5e2291f6374cf1d9597f4e868ca5b65f6b60579",
+    "postimage/audit57.py.txt": "c40b8d245a3b6055a9042cd2868be22bb39bbe68c818ef92d8ec663cfbaff609",
+    "postimage/replay34_check.py.txt": "0f1e74e615ea411775dc418eea96c33a1261ac48437962a433486a92e529995b",
+    "postimage/seed57.py.txt": "74b4670c4e47b3ad113db29339b23e26c35e5dcf23cb7c4ddc23fb643442b0c9"
+  }
+}

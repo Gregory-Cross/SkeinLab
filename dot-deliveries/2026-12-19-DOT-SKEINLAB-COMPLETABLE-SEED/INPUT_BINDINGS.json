@@ -1,0 +1,75 @@
+{
+  "freeze": {
+    "bytes": 2170,
+    "sha256": "0b87f3af787ba1fe2c9a6f15af1204fce29685800f9fcbc2de99bf9debd38443"
+  },
+  "frozen_at_utc": "2026-12-19T21:28:23.569546569Z",
+  "pinned_public_inputs": [
+    {
+      "blob": "ff28fb37aa8fa53d9a5def7e4f692a301b926d26",
+      "bytes": 5995,
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/REPORT.md",
+      "sha256": "49a9d795acf02b18250c2b50ac57b7211faa6c501d1551a425e45646936ce667"
+    },
+    {
+      "blob": "3c0f2095e1dcffb31104f6b117c0437ef0eb3a5f",
+      "bytes": 7585,
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/run44.py.txt",
+      "sha256": "0ab1b2bd548178a9862bfa4a538326ab16ba95828313fba5813fe2790410444d"
+    },
+    {
+      "blob": "d1ed3d8290bbba9b445276c6818d65e9b855033f",
+      "bytes": 15765,
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/cut34.py.txt",
+      "sha256": "040c42a9c5006dacea56fcf39249fe63a3e05a6d386f47646bacae9bd9a2ffc0"
+    },
+    {
+      "blob": "bb953201b2db20fd463a7977f53c9c9f64dfcaf3",
+      "bytes": 3461,
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/check31.py.txt",
+      "sha256": "d0ace4e154593b10862ef9813cbf9aa74b756350517311c1b30ffdb1a4179ed1"
+    },
+    {
+      "blob": "148007b7ba696129befb28bc72667fe52a8f8d04",
+      "bytes": 3988,
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/run.log",
+      "sha256": "330b21e951dc75421f8044129e9600903b9d3fb66fac9df643a0bc691e3bf880"
+    },
+    {
+      "blob": "0891ba32c1b2d06d366e88c9a7c9db1541b167d2",
+      "bytes": 7022,
+      "commit": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-STRIP-DEFICIENCY/REPORT.md",
+      "sha256": "fb886a6ea6ee4fe663c946a2c70251304819428ed8e90b4c97cb42a1493d4101"
+    },
+    {
+      "blob": "d1ed3d8290bbba9b445276c6818d65e9b855033f",
+      "bytes": 15765,
+      "commit": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-STRIP-DEFICIENCY/postimage/cut34.py.txt",
+      "sha256": "040c42a9c5006dacea56fcf39249fe63a3e05a6d386f47646bacae9bd9a2ffc0"
+    },
+    {
+      "blob": "305923883cd1cc1876860e902f2183fadea246eb",
+      "bytes": 10771,
+      "commit": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/postimage/author/run31.py.txt",
+      "sha256": "29cae41d76b8adcef1aa4111af4f27146cf6cbdee64f61c8ecf2849e7abd361a"
+    },
+    {
+      "blob": "b4e338b5d8d2342a16d33564affd63f6380a9f67",
+      "bytes": 17949,
+      "commit": "4a9753f7517fa2d93dedb6a5081a377482b04b87",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    }
+  ],
+  "public_repository": "https://github.com/Gregory-Cross/SkeinLab",
+  "python": "Python 3.12.16",
+  "queue_input_verification": "Parent verified all named local seals on acer1 before acceptance; no local-PC data copied here."
+}
