@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0060-multi-01-soundness",
+  "head": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+  "status": "SEALED",
+  "summary": "Base multi-01 is refuted at its first possible size, ten: it fires on required edge (0,6), with forced/avoiding optima 47/52.",
+  "done_at": "2026-12-19T21:43:14.717591551Z"
+}

@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0059-parity-moves",
+  "head": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+  "status": "SEALED",
+  "summary": "Once-winding moves connect all completing covers at widths 6, 8 and 10; both parities persist at every even width, defeating any fixed move-length bound.",
+  "done_at": "2026-12-19T21:43:14.717591551Z"
+}
