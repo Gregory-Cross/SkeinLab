@@ -1,0 +1,198 @@
+"""After code and public model locks only: stream exact 0027 graphs to private scores."""
+import argparse
+from collections import defaultdict
+import csv
+from datetime import datetime, timezone
+import gzip
+import json
+from pathlib import Path
+import subprocess
+
+import numpy as np
+
+import data27
+import model27
+
+BRANCH = "refs/heads/dot/0027-attribution"
+FREEZE = "0890d8903ca560245b451bbfa460f0e659a967e2"
+FINGERPRINTS_SHA = "eb32ac42438e6e4b616107c59608068e07d592b5c36af19440a721ee098b853f"
+
+
+def git(repo, *args):
+    return subprocess.check_output(["git", "-C", str(repo), *args])
+
+
+def confirm_public(repo, head, public_lock_path, local_lock, execution_lock, execution_public_path):
+    """Confirm the immutable model-lock commit is public (or an ancestor of live branch)."""
+    if len(head) != 40 or any(c not in "0123456789abcdef" for c in head):
+        raise ValueError("an exact model-lock commit is required")
+    rows = git(repo, "ls-remote", "--refs", "origin", BRANCH).decode("ascii").splitlines()
+    if len(rows) != 1:
+        raise ValueError("could not identify live public work branch")
+    remote, actual_branch = rows[0].split()
+    if actual_branch != BRANCH:
+        raise ValueError("wrong branch in public verification")
+    code = json.loads(Path(execution_lock).read_bytes())
+    code_commit = code.get("commit", "")
+    if len(code_commit) != 40 or any(c not in "0123456789abcdef" for c in code_commit):
+        raise ValueError("an exact executable-lock commit is required")
+    # Fail rather than fetch/guess if the asserted remote commit is not installed locally.
+    for older, later in ((FREEZE, code_commit), (code_commit, head), (head, remote)):
+        git(repo, "merge-base", "--is-ancestor", older, later)
+    public_code = json.loads(git(repo, "show", code_commit + ":" + execution_public_path))
+    if code.get("files") != public_code.get("files") or not code.get("files"):
+        raise ValueError("local code manifest differs from public commitment")
+    pins = code["files"]
+    require = {"data27.py", "run27.py", "model27.py", "base/lib/gen21.py", "base/SCHEMA.json",
+               "base/study/generate25.py", "base/study/labels25.py", "base/run25.py", "base/whole25.py"}
+    if not require.issubset(pins):
+        raise ValueError("execution lock failed to bind required runtime files", sorted(require - set(pins)))
+    for name, digest in pins.items():
+        if data27.run25.sha(data27.HERE / name) != digest:
+            raise ValueError("executable changed after lock: " + name)
+    ref_bytes = git(repo, "show", head + ":" + public_lock_path)
+    local = json.loads(Path(local_lock).read_bytes())
+    wire = json.loads(ref_bytes)
+    if not isinstance(wire, dict):
+        raise ValueError("wrong lock schema")
+    # A blob committed at head cannot contain that exact commit's own SHA.
+    # Only local metadata may add 'commit'; actual model files must match byte pins.
+    if ("commit" in wire and wire["commit"] == head) or local.get("commit") != head:
+        raise ValueError("invalid public/local model-lock binding")
+    if wire.get("files") != local.get("files") or not wire.get("files"):
+        raise ValueError("local model manifest differs from public commitment")
+    public_dir = str(Path(public_lock_path).parent)
+    public_seed = git(repo, "show", FREEZE + ":" + public_dir + "/SEED-COMMITMENTS.txt")
+    return public_seed
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _encode(row):
+    return (json.dumps(row, separators=(",", ":"), sort_keys=True, allow_nan=False) + "\n").encode()
+
+
+def run_pool(pool, grant, seen, model, out, jobs, chunk_size):
+    p = Path(out) / pool
+    p.mkdir(parents=True, exist_ok=False)
+    s = p / "score"
+    s.mkdir()
+    sums = defaultdict(lambda: defaultdict(float))
+    n_cases = n_rows = n_skipped = 0
+    with (p / "progress.log").open("w") as progress, \
+        gzip.open(p / "edges-and-inputs.jsonl.gz", "wb", compresslevel=2) as raw, \
+        (p / "skipped.jsonl").open("wb") as skip:
+        for i, chunk in enumerate(data27.iter_chunks(pool, grant, seen, chunk_size=chunk_size, jobs=jobs)):
+            for r in chunk["skipped"]:
+                skip.write(_encode(r))
+                n_skipped += 1
+            if not chunk["cases"]:
+                continue
+            score = model27.score_chunk(chunk, model, s / f"chunk-{i:04d}.npz")
+            if score != (len(chunk["cases"]), len(chunk["x"])):
+                raise ValueError("score writer row count disagreement")
+            for r, inp in zip(chunk["cases"], chunk["inputs"], strict=True):
+                sl = slice(r["lo"], r["hi"])
+                assert r["id"] == inp["id"]
+                y = chunk["y"][sl]
+                ll = chunk["raw_labels"][sl]
+                shift_hard = chunk["shift_hard"][sl]
+                record = {**r, "cost": inp["cost"], "coords": inp["xy"], "raw_labels": ll.tolist(),
+                          "target_rows": y.tolist(), "shift_open": shift_hard.astype(int).tolist()}
+                raw.write(_encode(record))
+                cells = sums[(r["family"], r["n"])]
+                cells["cases"] += 1
+                cells["edges"] += len(y)
+                cells["native"] += int(r["native_coordinates"])
+                cells["metric_cases"] += int(r["triangle_rate"] == 0)
+                cells["shift_metric_cases"] += int(r["shift_triangle_rate"] == 0)
+                cells["mean_triangle_violation_numerator"] += r["triangle_rate"]
+                cells["shift_mean_triangle_violation_numerator"] += r["shift_triangle_rate"]
+                cells["unchanged_matrices"] += int(not any(r["pi"]))
+                cells["sum_potentials"] += sum(r["pi"])
+                cells["open_old"] += r["open_old"]
+                cells["open_shift"] += r["open_shift"]
+                cells["open_old_only"] += r["open_old_only"]
+                cells["open_shift_only"] += r["open_shift_only"]
+                cells["shift_exact_DP_audits"] += int(bool(r["truth_audit"]))
+                cells["original_exact_perm_audits"] += int(r["truth_audit"] == "both-DPs+permutation")
+                for u, k in enumerate(("excluded", "optional", "required")):
+                    cells["raw_" + k] += r["labels"][u]
+                for k, (neg, pos) in r["target_counts"].items():
+                    cells[k + "_negative"] += neg
+                    cells[k + "_positive"] += pos
+                    cells[k + "_both_class"] += int(min(neg, pos) > 0)
+            n_cases += score[0]
+            n_rows += score[1]
+            msg = f"{_now()}  {pool}  {n_cases} accepted, {n_skipped} dedup, {n_rows} edge rows"
+            progress.write(msg + "\n")
+            progress.flush()
+            print(msg, flush=True)
+    scheduled = sum(1 for _ in data27.new_specs(pool))
+    if scheduled != n_cases + n_skipped:
+        raise ValueError("pool did not finish its entire immutable scheduled roster")
+    results = [{"pool": pool, "family": f, "n": n, **sums[f, n]} for f, n in sorted(sums)]
+    keys = ["pool", "family", "n"] + sorted(set.union(*(set(r) for r in results)) - {"pool", "family", "n"})
+    with (p / "cohort-census.tsv").open("w") as log:
+        writer = csv.DictWriter(log, fieldnames=keys, delimiter="\t")
+        writer.writeheader()
+        writer.writerows(results)
+    (p / "fingerprints.json").write_bytes(_encode(sorted(seen)))
+    stats = {"pool": pool, "admitted": n_cases, "dedup": n_skipped, "scheduled": scheduled,
+             "rows": n_rows, "proof_difficulty_shift_scored": False}
+    (p / "complete.json").write_bytes(_encode(stats))
+    return stats
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--repo", required=True)
+    a.add_argument("--model-commit", required=True)
+    a.add_argument("--public-lock-path", required=True)
+    a.add_argument("--local-lock", required=True)
+    a.add_argument("--execution-lock", required=True)
+    a.add_argument("--execution-public-path", required=True)
+    a.add_argument("--models", required=True)
+    a.add_argument("--seeds", required=True)
+    a.add_argument("--tokens", required=True)
+    a.add_argument("--prior-fingerprints", required=True)
+    a.add_argument("--out", required=True)
+    a.add_argument("--jobs", type=int, default=4)
+    a.add_argument("--chunk-size", type=int, default=48)
+    a.add_argument("--through", choices=data27.POOLS, default=data27.POOLS[-1])
+    b = a.parse_args()
+    public_seed = confirm_public(b.repo, b.model_commit, b.public_lock_path, b.local_lock,
+                                 b.execution_lock, b.execution_public_path)
+    if Path(b.seeds).read_bytes() != public_seed:
+        raise ValueError("seed SHA manifest local copy is not the publicly frozen file")
+    grant = data27.RevealGrant(b.local_lock, b.model_commit, b.models, b.seeds, b.tokens)
+    out = Path(b.out)
+    out.mkdir(exist_ok=True)
+    model = model27.read_models(b.models)
+    pri = Path(b.prior_fingerprints)
+    if data27.run25.sha(pri) != FINGERPRINTS_SHA:
+        raise ValueError("prior development and three revealed pools differ from committed dedup authority")
+    seen = set(json.loads(pri.read_text()))
+    if len(seen) != 8760 or any(len(v) != 64 for v in seen):
+        raise ValueError("prior dedup census changed")
+    summary = []
+    for pool in data27.POOLS:
+        pp = out / pool
+        if pp.exists():
+            # Resume only from exactly marked complete pools. No quiet partial replay.
+            prev = json.loads((pp / "complete.json").read_text())
+            if prev["admitted"] + prev["dedup"] != prev["scheduled"]:
+                raise ValueError("incomplete prior pool")
+            seen = set(json.loads((pp / "fingerprints.json").read_text()))
+            summary.append(prev)
+        else:
+            summary.append(run_pool(pool, grant, seen, model, out, b.jobs, b.chunk_size))
+        if pool == b.through:
+            break
+    (out / "reveal-complete.json").write_bytes(_encode(summary))
+
+
+if __name__ == "__main__":
+    main()

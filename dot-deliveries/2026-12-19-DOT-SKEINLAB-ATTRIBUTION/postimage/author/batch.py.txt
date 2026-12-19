@@ -1,0 +1,18 @@
+from pathlib import Path
+import subprocess
+r=Path('/tmp/d27/repo')
+revs={
+'f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2':('-FULL-CATALOGUE/', ('SCHEMA.json','LIB-SHA256.txt','DEVELOPMENT-DIGESTS.json','IMPLEMENTATION-LOCK.md','REPLAY.md','OUTPUT_BINDINGS.json','FREEZE.md','442')),
+'85207aa93fafb06aa4817f07f4717fe93e0145c3':('-FULL-CATALOGUE/', ('SCHEMA.json','442')),
+'2f3b328eb2790997efc613cfca0108219057e6b0':(None,('bounds18.py.txt','bounds18_check.py.txt','concorde.py.txt','fit19.py.txt','fits.py.txt','gen19.py.txt','geom18.py.txt','graph18.py.txt','label19.py.txt','struct18.py.txt')),
+'e79d6077b547524aece676ca3bfebef9ab6116ef':(None,('vocab20.py.txt',)),
+'82457890015df80034237feacc2a69232a0d276c':(None,('feature21.py.txt',))}
+oids=set()
+for rev,(pat,ends) in revs.items():
+    for line in subprocess.check_output(['git','-C',str(r),'ls-tree','-r',rev]).decode().splitlines():
+        info,path=line.split('\t',1)
+        if pat is not None and pat not in path:continue
+        if path.endswith(ends) or (pat and 'postimage/author/' in path):
+            oids.add(info.split()[2])
+print('Batch prefetch',len(oids),flush=True)
+subprocess.run(['git','-C',str(r),'fetch','--no-tags','--no-write-fetch-head','--recurse-submodules=no','--stdin','origin'],input=('\n'.join(sorted(oids))+'\n').encode(),check=True)

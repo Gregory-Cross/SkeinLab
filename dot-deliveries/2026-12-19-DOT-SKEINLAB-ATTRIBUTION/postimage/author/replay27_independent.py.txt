@@ -1,0 +1,516 @@
+"""Independent score-only verifier for the 0027 fresh-pool NPZ files.
+
+Does not import the generator, feature, learner, or producer's metrics. The
+statistical unit for macro AP is a graph; pooled rows get inverse eligible-row
+weights. Positive/negative counts and the original hard mask are validated
+before either original or potential-shifted scoring is read.
+"""
+import argparse
+from collections import defaultdict
+import csv
+import gzip
+from hashlib import sha256
+from itertools import product
+import json
+from math import ceil, sqrt
+from pathlib import Path
+from statistics import NormalDist
+
+import numpy as np
+
+TARGETS = ("excluded", "optional", "difficulty")
+SALTS = (25001, 25002, 25003, 25004, 25005)
+ARMS = ("CT", "CTF", "CTS", "CTSF", "CTSF_dup")
+CONTRASTS = (
+    ("F|T", 1, 0), ("S|T", 2, 0), ("F|S", 3, 2), ("S|F", 3, 1),
+    ("F+S|T", 3, 0), ("F_replication|F", 4, 3),
+)
+Q = len(ARMS) * len(SALTS)
+SHIFT_ARMS = (0, 3)
+SQ = len(SHIFT_ARMS) * len(SALTS)
+EFFECT = .01
+SAME_TOL = 5e-12
+
+
+def digest(p):
+    with p.open("rb") as f:
+        d = sha256()
+        for b in iter(lambda: f.read(1024 * 1024), b""):
+            d.update(b)
+        return d.hexdigest()
+
+
+def joined_sha(*values):
+    return int.from_bytes(sha256("\x1f".join(map(str, values)).encode()).digest()[:16],
+                          "big")
+
+
+def load(p):
+    with np.load(p, allow_pickle=False) as z:
+        if [tuple(z[k].tolist()) for k in ("targets", "salts", "arms")] != [
+                TARGETS, SALTS, ARMS]:
+            raise ValueError(f"{p}: unexpected axes")
+        cases = json.loads(z["cases_json"].item())
+        y = z["y"]
+        raw = z["raw_labels"]
+        regular, shifted = z["logits"], z["shifted_logits"]
+        shifted_hard = z["shifted_hard"] if "shifted_hard" in z else None
+    nrows = len(y)
+    if (y.shape != (nrows, len(TARGETS)) or not np.isin(y, (-1, 0, 1)).all()
+            or y.dtype.kind not in "bi"):
+        raise ValueError(f"{p}: bad target data")
+    if regular.shape != (nrows, len(SALTS), len(TARGETS), len(ARMS)) or shifted.shape != regular.shape:
+        raise ValueError(f"{p}: bad score data")
+    if not np.isin(y[:, 2], (0, 1)).all() or not np.array_equal(y[:, 0] >= 0, y[:, 2] == 1):
+        raise ValueError(f"{p}: hard exclusion cohort does not equal cheap-open cohort")
+    if not np.array_equal(y[:, 1] >= 0, y[:, 0] == 0):
+        raise ValueError(f"{p}: O/R cohort does not equal protected subset")
+    if (raw.shape != (nrows,) or not np.isin(raw, (0, 1, 2)).all()
+            or not np.array_equal(raw != 0, y[:, 1] >= 0)
+            or not np.array_equal(y[raw > 0, 1], (raw[raw > 0] == 1).astype(int))
+            or not np.array_equal(y[y[:, 0] >= 0, 0], (raw[y[:, 0] >= 0] == 0).astype(int))):
+        raise ValueError(f"{p}: incoherent exact raw labels")
+    if shifted_hard is not None and (
+            shifted_hard.shape != (nrows,) or not np.isin(shifted_hard, (0, 1)).all()):
+        raise ValueError(f"{p}: bad shifted hard-mask discard")
+    if not (np.isnan(shifted[:, :, 2, :]).all() and np.isnan(shifted[:, :, :, [1, 2, 4]]).all()):
+        raise ValueError(f"{p}: nonrequested targets/arms must not be scored on shifted data")
+    shifted = shifted[:, :, :2, :][:, :, :, SHIFT_ARMS]
+    for t in range(len(TARGETS)):
+        valid = y[:, t] >= 0
+        if not np.isfinite(regular[valid, :, t, :]).all():
+            raise ValueError(f"{p}: eligible original rows have missing scores")
+        if t < 2 and not np.isfinite(shifted[valid, :, t, :]).all():
+            raise ValueError(f"{p}: eligible shifted rows have missing scores")
+    stop = 0
+    ids = set()
+    for c in cases:
+        k = c["id"]
+        n = c["n"]
+        if c["lo"] != stop or c["hi"] - stop != n * (n - 1) // 2 or k in ids:
+            raise ValueError(f"{p}: bad row mapping")
+        ids.add(k)
+        sl = slice(stop, c["hi"])
+        protected = np.count_nonzero(y[sl, 1] >= 0)
+        required = np.count_nonzero(y[sl, 1] == 0)
+        if protected < n or required > n or (protected == n) != (required == n):
+            raise ValueError(f"{p}: cannot be correct exact tour membership counts")
+        if shifted_hard is not None and np.any((y[sl, 1] >= 0) & (shifted_hard[sl] == 0)):
+            raise ValueError(f"{p}: shifted screening closed a protected edge")
+        stop = c["hi"]
+    if stop != nrows:
+        raise ValueError(f"{p}: missing row metadata")
+    return cases, y, regular, shifted, shifted_hard
+
+
+def group_ends(z):
+    br = np.concatenate((z[1:, :] != z[:-1, :], np.ones((1, z.shape[1]), dtype=bool)))
+    rank = np.arange(1, len(z) + 1, dtype=np.int64)[:, None]
+    return np.minimum.accumulate(np.where(br, rank, len(z) + 1)[::-1, :], axis=0)[::-1, :]
+
+
+def graph_ap_multiple(s, ys):
+    """Each positive row's precision at the last element of its score tie.
+
+    s is edges x scorer; ys is replicate x edges, at least one positive.
+    """
+    order = np.argsort(-s, axis=0, kind="stable")
+    ends = group_ends(np.take_along_axis(s, order, axis=0))
+    actual = ys[:, order]
+    cum = actual.cumsum(axis=1)
+    prec = np.take_along_axis(cum, ends[None, :, :] - 1, axis=1) / ends
+    return (prec * actual).sum(axis=1) / ys.sum(axis=1)[:, None]
+
+
+def weighted_ap(s, y, w):
+    """Take the discrete precision integral over unique weighted thresholds."""
+    if not len(s) or not np.any(y == 1):
+        return None
+    p = np.argsort(-s, kind="stable")
+    ss = s[p]
+    positive = w[p] * y[p]
+    groups = np.r_[0, np.flatnonzero(ss[:-1] != ss[1:]) + 1]
+    positives_per_tie = np.add.reduceat(positive, groups)
+    mass_per_tie = np.add.reduceat(w[p], groups)
+    hits = np.cumsum(positives_per_tie)
+    weight = np.cumsum(mass_per_tie)
+    return float(np.sum(positives_per_tie * hits / weight) / hits[-1])
+
+
+def support(groups, cases):
+    ns = defaultdict(int)
+    strata = defaultdict(list)
+    for j in groups:
+        c = cases[j]
+        ns[c["n"]] += 1
+        strata[(c["family"], c["n"])].append(j)
+    return dict(sorted(ns.items())), dict(sorted(strata.items()))
+
+
+def boot(paired, strata, pool, target, scope, mode, batches=199):
+    # Exact producer-compatible random indices can be configured without using
+    # its code. The fallback mode is an independent descriptive replication.
+    total = np.zeros((batches, paired.shape[1]))
+    sse = np.zeros(paired.shape[1])
+    adj_sse = np.zeros(paired.shape[1])
+    count = 0
+    domain = "bootstrap27" if mode == "maker" else "independent-bootstrap27"
+    rng = np.random.default_rng(joined_sha(domain, 270027, pool, target, scope))
+    for k, rows in strata.items():
+        v = paired[rows, :]
+        count += len(v)
+        within = ((v - v.mean(axis=0)) ** 2).sum(axis=0)
+        sse += within
+        if len(v) > 1:
+            adj_sse += within * len(v) / (len(v) - 1)
+        for start in range(0, batches, 20):
+            end = min(batches, start + 20)
+            i = rng.integers(0, len(v), size=(end-start, len(v)))
+            total[start:end] += v[i, :].sum(axis=1)
+    if not count:
+        raise ValueError("no both-class graphs")
+    return (np.quantile(total / count, (.025, .975), axis=0),
+            np.sqrt(sse) / count, np.sqrt(adj_sse) / count)
+
+
+def pct_support(se, ng):
+    if not se or ng <= 1:
+        return {"mde80_gate": None, "power_true001_significance": None,
+                "power_true001_gate": None, "n80_significance": None}
+    normal = NormalDist()
+    z = normal.inv_cdf(.975)
+    b = normal.inv_cdf(.8)
+    hurdle = max(EFFECT, z * se)
+    return {"mde80_gate": hurdle + b * se,
+            "power_true001_significance": normal.cdf(EFFECT / se - z),
+            "power_true001_gate": normal.cdf((EFFECT - hurdle) / se),
+            "n80_significance": ceil(ng * (((z + b) * se / EFFECT) ** 2))}
+
+
+def case_scoring(logits, y, cases, t, pool, nshuffle=0):
+    cols = logits.shape[1] * logits.shape[3]
+    columns = logits[:, :, t, :].reshape(len(y), cols)
+    labels = y[:, t]
+    w = np.empty(len(y))
+    both = np.zeros(len(cases), dtype=bool)
+    all_pos = np.zeros(len(cases), dtype=bool)
+    gdata = np.full((len(cases), cols), np.nan)
+    perm = np.full((nshuffle, len(cases), cols), np.nan)
+    eligible = np.zeros(len(y), dtype=bool)
+    both_rows = np.zeros_like(eligible)
+    ycount = np.zeros((len(cases), 2), dtype=int)
+    for j, c in enumerate(cases):
+        valid = np.flatnonzero(labels[c["lo"]:c["hi"]] >= 0) + c["lo"]
+        m = len(valid)
+        if not m:
+            continue
+        lu = labels[valid]
+        positives = int(lu.sum())
+        ycount[j, :] = m, positives
+        eligible[valid] = True
+        w[valid] = 1.0 / m
+        if not positives:
+            continue
+        all_pos[j] = True
+        both[j] = positives != m
+        if both[j]:
+            both_rows[valid] = True
+        permutations = [lu]
+        for seed in range(270101, 270101 + nshuffle):
+            rng = np.random.default_rng(joined_sha("shuffle27", seed, pool, TARGETS[t], c["id"]))
+            permutations.append(rng.permutation(lu))
+        v = graph_ap_multiple(columns[valid, :], np.asarray(permutations))
+        gdata[j, :] = v[0, :]
+        if nshuffle:
+            perm[:, j, :] = v[1:, :]
+
+    def pooled(mask):
+        return [weighted_ap(columns[mask, i], labels[mask], w[mask]) for i in range(cols)]
+
+    def pooled_slice(rows, restrict_both):
+        mask = rows & (both_rows if restrict_both else eligible)
+        return pooled(mask)
+
+    return gdata, ycount, perm, both, all_pos, pooled_slice
+
+
+def summarize(paths, pool, mode, do_boot, shuffles, compare_dir=None):
+    cases = []
+    ys, regs, shifts, hm = [], [], [], []
+    seen = set()
+    nrows = 0
+    checks = []
+    for p in paths:
+        cs, yp, reg, shift, mask = load(p)
+        if mask is None:
+            raise ValueError(f"{p}: no shifted cheap-open decisions")
+        checks.append({"score_file": p.name, "sha256": digest(p)})
+        for c in cs:
+            if c["id"] in seen or c.get("pool", pool) != pool:
+                raise ValueError(f"{p}: repeated graph or wrong pool")
+            seen.add(c["id"])
+            cases.append(dict(c, lo=c["lo"]+nrows, hi=c["hi"]+nrows))
+        ys.append(yp)
+        regs.append(reg)
+        shifts.append(shift)
+        hm.append(mask)
+        nrows += len(yp)
+    y, reg, shift, mask = [np.concatenate(tuple(b)) for b in (ys, regs, shifts, hm)]
+    del ys, regs, shifts, hm
+    result = {"score_files": checks, "graphs": len(cases), "edge_rows": len(y),
+              "NPZ_validation": "PASS", "scope_metrics": [],
+              "paired_contrasts": [], "shift_paired": [], "shift_cohort": {}}
+    scope = defaultdict(list)
+    for j, c in enumerate(cases):
+        scope["all"].append(j)
+        scope[f"family:{c['family']}"].append(j)
+        scope[f"n:{c['n']}"].append(j)
+        scope[f"family:{c['family']}:n:{c['n']}"].append(j)
+        if pool == "id":
+            scope["nonmetric" if c["family"] == "nonmetric" else "gate"].append(j)
+    orig_hard = y[:, 2].astype(bool)
+    native = mask.astype(bool)
+    rows_of = {}
+    for s, ids in scope.items():
+        rows = np.zeros(len(y), dtype=bool)
+        for i in ids:
+            rows[cases[i]["lo"]:cases[i]["hi"]] = True
+        rows_of[s] = rows
+        o, m = orig_hard[rows], native[rows]
+        counts = [int(v.sum()) for v in (o, m, o & m, o & ~m, ~o & m, o | m)]
+        cohort = dict(zip(("original_hard", "shifted_hard", "intersection",
+                           "exits", "entries", "union"), counts, strict=True))
+        cohort["jaccard"] = counts[2] / counts[5] if counts[5] else None
+        result["shift_cohort"][s] = cohort
+    gate_scope = "gate" if pool == "id" else "all"
+    contrasts = [(salt, cname, si * len(ARMS) + i, si * len(ARMS) + j)
+                 for si, salt in enumerate(SALTS)
+                 for cname, i, j in CONTRASTS]
+    instance_checks = {}
+    for ti, t in enumerate(TARGETS):
+        d, yc, perm, both, apg, pooled = case_scoring(reg, y, cases, ti, pool, shuffles)
+        ds = case_scoring(shift, y, cases, ti, pool)[0] if ti < 2 else None
+        if compare_dir:
+            instance_checks[t] = d, yc, perm.mean(axis=0) if shuffles else None, ds
+        diff = np.asarray([d[:, i] - d[:, j] for _, _, i, j in contrasts]).T
+        for s, js0 in scope.items():
+            js = np.array(js0)
+            ids = js[both[js]]
+            ids_pos = js[apg[js]]
+            n_tot_edges, n_pos_edges = yc[js, :].sum(axis=0)
+            nns, strata = support(ids, cases)
+            agg = d[ids, :].mean(axis=0) if len(ids) else [None] * Q
+            agg_pos = d[ids_pos, :].mean(axis=0) if len(ids_pos) else [None] * Q
+            sh_mean = perm[:, ids, :].mean(axis=(0, 1)) if len(ids) and shuffles else None
+            pool_ap, pool_both = [pooled(rows_of[s], both) for both in (False, True)]
+            for k, (salt, arm) in enumerate(product(SALTS, ARMS)):
+                row = {"target": t, "scope": s, "salt": salt, "arm": arm,
+                       "both_class_graphs": len(ids), "positive_graphs": len(ids_pos),
+                       "eligible_edges": int(n_tot_edges), "positive_edges": int(n_pos_edges),
+                       "by_n_both_class": nns, "AP_mean_both": agg[k], "AP_mean_positive": agg_pos[k],
+                       "AP_pooled": pool_ap[k], "AP_pooled_both": pool_both[k]}
+                if sh_mean is not None:
+                    row["mean_shuffle_AP"] = sh_mean[k]
+                result["scope_metrics"].append(row)
+            if len(ids) and do_boot:
+                est = diff[ids, :].mean(axis=0)
+                interval, se, se_adj = boot(diff, strata, pool, t, s, mode, do_boot)
+                for i, (salt, cname, arm_i, arm_j) in enumerate(contrasts):
+                    headroom = 1 - float(agg[arm_j])
+                    item = dict(target=t, scope=s, salt=salt, contrast=cname, n=len(ids),
+                                AP_lower_arm=float(agg[arm_j]), AP_upper_arm=float(agg[arm_i]),
+                                delta=float(est[i]), ci_low=float(interval[0, i]),
+                                ci_high=float(interval[1, i]), headroom=headroom,
+                                headroom_fraction=None if not headroom else float(est[i] / headroom),
+                                se=float(se[i]), se_adjusted=float(se_adj[i]),
+                                pass_cell=bool(est[i] >= EFFECT and interval[0, i] > 0.))
+                    if s == gate_scope or s == "all":
+                        item.update(pct_support(float(se[i]), len(ids)))
+                    result["paired_contrasts"].append(item)
+                if ds is not None:
+                    u = ds[ids, :].mean(axis=0)
+                    moved = np.stack(
+                        [delta for i in range(len(SALTS)) for delta in (
+                            ds[:, i*2] - d[:, i*len(ARMS)],
+                            ds[:, i*2+1] - d[:, i*len(ARMS)+3],
+                            (ds[:, i*2+1] - ds[:, i*2]) - (d[:, i*len(ARMS)+3] - d[:, i*len(ARMS)]))],
+                        axis=1)
+                    shint, _, _ = boot(moved, strata, pool, t, s, mode, do_boot)
+                    shmean = moved[ids, :].mean(axis=0)
+                    for i, salt in enumerate(SALTS):
+                        a, b = i * len(ARMS), i * len(ARMS) + 3
+                        result["shift_paired"].append(dict(target=t, scope=s, salt=salt, n=len(ids),
+                            CT_original=float(agg[a]), CT_shift=float(u[i*2]),
+                            CTSF_original=float(agg[b]), CTSF_shift=float(u[i*2+1]),
+                            CT_delta_low=float(shint[0, i*3]), CT_delta_high=float(shint[1, i*3]),
+                            CTSF_delta_low=float(shint[0, i*3+1]), CTSF_delta_high=float(shint[1, i*3+1]),
+                            contrast_original=float((d[ids,b] - d[ids,a]).mean()),
+                            contrast_shift=float((ds[ids,i*2+1] - ds[ids,i*2]).mean()),
+                            contrast_change=float(shmean[i*3+2]),
+                            contrast_change_low=float(shint[0, i*3+2]),
+                            contrast_change_high=float(shint[1, i*3+2])))
+    if compare_dir:
+        result["instance_table_checks"] = check_instances(cases, pool, instance_checks, compare_dir)
+    return result
+
+
+def check_instances(cases, pool, expected, directory):
+    def read_ap(v):
+        return float(v) if v != "" else None
+
+    def compare_ap(v, f, r, field):
+        a = read_ap(r[field])
+        if f and (a is None or not np.isfinite(a) or abs(a - v) > SAME_TOL):
+            raise ValueError(f"wrong {field} on {r}")
+        if not f and a is not None:
+            raise ValueError(f"unavailable {field} on {r}")
+
+    filename = directory / f"INSTANCES-{pool}.csv.gz"
+    checked = 0
+    with gzip.open(filename, "rt", newline="") as fp:
+        records = csv.DictReader(fp)
+        for j, case in enumerate(cases):
+            for t, si, ai in product(TARGETS, range(len(SALTS)), range(len(ARMS))):
+                r = next(records, None)
+                d, yn, sh, ds = expected[t]
+                if not r or (int(r["graph"]), r["pool"], r["family"], int(r["n"]),
+                             r["target"], int(r["salt"]), r["arm"],
+                             int(r["positive"]), int(r["negative"])) != (
+                        j+1, pool, case["family"], case["n"], t, SALTS[si], ARMS[ai],
+                        yn[j, 1], yn[j, 0]-yn[j, 1]):
+                    raise ValueError(f"bad anonymized graph row: {r}")
+                k = si * len(ARMS) + ai
+                compare_ap(d[j, k], yn[j, 1] > 0, r, "AP")
+                checked += 1
+                if sh is not None:
+                    compare_ap(sh[j, k], yn[j, 1] > 0, r, "shuffle_mean_AP")
+                    checked += 1
+                if ds is not None and ai in SHIFT_ARMS:
+                    compare_ap(ds[j, si*len(SHIFT_ARMS)+SHIFT_ARMS.index(ai)],
+                               yn[j, 1] > 0, r, "shift_AP")
+                else:
+                    compare_ap(0., False, r, "shift_AP")
+                checked += 1
+        if next(records, None) is not None:
+            raise ValueError("extra anonymized graph rows")
+    return checked
+
+
+def compare(r, dir, pool, do_boot, shuffles):
+    def check(n, expected, actual, tolerance=SAME_TOL):
+        counts[n] += 1
+        if ((expected in (None, "") and actual not in (None, "")) or
+                (expected not in (None, "") and (actual in (None, "") or
+                 abs(float(expected) - float(actual)) > tolerance))):
+            raise ValueError(f"{pool} {n}: producer {expected!r}, independent {actual!r}")
+
+    def keyed(kind, records, *keys):
+        m = {tuple(str(v[k]) for k in keys): v for v in records}
+        if len(m) != len(records):
+            raise ValueError(f"duplicate {kind} keys")
+        return m
+
+    def csvrows(kind):
+        with (dir / f"{kind}-{pool}.csv").open(newline="") as f:
+            return list(csv.DictReader(f))
+
+    counts = defaultdict(int)
+    metrics = keyed("arm", r["scope_metrics"], "scope", "target", "salt", "arm")
+    for x in csvrows("ARMS"):
+        q = metrics[(x["slice"], x["target"], x["salt"], x["arm"])]
+        check("both_class_graphs", x["graphs_both"], q["both_class_graphs"], 0)
+        check("positive_graphs", x["graphs_positive"], q["positive_graphs"], 0)
+        check("eligible_edges", int(x["edges_positive"]) + int(x["edges_negative"]),
+              q["eligible_edges"], 0)
+        check("positive_edges", x["edges_positive"], q["positive_edges"], 0)
+        for k, f in [("macro", "AP_mean_both"), ("pooled", "AP_pooled"),
+                     ("positive_graphs_AP", "AP_mean_positive")]:
+            check(k, x[k], q[f])
+        if shuffles:
+            check("shuffle", x["shuffle_mean"], q.get("mean_shuffle_AP"))
+    if do_boot:
+        ctr = keyed("contrast", r["paired_contrasts"], "scope", "target", "salt", "contrast")
+        for x in csvrows("CONTRASTS"):
+            q = ctr.get((x["slice"], x["target"], x["salt"], x["contrast"]))
+            if q is None and not int(x["graphs_both"]):
+                continue
+            if q is None:
+                raise ValueError(f"missing contrast: {x}")
+            for a, b in [("delta", "delta"), ("low", "ci_low"), ("high", "ci_high"),
+                         ("headroom", "headroom"), ("fraction_headroom", "headroom_fraction")]:
+                check(a, x[a], q[b])
+            if x["mde"]:
+                check("MDE_significance", x["mde"],
+                      (NormalDist().inv_cdf(.975) + NormalDist().inv_cdf(.8)) * q["se_adjusted"])
+            check("clears", int(x["clears"] == "True"), int(q["pass_cell"]), 0)
+        if (dir / f"SHIFTS-{pool}.csv").exists():
+            sr = keyed("shift", r["shift_paired"], "scope", "target", "salt")
+            for x in csvrows("SHIFTS"):
+                q = sr[(x["slice"], x["target"], x["salt"])]
+                for k in q.keys() & x.keys() - {"scope", "target", "salt", "n"}:
+                    check(k, x[k], q[k])
+    for x in csvrows("MASKS"):
+        q = r["shift_cohort"][x["slice"]]
+        for k in q.keys():
+            check("mask_"+k, x[k], q[k], 0 if k != "jaccard" else SAME_TOL)
+    return {"status": "PASS", "scalar_checks": sum(counts.values()), "checks": dict(counts)}
+
+
+def self_test():
+    # Independent exact arithmetic on three hand-made graphs, including ties
+    # that break rank-one AUC shortcuts and distinguish macro from pooled AP.
+    from fractions import Fraction
+    from random import Random
+
+    def oracle(scores, actual, weights):
+        levels = sorted(set(scores), reverse=True)
+        positives = sum(w * int(q) for w, q in zip(weights, actual))
+        old, total = Fraction(0), Fraction(0)
+        for u in levels:
+            hits = sum(w * int(q) for w, q, s in zip(weights, actual, scores) if s >= u)
+            mass = sum(w for w, s in zip(weights, scores) if s >= u)
+            total += (hits - old) * hits / mass
+            old = hits
+        return float(total / positives)
+
+    rng = Random(493389)
+    for m in [2, 7, 43]:
+        for _ in range(21):
+            s = [rng.randrange(4) for i in range(m)]
+            lu = [rng.randrange(2) for i in range(m)]
+            if not any(lu):
+                lu[0] = 1
+            w = [Fraction(1, 1 + rng.randrange(9)) for i in range(m)]
+            exact = oracle(s, lu, w)
+            got = weighted_ap(np.asarray(s), np.asarray(lu), np.asarray(list(map(float, w))))
+            assert abs(got - exact) < 3e-15, (s, lu, w, got, exact)
+            val = graph_ap_multiple(np.asarray(s).reshape(-1, 1), np.asarray([lu])).item()
+            assert abs(val - oracle(s, lu, [1] * m)) < 3e-15
+    print("PASS independent exact-threshold AP fixtures")
+
+
+def main():
+    q = argparse.ArgumentParser()
+    q.add_argument("--pool")
+    q.add_argument("--scores", nargs="+", type=Path)
+    q.add_argument("--out", type=Path)
+    q.add_argument("--compare-with", type=Path)
+    q.add_argument("--boot", type=int, default=199)
+    q.add_argument("--boot-rng", choices=("independent", "maker"), default="independent")
+    q.add_argument("--shuffles", type=int, default=0)
+    q.add_argument("--self-test", action="store_true")
+    a = q.parse_args()
+    if a.self_test:
+        self_test()
+    if a.scores:
+        if not a.pool or not a.out:
+            q.error("--scores needs --pool and --out")
+        r = summarize(a.scores, a.pool, a.boot_rng, a.boot, a.shuffles, a.compare_with)
+        if a.compare_with:
+            r["independent_comparison"] = compare(r, a.compare_with, a.pool, a.boot, a.shuffles)
+        a.out.write_text(json.dumps(r, sort_keys=True, allow_nan=False, indent=2) + "\n")
+        print("PASS", a.pool, r["graphs"], r["edge_rows"], r.get("independent_comparison", ""))
+
+
+if __name__ == "__main__":
+    main()

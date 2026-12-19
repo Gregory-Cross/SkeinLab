@@ -1,0 +1,38 @@
+"""Audit replay of the historical, public 0025 development corpus only."""
+from pathlib import Path
+from hashlib import sha256
+import json,sys
+base=Path('/tmp/d27/base');sys.path.insert(0,str(base))
+import run25
+from audit25 import inspect
+m=json.loads((base/'DEVELOPMENT-DIGESTS.json').read_text())
+p=base/'study/dev'
+problems=[]
+bound={}
+for name in ('X.npy','targets.npy','cost-matrices.jsonl.gz','index.json'):
+    path=p/name
+    k=str(path.relative_to(base))
+    got={'sha256':run25.sha(path),'bytes':path.stat().st_size}
+    expected=m[k]
+    bound[k]={'actual':got,'historical':expected,'match':got==expected}
+    if got!=expected and name!='index.json':problems.append(k)
+result={'byte_comparison':bound,'index_note':'Historical index.json contains perf_counter_ns in timing and total_ns; timing-only drift is expected. The immutable exact matrix bytes bind the original IDs/order/row offsets/family/size independently.'}
+print(json.dumps(result,indent=2,sort_keys=True),flush=True)
+if problems: raise ValueError('Deterministic historical corpus byte mismatch: '+', '.join(problems))
+historical_fields=('family','n','i','id','start','end','fp')
+plan=json.loads((p/'plan.json').read_text())
+index=json.loads((p/'index.json').read_text())
+assert index['duplicates']==len(plan['dedup'])
+assert index['scheduled']==6360 and index['rows']==plan['rows']==375180
+assert len(index['groups'])==len(plan['groups'])==6360
+for a,b in zip(index['groups'],plan['groups'],strict=True):
+    assert all(a[k]==b[k] for k in historical_fields)
+assert index['names']==json.loads((base/'SCHEMA.json').read_text())['names']
+audit=inspect('dev')
+distinct=len(audit.pop('decoded_dedup_inputs'))
+expected_audit=json.loads((base/'0025-AUDIT25.json').read_text())['dev']
+assert audit==expected_audit,(audit,expected_audit)
+audit['decoded_dedup_inputs']=distinct
+result['label_and_eligibility_audit']=audit
+print(json.dumps(audit,indent=2,sort_keys=True),flush=True)
+Path('/tmp/d27/historical-development-verification.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')

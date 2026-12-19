@@ -1,0 +1,95 @@
+"""Fixed small cost generators and bounded label-blind tie controls."""
+from hashlib import sha256
+from operator import index as as_int
+import numpy as np
+from gen19 import FAMILIES,matrix,relabel_fingerprint
+COUNT_BY_N={8:192,9:192,10:192,11:96,12:64,13:16,14:8,15:4,16:4}
+def _twins(n,rng,index):
+ g=list(range(n))
+ for k in range(1+(index//2)%2):g[2*k+1]=g[2*k]
+ groups=sorted(set(g))
+ x={(a,b):int(rng.integers(2,11)) for i,a in enumerate(groups) for b in groups[i+1:]}
+ return [[0 if i==j else 1 if g[i]==g[j] else x[tuple(sorted((g[i],g[j])))] for j in range(n)] for i in range(n)]
+def _ring(n,rng,index):
+ q=int(rng.integers(n)); starts=[q]
+ if (index//2)%2:starts.append((q+n//2)%n)
+ chords={tuple(sorted((u,v))) for a in starts for u,v in ((a,(a+2)%n),((a+1)%n,(a+3)%n))}
+ p=tuple(map(int,rng.integers(0,4,size=n))); c=[[0]*n for i in range(n)]
+ for i in range(n):
+  for j in range(i+1,n):
+   d=min(j-i,n-(j-i)); b=1 if d==1 or (i,j) in chords else d+int(rng.integers(0,4))
+   c[i][j]=c[j][i]=b+p[i]+p[j]
+ return c
+def _canon(t):
+ q=t.index(0); r=t[q:]+t[:q]
+ return min(r,r[:1]+r[:0:-1])
+def _nn(c,b):
+ unseen=set(range(len(c)))-{b}; r=[b]
+ while unseen:
+  v=min(unseen,key=lambda k:(c[r[-1]][k],k));r.append(v);unseen.remove(v)
+ return _canon(tuple(r))
+def _palette_v1(c):
+ n=len(c); vals=sorted(c[i][j] for i in range(n) for j in range(i+1,n)); mid=vals[(len(vals)-1)//2]
+ y=[[0 if i==j else 1+int(c[i][j]>mid) for j in range(n)] for i in range(n)]
+ t=_nn(c,0)
+ for i in range(n):u,v=t[i-1],t[i]; y[u][v]=y[v][u]=1
+ return tuple(map(tuple,y))
+def generate(pool,n,index,token):
+ pool={'dev':'train','new':'novel'}.get(pool,pool)
+ if pool not in ('train','id','spokes','novel') or n not in COUNT_BY_N or type(index) is not int or not 0<=index<COUNT_BY_N[n]:raise ValueError('pool/case')
+ if type(token) is str:token=token.encode()
+ if type(token) is not bytes or not token:raise ValueError('token')
+ seed=sha256(f'skein-21/gen-v1:{pool}:{n}:{index}:'.encode()+token).digest()
+ if pool!='novel':
+  f='spokes' if pool=='spokes' else FAMILIES[(index+n-8)%len(FAMILIES)]
+  a,z=matrix(f,n,seed,index)
+  L=(5,7,9)[index%3]; b=max(1,(int(a.max())+L-1)//L)
+  c=tuple(tuple((int(v)+b-1)//b for v in row) for row in a)
+ else:
+  rng=np.random.Generator(np.random.PCG64(int.from_bytes(seed,'big')))
+  odd=bool(index%2); a=_ring(n,rng,index) if odd else _twins(n,rng,index)
+  p=tuple(map(int,rng.permutation(n))); c=tuple(tuple(a[i][j] for j in p) for i in p)
+  z=None; f='ring_perturbed' if odd else 'twin_symmetric'
+ return (_palette_v1(c) if index%3==0 else c),z,f
+def fingerprint(c):
+ return relabel_fingerprint(np.asarray(c,dtype=np.int64))
+def _price(c,t):
+ return sum(c[t[i-1]][t[i]] for i in range(len(t)))
+def _moves(c,t,w):
+ n=len(t)
+ for i in range(n-2):
+  a,b=t[i],t[i+1]
+  for j in range(i+2,n-int(i==0)):
+   x,y=t[j],t[(j+1)%n]
+   yield w+c[a][x]+c[b][y]-c[a][b]-c[x][y],t[:i+1]+t[i+1:j+1][::-1]+t[j+1:]
+ for i,v in enumerate(t):
+  a,b=t[i-1],t[(i+1)%n]; x=t[:i]+t[i+1:]; r=w+c[a][b]-c[a][v]-c[v][b]
+  for j,u in enumerate(x):
+   y=x[(j+1)%(n-1)]
+   if u!=a or y!=b:yield r+c[u][v]+c[v][y]-c[u][y],x[:j+1]+(v,)+x[j+1:]
+def tie_features(cost):
+ c=tuple(tuple(map(as_int,r)) for r in cost);n=len(c)
+ if n<4 or any(len(r)!=n for r in c) or any(c[i][i] or any(c[i][j]!=c[j][i] or c[i][j]<0 for j in range(i)) for i in range(n)):raise ValueError('cost')
+ wins=set();best=None;local_best=[]
+ for s in (0,n//3,2*n//3):
+  t=_nn(c,s);w=_price(c,t)
+  for _ in range(4):
+   z,r=w,t
+   for v,u in _moves(c,t,w):
+    if v<z:z,r=v,_canon(u)
+    elif v==z and v<w:r=min(r,_canon(u))
+   if z>=w:break
+   w,t=z,r
+  z=w;local={t}
+  for v,u in _moves(c,t,w):
+   if v<z:z,local=v,{_canon(u)}
+   elif v==z:local.add(_canon(u))
+  local_best.append(z)
+  if best is None or z<best:best,wins=z,local
+  elif z==best:wins.update(local)
+ edges=[(i,j) for i in range(n) for j in range(i+1,n)]; T=len(wins);hit=dict.fromkeys(edges,0)
+ for t in wins:
+  for i in range(n):hit[tuple(sorted((t[i-1],t[i])))]+=1
+ counts=tuple(hit[e] for e in edges)
+ return {'tie__tour_count':(T,)*len(edges),'tie__edge_count':counts,
+         'tie__edge_share':tuple(q/T for q in counts),'tie__best_seed_count':(sum(q==best for q in local_best),)*len(edges)}

@@ -1,0 +1,30 @@
+{
+  "claim": "SOURCE",
+  "files": {
+    "COLUMN-BLOCKS.tsv": "552d4f5937a8cf420ed11bce4884a655fafbf2882b2b3de91a37fc22c6fff14b",
+    "PRIOR-FINGERPRINTS.json": "eb32ac42438e6e4b616107c59608068e07d592b5c36af19440a721ee098b853f",
+    "SEED-COMMITMENTS.txt": "a1e7351ada56b01f1b535d1837eac68b5d79a64d504f70b116c5523c86dd5db5",
+    "audit/replay27_independent.py": "c04ab699261301ae091818c44f1da26c8356dd4faa97d69ae813894056eeb2b0",
+    "base/SCHEMA.json": "bcee2de68391ca87de0eccb47298825eb0399919480e27cecf0cbaf8ebd02bfa",
+    "base/lib/bounds18.py": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff",
+    "base/lib/bounds18_check.py": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf",
+    "base/lib/concorde.py": "8f09539ecab3890bad0eedea52caf85d60b1409f6d71faff0e454a641300fd10",
+    "base/lib/feature21.py": "164095fb6fa5ad6e9f5df21af66628f997435471b05bb743c89651761e86fd00",
+    "base/lib/fit19.py": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe",
+    "base/lib/fits17.py": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6",
+    "base/lib/gen19.py": "e96edd6bf26e3840a1c8762046b055c06f81edcade21c8bc3352ceeb2986b468",
+    "base/lib/gen21.py": "3c02c574daad0dec3efe621d630cc1fb65b6a7b095ee7584fce912af6477bbc9",
+    "base/lib/geom18.py": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2",
+    "base/lib/graph18.py": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7",
+    "base/lib/label19.py": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b",
+    "base/lib/struct18.py": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06",
+    "base/lib/vocab20.py": "36c161128a3c6b069d198ec7e4500ab08d1144052894f4c09706646a862fb5ad",
+    "base/run25.py": "e3ee69520a2623d3049cadd43d70196d145827aa8220536e410087831812b494",
+    "base/study/generate25.py": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f",
+    "base/study/labels25.py": "8f68c86823ff24d811b1472ad2473534405b913688e3919ec77188cb80a8185d",
+    "base/whole25.py": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87",
+    "data27.py": "ce4bca95a6a851748a10e944b4aa93f2817aa03b6e290bac6ffa9240dbec3a68",
+    "model27.py": "d933c351ea055f5a827c0ebb34a1e8e175d77c657f42463f2c622c9297155d9f",
+    "run27.py": "d77e2b9d8a8936c4dc93e63090a8e70ed738d77051ca200f63e2ebb43b5c2fa2"
+  }
+}

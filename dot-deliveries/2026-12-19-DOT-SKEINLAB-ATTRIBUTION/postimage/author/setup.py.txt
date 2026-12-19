@@ -1,0 +1,41 @@
+from pathlib import Path
+import hashlib,json,subprocess
+P=Path('/tmp/d27'); R=P/'repo'; D=P/'base'; D.mkdir(exist_ok=True)
+full='f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2'
+lock='85207aa93fafb06aa4817f07f4717fe93e0145c3'
+old='2f3b328eb2790997efc613cfca0108219057e6b0'
+p20='e79d6077b547524aece676ca3bfebef9ab6116ef'
+p21='82457890015df80034237feacc2a69232a0d276c'
+fdir='dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/'
+def git(*a):return subprocess.check_output(['git','-C',str(R),*a])
+def get(commit,file,dest):
+    dest=D/dest; dest.parent.mkdir(exist_ok=True,parents=True)
+    data=git('show',commit+':'+file);dest.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+for nm in ('SCHEMA.json','LIB-SHA256.txt','DEVELOPMENT-DIGESTS.json','IMPLEMENTATION-LOCK.md','REPLAY.md','OUTPUT_BINDINGS.json'):
+    get(full,fdir+nm,nm)
+files={}
+for line in (D/'LIB-SHA256.txt').read_text().splitlines():
+    h,p=line.split();n=Path(p).stem
+    rev=p20 if n=='vocab20' else p21 if n=='feature21' else old
+    suffix='/RULE-DISCOVERY/author/fits.py.txt' if n=='fits17' else '/'+n+'.py.txt'
+    paths=git('ls-tree','-r','--name-only',rev).decode().splitlines()
+    found=[s for s in paths if s.endswith(suffix.replace('/RULE-DISCOVERY/','-RULE-DISCOVERY/'))]
+    assert len(found)==1,(n,found)
+    actual=get(rev,found[0],p)
+    assert actual==h,(p,actual,h)
+    files[p]=actual
+    print(rev,found[0],h,flush=True)
+for n in ('run25.py','scale25.py','stats25.py','whole25.py','test25.py','study/generate25.py','study/labels25.py'):
+    files[n]=get(full,fdir+'postimage/author/'+n+'.txt',n)
+    print(full,n,files[n],flush=True)
+files['SCHEMA.json']=hashlib.sha256((D/'SCHEMA.json').read_bytes()).hexdigest()
+for n,h in files.items():
+    if n.startswith('lib/'): continue
+    s=n if n=='SCHEMA.json' else 'postimage/author/'+n+'.txt'
+    try: expected=hashlib.sha256(git('show',lock+':'+fdir+s)).hexdigest()
+    except subprocess.CalledProcessError:
+        if n=='scale25.py':continue
+        raise
+    assert expected==h,(s,expected,h)
+(D/'CODE-LOCK.json').write_text(json.dumps({'commit':lock,'files':files},indent=2,sort_keys=True)+'\n')

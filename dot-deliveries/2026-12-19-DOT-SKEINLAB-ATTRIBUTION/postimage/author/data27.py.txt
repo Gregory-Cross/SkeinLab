@@ -1,0 +1,348 @@
+"""Frozen 0027 development extensions, independent fresh pools and paired potential shift.
+
+No module at import time reads a test token or creates a test graph. The held-out
+entry point takes a reveal grant only after a caller checks public code and model locks.
+Input is small symmetric integer costs; all fit summaries remain advisory.
+"""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from itertools import combinations, islice
+import json
+from math import isqrt
+import os
+from pathlib import Path
+from random import Random
+import sys
+import warnings
+
+for _name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_name, "1")
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+BASE = Path(os.environ.get("SKEIN27_BASE", str(HERE / "base"))).resolve()
+for _p in (BASE / "study", BASE / "lib", BASE):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import generate25
+import gen21
+import labels25
+import run25
+
+POOLS = ("id", "annulus", "ripple", "checkerboard")
+COUNTS = {"id": 47, "annulus": 2100, "ripple": 300, "checkerboard": 150}
+ORIGINAL_NAMES = tuple(json.loads((BASE / "SCHEMA.json").read_text())["names"])
+T_EXTRAS = ("tie__best_seed_count", "tie__edge_count", "tie__edge_share", "tie__tour_count")
+NAMES = ORIGINAL_NAMES + T_EXTRAS
+TARGET_NAMES = ("excluded", "difficulty", "optional")
+MAIN_POOLS = ("id", "annulus")
+ID_EXCLUDED_FAMILY = "nonmetric"
+
+
+def new_specs(pool):
+    if pool not in POOLS:
+        raise ValueError("undeclared pool")
+    fs = generate25.FAMILIES if pool == "id" else (pool,)
+    for f in fs:
+        for n in generate25.SIZES:
+            for j in range(COUNTS[pool]):
+                yield f, n, j
+
+
+def _rng(domain, *parts):
+    b = json.dumps([domain, *parts], ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    return Random(int.from_bytes(sha256(b).digest(), "big"))
+
+
+def _dist(a, b):
+    d2 = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+    rt = isqrt(d2)
+    return rt + int(rt * rt != d2)
+
+
+def _ripple(seed, n, j):
+    # Open, three-scale triangular-wave ribbons, not annular clouds. Exact integer
+    # geometry until the advisory feature stage; rounded-up metric distances.
+    r = _rng("SkeinLab-27-ripple-v1", seed, n, j)
+    span = (20, 41, 82)[j % 3]
+    amp = (4, 11, 22)[(j // 3) % 3]
+    freq = (1, 2, 3)[(j // 9) % 3]
+    jitter = (0, 1, 3)[(j // 27) % 3]
+    phase = r.randrange(2 * span)
+    x = r.sample(range(span + 1), n)
+    q = []
+    for v in x:
+        tri = span - abs(((2 * freq * v + phase) % (2 * span)) - span)
+        y = (2 * amp * tri + span // 2) // span - amp + r.randrange(-jitter, jitter + 1)
+        q.append((v, y))
+    r.shuffle(q)
+    return tuple(tuple(_dist(a, b) for b in q) for a in q), tuple(q)
+
+
+def _generate(seed, pool, family, n, index):
+    if pool == "ripple":
+        if family != "ripple" or n not in generate25.SIZES or not 0 <= index < COUNTS[pool]:
+            raise ValueError("ripple outside declared design")
+        return _ripple(seed, n, index)
+    return generate25.generate(seed, pool, family, n, index)
+
+
+def _potentials(c, graph_id):
+    ee = np.triu_indices(len(c), 1)
+    v = sorted(map(int, c[ee]))
+    k = len(v) // 2
+    # Floor of mathematical median divided by ten, without floating-point rounding.
+    bound = (v[k] + v[(len(v) - 1) // 2]) // 20
+    r = _rng("shift-0027-v1", graph_id)
+    ps = np.array([r.randrange(bound + 1) for _ in range(len(c))], dtype=np.int64)
+    shifted = c + ps[:, None] + ps[None, :]
+    np.fill_diagonal(shifted, 0)
+    if not np.array_equal(c, c.T) or not np.array_equal(shifted, shifted.T):
+        raise ValueError("potential applied to asymmetric matrix")
+    if np.any(shifted[ee] < c[ee]) or np.any(shifted[ee] > 10 ** 12):
+        raise ValueError("out-of-range exact potential")
+    return shifted, tuple(map(int, ps)), bound
+
+
+def _ties(c):
+    t = gen21.tie_features(c)
+    if tuple(sorted(t)) != T_EXTRAS:
+        raise ValueError("pinned 0021 cheap tie columns changed")
+    return np.column_stack([t[k] for k in T_EXTRAS]).astype(np.float32)
+
+
+def _case(c, xy):
+    c = np.asarray(c, dtype=np.int64)
+    names, a, proof, inc, _, whole = run25._fields(c, xy, schema=ORIGINAL_NAMES)
+    if names != ORIGINAL_NAMES or proof is None:
+        raise ValueError("unexpected change in feature/cheap auditor")
+    x = np.concatenate((a, _ties(c)), axis=1)
+    hard = ~np.asarray(proof["checked"]["cheap"], dtype=bool)
+    if not np.isfinite(x).all() or x.shape != (len(hard), len(NAMES)):
+        raise ValueError("invalid feature rows")
+    return x, hard, whole25pricing(c, inc[0]), float(whole["whole__triangle_rate"])
+
+
+def whole25pricing(c, tour):
+    return run25.whole25.pricing(c, tour)
+
+
+def _init_worker():
+    from scipy.optimize import OptimizeWarning
+    warnings.simplefilter("ignore", OptimizeWarning)
+
+
+def _worker(args):
+    seed, pool, family, n, j, expected_id = args
+    c, xy = _generate(seed, pool, family, n, j)
+    actual_id = run25._case_id(c)
+    if actual_id != expected_id:
+        raise ValueError("pool plan disagrees with regeneration")
+    x, hard, uc, triangle_rate = _case(c, xy)
+    cs, ps, pi_max = _potentials(np.asarray(c, dtype=np.int64), actual_id)
+    if any(ps):
+        xs, sh, us, st = _case(cs, xy)
+    else:
+        xs, sh, us, st = x.copy(), hard.copy(), uc, triangle_rate
+    # Both arrays/receipts were constructed before invoking the first exact label.
+    tr = labels25.label(c)
+    yall = np.asarray(tr["labels"], dtype=np.int8)
+    if len(yall) != len(hard) or not np.isin(yall, (0, 1, 2)).all():
+        raise ValueError("missing or unknown exact E/O/R labels")
+    if np.any(yall[~hard] != 0) or np.any(yall[~sh] != 0):
+        raise ValueError("original or shifted cheap screen excluded protected edge")
+    if uc < tr["opt"] or us < tr["opt"] + 2 * sum(ps):
+        raise ValueError("incumbent independently repriced below optimum")
+    if st > triangle_rate + 1e-15:
+        raise ValueError("nonnegative potential introduced triangle violation")
+    audit = None
+    # First index per family/size fixed in advance; when dedup disallows it don't
+    # replace by another hand-picked case. n=8 direct anchored permutation check.
+    if j == 0:
+        shifted_tr = labels25.label(tuple(tuple(map(int, row)) for row in cs))
+        if (tuple(tr["labels"]) != tuple(shifted_tr["labels"]) or
+            tr["count"] != shifted_tr["count"] or shifted_tr["opt"] != tr["opt"] + 2 * sum(ps)):
+            raise ValueError("shift audit violated exact labels, ties or priced identity")
+        audit = "both-DPs"
+        if n == 8:
+            brute = labels25.exhaustive(c)
+            if (brute["opt"], brute["count"], tuple(brute["labels"])) != (
+                tr["opt"], tr["count"], tuple(tr["labels"])):
+                raise ValueError("n=8 permutation oracle disagreed")
+            audit = "both-DPs+permutation"
+    yy = np.full((len(hard), len(TARGET_NAMES)), -1, dtype=np.int8)
+    yy[hard, 0] = yall[hard] == 0
+    yy[:, 1] = hard
+    opt_cohort = hard & (yall > 0)
+    yy[opt_cohort, 2] = yall[opt_cohort] == 1
+    names_counts = {t: [int(np.sum(yy[:, a] == k)) for k in (0, 1)]
+                    for a, t in enumerate(TARGET_NAMES)}
+    row = {"id": actual_id, "pool": pool, "family": family, "n": n, "index": j,
+           "native_coordinates": bool(xy is not None), "triangle_rate": triangle_rate,
+           "shift_triangle_rate": st, "pi_max": pi_max, "pi": ps,
+           "opt": int(tr["opt"]), "optimal_tours": int(tr["count"]),
+           "incumbent": uc, "shift_incumbent": us,
+           "open_old": int(hard.sum()), "open_shift": int(sh.sum()),
+           "open_old_only": int(np.count_nonzero(hard & ~sh)),
+           "open_shift_only": int(np.count_nonzero(~hard & sh)),
+           "hard_open_jaccard": float(np.count_nonzero(hard & sh) / max(1, np.count_nonzero(hard | sh))),
+           "labels": tuple(int(np.count_nonzero(yall == k)) for k in (0, 1, 2)),
+           "target_counts": names_counts, "truth_audit": audit}
+    return row, x, xs, yy, yall, sh, c, xy
+
+
+def _old_plan():
+    rows = []
+    seen = set()
+    off = 0
+    for f, n, j in generate25.specs("dev"):
+        c, _ = generate25.generate(generate25.DEV_SEED, "dev", f, n, j)
+        fp = generate25.fingerprint(c)
+        if fp in seen:
+            continue
+        seen.add(fp)
+        m = n * (n - 1) // 2
+        rows.append({"id": run25._case_id(c), "pool": "dev", "family": f, "n": n,
+                     "index": j, "lo": off, "hi": off + m, "fp": fp})
+        off += m
+    if len(rows) != 6360 or off != 375180:
+        raise ValueError("pinned 0025 development roster not reproduced")
+    return rows, seen
+
+
+def _dev_ties(spec):
+    c, _ = generate25.generate(generate25.DEV_SEED, "dev", spec["family"], spec["n"], spec["index"])
+    if run25._case_id(c) != spec["id"] or generate25.fingerprint(c) != spec["fp"]:
+        raise ValueError("pinned development graph changed")
+    return spec["lo"], spec["hi"], _ties(c)
+
+
+def verify_old_array(path, idx):
+    expect = json.loads((BASE / "DEVELOPMENT-DIGESTS.json").read_text())["study/dev/" + idx]
+    p = Path(path) / idx
+    got = {"bytes": p.stat().st_size, "sha256": run25.sha(p)}
+    if got != expect:
+        raise ValueError(f"0025 development byte digest mismatch for {idx}: {got}; expected {expect}")
+    return got
+
+
+def make_development_ties(path, jobs=2):
+    """Can run before model lock; reads only old pinned development graph roster."""
+    p = Path(path)
+    p.mkdir(parents=True, exist_ok=True)
+    if (p / "X_T.npy").exists():
+        raise ValueError("development T already written")
+    spec, fp = _old_plan()
+    z = np.lib.format.open_memmap(p / "X_T.npy.part", mode="w+", dtype=np.float32,
+                                  shape=(spec[-1]["hi"], len(T_EXTRAS)))
+    with ProcessPoolExecutor(max_workers=jobs) as ex:
+        for m, (lo, hi, x) in enumerate(ex.map(_dev_ties, spec, chunksize=16), 1):
+            z[lo:hi, :] = x
+            if m % 2000 == 0:
+                print("dev T", m, "of", len(spec), flush=True)
+    z.flush()
+    del z
+    (p / "X_T.npy.part").replace(p / "X_T.npy")
+    (p / "roster.json").write_text(json.dumps(spec, separators=(",", ":")) + "\n")
+    (p / "fingerprints.json").write_text(json.dumps(sorted(fp), separators=(",", ":")) + "\n")
+    return {"rows": spec[-1]["hi"], "instances": len(spec), "names": list(T_EXTRAS),
+            "sha256": run25.sha(p / "X_T.npy")}
+
+
+def load_development(path, t_path=None):
+    """Check old byte pins by default. Concatenation done by caller if memory permits."""
+    path, tpath = Path(path), Path(path if t_path is None else t_path)
+    pins = {n: verify_old_array(path, n) for n in ("X.npy", "targets.npy")}
+    case = json.loads((tpath / "roster.json").read_text())
+    assert len(case) == 6360 and case[-1]["hi"] == 375180
+    return {"x": np.load(path / "X.npy", mmap_mode="r"), "x_t": np.load(tpath / "X_T.npy", mmap_mode="r"),
+            "y": np.load(path / "targets.npy", mmap_mode="r"), "cases": case,
+            "names": NAMES, "old_array_pins": pins}
+
+
+class RevealGrant:
+    """Read no test secrets before a verified public-lock marker supplied by lead runner."""
+
+    def __init__(self, model_lock, remote_commit, local_models, commits, token_root):
+        self.digests = dict((pool, h) for h, pool in
+                            (line.split() for line in Path(commits).read_text().splitlines()))
+        if set(self.digests) != set(POOLS) or any(len(h) != 64 for h in self.digests.values()):
+            raise ValueError("seed manifest differs from freeze")
+        lock = json.loads(Path(model_lock).read_text())
+        if (lock.get("commit") != remote_commit or len(remote_commit) != 40 or
+            any(c not in "0123456789abcdef" for c in remote_commit)):
+            raise ValueError("missing verified public model lock")
+        if not lock.get("files"):
+            raise ValueError("empty lock")
+        for name, digest in lock["files"].items():
+            p = Path(local_models) / name
+            if not p.is_file() or run25.sha(p) != digest:
+                raise ValueError("model differs from public commitment")
+        self.tokens = Path(token_root)
+
+    def _seed(self, pool):
+        if pool not in POOLS:
+            raise ValueError("undeclared pool")
+        b = (self.tokens / (pool + ".private")).read_bytes()
+        if len(b) != 65 or b[-1:] != b"\n" or any(c not in b"0123456789abcdef" for c in b[:64]):
+            raise ValueError("bad frozen test token syntax")
+        if sha256(b).hexdigest() != self.digests[pool]:
+            raise ValueError("seed commitment mismatch")
+        return f"skein-27-{pool}-v1:" + b.decode("ascii").strip()
+
+
+def iter_chunks(pool, grant, seen, chunk_size=48, jobs=4):
+    """Dedup dev and all earlier pools by sorted-row fingerprint; order is POOLS."""
+    if not isinstance(grant, RevealGrant):
+        raise ValueError("verified public reveal grant required")
+    seed = grant._seed(pool)
+    skipped = []
+
+    def jobspecs():
+        for f, n, j in new_specs(pool):
+            c, _ = _generate(seed, pool, f, n, j)
+            fp = generate25.fingerprint(c)
+            if fp in seen:
+                skipped.append({"family": f, "n": n, "index": j, "reason": "fingerprint collision"})
+                continue
+            seen.add(fp)
+            yield seed, pool, f, n, j, run25._case_id(c)
+
+    it = jobspecs()
+    with ProcessPoolExecutor(max_workers=jobs, initializer=_init_worker) as ex:
+        while todo := list(islice(it, chunk_size)):
+            off = 0
+            rows, aa, bb, yy, ll, ss, inputs = [], [], [], [], [], [], []
+            for row, a, b, y, l, sh, c, xy in ex.map(_worker, todo, chunksize=1):
+                row["lo"], row["hi"] = off, off + len(y)
+                off += len(y)
+                rows.append(row)
+                aa.append(a)
+                bb.append(b)
+                yy.append(y)
+                ll.append(l)
+                ss.append(sh)
+                inputs.append({"id": row["id"], "cost": c, "xy": xy, "pi": row["pi"]})
+            yield {"x": np.concatenate(aa), "xs": np.concatenate(bb), "y": np.concatenate(yy),
+                   "raw_labels": np.concatenate(ll), "shift_hard": np.concatenate(ss), "names": NAMES,
+                   "cases": rows, "inputs": inputs, "skipped": tuple(skipped)}
+            skipped.clear()
+        if skipped:
+            yield {"x": np.empty((0, len(NAMES)), dtype=np.float32),
+                   "xs": np.empty((0, len(NAMES)), dtype=np.float32),
+                   "y": np.empty((0, len(TARGET_NAMES)), dtype=np.int8),
+                   "raw_labels": np.empty(0, dtype=np.int8), "shift_hard": np.empty(0, dtype=bool),
+                   "names": NAMES, "cases": [], "inputs": [], "skipped": tuple(skipped)}
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser()
+    a.add_argument("step", choices=("dev-ties", "verify"))
+    a.add_argument("path")
+    a.add_argument("--jobs", type=int, default=2)
+    args = a.parse_args()
+    if args.step == "dev-ties":
+        print(json.dumps(make_development_ties(args.path, args.jobs), sort_keys=True), flush=True)
+    else:
+        print({n: verify_old_array(args.path, n) for n in ("X.npy", "targets.npy")}, flush=True)
