@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0064-invariant-obstruction",
+  "head": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+  "status": "SEALED",
+  "summary": "Endpoint-star views admit both required and excluded strict-metric completions; a known third-city 2-opt certificate gives the sharp boundary.",
+  "done_at": "2026-12-19T21:52:16.680048778Z"
+}

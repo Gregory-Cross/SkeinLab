@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0065-winding-moves-note",
+  "head": "43496036e0309b324706a72827edd511f128c8d7",
+  "status": "SEALED",
+  "summary": "Once-winding connectivity first fails at width 12: one isolated completing cover and a component of 3,183; width 14 has two isolates. Bounded length still cannot suffice.",
+  "done_at": "2026-12-19T21:52:16.680048778Z"
+}
