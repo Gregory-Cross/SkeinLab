@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0058-directed-balanced",
+  "head": "057cf1883af346bc34d811917d08a534bf21e62b",
+  "status": "SEALED",
+  "summary": "Balanced directed controls closed 59 of 60 assignment-open ineligible arcs with zero false exclusions; one exact LP-feasible NO arc remains.",
+  "done_at": "2026-12-19T21:36:51.211824905Z"
+}
