@@ -1,0 +1,21 @@
+from itertools import combinations
+from fractions import Fraction as Q
+from bench22 import cases
+from skeinlab.forced_bounds_check import audit_lp
+def main():
+ N=0
+ for a in cases():
+  n=a['n'];c=a['c']
+  if n>12:continue
+  E=tuple(combinations(range(n),2))
+  p=tuple(min(c[u][v] for v in range(n) if v!=u) for u in range(n))
+  pi=tuple(Q(k,2) for k in p)
+  for u,v,k in a['edges']:
+   e=(u,v)
+   z=tuple(max(Q(0),pi[i]+pi[j]-c[i][j]) for i,j in E if (i,j)!=e)
+   ours=Q(2*sum(p)+2*k-p[u]-p[v],2)
+   L,U=audit_lp(c,e,1,(),pi,(),z,ours,a['inc'])
+   assert (L,U)==(ours,a['U'])
+   N+=1
+ print(N,'cross-checked forced-single-edge donor bounds with the pinned 0016 LP audit and exact sparse equivalence')
+if __name__=='__main__':main()

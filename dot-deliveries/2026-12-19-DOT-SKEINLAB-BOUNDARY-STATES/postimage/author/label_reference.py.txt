@@ -1,0 +1,59 @@
+"""Exact complete O/R/E labelling by counted optimal subset-DAG paths."""
+from itertools import permutations
+from operator import index
+def _validate(cost):
+ n=len(cost)
+ if not 3<=n<=16 or any(len(x)!=n for x in cost):raise ValueError('bad square size')
+ if any(isinstance(x,bool) for r in cost for x in r):raise ValueError('boolean cost')
+ a=tuple(tuple(index(x) for x in r) for r in cost)
+ if any(a[i][i] or any(a[i][j]!=a[j][i] for j in range(i)) for i in range(n)):raise ValueError('not symmetric or zero diagonal')
+ return a
+def label(cost):
+ a=_validate(cost); n=len(a); m=n-1; N=1<<m; full=N-1; bits=[1<<j for j in range(m)]; ix={b:j for j,b in enumerate(bits)}
+ p=[[None]*N for b in bits]; f=[[0]*N for b in bits]; pred=[[0]*N for b in bits]; w=[r[1:] for r in a[1:]]
+ for j,b in enumerate(bits):p[j][b]=a[0][j+1];f[j][b]=1
+ for S in range(1,N):
+  if not S&(S-1):continue
+  ends=S
+  while ends:
+   b=ends&-ends; ends^=b; j=ix[b]; T=S^b; q=T; best=None; ways=0; tied=0; r=w[j]
+   while q:
+    u=q&-q; q^=u; i=ix[u]; v=p[i][T]+r[i]
+    if best is None or v<best:best=v; ways=f[i][T]; tied=u
+    elif v==best:ways+=f[i][T]; tied|=u
+   p[j][S]=best; f[j][S]=ways; pred[j][S]=tied
+ close=[p[j][full]+a[j+1][0] for j in range(m)];opt=min(close);live=[j for j in range(m) if close[j]==opt]; count=sum(f[j][full] for j in live)
+ edges=[(i,j) for i in range(n) for j in range(i+1,n)];ids=[[None]*n for _ in range(n)]
+ for k,(i,j) in enumerate(edges):ids[i][j]=ids[j][i]=k
+ e=[0]*len(edges);tails=[[0]*N for b in bits]
+ for j in live:tails[j][full]=1;e[ids[0][j+1]]+=f[j][full]
+ for S in range(full,0,-1):
+  ends=S
+  while ends:
+   b=ends&-ends;ends^=b;j=ix[b];q=tails[j][S]
+   if not q:continue
+   T=S^b
+   if not T:e[ids[0][j+1]]+=q;continue
+   preds=pred[j][S]
+   while preds:
+    u=preds&-preds;preds^=u;i=ix[u];tails[i][T]+=q;e[ids[i+1][j+1]]+=f[i][T]*q
+ if count<=0 or count%2 or any(k%2 or not 0<=k<=count for k in e) or sum(e)!=n*count:raise AssertionError('orientation/count invariant')
+ rev=[];S=full;j=live[0]
+ while S:
+  rev.append(j+1);q=pred[j][S];S^=bits[j]
+  if S:j=ix[q&-q]
+ tour=[0,*reversed(rev)]
+ if sorted(tour)!=list(range(n)) or sum(a[tour[k-1]][tour[k]] for k in range(n))!=opt:raise AssertionError('tour failed repricing')
+ return {'opt':opt,'labels':[0 if k==0 else 2 if k==count else 1 for k in e],'optimal_tours':count//2,'edge_counts':[k//2 for k in e],'tour':tour,'states':m*(1<<(m-1))}
+def exhaustive(cost):
+ a=_validate(cost);n=len(a)
+ if n>10:raise ValueError('exhaustive cap')
+ ids={frozenset((i,j)):k for k,(i,j) in enumerate((i,j) for i in range(n) for j in range(i+1,n))}; opt=None;count=0;e=[0]*len(ids)
+ for p in permutations(range(1,n)):
+  if p[0]>p[-1]:continue
+  t=(0,*p,0);v=sum(a[i][j] for i,j in zip(t,t[1:]))
+  if opt is None or v<opt:opt=v;count=0;e=[0]*len(ids)
+  if v==opt:
+   count+=1
+   for i,j in zip(t,t[1:]):e[ids[frozenset((i,j))]]+=1
+ return {'opt':opt,'labels':[0 if k==0 else 2 if k==count else 1 for k in e],'optimal_tours':count,'edge_counts':e}
