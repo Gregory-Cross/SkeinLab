@@ -1,0 +1,146 @@
+"""Generate card-0066's frozen supports only; no labels or optimization."""
+import json
+import random
+import sys
+from itertools import permutations
+from pathlib import Path
+
+SEED = 660519
+DRAW_CAP = 100000
+SCHEDULE = (
+    ("hall", ((8,15), (8,20), (9,23), (10,29))),
+    ("split", ((8,13), (9,16), (9,24), (10,27))),
+    ("hub", ((8,16), (9,24), (10,27), (10,36))),
+    ("two_separator", ((8,18), (8,23), (9,27), (10,34))),
+    ("fractional_trap", ((8,3), (9,2), (9,4), (10,3))),
+)
+
+
+def cycles_to_arcs(orders):
+    return {(a,b) for z in orders for a,b in zip(z,z[1:]+z[:1])}
+
+
+def fill(rng, base, allowed, m):
+    if not len(base) <= m <= len(allowed) or not base <= allowed:
+        raise ValueError((len(base),m,len(allowed)))
+    return base | set(rng.sample(sorted(allowed-base),m-len(base)))
+
+
+def trap(rng, n, common):
+    """Select by a predeclared structural screen, never by an arm."""
+    # Slightly different cycle lengths across n, no 2-cycles needed.
+    p = (tuple(range(n//2)), tuple(range(n//2,n)))
+    ap = cycles_to_arcs(p)
+    pre = {b:a for a,b in ap}
+    for i in range(1,DRAW_CAP+1):
+        order = rng.sample(range(n), n)
+        split = rng.choice(range(3,n-2))
+        q = (tuple(order[:split]),tuple(order[split:]))
+        aq = cycles_to_arcs(q)
+        if len(ap & aq) != common:
+            continue
+        permutation = {a:pre[b] for a,b in aq}
+        moved = {a for a,j in permutation.items() if a != j}
+        start = min(moved)
+        seen = {start}
+        j = permutation[start]
+        while j not in seen:
+            seen.add(j)
+            j = permutation[j]
+        if seen != moved:
+            continue
+        crossing_counts = []
+        for shores,other in ((p,aq),(q,ap)):
+            for side in shores:
+                s=set(side)
+                crossing_counts.append(sum(a in s and b not in s for a,b in other))
+        if min(crossing_counts) < 2:
+            continue
+        return ap|aq, {"covers":[p,q], "common_arcs":[list(e) for e in sorted(ap&aq)],
+                       "construction_draw":i,"crossing_counts":crossing_counts}
+    raise ValueError("construction reached predeclared draw cap; no substitute")
+
+
+def make_no(rng, n, param, family):
+    possible=set(permutations(range(n),2))
+    if family == "hall":
+        T = (0,1,2)
+        H = (3,4)
+        allowed={(u,v) for u,v in possible if u not in T or v in H}
+        # This spanning walk on the support visits every city; tails T only leave to H.
+        way=[0,3,1,4,2,3]+list(range(5,n))
+        edges=cycles_to_arcs([way])
+        return fill(rng,edges,allowed,param),{"hall_tails":T,"hall_heads":H,
+                                              "closed_spanning_walk":way}
+    if family == "split":
+        k=n//2
+        parts=[tuple(range(k)),tuple(range(k,n))]
+        allowed={(u,v) for u,v in possible if (u<k)==(v<k)}
+        return fill(rng,cycles_to_arcs(parts),allowed,param),{"covers":parts}
+    if family == "hub":
+        k=(n+1)//2
+        A=list(range(1,k))
+        B=list(range(k,n))
+        allowed={(u,v) for u,v in possible if u==0 or v==0 or
+                 (u<k)==(v<k)}
+        covers=[(0,*A),tuple(B)]
+        backbone=cycles_to_arcs([*covers,(0,*B)])
+        return fill(rng,backbone,allowed,param),{"covers":covers,"separator":[0],
+                                                "lobes":[A,B]}
+    if family == "two_separator":
+        q,r=divmod(n-2,3)
+        lobes=[];i=2
+        for j in range(3):
+            d=q+int(j<r)
+            lobes.append(tuple(range(i,i+d)))
+            i+=d
+        sep=(0,1)
+        allowed={(u,v) for u,v in possible if u in sep or v in sep or
+                 any(u in C and v in C for C in lobes)}
+        covers=[sep,*lobes]
+        base=cycles_to_arcs(covers)
+        for j,C in enumerate(lobes):
+            base|={(j%2,C[0]),(C[-1],j%2)}
+        return fill(rng,base,allowed,param),{"covers":covers,"separator":sep,"lobes":lobes}
+    if family != "fractional_trap":
+        raise ValueError(family)
+    return trap(rng,n,param)
+
+
+def remap(rng, edges,n):
+    perm=rng.sample(range(n),n)
+    return { (perm[u],perm[v]) for u,v in edges },perm
+
+
+def main(name):
+    rows=[]; all_supports=set()
+    for family,sub in SCHEDULE:
+        for n,param in sub:
+            pair=len(rows)//2+1
+            base=SEED+23*pair
+            no,how=make_no(random.Random(base),n,param,family)
+            ecount=len(no); all_arcs=set(permutations(range(n),2))
+            rng=random.Random(base+1)
+            cycle=rng.sample(range(n),n)
+            hc=fill(rng,cycles_to_arcs([cycle]),all_arcs,ecount)
+            no,relabelling=remap(random.Random(base+2),no,n)
+            for group,arcs,construction in (
+                    ("HC",hc,{"planted_cycle":cycle,"seed":base+1}),
+                    ("NO",no,{"seed":base, "permutation_seed":base+2,
+                              "relabel_index_to_vertex":relabelling,**how})):
+                canon=tuple(sorted(arcs))
+                if canon in all_supports or len(canon)!=ecount or any(a==b for a,b in canon):
+                    raise ValueError("duplicate or malformed support; no substitute")
+                all_supports.add(canon)
+                rows.append(dict(id=f"{pair:02d}-{group}",pair=pair,n=n,
+                                 construction_group=group, family=family,
+                                 arc_count=ecount, density=[ecount,n*(n-1)],
+                                 arcs=canon,construction=construction))
+    panel={"format":"0066 frozen supports v1","seed":SEED,"cases":rows}
+    with Path(name).open("x",encoding="utf-8") as f:
+        json.dump(panel,f,separators=(",",":"),sort_keys=True)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

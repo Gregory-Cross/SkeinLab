@@ -1,0 +1,380 @@
+"""Independent exact checker and scorer of the frozen directed panel.
+This script imports neither the oracle nor the proposal program.
+"""
+import copy
+from collections import Counter
+from fractions import Fraction as Q
+from hashlib import sha256
+from itertools import permutations
+import json
+from math import lcm
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+
+
+def require(p,*why):
+    if not p:
+        raise ValueError(" ".join(map(str,why)))
+
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def connected_permutation(p):
+    v=0
+    seen=set()
+    while v not in seen:
+        seen.add(v);v=p[v]
+    return len(seen)==len(p) and v==0
+
+
+def check_tour(t,n,arcs,e):
+    require(len(t)==n and set(t)==set(range(n)),"tour vertex data")
+    cyc=set(zip(t,t[1:]+t[:1]))
+    require(cyc<=arcs and e in cyc,"tour support or forced arc")
+
+
+def smaller_extension(allowed,p):
+    n=len(p)
+    prefix=set()
+    for a,j in enumerate(p):
+        for k in allowed[a]-prefix:
+            if k>=j:continue
+            removed=prefix|{k}
+            match={}
+            def augment(u,seen):
+                for x in allowed[u]-removed:
+                    if x not in seen:
+                        seen.add(x)
+                        if x not in match or augment(match[x],seen):
+                            match[x]=u
+                            return True
+                return False
+            if all(augment(u,set()) for u in range(a+1,n)):
+                return True
+        prefix.add(j)
+    return False
+
+
+def allowed_heads(n,arcs,e):
+    a,b=e
+    allowed=[set() for _ in range(n)]
+    for i,j in arcs:
+        if (i!=a and j!=b) or (i,j)==e:
+            allowed[i].add(j)
+    return allowed
+
+
+def assignment(a,n,arcs,e):
+    bits=allowed_heads(n,arcs,e)
+    group=a["k"]
+    if group=="X":
+        S,N=a["hall"]
+        require(S and S==sorted(set(S)) and set(S)<=set(range(n)),"Hall subset")
+        expected=sorted({v for u in S for v in bits[u]})
+        require(N==expected and len(N)<len(S),"Hall deficit")
+        return
+    require(group in ("T","O"),"assignment outcome")
+    p=a["succ"]
+    require(len(p)==n and set(p)==set(range(n)), "permutation shape")
+    require(all(j in bits[i] for i,j in enumerate(p)),"assignment forced support")
+    require(connected_permutation(p)==(group=="T"),"tour versus open assignment")
+    require(not smaller_extension(bits,p),"assignment not lex first")
+
+
+def zero_cut(mask,n,arcs,e):
+    require(type(mask) is int and 0<mask<(1<<n)-1,"cut shore")
+    allowed=allowed_heads(n,arcs,e)
+    s={j for j in range(n) if mask&(1<<j)}
+    require(all(allowed[i]<=s for i in s),"cut not empty")
+
+
+def expand_point(p,m):
+    x=[Q(0)]*m
+    used=set()
+    for i,a,b in p:
+        require(type(i) is int and type(a) is int and type(b) is int and
+                i not in used and 0<=i<m and 0<a<=b and 0<b<=100000,"sparse primal entry")
+        x[i]=Q(a,b)
+        used.add(i)
+    return x
+
+
+def integer_matrix(x,n,arcs):
+    denom=lcm(*(p.denominator for p in x))
+    # Every x is an exact rational prior to all comparisons.
+    d=[[0]*n for _ in range(n)]
+    for (u,v),p in zip(arcs,x):
+        d[u][v]=p.numerator*(denom//p.denominator)
+    return d,denom
+
+
+def parse_d(name,n):
+    require(name.startswith("D"),"D4 template tag")
+    order=tuple(map(int,name[1:].split(",")))
+    require(len(order)==4 and len(set(order))==4 and
+            all(0<=k<n for k in order) and name=="D"+",".join(map(str,order)),"D4 template")
+    return order
+
+
+def d_value(w,z):
+    a,b,c,d=z
+    return w[a][b]+w[b][c]+w[c][d]+w[d][a]+2*(w[b][a]+w[c][a])+w[c][b]
+
+
+def primal(values,n,arcs,idx,active_d=()):
+    x=expand_point(values,len(arcs))
+    require(x[idx]==1,"forced arc not one")
+    w,d=integer_matrix(x,n,arcs)
+    require(all(sum(w[v])==d for v in range(n)),"outdegree")
+    require(all(sum(w[v][u] for v in range(n))==d for u in range(n)),"indegree")
+    positive=[(1<<u,1<<v,w[u][v]) for u,v in arcs if w[u][v]]
+    for s in range(1,(1<<n)-1):
+        require(sum(c for i,j,c in positive if s&i and not s&j)>=d,"subtour shore",s)
+    require(all(d_value(w,parse_d(name,n))<=3*d for name in active_d),"previous D4 row")
+    return w,d
+
+
+def row(name,n,arcs,idx,active):
+    # Independently compute A[j,:], b[j] in the Ax >= b format.
+    if name in ("E+","E-"):
+        s=1 if name[-1]=="+" else -1
+        return [s if k==idx else 0 for k in range(len(arcs))],s
+    if name[0] in "OI" and name[-1] in "+-":
+        j=int(name[1:-1])
+        require(0<=j<n and name==name[0]+str(j)+name[-1],"degree index")
+        s=1 if name[-1]=="+" else -1
+        t=int(name[0]=="I")
+        return [s*int(e[t]==j) for e in arcs],s
+    if name[0]=="C":
+        z=int(name[1:])
+        require(1<=z<(1<<n)-1 and name=="C"+str(z),"nontrivial shore")
+        return [int(bool(z>>a&1) and not bool(z>>b&1)) for a,b in arcs],1
+    if name[0]=="D":
+        require(name in active,"ray uses a D4 row not added by this arm")
+        a,b,c,d=parse_d(name,n)
+        forward={ (a,b),(b,c),(c,d),(d,a),(c,b) }
+        heavy={ (b,a),(c,a) }
+        return [-int(e in forward)-2*int(e in heavy) for e in arcs],-3
+    raise ValueError("unknown row "+name)
+
+
+def ray(data,n,arcs,idx,active=None):
+    if active is None:active=set()
+    acc=[Q(0)]*len(arcs)
+    rhs=Q(0)
+    seen=set()
+    for name,un,den in data:
+        require(type(name) is str and name and name not in seen and
+                type(un) is int and type(den) is int and un>0 and 0<den<=100000,"ray entry")
+        coeff,h=row(name,n,arcs,idx,active)
+        y=Q(un,den)
+        for k,c in enumerate(coeff):
+            if c:acc[k]+=y*c
+        rhs+=y*h
+        seen.add(name)
+    require(rhs>0 and max(acc)<=0,"not a Farkas certificate",rhs,max(acc))
+    return str(rhs),str(max(acc))
+
+
+def d_violations(w,d,n):
+    return ["D"+",".join(map(str,z)) for z in permutations(range(n),4) if d_value(w,z)>3*d]
+
+
+def unresolved(z):
+    require(z.get("why") in ("case_cap","timeout","abort","reconstruction","round_cap")
+            and z.get("where"),"unresolved without cause")
+
+
+def d_replay(d,n,arcs,idx,w,den):
+    active=set()
+    steps=d["trace"]
+    terminal=None
+    before=[]
+    require(len(steps)<=16,"excess re-solve count")
+    last=None
+    for step in steps:
+        require(terminal is None,"D4 extra step")
+        expected=d_violations(w,den,n)
+        require(expected and step["new"]==expected and not any(k in active for k in expected),
+                "exact D4 violation list")
+        active.update(expected)
+        before.append(w)
+        t=step["next"];k=t["k"]
+        if k=="S":
+            w,den=primal(t["point"],n,arcs,idx,active)
+        elif k=="X":
+            last=ray(t["ray"],n,arcs,idx,active)
+            # Baseline proved feasible, so a valid new ray must use a D4 row.
+            require(any(name.startswith("D") for name,*_ in t["ray"]),"no D4 row in added ray")
+            terminal="X"
+        elif k=="?":
+            unresolved(t)
+            terminal="?"
+        else:
+            raise ValueError("D4 outcome")
+    g=d["final"]["k"]
+    if g=="S":
+        require(terminal is None and not d_violations(w,den,n),"D4-feasible check")
+    elif g=="X":
+        require(terminal=="X","D4 exclusion without ray")
+    else:
+        require(g=="?" and terminal in (None,"?"),"D4 unresolved terminal")
+        unresolved(d["final"])
+        if d["final"]["why"]=="round_cap":
+            require(len(steps)==16 and d_violations(w,den,n),"unjustified round cap")
+        if terminal=="?":
+            require(d["final"]==steps[-1]["next"],"changed timeout cause")
+    return (g,(last,len(active),len(steps)))
+
+
+def audit_primal_labels(case,o):
+    n=case["n"];arcs=list(map(tuple,case["arcs"]));aset=set(arcs)
+    total=o["tour_count"]; labels=o["labels"]; counts=o["supported_counts"]; w=o["witnesses"]
+    require(len(labels)==len(counts)==len(arcs) and type(total) is int and total>=0,"oracle shape")
+    require(set(w)=={str(k) for k,c in enumerate(counts) if c},"oracle witness totality")
+    require(sum(counts)==total*n,"oracle incidence total")
+    for k,(e,c,l) in enumerate(zip(arcs,counts,labels)):
+        require(0<=c<=total and l==("X" if not c else "R" if c==total else "O"),"oracle labels")
+        if c:check_tour(w[str(k)],n,aset,e)
+
+
+def one_case(case,rec,o):
+    arcs=list(map(tuple,case["arcs"])); n=case["n"]
+    audit_primal_labels(case,o)
+    require(len(arcs)==len(rec["rows"]),"proposal arc coverage")
+    times=Counter();counts=Counter(); statuses=[]; marginal=[]; control_context=None
+    for idx,e in enumerate(arcs):
+        record=rec["rows"][idx]
+        label=o["labels"][idx]
+        tick=perf_counter_ns()
+        assignment(record["a"],n,arcs,e)
+        a=record["a"]["k"]
+        times["assignment"]+=perf_counter_ns()-tick
+        counts["a"+a]+=1
+        s=".";d="."
+        if a=="X":
+            require(label=="X","STOP: false assignment exclusion",case["id"],e,label)
+        if a=="O":
+            tick=perf_counter_ns()
+            r=record["s"];s=r["k"]
+            if s=="Z":
+                zero_cut(r["mask"],n,arcs,e)
+            elif s=="X":
+                ray(r["ray"],n,arcs,idx)
+            elif s=="S":
+                w,den=primal(r["point"],n,arcs,idx)
+            else:
+                require(s=="?","subtour classification")
+                unresolved(r)
+                counts["failure:subtour:"+r["why"]]+=1
+            times["subtour"]+=perf_counter_ns()-tick
+            counts["s"+s]+=1
+            if s in ("X","Z"):
+                require(label=="X","STOP: false subtour exclusion",case["id"],e,label)
+            if s=="S":
+                tick=perf_counter_ns()
+                d,(rval,adds,solves)=d_replay(record["d"],n,arcs,idx,w,den)
+                times["d4plus"]+=perf_counter_ns()-tick
+                counts["d"+d]+=1
+                counts["d4_rows_added"]+=adds
+                counts["d4_lp_resolves"]+=solves
+                counts["d4_targets_with_adding"]+=int(adds>0)
+                if d=="X":
+                    require(label=="X","STOP: false D4 exclusion",case["id"],e,label)
+                    trace=record["d"]["trace"]
+                    marginal.append({"id":case["id"],"arc":e,
+                                     "baseline_point":r["point"],
+                                     "active_d4_orders":[k for t in trace for k in t["new"]],
+                                     "ray":trace[-1]["next"]["ray"],
+                                     "rhs":rval[0],"largest_combined_column":rval[1]})
+                    if control_context is None:
+                        control_context=(arcs,n,idx,r,record["d"],w,den)
+                if d=="?":
+                    counts["failure:d4plus:"+record["d"]["final"]["why"]]+=1
+            else:
+                require("d" not in record,"D4 run outside its frozen scope")
+        else:
+            require("s" not in record and "d" not in record,"long arm after decisive assignment")
+        counts["label"+label]+=1
+        counts["ineligible_open_A"]+=int(a=="O" and label=="X")
+        counts["ineligible_open_S"]+=int(a=="O" and s not in ("X","Z") and label=="X")
+        counts["ineligible_open_D"]+=int(a=="O" and s not in ("X","Z") and d!="X" and label=="X")
+        statuses.append((case["id"],e[0],e[1],label,a,s,d))
+    return (dict(counts),dict(times),statuses,marginal,control_context)
+
+
+def refuse(proc):
+    try:
+        proc()
+    except ValueError as err:
+        return str(err)
+    raise RuntimeError("negative control accepted")
+
+
+def controls(context,case_by_id,records):
+    require(context is not None,"no added certificate available for controls")
+    arcs,n,idx,sub,d,w,den=context
+    unsound=[r for r in d["trace"][-1]["next"]["ray"] if not r[0].startswith("D")]
+    first=copy.deepcopy(d)
+    first["trace"][0]["new"].pop()
+    broken=[z for z in sub["point"] if z[0]!=idx]
+    a_id,a_k,a=next((i,k,row["a"]) for i,s in records.items()
+                   for k,row in enumerate(s["rows"]) if row["a"]["k"]=="X")
+    a_case=case_by_id[a_id]
+    e=tuple(a_case["arcs"][a_k])
+    a_arcs=list(map(tuple,a_case["arcs"]))
+    bad_hall={"k":"X","hall":[a["hall"][0],list(range(a_case["n"]))]}
+    return {"omit_exact_violator":refuse(lambda:d_replay(first,n,arcs,idx,w,den)),
+            "remove_D4_from_ray":refuse(lambda:ray(unsound,n,arcs,idx)),
+            "drop_forced_primal_coordinate":refuse(lambda:primal(broken,n,arcs,idx)),
+            "wrong_Hall_neighbors":refuse(lambda:assignment(bad_hall,a_case["n"],a_arcs,e))}
+
+
+def summary(case,counts,replay,proposal,truth):
+    return {"id":case["id"],"family":case["family"],"class":case["construction_group"],
+            "n":case["n"],"arcs":case["arc_count"],"tour_count":truth["tour_count"],
+            "count":counts,"replay_ns":replay,"proposal_ns":proposal,
+            "total_ns":{k:proposal.get(k,0)+replay.get(k,0) for k in ("assignment","subtour","d4plus")}}
+
+
+def main(panel_file,tape_file,oracle_file,outdir):
+    raw=Path(panel_file).read_bytes()
+    p=json.loads(raw); checksum=sha256(raw).hexdigest()
+    truth=read(oracle_file)
+    lines=[json.loads(z) for z in Path(tape_file).read_text().splitlines()]
+    require(lines[0]=={"format":"0066 proposals v1","panel_sha256":checksum}
+            and truth["panel_sha256"]==checksum,"wrong frozen panel binding")
+    case_by={s["id"]:s for s in p["cases"]}
+    records={y["id"]:y for y in lines[1:]}
+    require(len(lines)==41 and len(case_by)==40 and case_by.keys()==truth["cases"].keys()==records.keys(),
+            "panel or row coverage")
+    all_rows=[]; results=[]; added=[]; control=None
+    for case in p["cases"]:
+        y=records[case["id"]]; labels=truth["cases"][case["id"]]
+        c,t,r,m,ctx=one_case(case,y,labels)
+        all_rows.extend(r);added.extend(m)
+        results.append(summary(case,c,t,y["proposal_ns"],labels))
+        if control is None:control=ctx
+        print(case["id"],c,t,flush=True)
+    negative=controls(control,case_by,records)
+    dest=Path(outdir)
+    with (dest/"STATS.json").open("x",encoding="utf-8") as f:
+        json.dump({"cases":results,"false_exclusions":0,"negative_controls":negative},f,
+                  separators=(",",":"),sort_keys=True)
+        f.write("\n")
+    with (dest/"MARGINAL-CERTIFICATES.json").open("x",encoding="utf-8") as f:
+        json.dump({"panel_sha256":checksum,"row_format":"Ax>=b; Farkas sum coefficients<=0; RHS>0",
+                   "cases":added},f,separators=(",",":"),sort_keys=True)
+        f.write("\n")
+    with (dest/"ARC-OUTCOMES.tsv").open("x",encoding="utf-8") as f:
+        f.write("case\ttail\thead\ttruth\tassignment\tsubtour\td4plus\n")
+        for r in all_rows:f.write("\t".join(map(str,r))+"\n")
+    print("negative controls:",negative)
+    print("PASS",len(all_rows),"arcs",len(added),"extra checked D4 exclusions; zero false exclusions")
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

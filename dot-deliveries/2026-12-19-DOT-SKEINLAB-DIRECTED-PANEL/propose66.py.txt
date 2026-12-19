@@ -1,0 +1,279 @@
+"""Numerical proposals only, bound to the fixed small geometric experiment.
+
+No label file is opened. A reported LP candidate is not a certified verdict
+until a separate client replays it with exact arithmetic.
+"""
+from collections import Counter
+from fractions import Fraction
+from functools import lru_cache
+import hashlib
+from itertools import permutations
+import json
+from math import gcd
+from pathlib import Path
+import sys
+from time import monotonic_ns, perf_counter_ns
+
+import numpy as np
+from scipy.optimize import linprog
+from scipy.sparse import csr_matrix, vstack
+
+
+SOLVE_CAP_SECONDS=4.0
+CASE_CAP_NS=120 * 10**9
+MAX_D4_RESOLVES=16
+MAX_DENOM=100000
+
+
+def forced_columns(e,arcs):
+    u,v=e
+    return [(a,b) for a,b in arcs if (a!=u or b==v) and (b!=v or a==u)]
+
+
+def first_assignment(n,e,arcs):
+    choices=[[] for _ in range(n)]
+    for u,v in forced_columns(e,arcs):
+        choices[u].append(v)
+    @lru_cache(None)
+    def cover(i,used):
+        if i==n:
+            return ()
+        for j in choices[i]:
+            if used & (1<<j) == 0:
+                suffix=cover(i+1,used|(1<<j))
+                if suffix is not None:
+                    return (j,)+suffix
+        return None
+    q=cover(0,0)
+    if q is None:
+        for mask in range(1,1<<n):
+            S=[u for u in range(n) if (mask>>u)&1]
+            N=sorted({v for u in S for v in choices[u]})
+            if len(N)<len(S):
+                return {"k":"X","hall":[S,N]}
+        raise ValueError("matching failure without Hall witness")
+    c=0;t=0
+    while True:
+        c+=1;t=q[t]
+        if t==0:break
+    return {"k":"T" if c==n else "O","succ":q}
+
+
+def empty_shore(n,arcs):
+    for m in range(1,(1<<n)-1):
+        if not any((m & (1<<a)) and not(m & (1<<b)) for a,b in arcs):
+            return m
+    return None
+
+
+def cut_sparse(n,arcs):
+    rows=[]
+    for m in range(1,(1<<n)-1):
+        ix=tuple(i for i,(a,b) in enumerate(arcs)
+                 if (m & (1<<a)) and not(m & (1<<b)))
+        rows.append((f"C{m}",ix,(1,)*len(ix),1))
+    return rows
+
+
+def dt_base(n,arcs,k,cut):
+    z=[]
+    for j in range(n):
+        for c,desc in ((0,"O"),(1,"I")):
+            ix=tuple(i for i,e in enumerate(arcs) if e[c]==j)
+            z.append((f"{desc}{j}+",ix,(1,)*len(ix),1))
+            z.append((f"{desc}{j}-",ix,(-1,)*len(ix),-1))
+    return z+[("E+",(k,),(1,),1),("E-",(k,),(-1,),-1)]+cut
+
+
+def d_terms(order):
+    a,b,c,d=order
+    return {(a,b):1,(b,c):1,(c,d):1,(d,a):1,(b,a):2,(c,a):2,(c,b):1}
+
+
+def d_templates(n,arcs):
+    pos={e:j for j,e in enumerate(arcs)}
+    z=[]
+    for order in permutations(range(n),4):
+        terms=d_terms(order)
+        vals=sorted((pos[e],-coef) for e,coef in terms.items() if e in pos)
+        # Trivial templates with zero support kept, so the count is literal.
+        name="D"+",".join(map(str,order))
+        z.append((name,tuple(i for i,c in vals),tuple(c for i,c in vals),-3))
+    return z
+
+
+def matrix(rows,m):
+    ix=[];data=[];starts=[0];b=[]
+    for _,nz,w,h in rows:
+        ix.extend(nz);data.extend(w);starts.append(len(ix));b.append(h)
+    return csr_matrix((data,ix,starts),shape=(len(rows),m),dtype=np.float64),np.array(b,dtype=float)
+
+
+def sparse_primal(xs):
+    return [[k,x.numerator,x.denominator] for k,x in enumerate(xs) if x]
+
+
+def sparse_dual(rows,ys):
+    return [[r[0],y.numerator,y.denominator] for r,y in zip(rows,ys) if y]
+
+
+def parse_proposed(v):
+    return tuple(Fraction(float(t)).limit_denominator(MAX_DENOM) for t in v)
+
+
+def primal_ok(xs,rows):
+    d=1
+    for x in xs:
+        den=x.denominator
+        d=(d//gcd(d,den))*den
+        if x<0:
+            return False
+    v=[x.numerator*(d//x.denominator) for x in xs]
+    return all(sum(v[i]*w for i,w in zip(inds,weights))>=h*d
+               for _,inds,weights,h in rows)
+
+
+def dual_ok(ys,rows,m):
+    lhs=[Fraction(0)]*m;rhs=Fraction(0)
+    for y,(_,ix,w,h) in zip(ys,rows):
+        if y<0:return False
+        if not y:continue
+        rhs+=y*h
+        for j,a in zip(ix,w):
+            lhs[j]+=y*a
+    return rhs>0 and all(v<=0 for v in lhs)
+
+
+def failed(status,stage,detail=None,num=None):
+    z={"k":"?","why":status,"where":stage}
+    if detail is not None:z["detail"]=detail
+    if num is not None:z["solver_status"]=num
+    return z
+
+
+def limit(deadline):
+    return max(0.0,min(SOLVE_CAP_SECONDS,(deadline-monotonic_ns())*1e-9))
+
+
+def num_call(obj,A,b,deadline,stage):
+    dt=limit(deadline)
+    if dt<=0:
+        return None,failed("case_cap",stage)
+    try:
+        r=linprog(obj,A_ub=A,b_ub=b,bounds=(0,None),method="highs",options={"time_limit":dt})
+    except Exception as err:
+        return None,failed("abort",stage,type(err).__name__+": "+str(err))
+    if r.status==0 or (r.status==2 and stage=="primal"):
+        return r,None
+    why="timeout" if r.status==1 and "time" in str(r.message).lower() else "abort"
+    return None,failed(why,stage,str(r.message),int(r.status))
+
+
+def lp_propose(rows,m,deadline):
+    if monotonic_ns()>=deadline:
+        return failed("case_cap","before_lp"),None
+    A,b=matrix(rows,m)
+    r,bad=num_call(np.zeros(m),-A,-b,deadline,"primal")
+    if bad:return bad,None
+    if r.status==0:
+        xs=parse_proposed(r.x)
+        if not primal_ok(xs,rows):
+            return failed("reconstruction","primal"),None
+        return {"k":"S","point":sparse_primal(xs)},xs
+    J=vstack([A.transpose(),csr_matrix(-b.reshape(1,-1))],format="csr")
+    lam,bad=num_call(np.ones(len(rows)),J,np.array([0]*m+[-1]),deadline,"ray")
+    if bad:return bad,None
+    ys=parse_proposed(lam.x)
+    if not dual_ok(ys,rows,m):
+        return failed("reconstruction","ray"),None
+    return {"k":"X","ray":sparse_dual(rows,ys)},None
+
+
+def d_violators(xs,drows):
+    d=1
+    for x in xs:
+        den=x.denominator
+        d=(d//gcd(d,den))*den
+    z=[x.numerator*(d//x.denominator) for x in xs]
+    return [r for r in drows if sum(z[k]*c for k,c in zip(r[1],r[2]))<r[3]*d]
+
+
+def strengthen(base,x,drows,m,deadline):
+    added=[]; history=[]
+    for i in range(MAX_D4_RESOLVES+1):
+        if monotonic_ns()>=deadline:
+            return {"final":failed("case_cap","d4_before_separation"),"trace":history}
+        violated=d_violators(x,drows)
+        if not violated:
+            return {"final":{"k":"S"},"trace":history}
+        if i==MAX_D4_RESOLVES:
+            return {"final":failed("round_cap","d4_separation"),"trace":history}
+        added+=violated
+        row={"new":[t[0] for t in violated]}
+        result,x=lp_propose(base+added,m,deadline)
+        row["next"]=result
+        history.append(row)
+        if result["k"] != "S":
+            return {"final":{"k":result["k"]} if result["k"]=="X" else result,"trace":history}
+    raise ArithmeticError("D4 loop")
+
+
+def one_case(case):
+    t0=perf_counter_ns()
+    n=case["n"]
+    deadline=monotonic_ns()+CASE_CAP_NS
+    arcs=list(map(tuple,case["arcs"]))
+    output=[]
+    times=Counter()
+    cut=None;drows=None
+    for i,e in enumerate(arcs):
+        tick=perf_counter_ns()
+        a=first_assignment(n,e,arcs)
+        times["assignment"]+=perf_counter_ns()-tick
+        row={"a":a}
+        output.append(row)
+        if a["k"] != "O":
+            continue
+        tick=perf_counter_ns()
+        if monotonic_ns()>=deadline:
+            row["s"]=failed("case_cap","before_cut")
+        else:
+            zero=empty_shore(n,forced_columns(e,arcs))
+            if zero is not None:
+                row["s"]={"k":"Z","mask":zero}
+            else:
+                if cut is None:cut=cut_sparse(n,arcs)
+                base=dt_base(n,arcs,i,cut)
+                s,x=lp_propose(base,len(arcs),deadline)
+                row["s"]=s
+        times["subtour"]+=perf_counter_ns()-tick
+        if row["s"]["k"]=="S":
+            tick=perf_counter_ns()
+            if drows is None:drows=d_templates(n,arcs)
+            row["d"]=strengthen(base,x,drows,len(arcs),deadline)
+            times["d4plus"]+=perf_counter_ns()-tick
+    return {"rows":output,"proposal_ns":dict(times),"whole_ns":perf_counter_ns()-t0}
+
+
+def main(path,output):
+    raw=Path(path).read_bytes()
+    panel=json.loads(raw)
+    if len(panel["cases"])!=40 or any(k["n"] not in (8,9,10) for k in panel["cases"]):
+        raise ValueError("only for frozen 40-case card")
+    with Path(output).open("x",encoding="utf-8") as f:
+        f.write(json.dumps({"format":"0066 proposals v1","panel_sha256":hashlib.sha256(raw).hexdigest()})+"\n")
+        for case in panel["cases"]:
+            result=one_case(case)
+            f.write(json.dumps({"id":case["id"],**result},separators=(",",":"),sort_keys=True)+"\n")
+            f.flush()
+            fail=Counter()
+            for r in result["rows"]:
+                s=r.get("s",{})
+                d=r.get("d",{}).get("final",{})
+                if s.get("k")=="?":fail["subtour:"+s["why"]]+=1
+                if d.get("k")=="?":fail["d4plus:"+d["why"]]+=1
+            print(case["id"],len(case["arcs"]),result["proposal_ns"],dict(fail),flush=True)
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

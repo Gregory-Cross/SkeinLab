@@ -1,0 +1,18 @@
+Card 0066 clocked run index (UTC)
+start: 2026-12-19T21:53:55.425347724Z
+freeze pre-generation: 2026-12-19T21:55:28.569848238Z
+freeze before arm and oracle runs: 2026-12-19T21:55:28.638327093Z
+oracle started 2026-12-19T21:55:50.108009157Z
+oracle finished 2026-12-19T21:55:54.459729421Z
+proposal start 2026-12-19T21:56:18.889561486Z
+proposal end 2026-12-19T21:56:25.968372778Z
+exact replay start 2026-12-19T21:57:14.102788311Z
+exact replay end 2026-12-19T21:57:14.397733603Z
+audit start 2026-12-19T21:58:08.586036739Z
+audit end 2026-12-19T21:58:08.787331096Z
+repeat start 2026-12-19T21:58:08.789469740Z
+repeat end 2026-12-19T21:58:17.845553683Z
+Python 3.12.16 SciPy 1.17.0 NumPy 2.3.5
+Primary proposals: OPENBLAS_NUM_THREADS=1 BLIS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+Timeouts: 0. Aborts: 0. Rational reconstruction refusals: 0. Case/round caps reached: 0.
+Pre-panel draft exited without PANEL.json due parity contradiction in planned trap support; no oracle or arm ran on it. See FREEZE.md.

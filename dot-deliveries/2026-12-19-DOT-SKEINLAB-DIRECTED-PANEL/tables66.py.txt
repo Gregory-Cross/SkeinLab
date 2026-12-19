@@ -1,0 +1,35 @@
+"""Render per-instance tables from independently checked STATS, no solver."""
+from pathlib import Path
+import json
+import sys
+
+
+def main(path,dest):
+    p=json.loads(Path(path).read_bytes())
+    rows=p["cases"]
+    fields=["id","family","n","arcs","tours","exact_eligible","exact_ineligible",
+            "assignment_exclusions","subtour_added","d4_added",
+            "assignment_confirmed_tour","assignment_open","subtour_open","d4_open",
+            "assignment_ineligible_open","subtour_ineligible_open","d4_ineligible_open",
+            "false_exclusions","subtour_unresolved","d4_unresolved",
+            "assignment_proposal_ns","assignment_replay_ns",
+            "subtour_increment_proposal_ns","subtour_increment_replay_ns",
+            "d4_increment_proposal_ns","d4_increment_replay_ns",
+            "d4_added_rows","d4_resolves","d4_targets_with_violations"]
+    with Path(dest).open("x",encoding="utf-8") as f:
+        f.write("\t".join(fields)+"\n")
+        for x in rows:
+            c=x["count"]; pp=x["proposal_ns"]; r=x["replay_ns"]
+            g=lambda k:c.get(k,0)
+            l=[x["id"],x["family"],x["n"],x["arcs"],x["tour_count"],g("labelR")+g("labelO"),g("labelX"),
+               g("aX"),g("sX")+g("sZ"),g("dX"),g("aT"),g("aO"),g("aO")-g("sX")-g("sZ"),
+               g("aO")-g("sX")-g("sZ")-g("dX"),
+               g("ineligible_open_A"),g("ineligible_open_S"),g("ineligible_open_D"),
+               0,g("s?"),g("d?"),pp.get("assignment",0),r.get("assignment",0),
+               pp.get("subtour",0),r.get("subtour",0),pp.get("d4plus",0),r.get("d4plus",0),
+               g("d4_rows_added"),g("d4_lp_resolves"),g("d4_targets_with_adding")]
+            f.write("\t".join(map(str,l))+"\n")
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

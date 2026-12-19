@@ -1,0 +1,97 @@
+"""Two exact label enumerations; no assignment, LP, or proof-attempt code."""
+import hashlib
+import json
+import sys
+from itertools import permutations
+from pathlib import Path
+
+
+def need(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def anchored_orders(n, arcs):
+    allowed=set(arcs)
+    tours=[]
+    for tail in permutations(range(1,n)):
+        seq=(0,)+tail
+        if all(a in allowed for a in zip(seq,seq[1:]+seq[:1])):
+            tours.append(seq)
+    return tours
+
+
+def paths_backwards(n, arcs):
+    # A different enumeration: extend a path into 0 from the head end.
+    incoming=[{} for k in range(n)]
+    for a,b in arcs:
+        incoming[b][a]=1
+    ans=[]
+    def visit(path,left):
+        h=path[-1]
+        if left==0:
+            if 0 in incoming[h]:
+                ans.append((0,)+path[:0:-1])
+            return
+        for z in incoming[h]:
+            if left & (1<<z):
+                visit(path+(z,),left^(1<<z))
+    visit((0,), (1<<n)-2)
+    return sorted(ans)
+
+
+def validate_panel(raw):
+    p=json.loads(raw)
+    cs=p["cases"]
+    need(len(cs)==40,"40 cases")
+    got={}
+    ids=set()
+    supports=set()
+    for y in cs:
+        n=y["n"]
+        arcs=list(map(tuple,y["arcs"]))
+        need(n in (8,9,10) and y["construction_group"] in ("HC","NO"),"group")
+        need(len(set(arcs))==len(arcs)==y["arc_count"] and sorted(arcs)==arcs,"arc sequence")
+        need(all(0<=a<n and 0<=b<n and a!=b for a,b in arcs),"arc index")
+        need(y["density"]==[len(arcs),n*(n-1)],"density")
+        need(y["id"] not in ids and (n,tuple(arcs)) not in supports,"duplicate")
+        ids.add(y["id"]); supports.add((n,tuple(arcs)))
+        key=(y["pair"],n,len(arcs),y["family"])
+        got.setdefault(key,[]).append(y["construction_group"])
+    need({y[0] for y in got}==set(range(1,21)) and len(got)==20,"pair/density match")
+    need(all(sorted(gs)==["HC","NO"] for gs in got.values()),"pair cohorts")
+    return p
+
+
+def write_labels(path,output):
+    raw=Path(path).read_bytes()
+    p=validate_panel(raw)
+    records={}
+    for y in p["cases"]:
+        n=y["n"]
+        arcs=list(map(tuple,y["arcs"]))
+        base=anchored_orders(n,arcs)
+        controls=paths_backwards(n,arcs)
+        need(base==controls,y["id"]+" oracle disagreement")
+        need(bool(base)==(y["construction_group"]=="HC"),y["id"]+" construction label")
+        counts={e:0 for e in arcs}
+        witnesses={}
+        for s in base:
+            for e in zip(s,s[1:]+s[:1]):
+                counts[e]+=1
+                witnesses.setdefault(e,s)
+        totals=[counts[e] for e in arcs]
+        labels=["X" if not k else "R" if k==len(base) else "O" for k in totals]
+        records[y["id"]]={"n":n,"tour_count":len(base),"supported_counts":totals,
+                          "labels":labels,
+                          "witnesses":{str(i):witnesses[e] for i,e in enumerate(arcs)
+                                       if e in witnesses}}
+    o={"format":"0066 exact oracle v1","panel_sha256":hashlib.sha256(raw).hexdigest(),
+       "cases":records}
+    with Path(output).open("x",encoding="utf-8") as f:
+        json.dump(o,f,separators=(",",":"),sort_keys=True)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    write_labels(*sys.argv[1:])

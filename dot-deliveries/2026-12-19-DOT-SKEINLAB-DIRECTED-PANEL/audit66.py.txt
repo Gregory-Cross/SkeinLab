@@ -1,0 +1,132 @@
+"""Check historical control and all four two-cover construction intervals."""
+from fractions import Fraction as Q
+import hashlib
+from itertools import permutations
+import json
+from pathlib import Path
+import sys
+
+
+def need(v,*why):
+    if not v:
+        raise ValueError(" ".join(map(str,why)))
+
+
+def load(f):
+    return json.loads(Path(f).read_bytes())
+
+
+def pin_bytes(f,binding,k):
+    row=next(x for x in binding["files"] if x["path"].endswith(k))
+    need(hashlib.sha256(Path(f).read_bytes()).hexdigest()==row["sha256"],"bad public pin",k)
+
+
+def cycle_arcs(cs):
+    return { (a,b) for c in cs for a,b in zip(c,c[1:]+c[:1]) }
+
+
+def hub_reaches(n,arcs,rev):
+    pairs=[(b,a) for a,b in arcs] if rev else arcs
+    s={0}
+    while True:
+        q=s|{b for a,b in pairs if a in s}
+        if s==q:return len(s)==n
+        s=q
+
+
+def score(n,x):
+    w=[[Q(0) for _ in range(n)] for _ in range(n)]
+    for e,a in x.items():w[e[0]][e[1]]=a
+    for a,b,c,d in permutations(range(n),4):
+        # Directed path of three, its closing edge and backward chords.
+        value=w[a][b]+w[b][c]+w[c][d]+w[d][a]+2*w[b][a]+2*w[c][a]+w[c][b]
+        yield ((a,b,c,d),value)
+
+
+def two_cover_interval(n,P,Qcover):
+    n0=len(P)
+    need(n0==len(Qcover)==n,"full degrees")
+    a=dict(P); b=dict(Qcover); inv={v:i for i,v in a.items()}
+    perm={i:inv[b[i]] for i in a}
+    changed={i for i,t in perm.items() if i!=t}
+    i=min(changed); seen=set()
+    while i not in seen:
+        seen.add(i);i=perm[i]
+    need(changed==seen,"not a single alternating assignment circuit")
+    lo,hi=Q(0),Q(1)
+    for s in range(1,(1<<n)-1):
+        a=sum(bool(s&(1<<u)) and not s&(1<<v) for u,v in P)
+        b=sum(bool(s&(1<<u)) and not s&(1<<v) for u,v in Qcover)
+        diff=a-b
+        if diff>0:lo=max(lo,Q(1-b,diff))
+        if diff<0:hi=min(hi,Q(1-b,diff))
+        if diff==0:need(b>=1,"zero-degree cut")
+    need(lo<=hi and hi<1 and lo>0,"not a proper fractional interval")
+    want=(lo,hi)
+    blo=bhi=None
+    for (z,p),(zz,q) in zip(score(n,{e:Q(1) for e in P}),score(n,{e:Q(1) for e in Qcover})):
+        need(z==zz,"order")
+        diff=p-q
+        if not diff:
+            need(p<=3,"uniformly violated D4 on both constructed covers")
+        elif diff>0 and (new:=(3-q)/diff)<hi:
+            hi=new;bhi=z
+        elif diff<0 and (new:=(3-q)/diff)>lo:
+            lo=new;blo=z
+    return (want,(lo,hi),blo,bhi)
+
+
+def main(panel,stats,binding,old_panel,old_target):
+    bind=load(binding)
+    pin_bytes(old_panel,bind,"DIRECTED-BALANCED/PANEL.json")
+    pin_bytes(old_target,bind,"LAST-NO-ARC/TARGET.json")
+    p=load(panel);s=load(stats);old=load(old_panel); hist=load(old_target)
+    historical={tuple(map(tuple,z["arcs"])) for z in old["instances"]}
+    need(not any(z["n"]==8 and tuple(map(tuple,z["arcs"])) in historical for z in p["cases"]),
+         "duplicate exact historical support")
+    arcs=list(map(tuple,hist["arc_order"]))
+    n=hist["n"]
+    x={e:Q(v) for e,v in zip(arcs,hist["arc_weights"])}
+    need(x[tuple(hist["marked_arc"])]==1,"historic forced arc")
+    need(all(sum(v for (a,b),v in x.items() if a==u)==1 and
+             sum(v for (a,b),v in x.items() if b==u)==1 for u in range(n)),"historic degree")
+    need(all(sum(v for (a,b),v in x.items() if ((s>>a)&1) and not ((s>>b)&1))>=1
+             for s in range(1,(1<<n)-1)),"historic subtour point")
+    violations=[(z,str(v)) for z,v in score(n,x) if v>3]
+    need(((0,7,1,2),"7/2") in violations and len(violations)==2,"historic inequality polarity")
+    print("pinned 0058 C1 via 0063 exact TARGET: D4+ violations",violations)
+    print("fresh labeled support byte check: no exact 0058 duplicate")
+    cc={z["id"]:z for z in s["cases"]}
+    for y in p["cases"]:
+        if y["construction_group"]!="NO":continue
+        c=y["construction"];n=y["n"];A=set(map(tuple,y["arcs"]))
+        perm=c["relabel_index_to_vertex"]
+        def remap(S):return {(perm[a],perm[b]) for a,b in S}
+        family=y["family"]
+        if family=="hall":
+            U={perm[i] for i in c["hall_tails"]}
+            V={perm[i] for i in c["hall_heads"]}
+            need({v for u,v in A if u in U}<=V and len(V)<len(U),"failed Hall construction")
+        else:
+            if family!="fractional_trap":
+                cycles=remap(cycle_arcs(c["covers"]))
+                need(cycles<=A and len(cycles)==n and len({a for a,b in cycles})==n and
+                     len({b for a,b in cycles})==n,"no planted cover")
+            if family!="split":
+                need(hub_reaches(n,A,False) and hub_reaches(n,A,True),"not strongly connected")
+        if family=="fractional_trap":
+            C,D=[remap(cycle_arcs(Z)) for Z in c["covers"]]
+            need(C|D==A,"two-cover union")
+            plain,tight,blo,bhi=two_cover_interval(n,C,D)
+            # λ in (0,1), so only the common arcs survive the first LP.
+            common=len(C&D); removed=common if tight[0]>tight[1] else 0
+            out=cc[y["id"]]["count"]
+            need(out.get("sS",0)==common and out.get("dX",0)==removed,"interval and exact LP disagree")
+            print(y["id"],"common arcs",sorted(C&D), "subtour interval",tuple(map(str,plain)),
+                  "D4+ interval",tuple(map(str,tight)),"binding D4+ tuples",blo,bhi)
+    print("all constructed NO supports: planted covers / connectivity claims verified")
+    print("trap certificate control: no extra claims about the other ineligible HC arc")
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])

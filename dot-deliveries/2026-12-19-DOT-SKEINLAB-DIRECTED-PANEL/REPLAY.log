@@ -1,0 +1,44 @@
+exact replay start 2026-12-19T21:57:14.102788311Z
+01-HC {'aX': 7, 'labelX': 7, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 8, 'labelR': 8} {'assignment': 209029}
+01-NO {'aX': 15, 'labelX': 15, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0} {'assignment': 916807}
+02-HC {'aX': 8, 'labelX': 9, 'ineligible_open_A': 1, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 11, 'labelR': 5, 'labelO': 6, 'aO': 1, 'sX': 1} {'assignment': 387680, 'subtour': 146162}
+02-NO {'aX': 20, 'labelX': 20, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0} {'assignment': 112107}
+03-HC {'aX': 12, 'labelX': 14, 'ineligible_open_A': 2, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 9, 'labelR': 9, 'aO': 2, 'sX': 2} {'assignment': 258707, 'subtour': 165846}
+03-NO {'aX': 23, 'labelX': 23, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0} {'assignment': 150827}
+04-HC {'aO': 23, 'sS': 22, 'dS': 22, 'd4_rows_added': 8, 'd4_lp_resolves': 6, 'd4_targets_with_adding': 6, 'labelO': 22, 'ineligible_open_A': 2, 'ineligible_open_S': 1, 'ineligible_open_D': 1, 'aX': 3, 'labelX': 5, 'labelR': 2, 'aT': 3, 'sX': 1} {'assignment': 697426, 'subtour': 19044603, 'd4plus': 29421854}
+04-NO {'aX': 29, 'labelX': 29, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0} {'assignment': 153675}
+05-HC {'aT': 8, 'labelR': 8, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 5, 'labelX': 5} {'assignment': 140240}
+05-NO {'aX': 5, 'labelX': 13, 'ineligible_open_A': 8, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aO': 8, 'sZ': 8} {'assignment': 131214, 'subtour': 44232}
+06-HC {'aT': 9, 'labelR': 9, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 7, 'labelX': 7} {'assignment': 172525}
+06-NO {'aO': 12, 'sZ': 12, 'labelX': 16, 'ineligible_open_A': 12, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 4} {'assignment': 281732, 'subtour': 182768}
+07-HC {'aO': 12, 'sS': 7, 'dS': 7, 'd4_rows_added': 2, 'd4_lp_resolves': 2, 'd4_targets_with_adding': 2, 'labelO': 17, 'ineligible_open_A': 5, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 12, 'sX': 5, 'labelX': 5, 'labelR': 2} {'assignment': 302046, 'subtour': 3549123, 'd4plus': 5214718}
+07-NO {'aO': 21, 'sZ': 21, 'labelX': 24, 'ineligible_open_A': 21, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 3} {'assignment': 281281, 'subtour': 130008}
+08-HC {'aT': 17, 'labelO': 14, 'ineligible_open_A': 3, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 6, 'labelX': 9, 'labelR': 4, 'aO': 4, 'sX': 3, 'sS': 1, 'dS': 1, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0} {'assignment': 550867, 'subtour': 1183691, 'd4plus': 749206}
+08-NO {'aO': 26, 'sZ': 26, 'labelX': 27, 'ineligible_open_A': 26, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 1} {'assignment': 709497, 'subtour': 148539}
+09-HC {'aT': 8, 'labelR': 8, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 8, 'labelX': 8} {'assignment': 187944}
+09-NO {'aO': 13, 'sZ': 7, 'labelX': 16, 'ineligible_open_A': 13, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sX': 6, 'aX': 3} {'assignment': 189056, 'subtour': 323687}
+10-HC {'aX': 9, 'labelX': 15, 'ineligible_open_A': 6, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aO': 15, 'sZ': 1, 'sX': 5, 'sS': 9, 'dS': 9, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0, 'labelR': 9} {'assignment': 417115, 'subtour': 4533475, 'd4plus': 4566339}
+10-NO {'aX': 3, 'labelX': 24, 'ineligible_open_A': 21, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aO': 21, 'sZ': 10, 'sX': 11} {'assignment': 454475, 'subtour': 661344}
+11-HC {'aO': 12, 'sS': 11, 'dS': 11, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0, 'labelO': 20, 'ineligible_open_A': 1, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 11, 'aX': 4, 'labelX': 5, 'sX': 1, 'labelR': 2} {'assignment': 424605, 'subtour': 9492871, 'd4plus': 10350656}
+11-NO {'aX': 5, 'labelX': 27, 'ineligible_open_A': 22, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aO': 22, 'sX': 11, 'sZ': 11} {'assignment': 513737, 'subtour': 784772}
+12-HC {'aO': 27, 'sS': 27, 'dS': 27, 'd4_rows_added': 10, 'd4_lp_resolves': 9, 'd4_targets_with_adding': 8, 'labelO': 32, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 6, 'aX': 3, 'labelX': 3, 'labelR': 1} {'assignment': 765834, 'subtour': 24624422, 'd4plus': 37682867}
+12-NO {'aO': 36, 'sX': 25, 'labelX': 36, 'ineligible_open_A': 36, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sZ': 11} {'assignment': 593711, 'subtour': 1813419}
+13-HC {'aX': 8, 'labelX': 10, 'ineligible_open_A': 2, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 8, 'labelR': 8, 'aO': 2, 'sX': 2} {'assignment': 168397, 'subtour': 212959}
+13-NO {'aO': 18, 'sZ': 12, 'labelX': 18, 'ineligible_open_A': 18, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sX': 6} {'assignment': 205056, 'subtour': 340389}
+14-HC {'aO': 19, 'sX': 10, 'labelX': 15, 'ineligible_open_A': 12, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sZ': 2, 'aT': 1, 'labelR': 8, 'sS': 7, 'dS': 7, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0, 'aX': 3} {'assignment': 312220, 'subtour': 2178782, 'd4plus': 1906495}
+14-NO {'aO': 23, 'sX': 19, 'labelX': 23, 'ineligible_open_A': 23, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sZ': 4} {'assignment': 283127, 'subtour': 1536476}
+15-HC {'aT': 10, 'labelO': 6, 'ineligible_open_A': 10, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aO': 12, 'sX': 9, 'labelX': 15, 'aX': 5, 'sS': 2, 'dS': 2, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0, 'labelR': 6, 'sZ': 1} {'assignment': 347315, 'subtour': 1659912, 'd4plus': 1010212}
+15-NO {'aO': 24, 'sX': 11, 'labelX': 27, 'ineligible_open_A': 24, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sZ': 13, 'aX': 3} {'assignment': 265742, 'subtour': 825893}
+16-HC {'aX': 7, 'labelX': 8, 'ineligible_open_A': 1, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 15, 'labelR': 2, 'labelO': 24, 'aO': 12, 'sS': 11, 'dS': 11, 'd4_rows_added': 1, 'd4_lp_resolves': 1, 'd4_targets_with_adding': 1, 'sX': 1} {'assignment': 1089843, 'subtour': 8834206, 'd4plus': 10485204}
+16-NO {'aO': 34, 'sX': 27, 'labelX': 34, 'ineligible_open_A': 34, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'sZ': 7} {'assignment': 781297, 'subtour': 2754422}
+17-HC {'aT': 8, 'labelR': 8, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 5, 'labelX': 5} {'assignment': 122284}
+17-NO {'aO': 13, 'sS': 3, 'dX': 3, 'd4_rows_added': 3, 'd4_lp_resolves': 3, 'd4_targets_with_adding': 3, 'labelX': 13, 'ineligible_open_A': 13, 'ineligible_open_S': 3, 'ineligible_open_D': 0, 'sX': 10} {'assignment': 117561, 'subtour': 1236314, 'd4plus': 1136318}
+18-HC {'aT': 9, 'labelR': 9, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 7, 'labelX': 7} {'assignment': 247620}
+18-NO {'aO': 16, 'sX': 14, 'labelX': 16, 'ineligible_open_A': 16, 'ineligible_open_S': 2, 'ineligible_open_D': 0, 'sS': 2, 'dX': 2, 'd4_rows_added': 2, 'd4_lp_resolves': 2, 'd4_targets_with_adding': 2} {'assignment': 216655, 'subtour': 2152762, 'd4plus': 1289764}
+19-HC {'aX': 5, 'labelX': 5, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aT': 9, 'labelR': 9} {'assignment': 194116}
+19-NO {'aO': 14, 'sX': 10, 'labelX': 14, 'ineligible_open_A': 14, 'ineligible_open_S': 4, 'ineligible_open_D': 4, 'sS': 4, 'dS': 4, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0} {'assignment': 127547, 'subtour': 2476344, 'd4plus': 2097563}
+20-HC {'aT': 10, 'labelR': 10, 'ineligible_open_A': 0, 'ineligible_open_S': 0, 'ineligible_open_D': 0, 'aX': 7, 'labelX': 7} {'assignment': 285189}
+20-NO {'aO': 17, 'sX': 14, 'labelX': 17, 'ineligible_open_A': 17, 'ineligible_open_S': 3, 'ineligible_open_D': 3, 'sS': 3, 'dS': 3, 'd4_rows_added': 0, 'd4_lp_resolves': 0, 'd4_targets_with_adding': 0} {'assignment': 230451, 'subtour': 4254831, 'd4plus': 2487307}
+negative controls: {'omit_exact_violator': 'exact D4 violation list', 'remove_D4_from_ray': 'not a Farkas certificate 7 4', 'drop_forced_primal_coordinate': 'forced arc not one', 'wrong_Hall_neighbors': 'Hall deficit'}
+PASS 864 arcs 5 extra checked D4 exclusions; zero false exclusions
+exact replay end 2026-12-19T21:57:14.397733603Z

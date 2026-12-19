@@ -1,0 +1,4 @@
+repeat start 2026-12-19T21:58:08.789469740Z
+all non-timing candidate rows and traces byte-identical under canonical JSON
+normalized tape SHA-256 234c5b96a626919e6c41cbb48aeb6a979bda62bfa65d22912a70050bf78bad7e
+repeat end 2026-12-19T21:58:17.845553683Z

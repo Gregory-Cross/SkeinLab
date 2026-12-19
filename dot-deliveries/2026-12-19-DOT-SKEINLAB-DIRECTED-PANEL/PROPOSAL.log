@@ -1,0 +1,37 @@
+proposal start 2026-12-19T21:56:18.889561486Z
+04-HC 29 {'assignment': 6531224, 'subtour': 293780417, 'd4plus': 234289607} {}
+04-NO 29 {'assignment': 821678} {}
+05-HC 13 {'assignment': 409107} {}
+05-NO 13 {'assignment': 257602, 'subtour': 147880} {}
+06-HC 16 {'assignment': 2561481} {}
+06-NO 16 {'assignment': 409136, 'subtour': 970424} {}
+07-HC 24 {'assignment': 511912, 'subtour': 132892236, 'd4plus': 40076411} {}
+07-NO 24 {'assignment': 714160, 'subtour': 2534013} {}
+08-HC 27 {'assignment': 6423901, 'subtour': 86152756, 'd4plus': 27937434} {}
+08-NO 27 {'assignment': 855229, 'subtour': 5099461} {}
+09-HC 16 {'assignment': 1651092} {}
+09-NO 16 {'assignment': 688264, 'subtour': 61572720} {}
+10-HC 24 {'assignment': 5774244, 'subtour': 139477239, 'd4plus': 32247667} {}
+10-NO 24 {'assignment': 1756161, 'subtour': 168719898} {}
+11-HC 27 {'assignment': 5117970, 'subtour': 151459278, 'd4plus': 54362992} {}
+11-NO 27 {'assignment': 8269821, 'subtour': 247166490} {}
+12-HC 36 {'assignment': 2038142, 'subtour': 403369093, 'd4plus': 278516455} {}
+12-NO 36 {'assignment': 1241035, 'subtour': 749150089} {}
+13-HC 18 {'assignment': 482958, 'subtour': 21580477} {}
+13-NO 18 {'assignment': 297262, 'subtour': 62187959} {}
+14-HC 23 {'assignment': 604152, 'subtour': 130553428, 'd4plus': 13696093} {}
+14-NO 23 {'assignment': 530157, 'subtour': 206765970} {}
+15-HC 27 {'assignment': 1829035, 'subtour': 214338046, 'd4plus': 25442902} {}
+15-NO 27 {'assignment': 1106528, 'subtour': 216089750} {}
+16-HC 34 {'assignment': 21179326, 'subtour': 221689303, 'd4plus': 97941038} {}
+16-NO 34 {'assignment': 1194573, 'subtour': 795546611} {}
+17-HC 13 {'assignment': 304433} {}
+17-NO 13 {'assignment': 285565, 'subtour': 112522638, 'd4plus': 41332405} {}
+18-HC 16 {'assignment': 1436935} {}
+18-NO 16 {'assignment': 450039, 'subtour': 188689934, 'd4plus': 38483586} {}
+19-HC 14 {'assignment': 3286348} {}
+19-NO 14 {'assignment': 307771, 'subtour': 159341085, 'd4plus': 17932418} {}
+20-HC 17 {'assignment': 6106059} {}
+20-NO 17 {'assignment': 551521, 'subtour': 272683679, 'd4plus': 27877531} {}
+proposal end 2026-12-19T21:56:25.968372778Z
+84781 TAPE.jsonl
