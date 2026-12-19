@@ -1,0 +1,62 @@
+"""Finite 0047 controls using the 0046 rational LP replay."""
+import itertools as it
+import json
+from pathlib import Path
+import sys
+from verify_lp46 import F, lp, structure
+
+CASES=[
+ ("n6-nonmetric",6,(1,4),5,{0:['03','14','25'],2:['01','12','34','45'],3:['02'],4:['35','04','24']}),
+ ("n6-metric",6,(1,4),8,{3:['03','14','25'],5:['01','12','34','45'],6:['35'],7:['02','15']}),
+ ("n7-strict-rise",7,(0,1),0,{1:['01'],3:['12','14','15','16','23','25','26','36','46']})
+]
+WANT=[
+ (8,9,24,24,False,F(15,2),F(15,2)),
+ (26,27,24,24,True,F(51,2),F(51,2)),
+ (3,4,120,120,False,F(2),F(5,2)),
+]
+
+def inputs(name,n,edge,default,groups):
+    E=list(it.combinations(range(n),2))
+    c=[next((k for k,es in groups.items() if ''.join(map(str,u)) in es),default) for u in E]
+    return n,E,edge,c
+
+def tour_replay(n,E,edge,c):
+    costs=dict(zip(E,c)); canon=lambda a,b:(min(a,b),max(a,b))
+    tours={}
+    for tail in it.permutations(range(1,n)):
+        p=(0,*tail)
+        ed=frozenset(canon(a,b) for a,b in zip(p,p[1:]+p[:1]))
+        tours[ed]=sum(costs[z] for z in ed)
+    containing=[(u,c) for u,c in tours.items() if edge in u]
+    improving=dropping=0
+    for u,w in containing:
+        choices=[v for v,cost in tours.items() if cost<w and len(u-v)<=2]
+        improving+=bool(choices); dropping+=any(edge not in v for v in choices)
+    metric=all(costs[i,j]<=costs[canon(i,k)]+costs[canon(j,k)]
+               for i,j in E for k in range(n) if k not in (i,j))
+    return min(tours.values()),min(w for _,w in containing),len(containing),improving,dropping,metric
+
+def run(data=None):
+    out=[]
+    for ix,case in enumerate(CASES):
+        name=case[0]
+        n,E,edge,c=inputs(*case)
+        j=E.index(edge)
+        truth=tour_replay(n,E,edge,c)
+        d={} if data is None else data[ix]
+        globalval,globalcert=lp(n,c,None,d.get('unforced'))
+        forcedval,forcedcert=lp(n,c,j,d.get('forced'))
+        actual=(*truth,globalval,forcedval)
+        print(name,n,edge,*actual,file=sys.stderr)
+        assert (*actual[:4],*actual[5:])==WANT[ix],(actual,WANT[ix])
+        r=dict(name=name,n=n,edges=E,edge=edge,c=c,unforced=globalcert,forced=forcedcert)
+        if data is not None:
+            assert json.loads(json.dumps(r))==d
+        out.append(r)
+    if data is None:
+        print(json.dumps(out,indent=2))
+
+if __name__=='__main__':
+    run(json.loads(Path(sys.argv[1]).read_text()) if len(sys.argv)>1 else None)
+

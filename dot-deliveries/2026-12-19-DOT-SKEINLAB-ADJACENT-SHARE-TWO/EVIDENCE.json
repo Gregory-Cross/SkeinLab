@@ -1,0 +1,47 @@
+[
+  {
+    "path": "HANDOFF.md",
+    "bytes": 413,
+    "sha256": "f8b91d3ab33aac596933ef372a3026b736caceb906e5f8e4de0ff1bc22bbce74"
+  },
+  {
+    "path": "REFERENCES.md",
+    "bytes": 2029,
+    "sha256": "466f63621651b91c6fedc121829d23a1998df01b45be49c3c28f5779470c1e09"
+  },
+  {
+    "path": "REPORT.md",
+    "bytes": 6150,
+    "sha256": "fa7f6a2a66af99a82be10a6619605fe76f3ed04eca7321d1a2fbfc525467c39f"
+  },
+  {
+    "path": "certificates47.json",
+    "bytes": 7028,
+    "sha256": "0aef30679a140664368fa30cd7854a0b915600c1078c485c9d032056369818cb"
+  },
+  {
+    "path": "controls47.py.txt",
+    "bytes": 2422,
+    "sha256": "9ec3f7d415db0b34704bf11e16ffd120994c167a01e6c071acf8e53a9bf1f2c7"
+  },
+  {
+    "path": "replay47.log",
+    "bytes": 152,
+    "sha256": "d1077c67d8857bbe1c5cc013b19e5f591bc41aa7056fd13896950799b0d203a0"
+  },
+  {
+    "path": "verify_lp46.py.txt",
+    "bytes": 3047,
+    "sha256": "00afae892d67cae535b8489ac1716c5e83d00b22f00f550eeaffb26990af32ed"
+  },
+  {
+    "path": "verify_n8.log",
+    "bytes": 690,
+    "sha256": "c2fabf292f01ca5c067b6f44d7a9f48251b7cfad0934315961a09f6a39257afb"
+  },
+  {
+    "path": "verify_n8.py.txt",
+    "bytes": 1215,
+    "sha256": "e11820d6f09c066c95ed009247484d2b113760862f81d36530f510713d5c920a"
+  }
+]
