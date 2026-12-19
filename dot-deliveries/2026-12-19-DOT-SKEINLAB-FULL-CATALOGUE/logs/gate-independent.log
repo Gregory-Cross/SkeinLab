@@ -1,0 +1,76 @@
+difficulty stop {'id+annulus': [], 'id+checkerboard': [], 'annulus+checkerboard': []}
+excluded advance {'id+annulus': [25001, 25002, 25003, 25004, 25005], 'id+checkerboard': [], 'annulus+checkerboard': []}
+optional advance {'id+annulus': [25001, 25002, 25003, 25004, 25005], 'id+checkerboard': [25004], 'annulus+checkerboard': [25004]}
+{
+  "difficulty/annulus": {
+    "max": 0.0007301163250338361,
+    "min": 0.0004120951641555237,
+    "passing": []
+  },
+  "difficulty/checkerboard": {
+    "max": -3.812505680933498e-06,
+    "min": -0.001663200220597627,
+    "passing": []
+  },
+  "difficulty/id": {
+    "max": 0.0021684119665343893,
+    "min": 0.001486383970235372,
+    "passing": []
+  },
+  "excluded/annulus": {
+    "max": 0.02706818429219715,
+    "min": 0.02411444802468532,
+    "passing": [
+      25001,
+      25002,
+      25003,
+      25004,
+      25005
+    ]
+  },
+  "excluded/checkerboard": {
+    "max": -0.005087900421548053,
+    "min": -0.010274180131129018,
+    "passing": []
+  },
+  "excluded/id": {
+    "max": 0.046124683447255954,
+    "min": 0.04209626803469746,
+    "passing": [
+      25001,
+      25002,
+      25003,
+      25004,
+      25005
+    ]
+  },
+  "optional/annulus": {
+    "max": 0.08037259996101465,
+    "min": 0.07172470991068558,
+    "passing": [
+      25001,
+      25002,
+      25003,
+      25004,
+      25005
+    ]
+  },
+  "optional/checkerboard": {
+    "max": 0.011190273005696638,
+    "min": 0.008126759387087401,
+    "passing": [
+      25004
+    ]
+  },
+  "optional/id": {
+    "max": 0.028090410692393708,
+    "min": 0.025125190924627283,
+    "passing": [
+      25001,
+      25002,
+      25003,
+      25004,
+      25005
+    ]
+  }
+}

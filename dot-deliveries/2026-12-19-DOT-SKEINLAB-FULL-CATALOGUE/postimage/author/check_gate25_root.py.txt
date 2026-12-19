@@ -1,0 +1,32 @@
+"""Independently audit all primary score contrasts and common-salt gate."""
+from itertools import combinations
+from pathlib import Path
+from hashlib import sha256
+import json
+p=Path('/tmp/d25/scores'); pools=('id','annulus','checkerboard');salts=set(range(25001,25006))
+rows={k:json.loads((p/(k+'.json')).read_text()) for k in pools}
+expected=json.loads((p/'gate.json').read_text());out={}
+for t,result in sorted(expected.items()):
+ found={}
+ for k,Q in rows.items():
+  L=[r for r in Q if r['target']==t]
+  assert len(L)==5 and {r['salt'] for r in L}==salts
+  good=set();deltas=[]
+  for r in L:
+   low=r['delta'].get('full_h4',{}).get('all')
+   a=r['scores']['full_h4']['all'];b=r['scores']['matched_h4']['all']
+   assert a['both']==b['both']
+   if a['both']==0:
+    assert low is None
+    continue
+   d=a['AP_both']-b['AP_both']
+   assert abs(d-low['delta'])<1e-12 and low['n']==a['both'] and low['ci'][0]<=low['ci'][1]
+   deltas.append(d)
+   if low['delta']>=0.01 and low['ci'][0]>0:good.add(r['salt'])
+  assert sorted(good)==result['passing_salts'][k]
+  found[k]=good
+  out[t+'/'+k]={'passing':sorted(good),'min':min(deltas,default=None),'max':max(deltas,default=None)}
+ pairs={a+'+'+b:sorted(found[a]&found[b]) for a,b in combinations(pools,2)}
+ assert pairs==result['common_passing_salts'] and result['gate']==any(len(v)>=4 for v in pairs.values())
+ print(t,'advance' if result['gate'] else 'stop',pairs)
+print(json.dumps(out,sort_keys=True,indent=2))

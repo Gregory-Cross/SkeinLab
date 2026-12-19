@@ -1,0 +1,45 @@
+"""Read-only pre-reveal audit: dimensions, memberships, and exact model bytes."""
+import hashlib
+import json
+import math
+from pathlib import Path
+
+p=Path('/tmp/d25')
+N=json.loads((p/'SCHEMA.json').read_text())['names']
+assert len(N)==len(set(N))==1000
+D={u['id'] for u in json.loads((p/'study/dev/index.json').read_text())['groups']}
+assert len(D)==6360
+M=p/'models'
+F=json.loads((M/'manifest.json').read_text())
+S={'25001','25002','25003','25004','25005'}
+assert set(F['salt'])==S and list(F['names'])==N
+T={'excluded','difficulty','optional'}
+A={'plain','matched','full_main','matched_h4','full_h4','matched_h8','full_h8','matched_no_rate','full_no_rate'}
+assert set(F['targets'])==T and set(F['arms'])==A
+files={}
+tally={'valid_fits':0,'h4_full':0,'h8_full':0,'main_full':0}
+for salt,v in F['salt'].items():
+    train,val=set(v['train']),set(v['val'])
+    assert train|val==D and not train&val and len(train)+len(val)==6360
+    assert len(train)==len(v['train']) and len(val)==len(v['val'])
+    for t in T:
+        key=f'model-{salt}-{t}.json'
+        raw=(M/key).read_bytes();files[key]=hashlib.sha256(raw).hexdigest()
+        m=json.loads(raw)
+        assert str(m['salt'])==salt and m['target']==t and set(m['arms'])==A
+        for a,w in m['arms'].items():
+            if w['status']!='fit':
+                raise ValueError((salt,t,a,w['status']))
+            assert len(w['ix'])==len(set(w['ix']))==w['main_count']
+            assert all(math.isfinite(u) for z in ('mu','sd','beta','factor','gate') for u in w[z])
+            tally['valid_fits']+=1
+            if a.startswith('full'):
+                assert set(w['ix'])==set(range(1000))
+            if a in ('full_h4','full_h8'):
+                assert w['all_pair_count']==499500 and w['extra_graph_by_edge_count']==60775
+                assert w['rank']==int(a[-1])
+                tally['h'+a[-1]+'_full']+=1
+            elif a=='full_main':
+                tally['main_full']+=1
+raw=(M/'manifest.json').read_bytes();files['manifest.json']=hashlib.sha256(raw).hexdigest()
+print(json.dumps({'claim':'SOURCE','files':files,'audit':tally,'group_count':len(D),'schema_count':len(N)},sort_keys=True,indent=2))

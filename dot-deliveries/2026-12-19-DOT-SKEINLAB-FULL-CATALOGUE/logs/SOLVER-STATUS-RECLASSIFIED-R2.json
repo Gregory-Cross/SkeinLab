@@ -1,0 +1,158 @@
+{
+  "archived_index_sha256": "428919a8f8df5a286dbbd267b2b9d0f1f61b5e27a3651f71ff6880b0eefb9378",
+  "attempts": {
+    "conditional": 144,
+    "reference": 45
+  },
+  "by_original_status": {
+    "conditional": {
+      "optimal": {
+        "normal-verified": 122
+      },
+      "timeout": {
+        "timeout-only": 16,
+        "timeout-plus-fatal": 6
+      }
+    },
+    "reference": {
+      "optimal": {
+        "normal-verified": 36
+      },
+      "timeout": {
+        "timeout-only": 4,
+        "timeout-plus-fatal": 5
+      }
+    }
+  },
+  "by_size": {
+    "conditional": {
+      "100": {
+        "normal-verified": 20
+      },
+      "150": {
+        "normal-verified": 19,
+        "timeout-only": 1
+      },
+      "200": {
+        "normal-verified": 14,
+        "timeout-only": 1,
+        "timeout-plus-fatal": 1
+      },
+      "250": {
+        "normal-verified": 8,
+        "timeout-only": 2,
+        "timeout-plus-fatal": 2
+      },
+      "300": {
+        "normal-verified": 9,
+        "timeout-only": 2,
+        "timeout-plus-fatal": 1
+      },
+      "350": {
+        "normal-verified": 9,
+        "timeout-only": 7
+      },
+      "400": {
+        "normal-verified": 4,
+        "timeout-only": 3,
+        "timeout-plus-fatal": 1
+      },
+      "50": {
+        "normal-verified": 19,
+        "timeout-plus-fatal": 1
+      },
+      "75": {
+        "normal-verified": 20
+      }
+    },
+    "reference": {
+      "100": {
+        "normal-verified": 5
+      },
+      "150": {
+        "normal-verified": 5
+      },
+      "200": {
+        "normal-verified": 4,
+        "timeout-plus-fatal": 1
+      },
+      "250": {
+        "normal-verified": 3,
+        "timeout-only": 1,
+        "timeout-plus-fatal": 1
+      },
+      "300": {
+        "normal-verified": 3,
+        "timeout-only": 1,
+        "timeout-plus-fatal": 1
+      },
+      "350": {
+        "normal-verified": 4,
+        "timeout-only": 1
+      },
+      "400": {
+        "normal-verified": 2,
+        "timeout-only": 1,
+        "timeout-plus-fatal": 2
+      },
+      "50": {
+        "normal-verified": 5
+      },
+      "75": {
+        "normal-verified": 5
+      }
+    }
+  },
+  "categories": {
+    "conditional": {
+      "fatal-abort": 0,
+      "normal-verified": 122,
+      "other-unavailable": 0,
+      "timeout-only": 16,
+      "timeout-plus-fatal": 6
+    },
+    "reference": {
+      "fatal-abort": 0,
+      "normal-verified": 36,
+      "other-unavailable": 0,
+      "timeout-only": 4,
+      "timeout-plus-fatal": 5
+    }
+  },
+  "contradicted_previously_accepted": {
+    "conditional": 0,
+    "reference": 0
+  },
+  "normalized_details": {
+    "conditional": {
+      "accepted-driver-optimum": 122,
+      "fatal-evidence-with-timeout": 6,
+      "subprocess-timeout-with-no-fatal-diagnostic": 16
+    },
+    "reference": {
+      "accepted-driver-optimum": 36,
+      "fatal-evidence-with-timeout": 5,
+      "subprocess-timeout-with-no-fatal-diagnostic": 4
+    }
+  },
+  "original_status_counts": {
+    "conditional": {
+      "optimal": 122,
+      "timeout": 22
+    },
+    "reference": {
+      "optimal": 36,
+      "timeout": 9
+    }
+  },
+  "private_audit_sha256": "7193b07c0ba1155323909b877afef02233bf2ef81e365151683b4a5c834978b7",
+  "reported_signals_by_attempt_kind": {
+    "conditional": {
+      "SIGABRT": 6
+    },
+    "reference": {
+      "SIGABRT": 5
+    }
+  },
+  "scope": "archived-only 0025 scale solver classification"
+}

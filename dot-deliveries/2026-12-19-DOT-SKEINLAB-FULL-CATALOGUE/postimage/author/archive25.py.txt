@@ -1,0 +1,107 @@
+"""Package private receipts, model files and retired collated-study seeds."""
+from hashlib import sha256
+import json
+from pathlib import Path
+from zipfile import ZIP_DEFLATED,ZipFile,ZipInfo
+from zlib import compressobj
+
+HERE=Path(__file__).resolve().parent
+OUT=HERE/"archives-final"
+LIMIT=12*(1<<20)
+P=("dev","id","annulus","checkerboard","scale")
+
+def sha(p):
+    h=sha256()
+    with p.open("rb") as f:
+        for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+    return h.hexdigest()
+
+def _root_item(p):return p,str(p.relative_to(HERE))
+
+def _size(file,rel):
+    z=compressobj(5,wbits=-15)
+    length=0
+    with file.open("rb") as f:
+        while b:=f.read(1<<20):length+=len(z.compress(b))
+    return length+len(z.flush())+2*len(rel.encode())+128
+
+def pieces(name,pairs):
+    OUT.mkdir(exist_ok=True)
+    # Packing by actual deflated sizes avoids many tiny parts when an
+    # unbalanced set has two big metadata members and thousands of receipts.
+    ranked=sorted(((_size(file,rel),file,rel) for file,rel in pairs), reverse=True)
+    bins=[]
+    for size,p,rel in ranked:
+        if size>LIMIT-128:raise ValueError("single private member exceeds attachment budget")
+        slot=next((j for j,(t,_) in enumerate(bins) if t+size<=LIMIT-128),None)
+        if slot is None:bins.append((size,[(p,rel)]))
+        else:
+            t,g=bins[slot];g.append((p,rel));bins[slot]=(t+size,g)
+    r=[]
+    for _,members in bins:
+        q=OUT/f"SkeinLab-0025-{name}-{len(r)+1:02}.zip"
+        with ZipFile(q,"w",compression=ZIP_DEFLATED,compresslevel=5) as z:
+            for file,rel in sorted(members,key=lambda a:a[1]):
+                info=ZipInfo(rel,date_time=(1980,1,1,0,0,0))
+                info.create_system=3;info.external_attr=0o100600<<16
+                z.writestr(info,file.read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=5)
+        assert q.stat().st_size<=LIMIT
+        with ZipFile(q,"r") as z:
+            assert z.testzip() is None and set(z.namelist())=={rel for file,rel in members}
+        r.append({"file":q.name,"bytes":q.stat().st_size,"sha256":sha(q),"members":len(members)})
+    return r
+
+def main():
+    all_parts=[];frozen={};omitted={}
+    for pool in P:
+        d=HERE/"study"/pool
+        if not (d/"index.json").is_file():continue
+        members=[]
+        for path in sorted(d.rglob("*")):
+            if not path.is_file():continue
+            if path.name=="X.npy":
+                omitted[pool]={"X.npy_sha256":sha(path),"bytes":path.stat().st_size,
+                               "replay":"deterministic locked cost generator, feature schema, feature code and inputs"}
+                continue
+            if path.name.endswith((".res",".mas",".sav",".pul")):continue
+            members.append(_root_item(path))
+        lg=HERE/f"{pool}.log"
+        if lg.is_file():members.append(_root_item(lg))
+        if pool not in ("dev","scale"):
+            members.append(_root_item(HERE/f"{pool}.private"))
+        if pool=="scale":
+            members+=map(_root_item,(HERE/"scale-label.log",HERE/"SCALE-LOCK.json",HERE/"solver-build"/"TOOLS.md"))
+        all_parts.extend(pieces(pool,members))
+    for k in ("CODE-LOCK.json","MODEL-LOCK.json","SEED-COMMITMENTS.txt","SCHEMA.json","train.log","eval.log","complete-audit.log","export.log"):
+        p=HERE/k
+        if p.is_file():frozen[k]=sha(p)
+    rest=[_root_item(p) for d in (HERE/"models",HERE/"scores") for p in sorted(d.glob("*")) if p.is_file()]
+    rest+=[_root_item(HERE/k) for k in frozen]
+    all_parts.extend(pieces("models-and-scores",rest))
+    code=[_root_item(HERE/k) for k in ("run25.py","stats25.py","whole25.py","test25.py","scale25.py",
+        "audit25.py","report25.py","export25.py","archive25.py","witness25.py","symbolic_report25.py","study/generate25.py","study/labels25.py",
+        "SCHEMA.json","LIB-SHA256.txt","publish/REPLAY.md","publish/IMPLEMENTATION-LOCK.md",
+        "publish/DEVELOPMENT-DIGESTS.json","publish/TOOLS.md")]
+    code.extend(_root_item(p) for p in sorted((HERE/"lib").glob("*.py")))
+    if (HERE/"symbolic25-locked.py").is_file():code.append((HERE/"symbolic25-locked.py","symbolic25.py"))
+    all_parts.extend(pieces("replay-sources",code))
+    adv=[_root_item(HERE/k) for k in ("adversarial/aggregate.json","adversarial/private-details.json.gz",
+        "appendix-execute.log") if (HERE/k).is_file()]
+    if adv:all_parts.extend(pieces("adversarial",adv))
+    sy=[_root_item(p) for p in sorted((HERE/"symbolic-final").glob("*")) if p.is_file()]
+    for k in ("SYMBOLIC-LOCK.json","SYMBOLIC-CANDIDATES.json"):
+        if (HERE/k).is_file():sy.append(_root_item(HERE/k))
+    if sy:all_parts.extend(pieces("symbolic",sy))
+    z={"archive_parts":all_parts,"omitted_full_feature_arrays":omitted,"lock_digests":frozen,
+       "scope":"Private receipts; concealed seed reveals included, not for repository upload. All scale exact solver binaries excluded."}
+    (OUT/"ARCHIVE-INDEX.json").write_text(json.dumps(z,indent=2,sort_keys=True)+"\n")
+    # Public companion omits seed values and case identifiers.
+    q=HERE/"publish"/"PRIVATE-ARCHIVE.md"
+    with q.open("w") as f:
+        f.write("# Private replay package\n\nPublic contribution is aggregate-only. Keep retired concealed tokens and per-case files private. The delivered archives contain exact source cost matrices and native coordinates, input identities, exact label and cheap-screen receipts, every row eligibility/response array, model coefficients, fold/pool scores, replay scripts and invoked logs. Bulk floating X arrays are reproducible from the locked author code and seed; their SHA-256 is in the private index. No solver source or executable is included.\n\n")
+        f.write("| File | Bytes | SHA-256 |\n|---|---:|---|\n")
+        for a in all_parts:f.write(f"| {a['file']} | {a['bytes']} | {a['sha256']} |\n")
+        f.write(f"| ARCHIVE-INDEX.json | {(OUT/'ARCHIVE-INDEX.json').stat().st_size} | {sha(OUT/'ARCHIVE-INDEX.json')} |\n")
+    print(json.dumps(z,indent=2,sort_keys=True))
+
+if __name__=="__main__":main()

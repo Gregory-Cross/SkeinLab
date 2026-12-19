@@ -1,0 +1,93 @@
+"""Post-run card 0025 independent enumeration and byte/partition receipt audit."""
+from hashlib import sha256
+from itertools import combinations,permutations,zip_longest
+import gzip
+import json
+from pathlib import Path
+from collections import Counter,defaultdict
+import sys
+
+import numpy as np
+
+HERE=Path(__file__).resolve().parent
+sys.path[:0]=[str(HERE/"lib"),str(HERE/"study")]
+import generate25
+from bounds18_check import verify
+
+def j(p):return json.loads(p.read_text())
+
+def oracle(C):
+    n=len(C);edges=tuple(combinations(range(n),2));enc={e:i for i,e in enumerate(edges)}
+    best=None; T=0; counts=[0]*len(edges)
+    for rest in permutations(range(1,n)):
+        if rest[-1]<rest[0]:continue
+        t=(0,)+rest
+        w=sum(C[t[i-1]][v] for i,v in enumerate(t))
+        if best is None or w<best:best=w;T=0;counts=[0]*len(edges)
+        if w==best:
+            T+=1
+            for a,b in zip(t,t[1:]+t[:1],strict=True):counts[enc[min(a,b),max(a,b)]]+=1
+    return {"opt":best,"count":T,"counts":counts,
+            "labels":[0 if x==0 else 2 if x==T else 1 for x in counts]}
+
+def sha(p):
+    h=sha256()
+    with p.open("rb") as f:
+        for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+    return h.hexdigest()
+
+def inspect(pool):
+    d=HERE/"study"/pool; idx=j(d/"index.json")
+    if pool=="dev": seed="skein-25-dev-v1"
+    else:
+        assert (HERE/"MODEL-LOCK.json").is_file()
+        p=HERE/(pool+".private"); s=p.read_bytes()
+        holds={b:a for a,b in (line.split() for line in (HERE/"SEED-COMMITMENTS.txt").read_text().splitlines())}
+        if sha(p)!=holds[pool]:raise ValueError("seed hash changed")
+        seed=f"skein-25-{pool}-v1:"+s.decode().strip()
+    m=np.load(d/"targets.npy",mmap_mode="r")
+    census=Counter(); y_c=Counter(); memo=set(); controls=0;F=set();last=0
+    duplicates=0
+    for r in idx["groups"]:
+        assert r["start"]==last
+        last=r["end"];f,n,i,key=(r[k] for k in ("family","n","i","id"))
+        if r["fp"] in F:duplicates+=1
+        F.add(r["fp"]);Y=json.loads(gzip.decompress((d/"receipts"/f"{key}.json.gz").read_bytes()))
+        assert Y["id"]==key and Y["input_n"]==n
+        z=Y["label"]
+        assert 0<z["count"] and sum(z["counts"])==n*z["count"] and len(z["labels"])==n*(n-1)//2
+        assert all(t in (0,1,2) for t in z["labels"])
+        assert all((0 if x==0 else 2 if x==z["count"] else 1)==u for x,u in zip(z["counts"],z["labels"],strict=True))
+        if any(v and k!=0 for v,k in zip(Y["cheap"],z["labels"],strict=True)):raise ValueError("protected edge was excluded")
+        for y,h,raw in zip(z["labels"],Y["cheap"],m[r["start"]:r["end"]],strict=True):
+            expect=(-1 if h else int(y==0),int(not h),int(y==1) if y>0 and not h else -1)
+            if tuple(raw)!=expect:raise ValueError("eligibility/target mismatch")
+        census[(f,n)]+=1; y_c.update(z["labels"])
+        if n==8 and (f,n) not in memo:
+            C,_=generate25.generate(seed,pool,f,n,i)
+            arr=np.asarray(C,dtype="<i8");sig=sha256(bytes([arr.ndim])+len(arr).to_bytes(4,"little")+arr.tobytes()).hexdigest()
+            assert sig==key
+            assert oracle(C)==z
+            got=verify(C,Y["tour"],Y["proof"])
+            assert np.array_equal(got["cheap"],np.asarray(Y["cheap"]))
+            assert got["tour_cost"]==Y["U"]
+            memo.add((f,n));controls+=1
+    assert not duplicates and idx["rows"]==last and len(m)==last
+    return {"cases":len(idx["groups"]),"exact_tour_edge_census":dict(y_c),"first_per_family_n8_oracle_and_checker_controls":controls,
+            "targets_vs_source_receipts_checked":int(last),"edges_array_sha256":sha(d/"targets.npy"),
+            "decoded_dedup_inputs":F}
+
+def main():
+    pools=["dev","id","annulus","checkerboard"]
+    seen=set(); out={}
+    SC={"dev":6360,"id":1200,"annulus":600,"checkerboard":600}
+    for p in pools:
+        if not (HERE/"study"/p/"index.json").is_file():continue
+        v=inspect(p);F=v.pop("decoded_dedup_inputs")
+        if F&seen:raise ValueError("cross-pool duplicate")
+        seen|=F;out[p]=v
+        assert j(HERE/"study"/p/"index.json")["scheduled"]==SC[p]
+    raw=json.dumps(out,sort_keys=True,indent=2)+"\n"
+    print(raw,end="")
+    (HERE/"publish"/"logs"/"AUDIT25.json").write_text(raw)
+if __name__=="__main__":main()

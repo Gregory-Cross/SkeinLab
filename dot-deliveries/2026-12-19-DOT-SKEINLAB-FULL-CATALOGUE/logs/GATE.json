@@ -1,0 +1,98 @@
+{
+  "difficulty": {
+    "common_passing_salts": {
+      "annulus+checkerboard": [],
+      "id+annulus": [],
+      "id+checkerboard": []
+    },
+    "gate": false,
+    "passing_salts": {
+      "annulus": [],
+      "checkerboard": [],
+      "id": []
+    },
+    "split_pass_count": {
+      "annulus": 0,
+      "checkerboard": 0,
+      "id": 0
+    }
+  },
+  "excluded": {
+    "common_passing_salts": {
+      "annulus+checkerboard": [],
+      "id+annulus": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ],
+      "id+checkerboard": []
+    },
+    "gate": true,
+    "passing_salts": {
+      "annulus": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ],
+      "checkerboard": [],
+      "id": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ]
+    },
+    "split_pass_count": {
+      "annulus": 5,
+      "checkerboard": 0,
+      "id": 5
+    }
+  },
+  "optional": {
+    "common_passing_salts": {
+      "annulus+checkerboard": [
+        25004
+      ],
+      "id+annulus": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ],
+      "id+checkerboard": [
+        25004
+      ]
+    },
+    "gate": true,
+    "passing_salts": {
+      "annulus": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ],
+      "checkerboard": [
+        25004
+      ],
+      "id": [
+        25001,
+        25002,
+        25003,
+        25004,
+        25005
+      ]
+    },
+    "split_pass_count": {
+      "annulus": 5,
+      "checkerboard": 1,
+      "id": 5
+    }
+  }
+}

@@ -1,0 +1,45 @@
+"""Aggregate exact symbolic audits without publishing concealed case identities."""
+from hashlib import sha256
+from pathlib import Path
+import gzip,json
+
+H=Path(__file__).resolve().parent
+B=H/"symbolic-final";O=H/"publish"
+def load(p):return json.loads(p.read_text())
+def main():
+    r=load(H/"SYMBOLIC-CANDIDATES.json");A=load(B/"committed.json");F=load(B/"fresh.json")
+    W=json.loads(gzip.decompress((B/"verified-first-witnesses.json.gz").read_bytes()))
+    h=sha256((H/"SYMBOLIC-CANDIDATES.json").read_bytes()).hexdigest()
+    assert A["candidate_sha256"]==F["candidate_sha256"]==h
+    assert F["committed_audit_sha256"]==sha256((B/"committed.json").read_bytes()).hexdigest()
+    killed=total=0; breaks={}; known={}; counts_for_public={}
+    head=["# 0025 symbolic tier","",
+      "**SOURCE.** The core R4 gate qualified exclusion and optional-versus-required; proof difficulty did not qualify. This exact post-gate test follows [SYMBOLIC-PROTOCOL.md](SYMBOLIC-PROTOCOL.md) and the committed [SYMBOLIC-CANDIDATES.json](SYMBOLIC-CANDIDATES.json); neither new clauses nor a new feature cap were selected from the primary scores.","",
+      "The fixed salt 25001 development training set generated at most six formulas per target: six ranked source fit columns, optional one checked-relaxation or label-blind graph atom, and fixed observed thresholds. Development negatives, committed-pool negatives, and the new seeded falsification panel are distinguished. A first private witness is repriced by a separate conditional DP that forces and forbids the actual edge. Counts below refer to **qualifying** firings; out-of-target firings were recorded privately and never counted as negatives.","",
+      "| Rule | Train correct / false | ID correct / false | Annulus correct / false | Checkerboard correct / false | Fresh correct / false | Disposition |",
+      "|---|---:|---:|---:|---:|---:|---|"]
+    for t,z in r["targets"].items():
+        counts_for_public[t]={"rules":len(z["rules"]),"training_eligible":z["eligible_development_training_edges"]}
+        for u in z["rules"]:
+            rid=u["id"]; total+=1
+            ss=[(x["rules"][rid]["known_correct"],x["rules"][rid]["known_refutations"]) for p in ("id","annulus","checkerboard") for x in [A["pools"][p]]]
+            ff=F["rules"][rid]
+            tr=[u["development_positive"],u["development_refutations"]]
+            row=[tr]+ss+[(ff["known_correct"],ff["known_refutations"])]
+            dead=any(b>0 for a,b in row)
+            killed+=dead
+            breaks[rid]=[b for a,b in row]
+            known[rid]=[a for a,b in row]
+            text=" | ".join(f"{a:,} / {b:,}" for a,b in row)
+            head.append(f"| {rid} | {text} | {'refuted' if dead else 'not refuted; unproved'} |")
+    summary={"killed":killed,"total":total,"fresh_unique":F["unique"],"fresh_attempted":F["attempted"],"fresh_deduped":F["duplicates"],
+             "candidate_sha256":h,"independent_conditional_reconstructions":len(W),"targets":counts_for_public,
+             "refutations_stage_counts":breaks,"correct_stage_counts":known}
+    (B/"summary.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+    (O/"logs"/"SYMBOLIC-AGGREGATE.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+    head[1:1]=["",f"**VERDICT: {killed}/{total} threshold clauses refuted; no certified rule.**"]
+    head.extend(("",f"**SOURCE.** Committed-pool audit covered all 2,400 original exact-labelled small test graphs. Fresh adverse search attempted {F['attempted']}; {F['unique']} were distinct after the frozen dedup rule. The witness verifier independently reconstructed both exact conditional optima on {len(W)} first negative cases. A protected edge has forced optimum equal to global optimum; an edge required in every optimal tour has strictly larger avoided optimum. Each witnessed negative contradicts the associated general threshold implication even though ranking can remain positive.",
+     "", "**INFERENCE.** The ranking gains are not evidence of exact edge deletion, a universal geometric theorem, or transfer to large n. The symbolic candidates remained within the prespecified small grammar. A surviving numeric formula among other grammars, if any, would still require a proof and an independently reviewed checker. No rule was integrated."))
+    (O/"SYMBOLIC.md").write_text("\n".join(head)+"\n")
+    print(json.dumps(summary,sort_keys=True))
+if __name__=="__main__":main()

@@ -1,0 +1,218 @@
+"""Render aggregate public outcome documents from locked card 0025 runs."""
+import argparse
+from collections import Counter,defaultdict
+import csv
+import gzip
+from itertools import combinations
+import json
+from pathlib import Path
+from statistics import median
+
+HERE=Path(__file__).resolve().parent
+P=("id","annulus","checkerboard")
+T=("excluded","difficulty","optional")
+FORMAT={"excluded":"Exclusion","difficulty":"Proof difficulty","optional":"Optional / required"}
+BASELINE={"full_main":"matched","full_h4":"matched_h4","full_h8":"matched_h8","full_no_rate":"matched_no_rate"}
+V=("dev",)+P
+
+def load(p,default=None):
+    if not p.is_file():return default
+    return json.loads(p.read_text())
+
+def nstr(x,fmt=".5f"):
+    return "NA" if x is None else format(x,fmt)
+
+def total(d,k):
+    out=Counter()
+    for r in d["groups"]:
+        for a,b in r[k].items():out[a]+=b
+    return out
+
+def sl(d,t,k,both=True):
+    if k.startswith("family:"):k=k.split(":")[1]
+    elif k.startswith("cell:"):k=k.split(":",1)[1]
+    if both:k="both:"+k
+    ext=d["extension_all"].get(k,[{}]*3)[t]
+    literal=d["exact_literal"].get(k,[{}]*3)[t]
+    return ext,literal
+
+def front(p,msg):
+    return f"# Card 0025 {p}\n\n{msg}\n"
+
+def findings(out):
+    pools={p:load(HERE/"study"/p/"index.json") for p in (*V,"scale")}
+    fs={p:load(HERE/"study"/p/"floor.json") for p in V}
+    results={p:load(HERE/"scores"/f"{p}.json") for p in V}
+    gates=load(HERE/"scores"/"gate.json")
+    locks={a:load(HERE/a) for a in ("CODE-LOCK.json","MODEL-LOCK.json","SCALE-LOCK.json")}
+    S=load(HERE/"SCHEMA.json")
+    for p in V: assert pools[p] is not None and fs[p] is not None and results[p] is not None
+    out.mkdir(exist_ok=True,parents=True);(out/"logs").mkdir(exist_ok=True)
+    allrows=[]
+    for p in V:
+        for r in results[p]:
+            for arm,parts in r["scores"].items():
+                for k,v in parts.items():
+                    b=BASELINE.get(arm)
+                    dl=r["delta"].get(arm,{}).get(k,{})
+                    ex,lit=sl(fs[p],T.index(r["target"]),k)
+                    # The dev floor file is not a validation-only slice. Do not
+                    # misleadingly attach it to development validation scores.
+                    if p=="dev":ex,lit={},{}
+                    allrows.append({"pool":p,"target":r["target"],"salt":r["salt"],"scope":k,"arm":arm,
+                       "comparator":b,**v,"paired_delta":dl.get("delta"),"paired_lo":dl.get("ci",[None,None])[0],
+                       "paired_hi":dl.get("ci",[None,None])[1],"V1_extended_error":ex.get("error_floor"),
+                       "V1_extended_n":ex.get("eligible"),"V1_binary_error":lit.get("error_floor"),"V1_binary_n":lit.get("eligible")})
+    with (HERE/"scores"/"FAMILY-SIZE-SCORES.csv").open("w",newline="") as f:
+        fields=list(dict.fromkeys(k for v in allrows for k in v));w=csv.DictWriter(f,fieldnames=fields)
+        w.writeheader();w.writerows(allrows)
+    stats=front("statistics","**SOURCE.** Frozen rank-4 factorized all-pairs fit vs matched controls+whole; exact labels on small-n discovery data.")
+    stats+="\nPrimary AP is the mean of each both-class instance's AP. A separate equal-total-graph-weight pooled AP matches the 0019 aggregation style; it is not the arithmetic mean of per-graph AP. The private raw scoring logs give both, plus all-positive-graph AP, class counts, never-replaced gaps, family×size rows and all nine arms. The public family table reports the primary arm separately for every family. Confidence intervals are descriptive paired graph bootstrap intervals across the frozen strata, not multiplicity-adjusted tests. Salt repetitions reuse the same heldout cases but refit on different grouped training blocks.\n"
+    stats+="\n| Pool | Task | Salt | Both classes graphs | Matched AP | Full AP | ΔAP [95%] | Extended V1 floor (eligible edges) | Literal tight-binary V1 floor (eligible edges) |\n|---|---|---:|---:|---:|---:|---:|---:|---:|\n"
+    for p in P:
+        for r in results[p]:
+            tar=r["target"]; s=r["salt"];z=r["scores"]
+            b=z.get("matched_h4",{}).get("all",{});v=z.get("full_h4",{}).get("all",{});dt=r["delta"].get("full_h4",{}).get("all",{})
+            x,y=sl(fs[p],T.index(tar),"all")
+            ci=dt.get("ci",(None,None))
+            def f0(u):return str(nstr(u.get("error_floor"),".3%"))+f" ({u.get('eligible',0)})"
+            stats+=f"| {p} | {FORMAT[tar]} | {s} | {v.get('both',0)} | {nstr(b.get('AP_both'))} | {nstr(v.get('AP_both'))} | {nstr(dt.get('delta'),'+.5f')} [{nstr(ci[0],'+.5f')}, {nstr(ci[1],'+.5f')}] | {f0(x)} | {f0(y)} |\n"
+    stats+="\nV1 entries are empirical equal-fibre forced classification error only, computed using edges on the primary both-class graph panel. **They are not numerically subtractable from AP.** The literal 0020 gate requires binary {1,2} costs and true optimum n; no eligible examples means NA. Extended V1 is a different diagnostic, with an explicitly distinguished cone-row lower-bound fallback. Family and size floors use the same test slices. Finite floor zero does not disprove the 0020 indistinguishability theorem. Development per-fold score tables deliberately do not attach a mismatched full-development floor.\n"
+    stats+="\n## Spread across repeated splits\n\n| Pool | Task | ΔAP min / median / max | Passing salts |\n|---|---|---:|---|\n"
+    for p in P:
+        for t in T:
+            meta=[r["delta"].get("full_h4",{}).get("all",{}).get("delta") for r in results[p] if r["target"]==t]
+            meta=[v for v in meta if v is not None]
+            summary=(f"{min(meta):+.5f} / {median(meta):+.5f} / {max(meta):+.5f}" if meta else "NA")
+            stats+=f"| {p} | {FORMAT[t]} | {summary} | {', '.join(map(str,gates[t]['passing_salts'][p])) or 'none'} |\n"
+    stats+="\n## Prespecified sensitivities (median ΔAP across five salts)\n\n| Pool | Task | Pure mains | Rank 4 | Rank 8 | Pure mains without closure rate |\n|---|---|---:|---:|---:|---:|\n"
+    for p in P:
+        for t in T:
+            items=[]
+            for arm in BASELINE:
+                q=[r["delta"].get(arm,{}).get("all",{}).get("delta") for r in results[p] if r["target"]==t]
+                q=[v for v in q if v is not None]
+                items.append(nstr(median(q),"+.5f") if q else "NA")
+            stats+=f"| {p} | {FORMAT[t]} | {items[0]} | {items[1]} | {items[2]} | {items[3]} |\n"
+    stats+="\nThe whole-graph cheap-closure fraction is label-blind relative to exact TSP membership, but it is the graph prevalence of the proof-difficulty response. It is constant within an instance, and may condition interaction effects. Scores including it cannot be read as prediction wholly independent of the closure census. The no-rate contrast changes that single coordinate in both arms; it uses pure main effects.\n"
+    with (out/"logs"/"FAMILY-RESULTS.csv").open("w",newline="") as f:
+        w=csv.writer(f);w.writerow(("pool","target","scope","both_class_graphs","median_control_AP",
+             "median_full_AP","min_delta","median_delta","max_delta","literal_V1_floor","literal_eligible",
+             "extended_V1_floor","extended_eligible"))
+        for p in P:
+            for t in T:
+                z=[r for r in results[p] if r["target"]==t]
+                groups=sorted({k for r in z for k in r["scores"].get("full_h4",{}) if k.startswith(("family:","n:"))})
+                for k in groups:
+                    a=[r["scores"]["matched_h4"][k] for r in z if k in r["scores"].get("matched_h4",{})]
+                    b=[r["scores"]["full_h4"][k] for r in z if k in r["scores"].get("full_h4",{})]
+                    cs=[v["AP_both"] for v in a if v["AP_both"] is not None]
+                    ps=[v["AP_both"] for v in b if v["AP_both"] is not None]
+                    ds=[r["delta"]["full_h4"][k]["delta"] for r in z if k in r["delta"].get("full_h4",{})]
+                    ex,lit=sl(fs[p],T.index(t),k)
+                    w.writerow((p,t,k,b[0]["both"] if b else 0,median(cs) if cs else None,
+                        median(ps) if ps else None,min(ds) if ds else None,median(ds) if ds else None,
+                        max(ds) if ds else None,lit.get("error_floor"),lit.get("eligible"),
+                        ex.get("error_floor"),ex.get("eligible")))
+    stats+="\nEvery evaluated family and size is broken out in [FAMILY-RESULTS.csv](logs/FAMILY-RESULTS.csv), including absent-class rows. Generator sweeps stayed fixed, so treat family-by-parameter comparisons as descriptions, not independent tests.\n"
+    stats+="\n## Common-salt symbolic gate\n\n"
+    for t in T:
+        stats+=f"- {FORMAT[t]}: {'pass' if gates[t]['gate'] else 'did not pass'}, {gates[t]['common_passing_salts']}.\n"
+    (out/"STATS.md").write_text(stats)
+    fits=front("fit catalogue","**SOURCE.** No main-effect screening. Every full model takes all 1000 input columns; legacy duplicate or constant values stay present with documented conditioning. Stable 1000-column names are in SCHEMA.json.")
+    fits+="\n| Block | Main columns | Definition and cap |\n|---|---:|---|\n"
+    fits+="| 0017 | 157 | Native emitter, not just the 155 ranked candidates. Older MDS, sphere/hyperboloid, additive/MST and ultrametric, raw/tie and proximity. |\n"
+    fits+="| 0018 geometry | 203 | Metric/manifold MDS, Isomap, ℓ1/∞, sphere, hyperboloid, periodic/product fits, observed residuals, guards. |\n"
+    fits+="| 0018 graph | 67 | Topology, rank, proximity and graph quantities (with caps). |\n"
+    fits+="| 0018 structure | 84 | Feasible labelled-order cone fits, additive-tree, MST and link-tree descriptions. |\n"
+    fits+="| 0019 | 404 | Pinned maximal native emitter, full 0019 method set including explicit 1–16 dimensions, topology, OT/Steiner/matroid and selected graph summaries. |\n"
+    fits+="| Controls | 20 | Pinned checked LP/1-tree and numerical relaxation summaries, original costs and ranks. No incumbent-derived edge-level margin. |\n"
+    fits+="| Whole graph | 65 | Distribution, triangle slacks, dimension estimates, MDS distortion, normalized Laplacian, kNN closure, global or sampled Gromov δ, hull, verified UB-to-LB gaps, true screen rate, NN and near-tour heuristic counts, full H0 and landmark H1/H2. Handled unavailable quantities are flagged. |\n"
+    fits+="\n**SOURCE (prior scope correction).** 0017's ranker uses up to 24 of 155 eligible fits and 12 interactions. 0018's full_boost and full_ridge see all 378 input mains (354 fits +24 controls); only its explicit interaction search is separately capped. 0019 likewise includes all-main variants. No claim that the 0017 main-effect cap affected those full-main arms.\n"
+    fits+="\n**SOURCE.** Exact mathematical inputs: integer costs, exact subset-DP labels and independently certified cheap bound replay. Geometry, fit numerics and regression are author-side floating-point advice only. Verified incumbent gaps use a feasible cost, never the exact optimum; near-tour count is distinct outputs within the short capped heuristic search's own 1% band. It is not an optimum count. Whole graph summary costs include collection and numerical front-end; they do not count label DP. Code names give exact boundaries and raw timing breakdown.\n\n"
+    fits+="**SOURCE.** Full rank-4 model covers 499,500 pairwise products and 60,775 extra graph×edge products without a univariate cap, via the fixed low-rank interaction program; rank 8 is a declared sensitivity. Main ridge slopes are locked and structurally nonzero (explicit small anchor for exact zeros); gating attenuates weak-parent interactions, not elimination. This is not a claim of an unrestricted optimal hierarchical lasso or free coefficient per pair.\n"
+    timing=defaultdict(lambda:defaultdict(list))
+    for p,pl in pools.items():
+        if not pl:continue
+        for g in pl["groups"]:
+            for k,v in g["timings"].items():
+                if isinstance(v,dict):v=sum(v.values())
+                if isinstance(v,(int,float)):timing[(p,g["family"],g["n"])][k].append(v)
+    with (out/"logs"/"FEATURE-COSTS.csv").open("w",newline="") as f:
+        w=csv.writer(f);w.writerow(("pool","family","n","block","count","median_ns"))
+        for (p,d,n),z in sorted(timing.items()):
+            for k,q in sorted(z.items()):w.writerow((p,d,n,k,len(q),int(median(q))))
+    fits+="\nMedian costs by every measured pool/family/n and timed feature block: [FEATURE-COSTS.csv](logs/FEATURE-COSTS.csv). Times include shared-machine load and are not serial complexity claims. Constraint, eigenspace and cardinality caps were not tuned against labels.\n"
+    modeltim=defaultdict(list)
+    for p in sorted((HERE/"models").glob("model-*.json")):
+        row=load(p)
+        for a,b in row["arms"].items():
+            if b["status"]!="fit":continue
+            modeltim[(row["target"],a)].append((b["duration"],b["ridge_diag"],b["interaction_diag"]))
+    with (out/"logs"/"MODEL-DIAGNOSTICS.csv").open("w",newline="") as f:
+        w=csv.writer(f);w.writerow(("target","arm","fits","median_wall_s","ridge_declared_converged",
+                                    "interaction_fits","interaction_declared_converged"))
+        for (t,a),r in sorted(modeltim.items()):
+            w.writerow((t,a,len(r),median(v[0] for v in r),sum(v[1][2] for v in r),
+                        sum(v[2] is not None for v in r),sum(v[2][2] for v in r if v[2] is not None)))
+    fits+="\n[MODEL-DIAGNOSTICS.csv](logs/MODEL-DIAGNOSTICS.csv) gives actual model costs and optimizer convergence flags. A capped fit is an evaluated fixed-budget model, not evidence that that model class was globally optimized.\n"
+    (out/"FITS.md").write_text(fits)
+    outcomed=any(z["gate"] for z in gates.values())
+    sym=load(HERE/"symbolic-final"/"summary.json")
+    title=("exclusion and optional/required passed the frozen multi-pool screen; "
+           +("no symbolic rule licensed" if sym else "symbolic tier required")) if outcomed else "no target meets the frozen multi-pool rank-4 screen; no symbolic tier triggered"
+    result=front("results",f"**VERDICT: {title}.**")
+    result+="\n**SOURCE.** All ranks are advice only. The tests use this card's fresh study pools, never SkeinLab's reserved holdout. No exact module, claims, gate or main branch changed.\n"
+    result+="\n| Pool | Attempted | Admitted | All labels E / O / R / unknown | Hard cohort E / O / R |\n|---|---:|---:|---|---|\n"
+    for p,D in pools.items():
+        if not D or p=="scale":continue
+        a=total(D,"labels_all");b=total(D,"labels_hard")
+        t=" / ".join(f"{a[k]:,}" for k in ("0","1","2","-1"))
+        h=" / ".join(f"{b[k]:,}" for k in ("0","1","2"))
+        result+=f"| {p} | {D['scheduled']:,} | {len(D['groups']):,} | {t} | {h} |\n"
+    result+="\nZero protected-edge proof exclusions is a checked invariant. Rows unavailable at scale were not forced negative. The role of the separated external reference on scale is exact-solver evidence, not independently checked branch-tree optimality.\n"
+    if pools["scale"]:
+        ext=load(HERE/"study"/"scale"/"external-index.json",[])
+        if ext:
+            result+="\n### Scale-only original sizes\n\n| n | cases | externals optimal | independent cheap bound meets U | E / O / R / unknown after bounded external | Known protected, type unknown |\n|---:|---:|---:|---:|---|---:|\n"
+            scalehome=HERE/"study"/"scale"
+            protected={}
+            for g in ext:
+                key=g["id"]
+                obj=json.loads(gzip.decompress((scalehome/"external"/key/"receipt.json.gz").read_bytes()))
+                ref=obj.get("external",{}).get("tour")
+                if ref is None and obj["checked_opt"] is not None:
+                    checks=json.loads(gzip.decompress((scalehome/"receipts"/f"{key}.json.gz").read_bytes()))
+                    ref=checks["tour"]
+                E=tuple(combinations(range(g["n"]),2))
+                membership={lo:lab for lo,lab in zip(E,obj["labels"],strict=True)}
+                exact_count=0
+                if ref is not None:
+                    for a,b in zip(ref,ref[1:]+ref[:1],strict=True):
+                        v=membership[min(a,b),max(a,b)]
+                        if v==0:raise ValueError("verified reference edge reported excluded")
+                        exact_count+=v==-1
+                protected[key]=exact_count
+            for n in sorted(set(r["n"] for r in ext)):
+                z=[r for r in ext if r["n"]==n];v=Counter()
+                for r in z:v.update(r["label_counts_all"])
+                label=" / ".join(f"{v[k]:,}" for k in ("0","1","2","-1"))
+                result+=f"| {n} | {len(z)} | {sum(r['external']['status']=='optimal' for r in z)} | {sum(r['checked_opt'] is not None for r in z)} | {label} | {sum(protected[r['id']] for r in z):,} |\n"
+            result+="\nThe last column is a subset of unknown whose presence in some optimum is witnessed by the checked reference tour, but whose optional/required status was not decided. It was recomputed directly from reference edge membership and stored labels. The locked driver summary's protected_unknown_type field had a counting defect (could subtract optional edges not on that reference); this field is not used. Original receipts and per-edge statuses are unchanged.\n"
+        result+="\nLarge n is a separate cost/coverage stress panel. More favourable small-label results are not extrapolated to large unresolved cohorts; the scale rows do not gate the symbolic procedure.\n"
+    result+="\n**INFERENCE.** "+("A ranking screen is passed, not a mathematical exclusion rule. Full main effects show much of the same lift on ID and annulus; this comparison does not isolate an interaction mechanism or assign causal credit to fit disagreement (the provenance union also contains raw/tie/base outputs). Checkerboard exclusion did not transfer. Card 0021 tested a different matched control including specialized tie-count and generalized V1; its negative result is not contradicted by this contrast, where V1 is a floor diagnostic rather than a predictor comparator." if outcomed else "The 0017 top-24 and one-split caveats do not explain a reproducible lift for this broader, precisely tested rank-constrained all-pair model and these small-n populations. This is not a universal no-fit theorem.")+" See [STATS.md](STATS.md) for all three targets and salt spread.\n"
+    if sym:
+        result+=f"\n**SOURCE.** [Symbolic audit](SYMBOLIC.md): {sym['killed']} of {sym['total']} rules refuted (including development refutations); {sym['fresh_unique']} distinct fresh matrices. No rule was licensed for deletion or exact classification.\n"
+    if (out/"ADVERSARIAL.md").is_file():
+        result+="\n**SOURCE.** The separately frozen [adversarial appendix](ADVERSARIAL.md) evaluates 21 selected library bases plus 42 one-cost edits without refitting. Its exclusion ΔAP ranges +.10803 to +.12807 across salts, optional/required +.04108 to +.04514, and difficulty did not change. These dependent, selected probes are not fresh gate pools and do not change the frozen conclusion.\n"
+    result+="\n**PROPOSED.** For a sharper follow-up, add vertex potentials to every edge cost: each tour gains exactly twice their sum, so exact membership labels are invariant while many fits and ranks shift. This gives a paired negative control for structural shortcuts, distinct from merely widening the column catalogue.\n"
+    result+="\n**SOURCE.** Code lock: "+locks["CODE-LOCK.json"]["commit"]+". Model lock: "+locks["MODEL-LOCK.json"]["commit"]+". Raw records, fitted coefficients and seed reveals are private; public graphs are only aggregate analysis.\n"
+    (out/"RESULTS.md").write_text(result)
+    (out/"logs"/"GATE.json").write_text(json.dumps(gates,sort_keys=True,indent=2)+"\n")
+    print(title,flush=True)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--output",type=Path,default=HERE/"publish")
+    a=p.parse_args()
+    findings(a.output)

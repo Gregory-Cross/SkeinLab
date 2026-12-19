@@ -1,0 +1,28 @@
+"""Export exact input matrices and native charts for data-only private replay."""
+from hashlib import sha256
+from pathlib import Path
+import gzip
+import json
+from run25 import HERE, _case_id, _require_code, _seed
+import generate25
+
+def export():
+    _require_code()
+    for pool in ("dev","id","annulus","checkerboard","scale"):
+        b=HERE/"study"/pool
+        if not (b/"index.json").is_file():continue
+        if pool not in ("dev","scale") and not (HERE/"scores"/f"{pool}.json").is_file():
+            raise ValueError("concealed scores must already be sealed before this export")
+        seed=_seed(pool)
+        items=json.loads((b/"index.json").read_text())["groups"]
+        p=b/"cost-matrices.jsonl.gz"
+        with p.open("wb") as w, gzip.GzipFile(filename="",fileobj=w,mode="wb",compresslevel=5,mtime=0) as f:
+            for r in items:
+                a,xy=generate25.generate(seed,pool,r["family"],r["n"],r["i"])
+                assert _case_id(a)==r["id"]
+                assert generate25.fingerprint(a)==r["fp"]
+                data={k:r[k] for k in ("family","n","i","id","start","end")}
+                data["matrix"]=a;data["native_xy"]=xy
+                f.write((json.dumps(data,separators=(",",":"),sort_keys=True)+"\n").encode())
+        print(pool,len(items),p.stat().st_size,sha256(p.read_bytes()).hexdigest(),flush=True)
+if __name__=="__main__":export()

@@ -1,0 +1,46 @@
+{
+  "annulus": {
+    "cases": 600,
+    "edges_array_sha256": "055eeb54e446f5fef1804f0216f053dda288ae040842d0c4d88087f8b8698ae8",
+    "exact_tour_edge_census": {
+      "0": 27803,
+      "1": 193,
+      "2": 6504
+    },
+    "first_per_family_n8_oracle_and_checker_controls": 1,
+    "targets_vs_source_receipts_checked": 34500
+  },
+  "checkerboard": {
+    "cases": 600,
+    "edges_array_sha256": "f17a87ef2d8e304e5c7aa0d73d83aefeb9df876885af9b5ea58e485deb833a32",
+    "exact_tour_edge_census": {
+      "0": 26355,
+      "1": 2883,
+      "2": 5262
+    },
+    "first_per_family_n8_oracle_and_checker_controls": 1,
+    "targets_vs_source_receipts_checked": 34500
+  },
+  "dev": {
+    "cases": 6360,
+    "edges_array_sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+    "exact_tour_edge_census": {
+      "0": 291364,
+      "1": 21716,
+      "2": 62100
+    },
+    "first_per_family_n8_oracle_and_checker_controls": 15,
+    "targets_vs_source_receipts_checked": 375180
+  },
+  "id": {
+    "cases": 1200,
+    "edges_array_sha256": "67b787639584cfa6a85312efced1ac441ddb8ea37476b45ac91d3378b0c4ffd6",
+    "exact_tour_edge_census": {
+      "0": 53317,
+      "1": 4147,
+      "2": 11536
+    },
+    "first_per_family_n8_oracle_and_checker_controls": 15,
+    "targets_vs_source_receipts_checked": 69000
+  }
+}

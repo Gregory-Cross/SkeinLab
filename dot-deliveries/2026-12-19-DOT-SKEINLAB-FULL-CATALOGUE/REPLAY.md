@@ -1,0 +1,22 @@
+# Card 0025: replay and evidence boundaries
+
+**SOURCE.** Author-only discovery benchmark. No change to SkeinLab exact modules, gate, run_all, claims, project held-out ledger, or main. Start from the attached branch delivery and private replay parts. Relative archive paths are rooted at an empty per-card scratch tree. Keep concealed seeds, per-case labels and score/model archives private. They are retired test inputs, not a new independent validation source.
+
+## What is in the parts
+
+- Each pool part: compressed exact cost matrices and optional native geometry in index order; individual SHA-tagged complete label and cheap-proof receipts; target matrix `targets.npy`; exact case ranges/identifiers/check-statistics in `index.json`; case timings; floor statistics and logs. Edge rows in small cases are lexicographic pairs. Complete optimum labels are E=0, O=1, R=2 in the receipts; in the target array, columns are exclusion/proof-difficulty/optional and a cell -1 means ineligible or unavailable, not a negative. Scale has prescribed hashed sample positions; exact bounds for cheap decisions and external alternative tours remain separate.
+- Model part: full matrices of declared coefficients (including factors, intercepts, centres, scales and indexes); grouped split manifest; exact file digests; every pool/salt/arm score and scored-data index. It is not an executable pickle. No training occurred on test pools.
+- Full advisory feature arrays `X.npy` are large mmap files and deliberately omitted. The private archive index records their actual SHA-256 and byte sizes; their rows are deterministic from committed feature code, bound controls, included cost inputs and archived schema. Exact integer labels and proofs replay independently even when numerical BLAS versions change a rounding decision. The original NumPy/SciPy/sklearn versions and thread settings were fixed for the measured execution.
+- Scale solver binaries and downloads are not included. Read TOOLS.md for official input digests and separate tiny exact controls. An optimum announced by normal external Concorde is solver evidence; the included reprice only proves feasibility and its original cost, not the solver branch tree. Strict checked bound and degree-two evidence is separate.
+
+## Reproduce without editing any live checkout
+
+1. Materialize the public `postimage/author` .txt files in a scratch directory, stripping only their final .txt suffix. Keep `study/generate25.py` and `study/labels25.py` nested under study. Supply the 12 pinned imports from the stated 0017/0018/0019 ancestors and 0020/0021 source commits under `lib/` and check each SHA in LIB-SHA256.txt.
+2. Verify DELIVERY/ARCHIVE and lock manifests, then check schema and hand examples with `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -B test25.py`. Do not edit the original tool files after code lock. File hash mismatch is a stop.
+3. For data-only audit, copy the private archives into a separate scratch, preserve structure, then run audit25.py. The script independently enumerates one n=8 graph per actual family/pool, reprices/rechecks its cheap certificate, and checks all other receipt/target output label invariants.
+4. To regenerate feature arrays, use a separate output scratch so that completed `study/<pool>/index.json` is not overwritten. Use code and model locks as described in IMPLEMENTATION-LOCK.md. Run dev; optionally fit to check a new model before revealing tokens. Copy locked completed historical models into `models/` when reproducing historical scoring, with their verified lock. Use id, annulus, checkerboard in that order so cross-pool dedup remains identical. Then run stats25.py eval. Report any numerical or timing difference rather than assuming an identical machine.
+5. Regenerate the scale panel with the separately bound binary and exact recorded caps if desired. Do not recode timeouts as optima. Large n unresolved edges remain unknown. No scale rows or partial results should influence model training.
+
+Runtime: Python 3.12.16; NumPy 2.3.5; SciPy 1.17.0; scikit-learn 1.8.0; Git 2.56.1. Data/features ran on three worker processes with one BLAS thread, training used a single process with two BLAS threads and a 5120 MiB virtual address budget, and scale used its own one-CPU affinity.
+
+These are research prototypes with outside author evidence. There is no licensed edge deletion or exact claim from predictive scores.

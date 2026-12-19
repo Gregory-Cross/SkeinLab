@@ -1,0 +1,191 @@
+{
+  "candidate_sha256": "2c3aca6e9bc1005dabf478d9508fba30f0dd270f815efd3b8c3130276a46e6d8",
+  "correct_stage_counts": {
+    "excluded-1": [
+      4295,
+      976,
+      27,
+      137,
+      28
+    ],
+    "excluded-2": [
+      1094,
+      257,
+      10,
+      33,
+      6
+    ],
+    "excluded-3": [
+      4342,
+      993,
+      29,
+      87,
+      30
+    ],
+    "excluded-4": [
+      4074,
+      909,
+      21,
+      122,
+      28
+    ],
+    "excluded-5": [
+      4070,
+      921,
+      23,
+      86,
+      29
+    ],
+    "excluded-6": [
+      4693,
+      1071,
+      37,
+      151,
+      28
+    ],
+    "optional-1": [
+      101,
+      3,
+      0,
+      23,
+      0
+    ],
+    "optional-2": [
+      92,
+      9,
+      0,
+      3,
+      1
+    ],
+    "optional-3": [
+      88,
+      9,
+      0,
+      3,
+      1
+    ],
+    "optional-4": [
+      120,
+      7,
+      0,
+      32,
+      2
+    ],
+    "optional-5": [
+      117,
+      7,
+      0,
+      33,
+      2
+    ],
+    "optional-6": [
+      157,
+      8,
+      2,
+      41,
+      3
+    ]
+  },
+  "fresh_attempted": 68,
+  "fresh_deduped": 0,
+  "fresh_unique": 68,
+  "independent_conditional_reconstructions": 30,
+  "killed": 12,
+  "refutations_stage_counts": {
+    "excluded-1": [
+      226,
+      39,
+      5,
+      25,
+      2
+    ],
+    "excluded-2": [
+      58,
+      16,
+      2,
+      8,
+      2
+    ],
+    "excluded-3": [
+      238,
+      41,
+      6,
+      16,
+      5
+    ],
+    "excluded-4": [
+      224,
+      38,
+      5,
+      25,
+      2
+    ],
+    "excluded-5": [
+      233,
+      37,
+      6,
+      16,
+      5
+    ],
+    "excluded-6": [
+      272,
+      36,
+      3,
+      42,
+      3
+    ],
+    "optional-1": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "optional-2": [
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    "optional-3": [
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    "optional-4": [
+      11,
+      3,
+      0,
+      1,
+      0
+    ],
+    "optional-5": [
+      11,
+      3,
+      0,
+      1,
+      0
+    ],
+    "optional-6": [
+      29,
+      7,
+      0,
+      1,
+      0
+    ]
+  },
+  "targets": {
+    "excluded": {
+      "rules": 6,
+      "training_eligible": 88586
+    },
+    "optional": {
+      "rules": 6,
+      "training_eligible": 67419
+    }
+  },
+  "total": 12
+}

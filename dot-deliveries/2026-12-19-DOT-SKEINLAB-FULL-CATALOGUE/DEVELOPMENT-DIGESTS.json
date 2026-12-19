@@ -1,0 +1,22 @@
+{
+  "pretrain-audit.log": {
+    "bytes": 333,
+    "sha256": "33ec96ad91418a434abcc21781559df569dcc1cae10e3257fc87df2154aa4bbf"
+  },
+  "study/dev/X.npy": {
+    "bytes": 1500720128,
+    "sha256": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+  },
+  "study/dev/cost-matrices.jsonl.gz": {
+    "bytes": 1740133,
+    "sha256": "e211a52e3999198b21c82704bd52baf55554fd8065c9239a6f24dfea39f75664"
+  },
+  "study/dev/index.json": {
+    "bytes": 26572292,
+    "sha256": "d423f123e61606777c46641a609819f5dac70a7b2cdda57e34153646cc72796e"
+  },
+  "study/dev/targets.npy": {
+    "bytes": 1125668,
+    "sha256": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+  }
+}

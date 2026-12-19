@@ -1,0 +1,81 @@
+"""Independently reprice and verify first counterexamples of the locked grammar."""
+from functools import lru_cache
+from itertools import combinations
+from pathlib import Path
+import gzip
+import json
+import sys
+import numpy as np
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE/"lib"))
+from bounds18_check import verify
+
+@lru_cache(maxsize=256)
+def constrained(C,e,force):
+    n=len(C);a,b=e
+    if force:root=a; init=b; todo=((1<<n)-1)^(1<<a)^(1<<b); start=C[a][b]
+    else:root=0; init=0; todo=((1<<n)-1)^1; start=0
+    def legal(u,v):
+        return force or (min(u,v),max(u,v))!=e
+    @lru_cache(None)
+    def D(u,S):
+        if not S:
+            return (C[u][root],()) if legal(u,root) else (None,None)
+        terms=[];now=S
+        while now:
+            t=now&-now;now-=t;v=t.bit_length()-1
+            if not legal(u,v):continue
+            w,T=D(v,S^t)
+            if w is not None:terms.append((C[u][v]+w,(v,)+T))
+        return min(terms) if terms else (None,None)
+    w,T=D(init,todo)
+    del D
+    if w is None:return None,None
+    route=((root,init) if force else (root,))+T
+    price=sum(C[u][v] for u,v in zip(route,route[1:]+route[:1],strict=True))
+    used=e in {tuple(sorted((u,v))) for u,v in zip(route,route[1:]+route[:1],strict=True)}
+    if tuple(sorted(route))!=tuple(range(n)) or price!=w+start or used!=force:
+        raise ValueError("conditional witness not priced")
+    return price,route
+
+def main():
+    p=HERE/"symbolic-final";R=json.loads((HERE/"SYMBOLIC-CANDIDATES.json").read_text())
+    exact_targets={r["id"]:t for t,x in R["targets"].items() for r in x["rules"]}
+    held=json.loads((p/"committed.json").read_text())
+    fresh=json.loads((p/"fresh.json").read_text())
+    sr={v["matrix_id"]:v for s in (p/"fresh-rows.jsonl").read_text().splitlines() if (v:=json.loads(s))}
+    pieces=[(pool,obj["rules"]) for pool,obj in held["pools"].items()]+[("fresh",fresh["rules"])]
+    result=[]
+    for pool,rules in pieces:
+        witnesses={a:z["first_private_counterexample"] for a,z in rules.items() if z["first_private_counterexample"] is not None}
+        if not witnesses:continue
+        requested={z["matrix_id"] for z in witnesses.values()}
+        if pool!="fresh":
+            base=HERE/"study"/pool; records={}
+            with gzip.open(base/"cost-matrices.jsonl.gz","rt") as f:
+                for line in f:
+                    z=json.loads(line)
+                    if z["id"] in requested:records[z["id"]]=z
+        for rid,s in witnesses.items():
+            k=s["matrix_id"]; e=tuple(s["edge"]);target=exact_targets[rid]
+            if pool=="fresh":
+                r=sr[k];raw=r["matrix"];lab=r["labels"];prop=r["cheap_receipts"];T=r["tour"]
+            else:
+                r=json.loads(gzip.decompress((base/"receipts"/(k+".json.gz")).read_bytes()))
+                raw=records[k]["matrix"];lab=r["label"];prop=r["proof"];T=r["tour"]
+            C=tuple(tuple(row) for row in raw)
+            W=verify(C,T,prop)
+            E=tuple(combinations(range(len(C)),2));j=E.index(e)
+            assert not W["cheap"][j] and target in ("excluded","optional")
+            (a,pa),(b,pb)=constrained(C,e,True),constrained(C,e,False)
+            k0=0 if a>b else 1 if a==b else 2
+            assert k0==lab["labels"][j] and min(a,b)==lab["opt"]
+            assert (k0 in (1,2) if target=="excluded" else k0==2)
+            result.append({"rule":rid,"pool":pool,"case":k,"matrix":raw,"edge":e,"class":k0,
+                           "forced_opt":a,"forced_tour":pa,"avoided_opt":b,"avoided_tour":pb})
+    path=p/"verified-first-witnesses.json.gz"
+    j=json.dumps(result,sort_keys=True,separators=(",",":"))+"\n"
+    path.write_bytes(gzip.compress(j.encode(),compresslevel=4,mtime=0))
+    print(len(result),"independently reconstructed conditional optimum witnesses; no obligations added")
+if __name__=="__main__":main()
