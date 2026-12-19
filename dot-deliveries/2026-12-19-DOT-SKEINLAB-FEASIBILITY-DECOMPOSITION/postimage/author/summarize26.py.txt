@@ -1,0 +1,140 @@
+"""Independent outside-author aggregation of card 0026 timing and certificates."""
+from collections import Counter,defaultdict
+from itertools import combinations
+from pathlib import Path
+import hashlib
+import json
+import statistics
+import sys
+
+ROOT=Path(sys.argv[1])
+OUT=Path(sys.argv[2]);OUT.mkdir(parents=True,exist_ok=True)
+ARMS=('O-raw','O-rank','O-F','O-F-rank','R-raw','R-F','R-F-rank','M-F-rank','R-F-rank-T')
+
+def read(p):
+    return json.loads(p.read_bytes())
+
+def write(p,a):
+    p.write_text(json.dumps(a,sort_keys=True,indent=2)+'\n')
+
+def paired(rows,a,b,by):
+    groups=defaultdict(list)
+    for r in rows:
+        x,y=r[a],r[b]
+        if x['status']==y['status']=='verified':
+            groups[by(x)].append((x,y))
+    out={}
+    for id,L in groups.items():
+        n=len(L);A=sum(x['total_ns'] for x,y in L);B=sum(y['total_ns'] for x,y in L)
+        AA=sum(x['total_ns']+x['order_ns'] for x,y in L)
+        BB=sum(y['total_ns']+y['order_ns'] for x,y in L)
+        out[id]=dict(n=n,a_ns=A,b_ns=B,a_order_ns=AA,b_order_ns=BB,
+          a_faster=sum(x['total_ns']<y['total_ns'] for x,y in L),
+          a_order_faster=sum(x['total_ns']+x['order_ns']<y['total_ns']+y['order_ns'] for x,y in L),
+          a_c=sum(x['counts']['candidates'] for x,y in L),b_c=sum(y['counts']['candidates'] for x,y in L),
+          a_peak=sum(x['profiles_peak'] for x,y in L),b_peak=sum(y['profiles_peak'] for x,y in L),
+          identity=sum(x['name']==y['name'] and x['width']==y['width'] for x,y in L),
+          cases=[[x['pool'],x['name'],x['t'],y['t'],x['total_ns'],y['total_ns']] for x,y in L])
+    return out
+
+def test(R):
+    for r in R.values():
+        if r['status']=='verified':
+            assert r['reference']==r['opt'] and r['verified_stages']>0
+        elif r['status']=='candidate-cap':
+            assert r['opt'] is None and isinstance(r['stop'],dict)
+        elif r['status']!='wall-cap':
+            raise ValueError(r['status'])
+        if r['status']=='wall-cap':continue
+        if r['arm'] in ('O-rank','O-F-rank','R-F-rank','M-F-rank','R-F-rank-T'):
+            assert all(v[1]<=v[2] for v in r['profiles_by_t'].values())
+        c=r['counts']
+        assert c['candidates']-c['kept']==sum(c[k] for k in ('same_drops','rank_drops','bound_drops','capacity_drops','parity_drops','connection_drops'))
+
+
+def main():
+    groups={}
+    for parent in ('archive','fresh'):
+        cases=defaultdict(dict)
+        for p in sorted((ROOT/parent).glob('*.record.json')):
+            z=read(p)
+            cases[z['name']][z['arm']]=z
+        groups[parent]=cases
+    allrows=[v for C in groups.values() for v in C.values()]
+    assert len(allrows)==78
+    for v in allrows:
+        assert set(v)==set(ARMS)
+        test(v)
+    roi=['O-raw','O-rank','O-F','O-F-rank','R-raw','R-F','R-F-rank','M-F-rank','R-F-rank-T']
+    tables={}
+    summary={'common':{},'pairs':{},'stage':{},'profiles':{},'residual':{},'order':{}}
+    for g in ('all','archive','fresh'):
+        rows=[v for C in ([groups[g]] if g!='all' else groups.values()) for v in C.values()]
+        table=defaultdict(Counter)
+        P=defaultdict(dict);D={a:Counter() for a in ARMS}
+        cnt=defaultdict(Counter);iso=Counter()
+        for C in rows:
+            sample=C['O-raw']
+            original_input=read_gz(ROOT/sample['pool']/(sample['name']+'.input.json.gz'))
+            OO={d['name']:d for d in original_input['decompositions']}
+            a,b=OO['geometry'],OO['representation']
+            assert a['width']==b['width']
+            iso['total']+=1
+            iso['changed']+=int(a['order']!=b['order'])
+            iso['width_min_degree_gt_original']+=int(OO['min-degree']['width']>a['width'])
+            iso['width_min_fill_gt_original']+=int(OO['min-fill']['width']>a['width'])
+            box=iso_by=cats(sample)
+            for r in C.values():
+                a=r['arm'];s=r['status']
+                table[('all','all')][(a,s)]+=1
+                table[(r['family'],'all')][(a,s)]+=1
+                table[(r['family'],str(r['nominal']))][(a,s)]+=1
+                D[a][s]+=1
+                if s=='wall-cap':continue
+                cnt[a].update(r['counts'])
+                cnt[a]['verified_stages']+=r['verified_stages']
+                cnt[a]['peak_memory_kib']=max(cnt[a]['peak_memory_kib'],r['peak_rss_kib'])
+                for t,v in r['profiles_by_t'].items():
+                    q=P[a].setdefault(t,[0,0,v[2],0])
+                    for i in (0,1):q[i]=max(q[i],v[i])
+                    q[3]+=v[3]
+        common=[C for C in rows if all(C[a]['status']=='verified' for a in roi)]
+        summary['common'][g]={'n':len(common),'cases':[[r['O-raw']['pool'],r['O-raw']['name']] for r in common],
+          'timing_ns':{a:sum(r[a]['total_ns'] for r in common) for a in ARMS},
+          'timing_order_inclusive_ns':{a:sum(r[a]['total_ns']+r[a]['order_ns'] for r in common) for a in ARMS}}
+        summary['pairs'][g]={a+'/'+b:dict(all=paired(rows,a,b,lambda r:'all').get('all'),
+                                       by_family=paired(rows,a,b,lambda r:r['family']))
+            for a,b in [('O-rank','O-raw'),('O-F','O-raw'),('O-F-rank','O-F'),('O-F-rank','O-rank'),
+                ('R-raw','O-raw'),('R-F','O-F'),('R-F-rank','O-F-rank'),
+                ('R-F-rank','R-F'),('R-F-rank','M-F-rank'),('R-F-rank-T','R-F-rank')]}
+        summary['stage'][g]=D
+        summary['order'][g]=iso
+        summary['profiles'][g]=P
+        summary['residual'][g]=cnt
+        tables[g]=table
+    write(OUT/'summary.json',summary)
+    with (OUT/'completion.tsv').open('w') as f:
+        print('pool','family','nominal_width','arm','verified','candidate_cap','wall_cap',sep='\t',file=f)
+        for g,t in tables.items():
+            for (F,w),C in sorted(t.items()):
+                for a in ARMS:
+                    print(g,F,w,a,C[(a,'verified')],C[(a,'candidate-cap')],C[(a,'wall-cap')],sep='\t',file=f)
+    with (OUT/'all-arms.tsv').open('w') as f:
+        columns=('pool','name','family','nominal','arm','status','n','geometry_width','width','plant_t','t','t_kept',
+                 'opt','total_ns','order_ns','peak_rss_kib','profiles_peak','profiles_sum',
+                 'candidates','kept','rank_drops','capacity_drops','parity_drops','connection_drops',
+                 'bound_drops','attempts','verified_stages')
+        print(*columns,sep='\t',file=f)
+        for C in allrows:
+            for a in ARMS:
+                x=C[a];v=dict(x.get('counts',{}));v.update(x)
+                print(*(v.get(k,'') for k in columns),sep='\t',file=f)
+
+def read_gz(p):
+    import gzip
+    return json.loads(gzip.decompress(p.read_bytes()))
+
+def cats(r):
+    return r['family'],r['nominal']
+
+if __name__=='__main__':main()

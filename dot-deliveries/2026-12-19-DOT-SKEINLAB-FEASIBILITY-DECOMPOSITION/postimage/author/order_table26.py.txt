@@ -1,0 +1,19 @@
+from pathlib import Path
+import gzip,json,sys
+
+base=Path(sys.argv[1])
+p=Path(sys.argv[2])
+with p.open('w') as f:
+ print('pool','case','family','role','n','nominal','unreduced_reference_t','heuristic',
+       'max_width','proxy_sum','proxy_peak','proxy_original_sum','ordering_ns','audit_ns',
+       'candidate_orders','same_width_candidates','why',sep='\t',file=f)
+ for k in ('archive','fresh'):
+  for a in sorted((base/k).glob('*.input.json.gz')):
+   c=json.loads(gzip.decompress(a.read_bytes()))
+   base_o=next(q for q in c['decompositions'] if q['name']=='geometry')
+   for q in c['decompositions']:
+    assert q['order'][0]==0 and sorted(q['order'])==list(range(c['n']))
+    if q['name']=='representation':assert q['width']==base_o['width']
+    print(k,c['name'],c['family'],c['role'],c['n'],c['nominal'],c['plant_t'],q['name'],q['width'],
+          *q['score'],base_o['score'][0],q['ordering_ns'],q['audit_ns'],q.get('examined',''),
+          q.get('same_width',''),q['reason'],sep='\t',file=f)

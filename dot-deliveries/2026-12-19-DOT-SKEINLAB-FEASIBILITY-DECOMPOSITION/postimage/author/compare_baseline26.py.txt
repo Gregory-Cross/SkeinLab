@@ -1,0 +1,30 @@
+"""Audit 0026 unchanged raw/rank anchor arms against archived 0023."""
+import json
+from pathlib import Path
+from collections import Counter
+import sys
+
+a=Path(sys.argv[1]); b=Path(sys.argv[2]); result=Counter()
+for p in sorted(b.glob('*.record.json')):
+    if p.name.endswith('.O-raw.record.json'):
+        qual='O-raw';method='raw'
+    elif p.name.endswith('.O-rank.record.json'):
+        qual='O-rank';method='rank'
+    else:continue
+    new=json.loads(p.read_text())
+    if new['role']=='new-topology':
+        result['unpaired-new-topology']+=1
+        continue
+    ref=a/(new['name']+'.'+method+'.record.json')
+    old=json.loads(ref.read_text())
+    if old['status']=='wall-cap' or new['status']=='wall-cap':
+        result['wall-cap-unpaired']+=1
+        continue
+    for x in ('status','opt','width'):
+        assert old[x]==new[x],(p.name,x,old[x],new[x])
+    assert old['verified_t']==new['t']
+    for x in ('candidates','kept','rank_drops'):
+        assert old['counts'][x]==new['counts'][x],(p.name,x,old['counts'][x],new['counts'][x])
+    assert old['replayed']==new['verified_stages']
+    result['exact-baseline-agreements']+=1
+print(json.dumps(result,sort_keys=True))

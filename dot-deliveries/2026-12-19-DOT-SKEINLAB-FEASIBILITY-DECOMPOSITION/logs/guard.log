@@ -1,0 +1,10 @@
+test_committed_claims_load_strictly (test_float_guard.FloatGuard.test_committed_claims_load_strictly) ... ok
+test_guard_catches_card_d8_forms (test_float_guard.FloatGuard.test_guard_catches_card_d8_forms) ... ok
+test_guard_catches_known_bad (test_float_guard.FloatGuard.test_guard_catches_known_bad) ... ok
+test_guard_passes_card_d8_controls (test_float_guard.FloatGuard.test_guard_passes_card_d8_controls) ... ok
+test_no_float_code (test_float_guard.FloatGuard.test_no_float_code) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.381s
+
+OK

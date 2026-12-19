@@ -1,0 +1,41 @@
+from pathlib import Path
+import json
+from hashlib import sha256
+from zipfile import ZipFile,ZipInfo,ZIP_STORED,ZIP_DEFLATED
+
+root=Path('/tmp/d26'); out=root/'archives';out.mkdir(exist_ok=True)
+F={}
+for d in ('trial','sealed26','summary'):
+    for p in sorted((root/d).rglob('*')):
+        if p.is_file() and '__pycache__' not in p.parts and not p.name.endswith('.part'):
+            F[str(p.relative_to(root))]=p
+for f in ('archive-panel.log','fresh-panel.log','run26.log','guard26.log','replay26.py','PROOFS.md','compare_baseline26.py','summarize26.py','order_table26.py','report26.py'):
+    F[f]=root/f
+F['INPUT_BINDINGS.json']=Path('/tmp/skein-bind/SkeinLab-0026-INPUT_BINDINGS.json')
+bound={}
+groups=[]
+group=[]
+size=0
+for n,p in sorted(F.items()):
+    m=p.stat().st_size
+    if group and size+m+len(n)+220>44*(1<<20):
+        groups.append(group)
+        size=0;group=[]
+    group.append((n,p))
+    size+=m+len(n)+220
+    bound[n]={'size':m,'sha256':sha256(p.read_bytes()).hexdigest(),'part':len(groups)+1}
+if group:groups.append(group)
+m=out/'MEMBER-BINDINGS.json'
+m.write_text(json.dumps(bound,sort_keys=True,indent=2)+'\n')
+for k,L in enumerate(groups,1):
+    p=out/f'SkeinLab-0026-replay-{k:02}.zip'
+    with ZipFile(p,'w',compresslevel=4) as z:
+        for n,q in L+([('MEMBER-BINDINGS.json',m)] if k==1 else []):
+            i=ZipInfo(n,date_time=(2026,12,19,0,0,0))
+            i.compress_type=ZIP_STORED if q.suffix=='.gz' else ZIP_DEFLATED
+            z.writestr(i,q.read_bytes())
+    with ZipFile(p) as z:
+        for n,q in L:
+            b=z.read(n)
+            assert len(b)==bound[n]['size'] and sha256(b).hexdigest()==bound[n]['sha256']
+    print(p.name,p.stat().st_size,sha256(p.read_bytes()).hexdigest())

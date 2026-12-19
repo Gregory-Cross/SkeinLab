@@ -1,0 +1,117 @@
+{
+  "claim": "SOURCE",
+  "files": {
+    "EXECUTION-NOTE.md": {
+      "bytes": 204,
+      "sha256": "621390a63be9e8e880f6204a2458e75abd290db5f09d5ff3fca355593115852f"
+    },
+    "FREEZE.md": {
+      "bytes": 5446,
+      "sha256": "b30218086af858dbb63e2e9ea466dbc249f713686b21608370e5336eb0b33b39"
+    },
+    "HANDOFF.md": {
+      "bytes": 1699,
+      "sha256": "dae42d24d939b47466e5add22796333bb5afcaf5e3cf6bab4fe0149583afbae2"
+    },
+    "INPUT_BINDINGS.json": {
+      "bytes": 483,
+      "sha256": "06c7d097a4e874cc5eccbf90eb23ea33fca262f58bf7e0a0ba15ecda392d5253"
+    },
+    "PRIVATE-ARCHIVES.md": {
+      "bytes": 918,
+      "sha256": "c26f2d2501201e46727f2451f6de9c1457b58b0c463a9f4e2ea6f7e43abad676"
+    },
+    "PROOFS.md": {
+      "bytes": 10309,
+      "sha256": "8e0281f86cb768751b8a98723db23a9c0a5b75bb44af5eadb0cb8b0eaad6f84a"
+    },
+    "REPLAY.md": {
+      "bytes": 1583,
+      "sha256": "7183f25fd671cc4940d441c0e9c9d8dedc4baad3103c6bddbb92d1fbdd3994bf"
+    },
+    "RESULTS.md": {
+      "bytes": 8561,
+      "sha256": "9f187589a6b57cff6a29daf59d05b48ead6cb6fbda0820b296db9ccc307a9e2c"
+    },
+    "logs/baseline.json": {
+      "bytes": 62,
+      "sha256": "bfde8be5e20f8c7f1636396a92a66bbe26ee32dfd80841fcc78b15db3f17c777"
+    },
+    "logs/completion.tsv": {
+      "bytes": 38357,
+      "sha256": "183ade068968c8dd7f3cbafe89119792be433ecbad74bd7408d09cb581ae7208"
+    },
+    "logs/guard.log": {
+      "bytes": 587,
+      "sha256": "3ddd0125e21110b3a2c7bfde7283af3b0bba6165fce50c1a8e0b2c91b15d603b"
+    },
+    "logs/orders.tsv": {
+      "bytes": 49103,
+      "sha256": "658f7cc219d3df47f0443dfe9a62537343eca09e25cbc31ec89421a148937919"
+    },
+    "logs/solver-controls.log": {
+      "bytes": 606,
+      "sha256": "c376b9a36381459ba4dec88a28a374f7714d557cd6547d2f146ffa8e913b447d"
+    },
+    "logs/summary.json": {
+      "bytes": 41872,
+      "sha256": "12c97c8186f2c6e3083c3e2f55c0f6ce3f404310d2b0c56320b8fa717a096561"
+    },
+    "logs/transfer-schedule.json": {
+      "bytes": 69,
+      "sha256": "847fda97f5dc6ab1af48325dc1e474839666e82634736be1f9e8234aacf507a8"
+    },
+    "postimage/author/bench26.py.txt": {
+      "bytes": 7926,
+      "sha256": "98bb5cfdf00b338445e763ffb2bd67a54a09b3f4634c070868a85a49df72f0b7"
+    },
+    "postimage/author/compare_baseline26.py.txt": {
+      "bytes": 1183,
+      "sha256": "1b5064ec359d95ca41993f3cf8a29abb891236135ff81dea68383b669c157e7f"
+    },
+    "postimage/author/instances23.py.txt": {
+      "bytes": 14299,
+      "sha256": "4b8536741ec47152afc4b7caf820a0376784d0ba2db11b42bf1ed745abc634fa"
+    },
+    "postimage/author/order_table26.py.txt": {
+      "bytes": 1000,
+      "sha256": "856c5a89d870b4a40d61acfb315c7096661a2839e4382bd06967288bb8cf2050"
+    },
+    "postimage/author/pack26.py.txt": {
+      "bytes": 1727,
+      "sha256": "56e70c994138fe4dc02f633f23173b354df369537d10b0f505229aba034db14c"
+    },
+    "postimage/author/panel26.py.txt": {
+      "bytes": 14728,
+      "sha256": "b04c3ec260be1bb4d76cadf98d5288832a82505e120c9e5275f4d9b67b452225"
+    },
+    "postimage/author/replay26.py.txt": {
+      "bytes": 1192,
+      "sha256": "c5ee4388f45811dec1aa3abda3413da95eae2163313f5a3d699d30db0905de94"
+    },
+    "postimage/author/report26.py.txt": {
+      "bytes": 7796,
+      "sha256": "585a6bcee64662f409d20cb2cc4f3ebb2d43cf162a5075399b88071864a608dd"
+    },
+    "postimage/author/summarize26.py.txt": {
+      "bytes": 6715,
+      "sha256": "3a7bdc35da0acfeca7c275555a1ccdc1fd2e7481e2ca88cd5a8368e11ad6a61f"
+    },
+    "postimage/author/test_feasible26.py.txt": {
+      "bytes": 7076,
+      "sha256": "c95cf55379e388e1bcd5cbe93f57ef29cc60306b6034ae3efead6a21fa4c5e8f"
+    },
+    "postimage/author/test_future26_solver.py.txt": {
+      "bytes": 4463,
+      "sha256": "83fc36b8a9bf748dd6b1983f8e51b3cc164a8ccd1e85ed7f5b383ce4aecddd4d"
+    },
+    "postimage/skeinlab/feasible26.py.txt": {
+      "bytes": 20152,
+      "sha256": "f5df09ee1aa9ab0962603defb43c79bc39b4da1c03c1d95075719a3050699da3"
+    },
+    "postimage/skeinlab/feasible26_check.py.txt": {
+      "bytes": 19635,
+      "sha256": "70b71bb61a917b0fb8e9c8ac3741498c24781756d3045d927d6ea15e6092501b"
+    }
+  }
+}
