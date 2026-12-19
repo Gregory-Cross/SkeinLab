@@ -1,0 +1,269 @@
+"""Card 0074 grading. Only author-declared dev files are read, after sealing features."""
+import argparse,csv,gzip,hashlib,json,math
+from collections import defaultdict
+from fractions import Fraction
+from itertools import combinations
+from pathlib import Path
+import numpy as np
+H={
+"replay/study/dev/X.npy":"41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+"replay/study/dev/targets.npy":"eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+"replay/study/dev/index.json":"d85ae717fc47ae2fab531fb40fe05840861aa9c485a6962976c6a246c9398b7b",
+"delivery/SCHEMA.json":"3787c39f8d9ce9af26905708930f5ead1f3d0bb1c5b7f7bfa752a39d99dd838d",
+"grade/FOLDS.json":"7404e2da993e2a651f4f2a946524386b93250273a4cd37ae0e1abdab1ee3e107",
+"grade/TRUTH.npy":"d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6",
+"cost-only/outputs/NEW.npy":"b0b521d682200aaef6304e7289f67d78eadbf6fe3ae47ccbc6533fcda1e4771f",
+}
+HC="49b81e511681712e717a98088b0ba4442921201ac4b174c1ce1950b1e2da4c60"
+HZ="79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5"
+A=("two","or1","or2","mixed")
+K=(1,2,4,8)
+def hsh(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def rd(p):return json.loads(p.read_text())
+def save(p,q):
+    with p.open("x") as f:json.dump(q,f,separators=(",",":"),sort_keys=True);f.write("\n")
+def fold(cs):
+    cells=defaultdict(list); zz=["stretch"]*len(cs)
+    for i,r in enumerate(cs):
+        if r["n"]<=14:cells[(r["family"],r["n"])].append(i)
+    for a in cells.values():
+        k=max(1,len(a)//5) if len(a)>1 else 0
+        for j,i in enumerate(sorted(a,key=lambda i:(hashlib.sha256(("\x1f".join(("split25","25001",cs[i]["id"]))).encode()).digest()[:16],i))):
+            zz[i]="compare" if j<k else "train"
+    return zz
+def cohort(cs,f,truth,chosen):
+    ids=[];labs=[];w=[];span=[]
+    for i,(r,j) in enumerate(zip(cs,f,strict=True)):
+        if j!=chosen:continue
+        a,b=r["start"],r["end"]
+        k=a+np.flatnonzero(truth[a:b,1]==0)
+        y=truth[k,0]==0
+        if np.any(y) and not np.all(y):
+            span.append((i,len(ids),len(ids)+len(k)))
+            ids.extend(k);labs.extend(y);w.extend([1./len(k)]*len(k))
+    ww=np.asarray(w,dtype=np.float64)
+    return np.array(ids,dtype=np.int64),np.array(labs,dtype=np.int8),ww/ww.sum(),span
+def ap(y,s):
+    idx=np.argsort(-s,kind="stable")
+    end=np.r_[np.flatnonzero(s[idx[:-1]]!=s[idx[1:]]),len(idx)-1]
+    hits=np.cumsum(y[idx],dtype=np.int64)[end]
+    return (np.diff(np.r_[0,hits])*hits/(end+1)).sum()/hits[-1]
+def obs(Y,S,B):
+    return np.array([ap(Y[i:j],S[i:j]) for _,i,j in B])
+def draws(strata,n,seed=7402):
+    rng=np.random.default_rng(seed); idx=np.empty((2000,n),dtype=np.uint16); j=0
+    for k in sorted(strata):
+        a=np.array(strata[k]);z=len(a);idx[:,j:j+z]=a[rng.integers(0,z,size=(2000,z))]
+        j+=z
+    if j!=n:raise ValueError("bootstrap partition")
+    return idx
+def contrast(p,q,bs):
+    d=q-p;mu=float(d.mean()); h=float(1-p.mean())
+    bounds=[float(x) for x in np.quantile(d[bs].mean(axis=1),(.025,.975))]
+    return {"ref":float(p.mean()),"test":float(q.mean()),"delta":mu,
+            "headroom_frac":mu/h if h else None,"interval":bounds,"pass":bool(h>0 and mu>=.1*h and bounds[0]>0)}
+def build_arms(names):
+    at={s:i for i,s in enumerate(names)}; old=list(range(1000))
+    cheap=[i for i in old if names[i].startswith("control__")]
+    pre=[at[x] for x in ("tie__tour_count","tie__edge_count","tie__edge_share","tie__best_seed_count")]
+    P=[i for i,s in enumerate(names) if s.startswith("w5_70__poly__")]
+    if (len(cheap),len(pre),len(P))!=(20,4,11):raise ValueError("control widths")
+    W=[at[x] for x in ("winner_count","winner_total","winner_share")]
+    BF=old+pre; BC=cheap+pre
+    def get(a,k,s):return at[f"{a}.{k}.{s}"]
+    def L(a,k):return [get(a,k,s) for s in ("freq","mass","unique","bestcost")]
+    D={"C":cheap,"C+T":BC,"F":old,"F+T":BF,"F+T+P":BF+P,
+       "F+published_land":old+sum([L(a,8) for a in A],[])}
+    cmp={"0071_legacy_check":["F","F+published_land"],"tie_on_cheap":["C","C+T"],
+         "tie_on_legacy":["F","F+T"],"poly_on_legacy_ties":["F+T","F+T+P"]}
+    for a in A:
+        for k in K:
+            p=f"{a}{k}"; G=[get(a,k,"best")]
+            D[p+":F+B"]=BF+G;D[p+":F+B+L"]=BF+G+L(a,k);D[p+":F+L"]=BF+L(a,k)
+            cmp[p+":L_over_B"]=[p+":F+B",p+":F+B+L"]
+            cmp[p+":B_alone"]=["F+T",p+":F+B"]
+            cmp[p+":L_alone"]=["F+T",p+":F+L"]
+            if a=="mixed":
+                D[p+":C+B"]=BC+G;D[p+":C+B+L"]=BC+G+L(a,k)
+                cmp[p+":L_over_cheap_B"]=[p+":C+B",p+":C+B+L"]
+    G=[get("mixed",8,"best")];X=L("mixed",8);ag=get("mixed",8,"agreement")
+    D.update({"mixed8:C+L":BC+X,"mixed8:F+P+L":BF+P+X,
+              "mixed8:F+B+P":BF+G+P,"mixed8:F+B+P+L":BF+G+P+X,
+              "mixed8:F+B+W":BF+G+W,"mixed8:F+B+W+L":BF+G+W+X,
+              "mixed8:F+B+W+P":BF+G+W+P,"mixed8:F+B+W+P+L":BF+G+W+P+X,
+              "mixed8:freq":BF+G+X[:1],"mixed8:basin":BF+G+X[1:3],
+              "mixed8:bestcost":BF+G+X[3:],"mixed8:agreement":BF+G+[ag],
+              "mixed8:freq+agreement":BF+G+X[:1]+[ag],"mixed8:all+agreement":BF+G+X+[ag]})
+    cmp.update({"joint_vs_poly":["F+T+P","mixed8:F+P+L"],
+                "joint_vs_landscape":["mixed8:F+L","mixed8:F+P+L"],
+                "joint_vs_poly_same_B":["mixed8:F+B+P","mixed8:F+B+P+L"],
+                "joint_vs_landscape_same_B":["mixed8:F+B+L","mixed8:F+B+P+L"],
+                "landscape_after_same_tie_pool":["mixed8:F+B+W","mixed8:F+B+W+L"],
+                "landscape_after_same_tie_pool_and_poly":["mixed8:F+B+W+P","mixed8:F+B+W+P+L"],
+                "poly_after_same_tie_pool_and_land":["mixed8:F+B+W+L","mixed8:F+B+W+P+L"],
+                "extra_L_against_C_T":["C+T","mixed8:C+L"],
+                "winner_block":["mixed8:F+B","mixed8:F+B+W"]})
+    for h in ("freq","basin","bestcost","agreement","freq+agreement","all+agreement"):
+        cmp["component:"+h]=["mixed8:F+B","mixed8:"+h]
+    return D,cmp,at
+def score_atoms(Q,I,J,Y,T,cs,folds,truth):
+    qi=Q[I];qj=Q[J]
+    L=("absence","basin_absence","best_absence")
+    P=("degree2","cardinality")
+    allout=[]; tops={}
+    def emit(group,spec,im,jm):
+        y0=int(Y[im].sum());e0=int(im.sum());r1=int(T[jm].sum());e1=int(jm.sum())
+        entry={"group":group,"spec":spec,"fit_E":y0,"fit_protected":e0-y0,"compare_E":r1,"compare_protected":e1-r1}
+        if entry["fit_protected"]:raise ValueError("zero-protected threshold error")
+        allout.append(entry)
+        if group not in tops or y0>tops[group]["fit_E"]:tops[group]=entry
+    def hot(X,p,t):
+        if t is None:return np.ones(len(X),dtype=bool)
+        a,b=t.numerator,t.denominator
+        if max(int(X[:,2*p].max())*b,int(X[:,2*p+1].max())*a)>2**63-1:
+            return np.array([int(x)*b>int(y)*a for x,y in X[:,2*p:2*p+2]],dtype=bool)
+        return X[:,2*p]*b>X[:,2*p+1]*a
+    def threshold(p,mask):
+        ids=np.flatnonzero(mask&(Y==0))
+        return max((Fraction(int(qi[i,2*p]),int(qi[i,2*p+1])) for i in ids),default=None)
+    for l in range(3):
+        for k in range(1,9):
+            im=qi[:,4+l]>=k;jm=qj[:,4+l]>=k
+            if not np.any(im&(Y==0)):
+                emit("L",{"L":L[l],"l_eighths":k},im,jm)
+            for p in range(2):
+                t=threshold(p,im)
+                emit("L&P",{"L":L[l],"l_eighths":k,"P":P[p],"strictly_above":str(t)},
+                     im&hot(qi,p,t),jm&hot(qj,p,t))
+    for p in range(2):
+        t=threshold(p,np.ones(len(I),bool))
+        emit("P",{"P":P[p],"strictly_above":str(t)},hot(qi,p,t),hot(qj,p,t))
+    for g in ("L","P","L&P"):
+        if g not in tops:tops[g]={"group":g,"spec":None,"fit_E":0,"fit_protected":0,"compare_E":0,"compare_protected":0}
+    adm={}
+    for k,f in (("fit", "train"),("compare","compare")):
+        use=np.concatenate([np.arange(c["start"],c["end"]) for c,t in zip(cs,folds) if t==f])
+        use=use[truth[use,1]==0];B=Q[use]
+        y=truth[use,0]==0
+        lanes={}
+        for m,c in (("first_start",8),("best_eight",9)):
+            z=(B[:,c]>0)&(B[:,7]>B[:,c])
+            lanes[m]={"checked_E":int((z&y).sum()),"protected":int((z&~y).sum())}
+            if lanes[m]["protected"]:raise ValueError("exact bound has false exclusion: stop")
+        adm[k]={"all_cheap_open":len(use),"canonical_available":int((B[:,8]>0).sum()),"hard_E":int(y.sum()),"certificate_counts":lanes}
+    return {"candidates":allout,"selected_by_training":tops,"certificates":adm}
+def main(root,work,casespath,costs,out):
+    cs=rd(casespath);sch=rd(root/"delivery/SCHEMA.json")
+    if hsh(casespath)!=HC or hsh(costs)!=HZ:raise ValueError("dev input identities")
+    for f,g in H.items():
+        if hsh(root/f)!=g:raise ValueError("0070 input seal mismatch "+f)
+    fs=rd(work/"FEATURE-SEALS.json")
+    for f,g in fs.items():
+        if hsh(work/f)!=g:raise ValueError("feature seal mismatch "+f)
+    for j,r in enumerate(rd(root/"replay/study/dev/index.json")["groups"]):
+        if any(r[k]!=cs[j][k] for k in ("id","family","n","i","start","end")):raise ValueError("case join")
+    folds=fold(cs)
+    if rd(root/"grade/FOLDS.json")["folds"]!=folds:raise ValueError("split differs")
+    truth=np.load(root/"grade/TRUTH.npy",mmap_mode="r");targets=np.load(root/"replay/study/dev/targets.npy",mmap_mode="r")
+    if (truth.shape!=(375180,2) or targets.shape!=(375180,3)
+        or not np.isin(truth[:,0],(0,1,2)).all() or not np.array_equal(1-truth[:,1],targets[:,1])
+        or not np.array_equal((truth[truth[:,1]==0,0]==0).astype(np.int8),targets[truth[:,1]==0,0])):
+        raise ValueError("truth/mask not historical")
+    I,Y,W,TR=cohort(cs,folds,truth,"train");J,T,_,CO=cohort(cs,folds,truth,"compare")
+    if (len(TR),len(I),len(CO),len(J),int(T.sum()))!=(2576,57058,607,13660,4934):raise ValueError("training/comparison cohorts changed")
+    pn=[(i,x["name"]) for i,x in enumerate(sch["new_columns"]) if x["name"].startswith("w5_70__poly__")]
+    f74=np.load(work/"FEATURES74.npy",mmap_mode="r"); n74=rd(work/"SCHEMA74.json")["columns"]
+    names=sch["old_columns"]+[x for _,x in pn]+n74
+    allarms,comparators,at=build_arms(names)
+    old=np.load(root/"replay/study/dev/X.npy",mmap_mode="r")
+    new=np.load(root/"cost-only/outputs/NEW.npy",mmap_mode="r")
+    def frame(ids):
+        v=np.empty((len(ids),len(names)),np.float64)
+        for i in range(0,len(ids),2048):
+            j=min(i+2048,len(ids)); z=ids[i:j]
+            v[i:j,:1000]=old[z];v[i:j,1000:1011]=new[np.ix_(z,[k for k,_ in pn])]
+            v[i:j,1011:]=f74[z]
+        return v
+    E=frame(I);m=np.zeros(len(names));s=np.ones(len(names));u=np.zeros(len(names),bool)
+    alias={};dig={}
+    for j in range(len(names)):
+        raw=E[:,j].astype("<f4"); f=np.isfinite(raw);raw[~f]=np.nan;raw[raw==0]=0
+        if f.any():
+            x=E[:,j];m[j]=W[f]@x[f]/W[f].sum();x[~f]=m[j];x-=m[j]
+            sd=math.sqrt(float(W@(x*x)))
+            if sd>1.e-12:
+                u[j]=True;s[j]=sd;z=hashlib.sha256(raw.tobytes()).hexdigest()
+                if z in dig:
+                    for prev in dig[z]:
+                        if np.array_equal(raw,prev[1],equal_nan=True):
+                            alias[j]=prev[0];break
+                if j not in alias:dig.setdefault(z,[]).append((j,raw))
+                x/=sd
+            else:x[:]=0
+        else:E[:,j]=0
+    del dig
+    G=np.zeros((len(names),len(names)))
+    for i in range(0,len(I),8192):
+        j=min(i+8192,len(I)); X=E[i:j]
+        G+=(X.T*W[i:j])@X
+    z=E.T@(W*Y);mu=float(W@Y)
+    del E
+    E=frame(J)
+    for j in range(len(names)):
+        E[~np.isfinite(E[:,j]),j]=m[j]
+    E-=m;E/=s
+    scores={};aps={};active={};betas={}
+    for arm,js in allarms.items():
+        seen=set();jj=[]
+        for j in js:
+            k=alias.get(j,j)
+            if u[j] and k not in seen:seen.add(k);jj.append(j)
+        gg=G[np.ix_(jj,jj)].copy();gg.flat[::len(jj)+1]+=.01
+        b=np.linalg.solve(gg,z[jj])
+        if np.max(np.abs(gg@b-z[jj]))>1.e-10:raise ValueError("ridge solve residual")
+        val=mu+E[:,jj]@b
+        if not np.all(np.isfinite(val)):raise ValueError("finite score")
+        def token(v):return hashlib.sha256(np.asarray(v,dtype="<f8").tobytes()).hexdigest()
+        active[arm]={"names":[names[q] for q in jj],"indices":jj,"coefs_digest":token(b),"intercept":mu}
+        betas[arm]=b
+        scores[arm]=val;aps[arm]=obs(T,val,CO)
+    for k in K:
+        scores[f"only_mixed{k}_B"]=-np.asarray(f74[J,n74.index(f"mixed.{k}.best")],np.float64)
+        scores[f"only_mixed{k}_Lfreq"]=-np.asarray(f74[J,n74.index(f"mixed.{k}.freq")],np.float64)
+        for tag in (f"only_mixed{k}_B",f"only_mixed{k}_Lfreq"):aps[tag]=obs(T,scores[tag],CO)
+    nt=T.copy();rng=np.random.default_rng(7401); strata=defaultdict(list)
+    for ix,(i,a,b) in enumerate(CO):
+        rng.shuffle(nt[a:b]);r=cs[i];strata[r["family"],r["n"]].append(ix)
+    bm=draws(strata,len(CO))
+    compare={k:contrast(aps[p],aps[q],bm) for k,(p,q) in comparators.items()}
+    av={k:float(v.mean()) for k,v in aps.items()}
+    null={k:float(obs(nt,v,CO).mean()) for k,v in scores.items()}
+    # Independent opt diagnostic is run after these scores exist; save cost-only solver input, not labels.
+    cmp_ids={i for i,_,_ in CO}
+    with gzip.open(costs,"rt") as f,(out/"COMPARE-COSTS.txt").open("x") as fp:
+        for i,l in enumerate(f):
+            if i in cmp_ids:
+                q=json.loads(l);c=q["C"];n=len(c)
+                if q["id"]!=cs[i]["id"]:raise ValueError("row key mismatch")
+                fp.write(" ".join(str(x) for x in (i,n,*[c[u][v] for u,v in combinations(range(n),2)]))+"\n")
+    Q=np.load(work/"ATOMS74.npy",mmap_mode="r")
+    ra=score_atoms(Q,I,J,Y,T,cs,folds,truth)
+    save(out/"RULE-COMPARE.json",ra)
+    save(out/"METRICS.json",{"arms":av,"shuffle":null,"contrasts":compare,"contrast_arms":comparators,
+        "training_graphs":len(TR),"scored_graphs":len(CO),"training_edges":len(I),"scored_edges":len(J),
+        "positives":int(T.sum()),"legacy_check":{"both_reproduced":abs(av["F"]-.905511386184)<1.e-5 and abs(av["F+published_land"]-.957964)<1.e-5},
+        "source_feature_seals":fs,"matrices_and_labels_only":"0025 dev","aliased":len(alias),"nonconstant":int(u.sum())})
+    save(out/"MODEL-BINDS.json",active)
+    np.savez_compressed(out/"MODELS.npz",schema=np.array(names),means=m,scales=s,**betas)
+    save(out/"COMPARE-GROUPS.json",CO)
+    np.savez_compressed(out/"SCORES.npz",rowids=J,label=T,shuffle_label=nt,arms=np.array(list(scores)),
+                        scores=np.asarray(list(scores.values())),per_graph=np.asarray(list(aps.values())))
+    with (out/"CONTRASTS.csv").open("x") as ff:
+        wr=csv.writer(ff);wr.writerow(("contrast","baseline","with_block","delta","fraction_headroom","low95","high95","pass"))
+        for k,v in compare.items():wr.writerow((k,v["ref"],v["test"],v["delta"],v["headroom_frac"],*v["interval"],v["pass"]))
+    print(json.dumps({"F":av["F"],"F71":av["F+published_land"],"core":compare["mixed8:L_over_B"],
+        "W":compare["landscape_after_same_tie_pool"],"jointA":compare["joint_vs_poly_same_B"],
+        "jointB":compare["joint_vs_landscape_same_B"],"atom_tops":ra["selected_by_training"]},sort_keys=True))
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("paths",nargs=5,type=Path);main(*a.parse_args().paths)

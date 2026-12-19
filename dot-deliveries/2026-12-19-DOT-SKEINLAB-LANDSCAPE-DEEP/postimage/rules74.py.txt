@@ -1,0 +1,94 @@
+"""Rule constituent replay, distinct from exact certificate checking."""
+import argparse,gzip,hashlib,json
+from fractions import Fraction
+from itertools import combinations
+from pathlib import Path
+import numpy as np
+ATOMS="0e5c973296b385b35b0613d581575d912e4947f21398855dcb1e04cedbeb08ae"
+TRUTH="d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6"
+COST="79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5"
+FOLDS="7404e2da993e2a651f4f2a946524386b93250273a4cd37ae0e1abdab1ee3e107"
+def rd(p):return json.loads(p.read_text())
+def sha(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def check(c,e,t):
+    # Checker accepts only original integer matrix, edge, feasible cycle; no proposer values.
+    n=len(c); u,v=e
+    if not 0<=u<v<n or tuple(sorted(t))!=tuple(range(n)):raise ValueError("invalid edge or tour")
+    if any(len(r)!=n or r[i]!=0 or any(type(x) is not int or x!=c[j][i] or (i!=j and x<=0)
+            for j,x in enumerate(r)) for i,r in enumerate(c)):raise ValueError("invalid symmetric matrix")
+    b=0
+    for a in range(n):
+        can=[c[a][j]+c[a][k] for j,k in combinations([j for j in range(n) if j!=a],2)
+             if a not in e or (e[0]+e[1]-a in (j,k))]
+        b+=min(can)
+    q=sorted(c[j][k] for j,k in combinations(range(n),2) if (j,k)!=e)
+    b=max(b,2*(c[u][v]+sum(q[:n-1])))
+    p=2*sum(c[j][k] for j,k in zip(t,t[1:]+t[:1],strict=True))
+    return b,p,b>p
+def main(casesp,costsp,foldsp,truthp,work,grade,out):
+    if (sha(costsp),sha(foldsp),sha(truthp),sha(work/"ATOMS74.npy"))!=(COST,FOLDS,TRUTH,ATOMS):
+        raise ValueError("rule check input binding")
+    c=rd(casesp);t=np.load(truthp,mmap_mode="r");f=rd(foldsp)["folds"]; q=np.load(work/"ATOMS74.npy",mmap_mode="r")
+    top=rd(grade/"RULE-COMPARE.json")
+    sp=top["selected_by_training"]["L&P"]["spec"]
+    ln={"absence":4,"basin_absence":5,"best_absence":6}[sp["L"]];lq=sp["l_eighths"]
+    pn={"degree2":0,"cardinality":2}[sp["P"]];pq=None if sp["strictly_above"]=="None" else Fraction(sp["strictly_above"])
+    split={}
+    inspected=0; certified=defaultdict0()
+    cert_path=out/"STRICT-CERTS.jsonl"
+    with gzip.open(costsp,"rt") as costs,(work/"TAPE.txt").open() as tape,cert_path.open("x") as cv:
+        for i,(ct,l,z) in enumerate(zip(c,costs,f,strict=True)):
+            h=next(tape).split()
+            if h[:3]!=["case",str(i),str(ct["n"])]:raise ValueError("tape bind")
+            rows=[next(tape) for _ in range(8*(4+int(h[3])))]
+            if z=="stretch":continue
+            ss=split.setdefault(z,{g:{x:[0,0] for x in ("L","P","L_and_P")} for g in ("both_class","all_open")})
+            C=json.loads(l)
+            if C["id"]!=ct["id"]:raise ValueError("cost bind")
+            C=C["C"];ix=ct["start"];en=ct["end"]
+            Z=[j for j in range(ix,en) if not t[j,1]]
+            both=0<sum(t[j,0]==0 for j in Z)<len(Z)
+            T=[]
+            for r in rows[32:]:
+                a,b=r.split("|");a=a.split()
+                if a[3]=="0":T.append(tuple(map(int,b.split())))
+            if len(T)!=8:T=[]
+            # Any cheapest among canonical paths suffices as feasible strict cost witness.
+            def price(w):return sum(C[x][y] for x,y in zip(w,w[1:]+w[:1]))
+            I=(("first_start",T[0]),("best_eight",min(T,key=price))) if T else ()
+            for x,e in enumerate(combinations(range(len(C)),2),ix):
+                if x not in Z:continue
+                y=int(t[x,0]!=0); v=q[x]; l=bool(v[ln]>=lq); p=pq is None or Fraction(int(v[pn]),int(v[pn+1]))>pq
+                for name,b in (("L",l),("P",p),("L_and_P",l and p)):
+                    if b:
+                        ss["all_open"][name][y]+=1
+                        if both:ss["both_class"][name][y]+=1
+                for j,(stratum,trip) in enumerate(I):
+                    if v[7]<=v[8+j]:continue
+                    b,p,ok=check(C,e,trip)
+                    if not ok or b!=v[7] or p!=v[8+j]:raise ValueError("strict witness disagreement")
+                    if y:raise ValueError("strict certificate contradicts exact dev label")
+                    cv.write(json.dumps({"case":i,"edge":e,"tour":trip,"twice_bound":b,"twice_tour":p,"fold":z,"lane":stratum},
+                              separators=(",",":"),sort_keys=True)+"\n")
+                    certified.bump(z,stratum)
+                    inspected+=1
+    if nextcheck := (inspected != sum(top["certificates"][x]["certificate_counts"][y]["checked_E"]
+            for x in ("fit","compare") for y in ("first_start","best_eight"))):
+        raise ValueError("certificate count mismatch")
+    for z in ("train","compare"):
+        k="fit" if z=="train" else "compare"
+        if tuple(split[z]["both_class"]["L_and_P"])!=(top["selected_by_training"]["L&P"][k+"_E"],0):raise ValueError("constituent comparison")
+    # A feasible evenly weighted tour achieves the bound; equality cannot delete.
+    if check([[0,1,1,1],[1,0,1,1],[1,1,0,1],[1,1,1,0]],(0,1),(0,1,2,3))[2]:raise ValueError("tie allowed")
+    j={"fixed_conjunction":sp,"predicate_constituents_E_then_protected":split,"independent_certificate_count":inspected,
+       "independent_certificate_breakdown":certified.d,"independent_certificate_sha256":sha(cert_path),"equality_control":"refused"}
+    (out/"RULE-CONTROLS.json").write_text(json.dumps(j,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(j,sort_keys=True))
+class defaultdict0:
+    def __init__(self):self.d={}
+    def bump(self,f,k):
+        r=self.d.setdefault(f,{})
+        r[k]=r.get(k,0)+1
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("p",nargs=7,type=Path);main(*p.parse_args().p)

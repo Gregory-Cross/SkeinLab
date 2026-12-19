@@ -1,0 +1,21 @@
+SOURCE | 0074 UTC run and audit log; no held-out input or network scoring
+start 2026-12-19T22:27:39.564599080Z
+freeze 2026-12-19T22:29:13.742210062Z
+draft cost parse started 2026-12-19T22:30:45.047781973Z
+Draft stopped before tape generation on a roster ordinal assumption; fixed keyed row position and canonical best tie comparison before any new run or labels. No protocol changes.
+OFFICIAL START 2026-12-19T22:32:58.523894187Z END 2026-12-19T22:33:26.736205078Z
+AUDIT START 2026-12-19T22:34:19.669595637Z END 2026-12-19T22:34:21.279820938Z
+GRADE START 2026-12-19T22:34:21.281170702Z END 2026-12-19T22:34:40.957494666Z
+REPLAY START 2026-12-19T22:34:19.667879439Z END 2026-12-19T22:35:01.021110720Z
+DIAG START 2026-12-19T22:35:01.023211107Z END 2026-12-19T22:35:06.565303093Z
+RULE START 2026-12-19T22:35:32.596103606Z END 2026-12-19T22:35:34.693413613Z
+ARCHIVE START 2026-12-19T22:37:06.789507169Z END 2026-12-19T22:37:12.195828632Z
+Official and full repeat feature seals identical; official cost tape identical to the pinned 0071 kernel cost tape.
+Independent controls: 576 walks, 138416 candidates, 420 atom rows; independent score replay max abs 2.220446049250313e-16.
+388 strict-bound certificate lanes independently checked, equality refused. No cap or fatal timeout in completed runs.
+Archive zip CRC and every member SHA independently read back.
+Versions:
+c++ (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+NumPy 2.3.5
+end 2026-12-19T22:37:29.478204978Z

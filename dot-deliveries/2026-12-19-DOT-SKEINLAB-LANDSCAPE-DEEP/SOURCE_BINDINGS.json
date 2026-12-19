@@ -1,0 +1,57 @@
+{
+  "note": "Input path labels below are upstream package-relative; local PC seals supplied by coordinator separately. 0072 is context only.",
+  "public": [
+    {
+      "accessed_utc_date": "2026-12-19",
+      "commit": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+      "git_blob": "292b8bd945529dc81eda2fc616141f2a2ef2b3f0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/TABLE-MANIFEST.json",
+      "sha256": "9553ddaa95cb79e75405739feed9d4258858c5a01ed471b3d537f7921e45763f",
+      "url": "https://github.com/Gregory-Cross/SkeinLab/blob/db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed/dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/TABLE-MANIFEST.json"
+    },
+    {
+      "accessed_utc_date": "2026-12-19",
+      "commit": "8be6e6331408983a5253614b2f363facef7a9b24",
+      "git_blob": "4d22faf16d8dbb7eb35e8817600d51a221dad9b4",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/TABLE-MANIFEST.json",
+      "sha256": "fc02cf5d6d87fcc8f168c45ea98f165cf9cbad72f4a1cbeaa19cb99f7cf1b252",
+      "url": "https://github.com/Gregory-Cross/SkeinLab/blob/8be6e6331408983a5253614b2f363facef7a9b24/dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/TABLE-MANIFEST.json"
+    },
+    {
+      "accessed_utc_date": "2026-12-19",
+      "commit": "8be6e6331408983a5253614b2f363facef7a9b24",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/kernel71.cc.txt",
+      "sha256": "69a4d3d549002a36f5c03d058db8a8a012e2ca5e42682d9baef3b43d21b2a705",
+      "url": "https://github.com/Gregory-Cross/SkeinLab/blob/8be6e6331408983a5253614b2f363facef7a9b24/dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/kernel71.cc.txt"
+    },
+    {
+      "accessed_utc_date": "2026-12-19",
+      "commit": "82457890015df80034237feacc2a69232a0d276c",
+      "git_blob": "cabbc5a7f7447001a3533f52b089d818b167c060",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/postimage/author/gen21.py.txt",
+      "sha256": "3c02c574daad0dec3efe621d630cc1fb65b6a7b095ee7584fce912af6477bbc9",
+      "url": "https://github.com/Gregory-Cross/SkeinLab/blob/82457890015df80034237feacc2a69232a0d276c/dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/postimage/author/gen21.py.txt"
+    },
+    {
+      "accessed_utc_date": "2026-12-19",
+      "commit": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+      "git_blob": "42a863e156cd8ccfa25189817cb2f8cbca1435d3",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/REPORT.md",
+      "url": "https://github.com/Gregory-Cross/SkeinLab/blob/0f5787f2cf76347447ab59b6ccf1e2ef1de3b775/dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/REPORT.md"
+    }
+  ],
+  "sealed_0070_dev": {
+    "cost-only/outputs/NEW.npy": "b0b521d682200aaef6304e7289f67d78eadbf6fe3ae47ccbc6533fcda1e4771f",
+    "delivery/SCHEMA.json": "3787c39f8d9ce9af26905708930f5ead1f3d0bb1c5b7f7bfa752a39d99dd838d",
+    "grade/FOLDS.json": "7404e2da993e2a651f4f2a946524386b93250273a4cd37ae0e1abdab1ee3e107",
+    "grade/TRUTH.npy": "d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6",
+    "replay/study/dev/X.npy": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "replay/study/dev/index.json": "d85ae717fc47ae2fab531fb40fe05840861aa9c485a6962976c6a246c9398b7b",
+    "replay/study/dev/targets.npy": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+  },
+  "sealed_0071_cost_only": {
+    "cost-only/CASES.json": "49b81e511681712e717a98088b0ba4442921201ac4b174c1ce1950b1e2da4c60",
+    "cost-only/COSTS.jsonl.gz": "79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5",
+    "feature71-validated/NEW71.npy": "bdb69ed2e0ec3c929ae12f8bfe9dc4d4f8dca95300c7d4368cde7f0b9e0b133e"
+  }
+}

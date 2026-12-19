@@ -1,0 +1,119 @@
+{
+  "atom_rows_checked": 420,
+  "candidates_checked": 138416,
+  "canonical_probes_abstained": 3,
+  "canonical_probes_available": 12,
+  "families": 15,
+  "literal_walks_checked": 576,
+  "per_family": [
+    {
+      "canonical_available": true,
+      "case": 0,
+      "family": "uniform",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 424,
+      "family": "clustered",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 10
+    },
+    {
+      "canonical_available": true,
+      "case": 848,
+      "family": "gaussian",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 1272,
+      "family": "grid",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 1696,
+      "family": "circle",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 2120,
+      "family": "sphere",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 2544,
+      "family": "torus",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 2968,
+      "family": "road",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": true,
+      "case": 3392,
+      "family": "obstacle",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": false,
+      "case": 3816,
+      "family": "drill",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 10
+    },
+    {
+      "canonical_available": true,
+      "case": 4240,
+      "family": "metric",
+      "raw_changed_best_edges": 4,
+      "raw_changed_landscape_edges": 16
+    },
+    {
+      "canonical_available": true,
+      "case": 4664,
+      "family": "nonmetric",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": false,
+      "case": 5088,
+      "family": "kalmanson",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 8
+    },
+    {
+      "canonical_available": true,
+      "case": 5512,
+      "family": "supnick",
+      "raw_changed_best_edges": 0,
+      "raw_changed_landscape_edges": 0
+    },
+    {
+      "canonical_available": false,
+      "case": 5936,
+      "family": "tie-rich",
+      "raw_changed_best_edges": 8,
+      "raw_changed_landscape_edges": 16
+    }
+  ],
+  "relabel_raw_best_changes_cases": 2,
+  "relabel_raw_landscape_changes_cases": 5,
+  "strict_bound_test_hits_sample": 79,
+  "verdict": "PASS"
+}

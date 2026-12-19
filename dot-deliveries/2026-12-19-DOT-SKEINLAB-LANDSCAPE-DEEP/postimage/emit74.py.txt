@@ -1,0 +1,174 @@
+"""Reconstruct and seal Card 0074's fixed development attributes, matrix only."""
+import argparse,ast,csv,gzip,hashlib,itertools,json,operator
+from collections import Counter
+from pathlib import Path
+from time import perf_counter_ns
+import numpy as np
+N=375180
+A=("two","or1","or2","mixed")
+K=(1,2,4,8)
+S=("best","freq","mass","unique","bestcost","agreement")
+T=("tie__tour_count","tie__edge_count","tie__edge_share","tie__best_seed_count")
+W=("winner_count","winner_total","winner_share")
+NAMES=[f"{a}.{k}.{s}" for a in A for k in K for s in S]+list(T)+list(W)
+M=103
+HCASE="49b81e511681712e717a98088b0ba4442921201ac4b174c1ce1950b1e2da4c60"
+HCOST="79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5"
+def sha(p):
+    with Path(p).open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def price(c,t):
+    return sum(c[t[j-1]][t[j]] for j in range(len(t)))
+def edg(t):
+    return tuple(tuple(sorted((t[j-1],t[j]))) for j in range(len(t)))
+def tie_source(p):
+    raw=p.read_bytes()
+    if hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()!="cabbc5a7f7447001a3533f52b089d818b167c060":
+        raise ValueError("0021 gen source differs")
+    src=ast.parse(raw.decode())
+    names={"_canon","_nn","_price","_moves","tie_features"}
+    funcs=[node for node in src.body if isinstance(node,ast.FunctionDef) and node.name in names]
+    if {node.name for node in funcs}!=names:raise ValueError("0021 tie closure")
+    ns={"as_int":operator.index}
+    exec(compile(ast.Module(body=funcs,type_ignores=[]),"exact pinned 0021 definitions","exec"),ns)
+    return ns["tie_features"]
+def original(p,cases):
+    with gzip.open(p,"rt") as f:
+        for r in cases:
+            q=json.loads(next(f))
+            n=r["n"]; c=q["C"]
+            if (set(q)!={"C","id"} or q["id"]!=r["id"] or len(c)!=n or
+                 any(len(v)!=n or v[i]!=0 or any(type(x)!=int or x!=c[j][i] or
+                   (i!=j and not 0<x<=10**12) for j,x in enumerate(v)) for i,v in enumerate(c))):
+                raise ValueError(f"bad matrix {r['i']}")
+            yield r,c
+        if next(f,None) is not None:raise ValueError("more matrices than dev")
+def parse(tape,idx,n,c):
+    header=next(tape).split()
+    if len(header)!=4 or header[:3]!=["case",str(idx),str(n)] or header[3] not in ("0","1"):raise ValueError("tape case")
+    out=[]
+    for a in range(4+int(header[3])):
+        vv=[]
+        for k in range(8):
+            a0,b0=next(tape).split("|")
+            a1=list(map(int,a0.split())); t=tuple(map(int,b0.split()))
+            a2,k2,moved,cap,initial,final,*s=a1
+            if (a,k)!=(a2,k2) or not 0<=moved<=24 or cap not in (0,1) or cap and moved!=24:
+                raise ValueError("bad trace provenance")
+            if sorted(s)!=list(range(n)) or sorted(t)!=list(range(n)) or price(c,s)!=initial or price(c,t)!=final or (final<initial)!=(moved>0):
+                raise ValueError("bad tour or price")
+            vv.append((final,t,moved,cap,tuple(s)))
+        out.append(vv)
+    if any(out[a][k][-1]!=out[0][k][-1] for a in range(4) for k in range(8)):
+        raise ValueError("start unmatched")
+    return out
+def measures(walk,k,edges,n,scale):
+    start=perf_counter_ns()
+    best=min((p,t) for p,t,_,_,_ in walk[:k])
+    B=set(edg(best[1]))
+    B=[int(e in B) for e in edges]
+    btime=perf_counter_ns()-start
+    start=perf_counter_ns()
+    hist=Counter(t for _,t,_,cap,_ in walk[:k] if not cap)
+    hit=Counter();unique=Counter();mass=Counter();minpri={}
+    prices={t:p for p,t,_,_,_ in walk[:k]}
+    for t,w in hist.items():
+        p=prices[t]
+        for e in edg(t):
+            hit[e]+=w;unique[e]+=1;mass[e]=max(mass[e],w)
+            minpri[e]=min(minpri.get(e,p),p)
+    m=sum(hist.values()); q=len(hist)
+    no=np.float32(np.nan)
+    L=[(hit[e]/k,mass[e]/k,unique[e]/q if q else no,
+        minpri[e]/(n*scale) if e in minpri else no,
+        (hit[e]*(hit[e]-1)+(m-hit[e])*(m-hit[e]-1))/(m*(m-1)) if m>1 else no) for e in edges]
+    ltime=perf_counter_ns()-start
+    return B,L,best,hit,mass,btime,ltime
+def main(inp, casespath, work, prog, tiepath, legacy):
+    if sha(inp)!=HCOST or sha(casespath)!=HCASE:raise ValueError("cost admission seal")
+    cs=json.loads(casespath.read_text()); p=0
+    for j,r in enumerate(cs):
+        if r["start"]!=p or r["end"]-p!=r["n"]*(r["n"]-1)//2:
+            raise ValueError("roster order")
+        p=r["end"]
+    if len(cs)!=6360 or p!=N or len(NAMES)!=M:raise ValueError("shape closure")
+    fcost=work/"KERNEL-COSTS.txt"
+    with fcost.open("x") as out:
+        for r,c in original(inp,cs):
+            n=len(c)
+            out.write(" ".join([str(n),str(int(r["id"][:16],16))]+[str(c[i][j]) for i,j in itertools.combinations(range(n),2)])+"\n")
+    import subprocess
+    subprocess.run([str(prog),str(fcost),str(work/"TAPE.txt"),str(work/"WORK.csv")],check=True)
+    X=np.lib.format.open_memmap(work/"FEATURES74.npy","w+",dtype="<f4",shape=(N,M))
+    # Degree and cardinality scores numerator/positive denominator, canonical absence scores in eighths
+    # (-1 where withheld), doubled forced lower, doubled first and best incumbent costs (zero if withheld).
+    Q=np.lib.format.open_memmap(work/"ATOMS74.npy","w+",dtype="<i8",shape=(N,10))
+    mixopt=[]
+    legacy_features=np.load(legacy,mmap_mode="r",allow_pickle=False)
+    if sha(legacy)!="bdb69ed2e0ec3c929ae12f8bfe9dc4d4f8dca95300c7d4368cde7f0b9e0b133e" or legacy_features.shape!=(N,70):
+        raise ValueError("0071 comparison slab changed")
+    tie=tie_source(tiepath)
+    tc=Counter(); checked=0
+    with (work/"TAPE.txt").open() as tf,(work/"EXTRACT.csv").open("x") as wf:
+        w=csv.writer(wf);w.writerow(("case","arm","k","best_ns","landscape_ns","tie21_ns","besttie_ns"))
+        for idx,(r,c) in enumerate(original(inp,cs)):
+            n=len(c);a0,b0=r["start"],r["end"]; e=list(itertools.combinations(range(n),2)); d=[c[i][j] for i,j in e]; sc=max(d)
+            q=parse(tf,idx,n,c)
+            o=np.empty((len(e),M),dtype=np.float32); lcounter=0
+            for j in range(4):
+                tc[A[j]]+=sum(z[3] for z in q[j])
+                for k in K:
+                    b,l,best,h,m,btime,ltime=measures(q[j],k,e,n,sc)
+                    o[:,lcounter]=b;o[:,lcounter+1:lcounter+6]=l
+                    w.writerow((idx,A[j],k,btime,ltime,"",""))
+                    if k==8:
+                        old=legacy_features[a0:b0,20+4*j:24+4*j]
+                        got=o[:,lcounter+1:lcounter+5]
+                        if not np.array_equal(old,got,equal_nan=True):
+                            raise ValueError(f"0071 reproducibility {idx} {j} max {np.nanmax(np.abs(old-got))}")
+                        checked+=got.size
+                    lcounter+=6
+            tm=perf_counter_ns(); tr=tie(c); elapsed=perf_counter_ns()-tm
+            if tuple(tr)!=T:raise ValueError("0021 tie schema")
+            o[:,96:100]=np.asarray([tr[x] for x in T]).T
+            w.writerow((idx,"tie21",3,"","",elapsed,""))
+            tm=perf_counter_ns()
+            bp,bt=min((v[0],v[1]) for v in q[3]); winners={v[1] for v in q[3] if v[0]==bp}
+            g=Counter(e2 for v in winners for e2 in edg(v)); Z=len(winners)
+            o[:,100:103]=[(g[x],Z,g[x]/Z) for x in e]
+            w.writerow((idx,"besttie",8,"","","",perf_counter_ns()-tm))
+            mixopt.append({"case":idx,"cost":bp,"tour":bt})
+            if len(q)>4 and not any(v[3] for v in q[4]):
+                _,l,_,h,m,*_=measures(q[4],8,e,n,sc)
+                order=sorted(range(n),key=lambda i:tuple(sorted(c[i][j] for j in range(n) if i!=j)))
+                pos={v:i for i,v in enumerate(order)}
+                best=min((p,tuple(pos[i] for i in t),t) for p,t,*_ in q[4])
+                bed=set(edg(best[2]))
+                b=[int(x in bed) for x in e]
+                al=[(8-h[x],8-m[x],8*(1-inb)) for x,inb in zip(e,b,strict=True)]
+                u1,u8=2*q[4][0][0],2*best[0];tc["canonical_admitted"]+=1
+            else:
+                al=[(-1,-1,-1)]*len(e);u1=u8=0
+                tc["canonical_abstains"]+=1
+            cheapest=[sum(sorted(c[i][j] for j in range(n) if i!=j)[:2]) for i in range(n)]
+            degree_base=sum(cheapest); cardbase=sum(sorted(d)[:n])
+            rec=[]
+            for (i,j),sa in zip(e,al,strict=True):
+                a=c[i][j]
+                forced_d=degree_base-cheapest[i]-cheapest[j]+2*a+min(c[i][k] for k in range(n) if k!=i and k!=j)+min(c[j][k] for k in range(n) if k!=i and k!=j)
+                forced_n=a+sum(sorted(c[x][y] for x,y in e if (x,y)!=(i,j))[:n-1])
+                if forced_d<degree_base or forced_n<cardbase:raise ValueError("relaxation monotonicity")
+                rec.append([forced_d-degree_base,2*sc,forced_n-cardbase,sc,*sa,max(forced_d,2*forced_n),u1,u8])
+            X[a0:b0]=o;Q[a0:b0]=rec
+        if next(tf,None) is not None:raise ValueError("extra path tape")
+    X.flush();Q.flush()
+    (work/"BEST-MIXED8.json").write_text(json.dumps(mixopt,separators=(",",":"),sort_keys=True)+"\n")
+    (work/"SCHEMA74.json").write_text(json.dumps({"columns":NAMES,
+        "atoms":["degree_force_minus_base_numerator","degree_denominator","card_force_minus_base_numerator","card_denominator",
+                 "canonical_absence_eighths","canonical_basin_absence_eighths","canonical_best_absence_eighths",
+                 "twice_strongest_bound","twice_first_start_tour","twice_best_eight_tour"],
+        "rows":N,"verified_0071_cells":checked,"scope":"0025 dev only, no labels admitted by emitter","caps_and_admission":dict(tc)},indent=2,sort_keys=True)+"\n")
+    seal={p:sha(work/p) for p in ("FEATURES74.npy","ATOMS74.npy","SCHEMA74.json","BEST-MIXED8.json","TAPE.txt")}
+    (work/"FEATURE-SEALS.json").write_text(json.dumps(seal,indent=2,sort_keys=True)+"\n")
+    print(json.dumps({"checked_cells":checked,"counts":tc,"seal":seal},sort_keys=True))
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("paths",nargs=6,type=Path);main(*a.parse_args().paths)

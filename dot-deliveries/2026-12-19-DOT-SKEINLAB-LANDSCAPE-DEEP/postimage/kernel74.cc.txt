@@ -1,0 +1,84 @@
+/* Exact replay wrapper for the pinned Card 0071 proposal kernel.
+   Matrix-only input; no label, optimum, score or held-out interface. */
+#include "kernel71-lib.hh"
+#include <iomanip>
+struct Trial {V t; I initial,final; int moved; bool capped; long long ns;};
+Trial walk74(const Mat& c,const V& s,int arm){
+    auto tm=Clock::now();
+    auto t=s;
+    const I initial=price(c,t);
+    I p=initial;
+    int k=0;
+    Move m=cheapest(c,t,arm);
+    while(m.d<0&&k<cap){
+        apply(t,m);
+        const I q=price(c,t);
+        if(q-p!=m.d||q>=p)throw std::runtime_error("unverified improving move");
+        p=q;
+        ++k; m=cheapest(c,t,arm);
+    }
+    return {t,initial,p,k,m.d<0,elapsed(tm)};
+}
+auto starts74(int n,U seed) {
+    std::array<V,starts> a; U v=seed^71001ULL;
+    for(V& t:a){
+        t.resize(n); std::iota(t.begin(),t.end(),0);
+        for(int i=n-1;i>0;--i)std::swap(t[i],t[below(v,i+1)]);
+        normalize(t);
+    }
+    return a;
+}
+long long moves74(int n,int j){
+    const long long rev=n*(n-3)/2, one=n*(n-2), two=n*(n-3);
+    if(j==0)return rev;
+    if(j==1)return one;
+    if(j==2)return two;
+    return rev+one+two;
+}
+void emit74(std::ofstream& out,std::ofstream& time,const Mat& c,const std::array<V,starts>& s,int a,int j,int id,const V& inv){
+    for(int k=0;k<starts;++k){
+        const auto q=walk74(c,s[k],a);
+        out<<j<<' '<<k<<' '<<q.moved<<' '<<q.capped<<' '<<q.initial<<' '<<q.final;
+        for(int z:s[k])out<<' '<<inv[z];
+        out<<'|';
+        for(int z:q.t)out<<' '<<inv[z];
+        out<<'\n';
+        time<<id<<','<<j<<','<<k<<','<<(q.moved+1)*moves74(int(c.size()),a)<<','<<q.moved+1<<','<<q.ns<<'\n';
+    }
+}
+int main(int argc,char** argv){
+    if(argc!=4)throw std::runtime_error("usage: kernel74 COSTS TAPE TIMING");
+    std::ifstream in(argv[1]);
+    std::ofstream out(argv[2]),time(argv[3]);
+    if(!in||!out||!time)throw std::runtime_error("file refused");
+    time<<"case,arm,start,candidates,sweeps,walk_ns\n";
+    int n,id=0; U seed;
+    while(in>>n>>seed){
+        if(n<8||n>18)throw std::runtime_error("fixed dev size");
+        Mat c(n,std::vector<I>(n));
+        for(int i=0;i<n;++i)for(int j=i+1;j<n;++j){
+            I x=0;if(!(in>>x)||x<=0||x>1000000000000LL)throw std::runtime_error("integer cost refused");
+            c[i][j]=c[j][i]=x;
+        }
+        V v(n); std::iota(v.begin(),v.end(),0);
+        Mat sig(n);
+        for(int i=0;i<n;++i){
+            for(int j=0;j<n;++j)if(i!=j)sig[i].push_back(c[i][j]);
+            std::sort(sig[i].begin(),sig[i].end());
+        }
+        V perm=v;
+        std::sort(perm.begin(),perm.end(),[&](int x,int y){return sig[x]<sig[y];});
+        bool strict=true;
+        for(int i=1;i<n;++i)if(sig[perm[i]]==sig[perm[i-1]])strict=false;
+        out<<"case "<<id<<' '<<n<<' '<<strict<<'\n';
+        const auto shared=starts74(n,seed);
+        for(int j=0;j<4;++j)emit74(out,time,c,shared,j,j,id,v);
+        if(strict){
+            Mat cc(n,std::vector<I>(n));
+            for(int i=0;i<n;++i)for(int j=0;j<n;++j)cc[i][j]=c[perm[i]][perm[j]];
+            emit74(out,time,cc,starts74(n,74074),3,4,id,perm);
+        }
+        ++id;
+    }
+    if(!in.eof()||!out||!time||id==0)throw std::runtime_error("malformed cost stream");
+}

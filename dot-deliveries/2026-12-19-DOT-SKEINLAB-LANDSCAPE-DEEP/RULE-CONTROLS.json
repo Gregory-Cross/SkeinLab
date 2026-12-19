@@ -1,0 +1,83 @@
+{
+  "equality_control": "refused",
+  "fixed_conjunction": {
+    "L": "absence",
+    "P": "cardinality",
+    "l_eighths": 8,
+    "strictly_above": "95/98"
+  },
+  "independent_certificate_breakdown": {
+    "compare": {
+      "best_eight": 44,
+      "first_start": 38
+    },
+    "train": {
+      "best_eight": 189,
+      "first_start": 117
+    }
+  },
+  "independent_certificate_count": 388,
+  "independent_certificate_sha256": "a67602d4706ac9974ba3d60c0bb236e9ef334d09d50339cb355ebd3a7056f1a7",
+  "predicate_constituents_E_then_protected": {
+    "compare": {
+      "all_open": {
+        "L": [
+          3712,
+          247
+        ],
+        "L_and_P": [
+          3,
+          0
+        ],
+        "P": [
+          3,
+          2
+        ]
+      },
+      "both_class": {
+        "L": [
+          3712,
+          225
+        ],
+        "L_and_P": [
+          3,
+          0
+        ],
+        "P": [
+          3,
+          2
+        ]
+      }
+    },
+    "train": {
+      "all_open": {
+        "L": [
+          15137,
+          959
+        ],
+        "L_and_P": [
+          17,
+          0
+        ],
+        "P": [
+          17,
+          6
+        ]
+      },
+      "both_class": {
+        "L": [
+          15137,
+          843
+        ],
+        "L_and_P": [
+          17,
+          0
+        ],
+        "P": [
+          17,
+          6
+        ]
+      }
+    }
+  }
+}

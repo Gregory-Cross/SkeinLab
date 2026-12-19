@@ -1,0 +1,33 @@
+/* Exact post-score diagnostic only, not an input to features or model fitting. */
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+using I=long long;
+int main(int argc,char**argv){
+    if(argc!=2)throw std::runtime_error("use comparison-only cost tape");
+    std::ifstream f(argv[1]);
+    if(!f)throw std::runtime_error("file");
+    int i,n,N=0;
+    while(f>>i>>n){
+        if(n<8||n>14||N>=607)throw std::runtime_error("comparison domain");
+        std::vector<std::vector<I>> c(n,std::vector<I>(n));
+        for(int u=0;u<n;++u)for(int v=u+1;v<n;++v){
+            I z;if(!(f>>z)||z<=0||z>1000000000000LL)throw std::runtime_error("cost");
+            c[u][v]=c[v][u]=z;
+        }
+        const int m=n-1,W=1<<m; const I inf=std::numeric_limits<I>::max()/4;
+        std::vector<I> a(W*m,inf);
+        for(int j=0;j<m;++j)a[(1<<j)*m+j]=c[0][j+1];
+        for(int s=1;s<W;++s)for(int j=0;j<m;++j)if(s&(1<<j)){
+            const int p=s^(1<<j);
+            for(int k=0;k<m;++k)if(p&(1<<k))a[s*m+j]=std::min(a[s*m+j],a[p*m+k]+c[j+1][k+1]);
+        }
+        I ans=inf;
+        for(int j=0;j<m;++j)ans=std::min(ans,a[(W-1)*m+j]+c[j+1][0]);
+        std::cout<<i<<' '<<ans<<'\n'; ++N;
+    }
+    if(!f.eof()||N!=607)throw std::runtime_error("compare length");
+}

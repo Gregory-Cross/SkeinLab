@@ -1,0 +1,160 @@
+"""Independent short checks of the locked landscape and exact normalized rule atoms."""
+import argparse,csv,gzip,hashlib,json
+from collections import Counter
+from fractions import Fraction
+from itertools import combinations,groupby
+from pathlib import Path
+import numpy as np
+MOD=2**64
+def norm(q):
+    i=q.index(0); u=q[i:]+q[:i]
+    return min(u,u[:1]+u[:0:-1])
+def start(n,seed):
+    def rng(x):
+        while True:
+            x=(x+0x9e3779b97f4a7c15)%MOD
+            z=x
+            z=(z^(z>>30))*0xbf58476d1ce4e5b9%MOD
+            z=(z^(z>>27))*0x94d049bb133111eb%MOD
+            yield z^(z>>31)
+    r=rng(seed^71001)
+    for k in range(8):
+        p=list(range(n))
+        for j in range(n-1,0,-1):
+            zz=next(r)
+            while zz<MOD%(j+1):zz=next(r)
+            v=zz%(j+1);p[j],p[v]=p[v],p[j]
+        yield norm(tuple(p))
+def cost(d,t):return sum(d[x][y] for x,y in zip(t,t[1:]+t[:1]))
+def moves(p,f):
+    n=len(p)
+    if f in (0,3):
+        for i,k in combinations(range(n),2):
+            if 2<=k-i<n-1:
+                yield p[:i+1]+p[i+1:k+1][::-1]+p[k+1:]
+    for l in (1,2):
+        if f not in (l,3):continue
+        for i in range(n):
+            h=[(i+x)%n for x in range(l)]; sub=tuple(p[x] for x in h)
+            q=tuple((j,p[j]) for j in range(n) if j not in h)
+            for v,(j,x) in enumerate(q):
+                if (j+1)%n not in h:
+                    yy=tuple(y for _,y in q)
+                    yield yy[:v+1]+sub+yy[v+1:]
+def do(d,p,arm):
+    a=cost(d,p); attempts=0;c=a
+    for m in range(25):
+        b=c;t=p
+        for w in moves(p,arm):
+            attempts+=1
+            v=cost(d,w)
+            if v<b:b=v;t=w
+        if c==b or m==24:return (p,a,c,m,int(c!=b),attempts)
+        p=norm(t);c=b
+def E(p):return tuple(tuple(sorted((x,y))) for x,y in zip(p,p[1:]+p[:1]))
+def signatures(c):return [tuple(sorted(r[j] for j in range(len(c)) if i!=j)) for i,r in enumerate(c)]
+def renamed(c,v,k=1):
+    return [[k*c[x][y] for y in v] for x in v]
+def signature_stats(walks,order,scope):
+    n=len(order);pairs=list(combinations(range(n),2))
+    if any(q[4] for q in walks):return None
+    stable=Counter(w[0] for w in walks)
+    b=min((w[2],w[0]) for w in walks)[1]
+    b=set(E(tuple(order[j] for j in b)))
+    hist=Counter(E(tuple(order[j] for j in t)) for t in [])  # empty, fill directly without using emitter
+    hist=Counter({frozenset(E(tuple(order[j] for j in t))):m for t,m in stable.items()})
+    vals={}
+    for p in pairs:
+        hv=[m for ep,m in hist.items() if p in ep]
+        vals[p]=(sum(hv),max(hv,default=0),len(hv),int(p in b))
+    return vals
+def get_stats(c,seed,canonical,target_perm=None):
+    n=len(c); ss=signatures(c); mp=list(range(n)) if target_perm is None else target_perm
+    if canonical:
+        if len(set(ss))!=n:return None
+        order=sorted(range(n),key=ss.__getitem__); d=renamed(c,order)
+        return signature_stats([do(d,p,3) for p in start(n,74074)],[mp[i] for i in order],"canon")
+    return signature_stats([do(c,p,3) for p in start(n,seed)],mp,"raw")
+def atom_check(c,e):
+    n=len(c);sc=max(map(max,c)); d=c[e[0]][e[1]]
+    D=[]; DF=[]
+    for u in range(n):
+        neighbors=list(combinations([v for v in range(n) if v!=u],2))
+        D.append(min(c[u][v]+c[u][w] for v,w in neighbors))
+        runs=[c[u][v]+c[u][w] for v,w in neighbors if u not in e or set(e)-{u}<={v,w}]
+        DF.append(min(runs))
+    co=sorted((c[u][v],(u,v)) for u,v in combinations(range(n),2))
+    cardinal=sum(x for x,_ in co[:n])
+    cardinal_F=d+sum(x for x,_ in [p for p in co if p[1]!=e][:n-1])
+    return (Fraction(sum(DF)-sum(D),2*sc),Fraction(cardinal_F-cardinal,sc),max(sum(DF),2*cardinal_F))
+def main(casesp,costs,work,out):
+    co=json.loads(casesp.read_text())
+    with costs.open("rb") as f:hh=hashlib.file_digest(f,"sha256").hexdigest()
+    if hh!="79d243655edb304a3e08a3104ecb7a3f9e883f003ef6ebfad19e2bf1f2cb1ab5":raise ValueError("bad cost tape")
+    first={}
+    for j,c in enumerate(co):first.setdefault(c["family"],j)
+    first=set(first.values())
+    check=np.load(work/"ATOMS74.npy",mmap_mode="r")
+    timings={}
+    with (work/"WORK.csv").open() as tf:
+        for w in csv.DictReader(tf):
+            j=int(w["case"])
+            if j in first:timings[j,int(w["arm"]),int(w["start"])]=int(w["candidates"])
+    ns=0; nt=0; atom=0; rep=[]; canonical=0; changed=0; bref=0; bounds=0
+    with (work/"TAPE.txt").open() as f,gzip.open(costs,"rt") as m:
+        for idx,(r,l) in enumerate(zip(co,m,strict=True)):
+            q=json.loads(l);c=q["C"];n=r["n"]; z=next(f).split(); distinct=int(z[3])
+            if z[:3]!=["case",str(idx),str(n)]:raise ValueError("bad case")
+            gr=[next(f) for _ in range(8*(4+distinct))]
+            if idx not in first:continue
+            s=int(r["id"][:16],16); ss=signatures(c)
+            if distinct!=int(len(set(ss))==n):raise ValueError("canonical abstention")
+            perm=list(reversed(range(n)));cs=renamed(c,list(range(n)),3);cp=renamed(c,perm)
+            A0=get_stats(c,s,False);A1=get_stats(cs,s,False);A2=get_stats(cp,s,False,perm)
+            if A0!=A1:raise ValueError("raw scaling failed")
+            raw_changed=sum(A0[e][:3]!=A2[e][:3] for e in A0);changed+=bool(raw_changed)
+            B0=get_stats(c,s,True);B1=get_stats(cs,s,True);B2=get_stats(cp,s,True,perm)
+            if B0!=B1 or B0!=B2:raise ValueError("canonical atom symmetry failed")
+            canonical+=B0 is not None
+            changed_baseline=sum(A0[e][3]!=A2[e][3] for e in A0);bref+=bool(changed_baseline)
+            rep.append({"family":r["family"],"case":idx,"raw_changed_landscape_edges":raw_changed,"raw_changed_best_edges":changed_baseline,
+                        "canonical_available":B0 is not None})
+            order=sorted(range(n),key=ss.__getitem__)
+            if B0 is not None:
+                canon_c=renamed(c,order);bset=[]
+                for st in start(n,74074):bset.append(do(canon_c,st,3)[2])
+                U1,U8=2*bset[0],2*min(bset)
+            for j,e in enumerate(combinations(range(n),2)):
+                v=check[r["start"]+j];d,a,b=atom_check(c,e)
+                if atom_check(cs,e)!=(d,a,3*b):raise ValueError("bound scaling")
+                pe=tuple(sorted((perm.index(e[0]),perm.index(e[1]))))
+                if atom_check(cp,pe)!=(d,a,b):raise ValueError("bound symmetry")
+                if (Fraction(int(v[0]),int(v[1])),Fraction(int(v[2]),int(v[3])),int(v[7]))!=(d,a,b):raise ValueError("independent bound")
+                if B0 is not None:
+                    k,h,_,l=B0[e]
+                    if (int(v[4]),int(v[5]),int(v[6]),int(v[8]),int(v[9]))!=(8-k,8-h,8*(1-l),U1,U8):
+                        raise ValueError("canonical atom information differs")
+                    bounds+=int(b>U8)
+                elif tuple(v[4:7])!=(-1,-1,-1) or v[8] or v[9]:raise ValueError("canonical abstention")
+                atom+=1
+            for z,l in enumerate(gr):
+                a,k,m,cap,p,h,*st=map(int,l.split("|")[0].split())
+                end=tuple(map(int,l.split("|")[1].split()))
+                if (a,k)!=divmod(z,8):raise ValueError("tape keys")
+                if a<4:d,canonical_order,sd=c,list(range(n)),s
+                else:d,canonical_order,sd=renamed(c,order),order,74074
+                ps=list(start(n,sd))[k]
+                if tuple(canonical_order[x] for x in ps)!=tuple(st):raise ValueError("RNG transcript")
+                t,initial,final,v,capped,num=do(d,ps,min(a,3))
+                if (tuple(canonical_order[x] for x in t),initial,final,v,capped,num)!=(end,p,h,m,cap,timings[idx,a,k]):
+                    raise ValueError("literal neighborhood differs")
+                nt+=num;ns+=1
+        if next(f,None) is not None:raise ValueError("extra tape")
+    result={"literal_walks_checked":ns,"candidates_checked":nt,"atom_rows_checked":atom,"families":len(first),
+            "relabel_raw_landscape_changes_cases":changed,"relabel_raw_best_changes_cases":bref,
+            "canonical_probes_available":canonical,"canonical_probes_abstained":len(first)-canonical,
+            "strict_bound_test_hits_sample":bounds,"per_family":rep,"verdict":"PASS"}
+    out.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(result,sort_keys=True))
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("p",nargs=4,type=Path);main(*p.parse_args().p)

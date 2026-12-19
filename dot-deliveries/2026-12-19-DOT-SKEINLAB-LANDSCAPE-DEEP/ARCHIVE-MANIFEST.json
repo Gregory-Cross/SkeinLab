@@ -1,0 +1,88 @@
+{
+  "bytes": 25020514,
+  "content": "development matrix-only traces, scores and independent replay evidence; no holdout",
+  "filename": "CARD-0074-DEVELOPMENT-REPLAY.zip",
+  "members": {
+    "audits/DIAG.json": {
+      "bytes": 13607,
+      "sha256": "7a62f187c75e6ef922f06c52b041cb98e94561efc343ef885954c7070d890dda"
+    },
+    "audits/INDEPENDENT.json": {
+      "bytes": 2882,
+      "sha256": "6af3f7a5354c4b5d5d5812d8dbd10900aeb592914e4493833c78532cb0b6d79c"
+    },
+    "audits/RULE-CONTROLS.json": {
+      "bytes": 1366,
+      "sha256": "0e52b7658aef9bc72bf446f9a69573795ff12c7a83384320b2f251f0e54b33e4"
+    },
+    "audits/STRICT-CERTS.jsonl": {
+      "bytes": 50725,
+      "sha256": "a67602d4706ac9974ba3d60c0bb236e9ef334d09d50339cb355ebd3a7056f1a7"
+    },
+    "cost_only/ATOMS74.npy": {
+      "bytes": 30014528,
+      "sha256": "0e5c973296b385b35b0613d581575d912e4947f21398855dcb1e04cedbeb08ae"
+    },
+    "cost_only/BEST-MIXED8.json": {
+      "bytes": 366766,
+      "sha256": "0a5c7377a41242ba3fe93d94aca8e4d0e0f17dcdd5709e1abd11f0c183a2d862"
+    },
+    "cost_only/EXTRACT.csv": {
+      "bytes": 2930804,
+      "sha256": "723a414a97a827c358210567111fffb1780a250670f99854dd016e9803900f4d"
+    },
+    "cost_only/FEATURE-SEALS.json": {
+      "bytes": 435,
+      "sha256": "45b6f393432bf0252a886a8c28be62361799d833e299f5763be417b1912004c1"
+    },
+    "cost_only/FEATURES74.npy": {
+      "bytes": 154574288,
+      "sha256": "11df9385dcc4b1aba375cf0c8312727a472c56a48de95d54782160ed46297177"
+    },
+    "cost_only/SCHEMA74.json": {
+      "bytes": 2738,
+      "sha256": "c8987d2ea76a187a311437ac161d67b2cfa34198765caa5757a132ac725310d2"
+    },
+    "cost_only/TAPE.txt": {
+      "bytes": 16436918,
+      "sha256": "4046d57d78985530d0513810a0abeab6e8ac9d8ece172e5de90211153392ed11"
+    },
+    "cost_only/WORK.csv": {
+      "bytes": 5121034,
+      "sha256": "f6333d931f084838506a3e9fb4d53cee84e52b3bac883c4b7d851412e4f2924d"
+    },
+    "scoring/COMPARE-GROUPS.json": {
+      "bytes": 10392,
+      "sha256": "77c4c12f3fd1f9247dd0dbd0cdb05b1fe0625e9d5641a37bf5bee49a42726fb9"
+    },
+    "scoring/CONTRASTS.csv": {
+      "bytes": 10460,
+      "sha256": "b4de0da1edc5d61dba9c754238e311a79c2049ce42cb4e9cdbf56fcdf1879c30"
+    },
+    "scoring/EXACT-OPT.txt": {
+      "bytes": 5324,
+      "sha256": "4c6c888f2fe03aa856d0d39c4fe5b4ff5deda2d0614b9a47bb0913b1c579dfbc"
+    },
+    "scoring/METRICS.json": {
+      "bytes": 23850,
+      "sha256": "94dd9895931e2ef76cba33c9aec229d30d7c6b40bacccda0d9877317a2dd3e71"
+    },
+    "scoring/MODEL-BINDS.json": {
+      "bytes": 1557573,
+      "sha256": "11a64451e943f082bf01d8d82354c8f79e19e1be33ba0511ef407834b222092a"
+    },
+    "scoring/MODELS.npz": {
+      "bytes": 393311,
+      "sha256": "45f171f993dbdbf99257ec3e7185eb5ad56d720922c04013bc05c893a4b61ff0"
+    },
+    "scoring/RULE-COMPARE.json": {
+      "bytes": 8960,
+      "sha256": "73c453c15823dfb740bb32c2dcb4237c31fc9513943eced2c8286d5c3c3f86ea"
+    },
+    "scoring/SCORES.npz": {
+      "bytes": 8007765,
+      "sha256": "5a536e8a2ddbbb8566b0c302b730d621225c906496b0cedda50e5442eae38702"
+    }
+  },
+  "sha256": "35a61d32f32dbf2d30f178d2eddccdaa05edd358b17e308eb6537ed36a2c15f0"
+}

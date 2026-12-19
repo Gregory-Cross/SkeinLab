@@ -1,0 +1,101 @@
+"""Post-fit only: independently grade tie-block AP and summarize fixed diagnostic subgroups."""
+import argparse,csv,hashlib,json
+from collections import defaultdict
+from fractions import Fraction
+from pathlib import Path
+from statistics import mean,median
+import numpy as np
+TRUTH_SHA="d00fda66034f51aabf1115c3e24ddbe0c933ec4445d8089fea337ee0486d89a6"
+def rd(p):return json.loads(p.read_text())
+def ap(y,s):
+    groups=defaultdict(lambda:[0,0])
+    for a,b in zip(y,s,strict=True):
+        groups[float(b)][0]+=int(a)
+        groups[float(b)][1]+=1
+    den=sum(x for x,_ in groups.values()); h=t=0; z=Fraction()
+    if den<=0 or den==len(y):raise ValueError("AP support")
+    for q in sorted(groups,reverse=True):
+        b,d=groups[q];h+=b;t+=d;z+=Fraction(b*h,den*t)
+    return float(z)
+def digest(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def main(casesp,out,work,truthp,optp,result):
+    if digest(truthp)!=TRUTH_SHA:raise ValueError("exact development tag seal")
+    cases=rd(casesp);co=rd(out/"COMPARE-GROUPS.json");q=np.load(out/"SCORES.npz",allow_pickle=False)
+    score=q["scores"];pergraph=q["per_graph"];Y=q["label"];YS=q["shuffle_label"];edges=q["rowids"];A=q["arms"].tolist()
+    metrics=rd(out/"METRICS.json")
+    worst=0.;bootstrap_replay=[]
+    for ar,s,p in zip(A,score,pergraph,strict=True):
+        acc=[];ss=[]
+        for k,(i,a,b) in enumerate(co):
+            v=ap(Y[a:b],s[a:b]);worst=max(worst,abs(v-p[k]));acc.append(v)
+            ss.append(ap(YS[a:b],s[a:b]))
+        if abs(mean(acc)-metrics["arms"][ar])>2.e-15 or abs(mean(ss)-metrics["shuffle"][ar])>2.e-15:
+            raise ValueError("means differ")
+    if worst>2.e-15:raise ValueError("tie-block AP replay differs")
+    M=dict((int(i),int(p)) for i,p in (t.split() for t in optp.read_text().splitlines()))
+    if set(M)!={a for a,_,_ in co}:raise ValueError("post-score DP key set")
+    B=rd(work/"BEST-MIXED8.json")
+    L=np.load(work/"FEATURES74.npy",mmap_mode="r",allow_pickle=False)
+    binB=L[:,rd(work/"SCHEMA74.json")["columns"].index("mixed.8.best")]
+    truth=np.load(truthp,mmap_mode="r",allow_pickle=False)
+    kept=defaultdict(list);masked=[];gap=defaultdict(list)
+    for k,(i,a,b) in enumerate(co):
+        r=cases[i];pp=int(B[i]["cost"])
+        if B[i]["case"]!=i or pp<M[i]:raise ValueError("proposer outscored exact reference")
+        nu=int((truth[r["start"]:r["end"],0]==2).sum());n=r["n"]
+        if nu>n:raise ValueError("impossible required set")
+        counts=("unique" if nu==n else "tied")+("_found" if pp==M[i] else "_missed")
+        kept[counts].append(k);kept["found" if pp==M[i] else "missed"].append(k)
+        kept["unique" if nu==n else "tied"].append(k)
+        gap["all"].append(pp-M[i]);gap[counts].append(pp-M[i])
+        sel=binB[edges[a:b]]==0;yy=Y[a:b][sel]
+        if 0<yy.sum()<len(yy):masked.append((a,b,sel,k))
+    contrasts=["mixed8:L_over_B","landscape_after_same_tie_pool","joint_vs_poly_same_B","joint_vs_landscape_same_B"]
+    z2={}
+    for h in contrasts:
+        ii,jj=map(A.index,metrics["contrast_arms"][h]);p=pergraph[ii];t=pergraph[jj]
+        zz={}
+        for k,v in kept.items():
+            if not v:continue
+            zz[k]={"cases":len(v),"AP_ref":float(p[v].mean()),"AP_test":float(t[v].mean()),
+                   "delta":float((t[v]-p[v]).mean())}
+        q=[(ap(Y[a:b][s],score[ii,a:b][s]),ap(Y[a:b][s],score[jj,a:b][s])) for a,b,s,_ in masked]
+        zz["no_best_tour_edges"]={"cases":len(q),"AP_ref":mean([x for x,_ in q]) if q else None,
+            "AP_test":mean([y for _,y in q]) if q else None,"delta":mean([y-x for x,y in q]) if q else None}
+        z2[h]=zz
+    stats={}
+    for name,v in gap.items():stats[name]={"cases":len(v),"nonzero":sum(x>0 for x in v),"max":max(v),"median":median(v)}
+    walk=defaultdict(lambda:defaultdict(lambda:[0,0]))
+    with (work/"WORK.csv").open() as f:
+        for r in csv.DictReader(f):
+            i,a,k=int(r["case"]),int(r["arm"]),int(r["start"])
+            if i in M and a<4:
+                for cap in (1,2,4,8):
+                    if k<cap:
+                        w=walk[a,cap][i]
+                        for j,t in enumerate(("candidates","walk_ns")):w[j]+=int(r[t])
+    tfeature=defaultdict(lambda:defaultdict(list))
+    with (work/"EXTRACT.csv").open() as f:
+        for r in csv.DictReader(f):
+            if int(r["case"]) not in M:continue
+            d=tfeature[r["arm"],int(r["k"])]
+            for h in ("best_ns","landscape_ns","tie21_ns","besttie_ns"):
+                if r[h]:d[h].append(int(r[h]))
+    def med95(t):
+        return [float(np.median(t)),float(np.quantile(t,.95)),int(sum(t))]
+    names=("two","or1","or2","mixed")
+    worksummary={}
+    for (arm,k),w in walk.items():
+        ll=list(w.values())
+        if len(ll)!=len(M):raise ValueError("work panel")
+        worksummary[f"{names[arm]}{k}"]={"candidate_med_p95_sum":med95([x for x,_ in ll]),"walk_ns_med_p95_sum":med95([x for _,x in ll]),
+              **{a+"_med_p95_sum":med95(b) for a,b in tfeature[names[arm],k].items()}}
+    for kind,k in (("tie21",3),("besttie",8)):
+        worksummary[kind]={a+"_med_p95_sum":med95(b) for a,b in tfeature[kind,k].items()}
+    outcome={"independent_APB_max_abs":worst,"independent_AP_cells":len(A)*len(co)*2,
+      "gap":stats,"paired_diagnostic":z2,"work_comparison_only":worksummary}
+    result.write_text(json.dumps(outcome,indent=2,sort_keys=True)+"\n")
+    print(json.dumps({"independent_APB_max_abs":worst,"gap":stats,"primary":z2["mixed8:L_over_B"],"mixed8":worksummary["mixed8"]},sort_keys=True))
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("p",nargs=6,type=Path);main(*p.parse_args().p)
