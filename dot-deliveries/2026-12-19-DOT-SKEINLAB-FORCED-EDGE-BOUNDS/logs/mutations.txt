@@ -1,0 +1,39 @@
+deleted DOMAIN -> ACCEPT
+deleted SHAPE -> ACCEPT
+deleted COST -> ACCEPT
+deleted SYMMETRY -> ACCEPT
+deleted EDGE -> ACCEPT
+deleted TOUR -> ACCEPT
+deleted VALUE -> ACCEPT
+deleted STRICT -> ACCEPT
+deleted RUNG -> ACCEPT
+deleted CUT_FORMAT -> CUT_ORDER
+deleted SHORE -> ACCEPT
+deleted TEETH -> ACCEPT
+deleted ODD_CUT -> ACCEPT
+deleted CUT_ORDER -> ACCEPT
+deleted VECTOR -> ACCEPT
+deleted SIGN -> ACCEPT
+deleted FEASIBILITY -> ACCEPT
+deleted PENALTIES -> VALUE
+weakened last_matrix_shape -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened last_cost_row -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened off_diagonal -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened last_diagonal -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened bool_in_tour -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened range_only_tour -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened last_cut -> 7 assertion failure(s), 0 unexpected named refusal(s)
+weakened odd_parity -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened all_teeth_cross -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened distinct_teeth -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened exact_vector_tail -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened last_cut_multiplier -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened last_box_multiplier -> 1 assertion failure(s), 0 unexpected named refusal(s)
+weakened all_dual_rows -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened only_first_dual_row -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened charge_all_z -> 0 assertion failure(s), 1 unexpected named refusal(s)
+weakened target_degree_rhs -> 2 assertion failure(s), 2 unexpected named refusal(s)
+weakened target_cut_rhs -> 0 assertion failure(s), 2 unexpected named refusal(s)
+weakened signed_target_rhs -> 0 assertion failure(s), 1 unexpected named refusal(s)
+weakened incumbent_wrap -> 2 assertion failure(s), 0 unexpected named refusal(s)
+weakened nonstrict_tie -> 1 assertion failure(s), 0 unexpected named refusal(s)

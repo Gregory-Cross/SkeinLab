@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "card": "0015",
+  "host": "acer1",
+  "direct": [
+    {
+      "input": "2026-12-19-CLAUDE-A-DOT-CARD-0014/OUTPUT_BINDINGS.json",
+      "sha256": "c32b708ead80c4563992e794798de082ce54b45c4b0ed28285408c5a5a6f714a",
+      "members": 2
+    },
+    {
+      "input": "2026-12-19-CLAUDE-A-DOT-CARD-0014A/OUTPUT_BINDINGS.json",
+      "sha256": "5c479d9dd0a6a11c6744c0eba3f7237661bfe51f909b0cdd0c8c27704fb8bae9",
+      "members": 2
+    },
+    {
+      "input": "2026-12-19-CLAUDE-SKEINREV-DOT-WIDER-EXCHANGE-REVIEW/OUTPUT_BINDINGS.json",
+      "sha256": "9f251af5cb14fd4086c66442f447983d0c31947ea2f92af76976281fae676e24",
+      "members": 14
+    },
+    {
+      "input": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "members": null
+    }
+  ],
+  "predecessor_seals": [
+    {
+      "card": "0012",
+      "sha256": "0ea87cdeac827080abf341d2ea2d999841eb7e8ae11a0aa3c605784f4e793790",
+      "members": 19
+    },
+    {
+      "card": "0013",
+      "sha256": "56895c805a22e4dbae255f9dc398bfaffdaf582477e9b229cb22e0cb0e96a5e9",
+      "members": 22
+    },
+    {
+      "card": "0014",
+      "sha256": "11613ff9793d958d7a8534950b37637950a705eba8409860f1c18372ebfcad61",
+      "members": 22
+    }
+  ],
+  "base": "66223387298d504ea0df7b81ce2cdef71bff4574",
+  "data_pin": "986fabba382541a142f3b2c0cd36958b99de8cd7",
+  "data_hashes": "Four existing public B1 Git blobs verified by the sealed 0012 loader; previous output bundles and byte hashes checked again",
+  "certificate_commit": "41ec539dcb7ecda45972d1fc14e576fe41337ee7",
+  "freeze_commit": "0950a6c9fbb5cf33de1be5e2a349c665128625ac"
+}

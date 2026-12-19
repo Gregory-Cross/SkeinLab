@@ -1,0 +1,44 @@
+"""Read-only replay of published positive certificates, not LP optimization."""
+from fractions import Fraction
+from pathlib import Path
+from itertools import combinations
+import json
+import runpy
+import sys
+
+from skeinlab.forced_bounds_check import check_lp,check_tree
+
+
+def expand(s,n):
+    x=[0]*n
+    for i,v in s:
+        assert type(i) is int and 0<=i<n and not x[i]
+        x[i]=Fraction(v)
+    return tuple(x)
+
+
+def main(repo,prior,output):
+    h=runpy.run_path(str(Path(prior)/"scripts/compare.py.txt"))
+    rows,_,_,_,_=h["corpus"](repo)
+    C={a["id"]:tuple(map(tuple,a["c"])) for a in rows if a["symmetric"]}
+    lines=(Path(output)/"logs/certificates.jsonl").read_bytes().splitlines()
+    arms=0
+    distinct=set()
+    for line in lines:
+        r=json.loads(line)
+        c=C[r["id"]]; e=tuple(r["e"]); tour=tuple(r["tour"]); n=len(c)
+        assert (r["id"],e) not in distinct
+        distinct.add((r["id"],e))
+        assert h["two_minima"](c,e)==(r["force"],r["avoid"])
+        for mode,p in r["proof"].items():
+            if mode=="T":
+                a,L=p
+                assert check_tree(c,e,tuple(map(Fraction,a)),Fraction(L),tour)==e
+            else:
+                k,cut,pi,mu,z,L=p
+                cut=tuple((a,tuple(map(tuple,b))) for a,b in cut)
+                assert check_lp(c,e,k,cut,expand(pi,n),expand(mu,len(cut)),expand(z,len(tuple(combinations(range(n),2)))-1),Fraction(L),tour)==e
+            arms+=1
+    print(len(distinct),"distinct two-optimum controls;",arms,"serialized arm certificates replayed")
+if __name__=="__main__":
+    main(*sys.argv[1:])
