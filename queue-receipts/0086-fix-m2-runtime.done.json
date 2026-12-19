@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0086-fix-m2-runtime",
+  "head": "55d08c4df0fbf80f810f4368b3258f7743b37d96",
+  "status": "PARTIAL",
+  "summary": "Catalogue storage status and digit-witness checks passed bounded controls; legacy live-byte repair stopped at the frozen edition boundary.",
+  "done_at": "2026-12-19T23:24:31Z"
+}
