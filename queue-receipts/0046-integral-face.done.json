@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0046-integral-face",
+  "head": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+  "status": "SEALED",
+  "summary": "Proved that one integral forced LP optimum suffices with X2; all 1,416 frozen X2 edges passed the strict comparison.",
+  "done_at": "2026-12-19T19:44:50.8945711Z"
+}
