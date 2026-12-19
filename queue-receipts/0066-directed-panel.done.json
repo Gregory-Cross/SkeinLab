@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0066-directed-panel",
+  "head": "daa1132e51cd559bac4209e43c40f68ebd4edc26",
+  "status": "SEALED",
+  "summary": "D4+ added five exact arc exclusions on two enriched traps, none elsewhere; zero false exclusions and eight ineligible arcs still exact-LP-feasible.",
+  "done_at": "2026-12-19T22:00:18.362675492Z"
+}
