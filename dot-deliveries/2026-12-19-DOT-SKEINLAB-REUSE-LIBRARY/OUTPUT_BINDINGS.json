@@ -1,6 +1,10 @@
 {
   "claim": "SOURCE",
   "files": {
+    "ARCHIVAL-CHECKS.md": {
+      "bytes": 1594,
+      "sha256": "91e97248b5c30bcfa8d8ba0c0245d50a88a46167b40ad688d84df32d85e8ab19"
+    },
     "BACKWARD-FREEZE.md": {
       "bytes": 3550,
       "sha256": "e20b2d1f4ede34693f2057ad777c9a04e15d59de0e4ebb7058ca39ee73fcd732"
@@ -85,6 +89,10 @@
       "bytes": 9737,
       "sha256": "bbc21cf6142be590fce96a7f44737b6be365c819acd812ce7d07cb9119514c07"
     },
+    "postimage/author/check_large_threshold24.py.txt": {
+      "bytes": 2905,
+      "sha256": "03ff82e86de0c32f91dac290ccabc62274f02b4984410f515678d191098a9199"
+    },
     "postimage/author/extract19.py.txt": {
       "bytes": 3712,
       "sha256": "831432107f2bf54c05026fda86bd58b310ba1f70b48644ec8eefbb793a5fb4a0"
@@ -121,6 +129,10 @@
       "bytes": 3194,
       "sha256": "2d4a5d52656834d3cb83ab364847427e44fc0b575fb31ef5c886471c51eefe1b"
     },
+    "postimage/author/restricted_threshold24.py.txt": {
+      "bytes": 4507,
+      "sha256": "62e2cf328294486a7ae34b1decd16b06ab66b42cb41d4ed9a8e90748af341087"
+    },
     "postimage/author/reuse.py.txt": {
       "bytes": 5651,
       "sha256": "4fee001abf3f077a68f619361c1d2c37fb1b69675c40d450e70a373e0c6046ce"
@@ -140,6 +152,10 @@
     "postimage/author/reuse_tests.py.txt": {
       "bytes": 2822,
       "sha256": "da179ea3e345bba9dbb927ce117533fa010e5c2e6e19d8b98b54df35876500eb"
+    },
+    "postimage/author/verify_0018_side24.py.txt": {
+      "bytes": 1559,
+      "sha256": "fd73c2a86995f06317df773311b6d35cbcae0b1324ac2b17ccd9bb9c972037ce"
     },
     "postimage/author/vocab20.py.txt": {
       "bytes": 10542,

@@ -1,0 +1,141 @@
+"""Exact archive recheck: GHK/degree threshold, then exhaustive edge-degree splitting."""
+
+from itertools import combinations
+from time import monotonic_ns
+
+
+def _bits(M):
+    while M:
+        b=M & -M
+        M ^= b
+        yield b.bit_length()-1
+
+
+def one_tree(c,E,D,p):
+    n=len(c)
+    R=[(D*c[a][b]+p[a]+p[b],a,b) for a,b in E]
+    root=sorted(r for r in R if r[1]==0)[:2]
+    if len(root)!=2:
+        return None,None
+    parent=list(range(n))
+    def find(i):
+        while parent[i]!=i:
+            i=parent[i]
+        return i
+    T=[]
+    for w,a,b in sorted(r for r in R if r[1]):
+        x,y=find(a),find(b)
+        if x!=y:
+            parent[x]=y
+            T.append((w,a,b))
+            if len(T)==n-2:
+                break
+    if len(T)!=n-2:
+        return None,None
+    d=[-2]*n
+    for _,a,b in (*T,*root):
+        d[a]+=1;d[b]+=1
+    return sum(r[0] for r in (*T,*root))-2*sum(p),d
+
+
+def optimize_tree(c,E,D,p,upper,needed,iters=512):
+    p=list(p); highest=None
+    for i in range(iters):
+        L,d=one_tree(c,E,D,p)
+        if L is None:
+            return {'disconnected_or_deficient_root':True}
+        if highest is None or L>highest['bound']:
+            highest={'bound':L,'p':list(p),'iteration':i}
+        if L>D*needed:
+            break
+        norm=sum(x*x for x in d)
+        if not norm:
+            break
+        s=max(1,(D*upper-L)//(norm*(1+i//128)))
+        p=[y+s*x for y,x in zip(p,d)]
+    return highest
+
+
+def threshold(c,E,D,r,base,limit,mu_cuts=(),nodes=200000,millis=8500):
+    n=len(c); m=len(E); A=(1<<m)-1
+    R=tuple(r[e] for e in E)
+    V=[0]*n
+    for j,(a,b) in enumerate(E):
+        V[a]|=1<<j;V[b]|=1<<j
+    cuts=tuple((q,sum(1<<j for j,(a,b) in enumerate(E) if (a in S)!=(b in S)))
+               for q,S in mu_cuts if q)
+    inc=[tuple(sorted(_bits(x),key=lambda j:(R[j],E[j]))) for x in V]
+    start=monotonic_ns(); visits=0
+    counts={'degree':0,'cycle':0,'bound':0,'terminal':0}
+
+    def visit(A,F):
+        nonlocal visits
+        visits+=1
+        if visits>nodes or (visits&31 == 0 and monotonic_ns()-start>millis*10**6):
+            raise TimeoutError
+        changed=True
+        while changed:
+            changed=False
+            for v in V:
+                va=v&A;vf=v&F
+                k,l=va.bit_count(),vf.bit_count()
+                if k<2 or l>2:
+                    counts['degree']+=1
+                    return None
+                if l==2 and va!=vf:
+                    A ^= va^vf; changed=True
+                if k==2 and va!=vf:
+                    F |= va; changed=True
+        parent=list(range(n)); sizes=[1]*n
+        def root(i):
+            while parent[i]!=i:
+                i=parent[i]
+            return i
+        for j in _bits(F):
+            a,b=E[j];x,y=root(a),root(b)
+            if x==y:
+                if sizes[x]<n:
+                    counts['cycle']+=1
+                    return None
+            else:
+                parent[y]=x;sizes[x]+=sizes[y]
+        if F.bit_count()==n:
+            counts['terminal']+=1
+            H=tuple(E[j] for j in _bits(F))
+            return H if sum(c[a][b] for a,b in H)<=limit else None
+
+        lower=2*(base+sum(R[j] for j in _bits(F)))
+        choice=None;key=None; Unknown=A^F
+        for v in range(n):
+            need=2-(F&V[v]).bit_count()
+            if not need:
+                continue
+            local=tuple(j for j in inc[v] if Unknown>>j&1)
+            lower+=sum(R[j] for j in local[:need])
+            num=len(local) if need==1 else len(local)*(len(local)-1)//2
+            if key is None or (num,v)<key:
+                key=(num,v);choice=(need,local)
+        for q,S in cuts:
+            if (A&S).bit_count()<2:
+                counts['degree']+=1
+                return None
+            m=(F&S).bit_count()
+            lower+=2*q*max(0,(m+1)//2*2-2)
+        if lower>2*D*limit:
+            counts['bound']+=1
+            return None
+        need,L=choice
+        all_local=sum(1<<j for j in L)
+        for selection in combinations(L,need):
+            I=sum(1<<j for j in selection)
+            found=visit(A^(all_local^I),F|I)
+            if found is not None:
+                return found
+        return None
+
+    try:
+        found=visit(A,0)
+        return {'status':'exhausted_no' if found is None else 'found',
+                'edges':found,'nodes':visits,'leaves':counts,'elapsed_ns':monotonic_ns()-start}
+    except TimeoutError:
+        return {'status':'unresolved','nodes':visits,'leaves':counts,'elapsed_ns':monotonic_ns()-start}

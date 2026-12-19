@@ -1,0 +1,38 @@
+"""Verify the two strict 0018 archive gaps without running Concorde or NumPy."""
+
+from fractions import Fraction
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+from archival_bounds24 import domain, matrix_sha, minimum_1tree, route_price
+from restricted_threshold24 import one_tree
+
+
+def main(path):
+    for r in json.loads(path.read_bytes()):
+        c=r['matrix'];E=domain(c);n=len(c)
+        style=r['strategy'];k=r['k'];D=r['lower_denominator']//2
+        assert D>0 and matrix_sha(c)==r['matrix_sha256']
+        if style=='nearest':
+            val={e:c[e[0]][e[1]] for e in E}
+        elif style=='alpha':
+            _,a=minimum_1tree(c,E,D,r['published_archive_penalties'])
+            val=dict(zip(E,a))
+        else:
+            raise ValueError('unsupported rule')
+        order=[sorted((u for u in range(n) if u!=v),key=lambda u:(val[tuple(sorted((u,v)))],u)) for v in range(n)]
+        kept={tuple(sorted((v,u))) for v in range(n) for u in order[v][:k]}
+        assert len(kept)==r['edges_kept'] and sorted(kept)==sorted(map(tuple,r['allowed']))
+        U,_=route_price(c,r['full_tour'])
+        Z=r['checked_restricted_1tree']
+        v,_=one_tree(c,tuple(sorted(kept)),D,Z['p'])
+        assert v==Z['bound'] and U==r['feasible_cost'] and v>D*U
+        new,_=route_price(c,r['restricted_tour'],kept)
+        assert new==r['restricted_cost'] and D*new>=v
+        print(style, 'strict loss proved:', Fraction(v,D),'>',U,'; repriced legal restricted witness:',new)
+
+
+if __name__=='__main__':
+    main(Path(sys.argv[1]))

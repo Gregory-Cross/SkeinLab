@@ -1,0 +1,63 @@
+"""Check four archival optima/required labels without a native optimizer oracle."""
+
+from pathlib import Path
+from hashlib import sha256
+from zipfile import ZipFile
+import gzip
+import json
+import sys
+
+from archival_bounds24 import audit, domain
+from restricted_threshold24 import optimize_tree, one_tree, threshold
+
+
+def main(root,out):
+    portable=(root/'development-proof-inputs.json').is_file()
+    spec=json.loads((root/('development-proof-inputs.json' if portable else 'archival19/found.json')).read_bytes())
+    done=set();answers=[]
+    for x in spec:
+        f,n,i=x['case']; k=x['matrix_id']; key=k,tuple(x['edge'])
+        if key in done:
+            continue
+        done.add(key)
+        path=f'dev/{f}-{n}-{i}/certificates.json.gz'
+        records=[]
+        if portable:
+            raw=(root/'proof-certs'/(k+'.json.gz')).read_bytes()
+            assert sha256(raw).hexdigest()==x['original_receipt_sha256']
+            records.append(json.loads(gzip.decompress(raw)))
+        else:
+            for p in (root/'private19').glob('*.zip'):
+                with ZipFile(p) as z:
+                    try: records.append(json.loads(gzip.decompress(z.read(path))))
+                    except KeyError: pass
+        assert len(records)==1
+        Z=records[0]; C=x['matrix']; t=x['reference_tour']; e=tuple(x['edge']); U=x['cost']
+        E=domain(C)
+        D,L,rs,B,alpha,_,_,X=audit(C,t,Z)
+        baseline=L-sum(min(0,z) for z in rs)
+        r=dict(zip(E,rs))
+        cuts=tuple((q,set(S)) for q,(S,T) in zip(Z['lp']['mu'],Z['lp']['rows']) if not T)
+        both=[]
+        for mode,limit in (('better-than-incumbent',U-1),('avoiding-arc',U)):
+            G=tuple(z for j,z in enumerate(E) if z not in X and not (mode=='avoiding-arc' and z==e)
+                    and max(B+alpha[j],L+max(0,rs[j]))<=D*limit)
+            proof=optimize_tree(C,G,D,Z['p'],U if limit<U else U+1,limit)
+            if 'bound' in proof:
+                v,_=one_tree(C,G,D,proof['p'])
+                assert v==proof['bound']
+            if proof.get('disconnected_or_deficient_root') or proof['bound']>D*limit:
+                result={'status':'exhausted_no','method':'exact 1-tree','certificate':proof}
+            else:
+                result={'method':'degree-branch threshold','initial_1tree':proof,
+                        **threshold(C,G,D,r,baseline,limit,mu_cuts=cuts)}
+            row={'mode':mode,'limit':limit,'support_edges':len(G),**result}
+            both.append(row)
+            print(x['rule'],mode,row['status'],row['method'],row.get('nodes'),flush=True)
+        answers.append({'rules':[o['rule'] for o in spec if (o['matrix_id'],tuple(o['edge']))==key],
+                        'matrix_sha256':k,'target':list(e),'U':U,'threshold_receipts':both})
+        out.write_text(json.dumps(answers,sort_keys=True,indent=2)+'\n')
+
+
+if __name__=='__main__':
+    main(Path(sys.argv[1]),Path(sys.argv[2]))
