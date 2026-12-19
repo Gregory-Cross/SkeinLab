@@ -1,0 +1,16 @@
+Frozen 2026-12-19T21:33:22.976371777Z
+Proposer start 2026-12-19T21:34:03.902794054Z
+Proposer end 2026-12-19T21:34:04.805321531Z
+Oracle start 2026-12-19T21:34:04.806418934Z
+Oracle end 2026-12-19T21:34:04.854903860Z
+Replay start 2026-12-19T21:34:04.856013973Z
+Replay end 2026-12-19T21:34:04.968885591Z
+Lex witness control start 2026-12-19T21:34:29.806132113Z
+A0 2 supported covers; all lex witnesses and refusals agree
+A1 1 supported covers; all lex witnesses and refusals agree
+B0 7 supported covers; all lex witnesses and refusals agree
+B1 7 supported covers; all lex witnesses and refusals agree
+C0 4 supported covers; all lex witnesses and refusals agree
+C1 2 supported covers; all lex witnesses and refusals agree
+C1 common-arc primal 0>7:1 1>0:1/2 1>2:1/2 2>0:1/2 2>5:1/2 3>1:1/2 3>4:1/2 4>5:1/2 4>6:1/2 5>4:1/2 5>6:1/2 6>2:1/2 6>3:1/2 7>1:1/2 7>3:1/2
+Lex witness control end 2026-12-19T21:34:30.054279774Z

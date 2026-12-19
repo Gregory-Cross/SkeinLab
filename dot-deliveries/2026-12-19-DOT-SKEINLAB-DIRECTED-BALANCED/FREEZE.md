@@ -1,0 +1,15 @@
+# 0058 freeze: fixed eight-vertex directed pairs
+
+**PROPOSED before execution.** Use just the six deterministic supports in PANEL.json. This is a small structured controls panel, not a random test, prevalence estimate, or algorithm competition. Each pair holds density constant within the ordered no-loop universe of 56 arcs. No choosing, rejecting, reweighting, or replacing a support based on outputs. No additional training, held-out search, or larger panel is run.
+
+| Pair | Arc count each | Difference | Construction hypothesis, not an oracle result |
+|---|---:|---|---|
+| A | 10 | Replace one reverse bridge with one internal arc | A0 has a tour; A1 has a cycle cover and no tour and is not strongly connected. |
+| B | 21 | Replace one hub arc with a cross-group arc | B0 has a tour; B1 is strongly connected, has a cycle cover and a hub bottleneck, and has no tour. |
+| C | 15 | Replace two arcs in one constituent cover | C0 has a tour; C1 is strongly connected with two separate cycle covers but no directed tour. |
+
+**PROPOSED routing.** For every supported arc, force it. Under 0043's assignment interpretation use lexicographically first supported successor permutation, single-cycle = witnessed support, no permutation = assignment exclusion, otherwise assignment-open. An empty outgoing cut in the forced residual support is a cheap exact exclusion. Run the full outgoing-cut LP for every assignment-open arc, including those cut has settled for cross-check. Match 0043's degree, forced arc and directed cut rows on graph support only. Independently verify each rational certificate. No LP result alone certifies a tour. Count remaining feasible-relaxation and unresolved separately, and split both by true support. No independent truth may enter the matching or LP arms.
+
+**PROPOSED oracle and scoring.** A separate exact anchored permutation oracle labels all arcs as required, optional, or unsupported, with a second path-enumeration check. Record seven per-instance counts: assignment-excluded, assignment-tour, assignment-open; cut-excluded within open, extra full-LP exclusions among those not cut-excluded, false exclusions against the oracle (must be zero), and still open after the full LP. Report density ratios, both truth cohorts, and unforced cover size/zero-cut control. Track solve and independent replay time; cap the LP candidate stage at 30 seconds per instance under a single numeric thread, never equate budget refusal with exclusion. Compare checked infeasibility only. Estimate possible larger-panel work without running it.
+
+**PROPOSED qualitative predictions.** There will be at least one added exact exclusion on an HC case and on a NO case; the simple cut might settle A1 without settling B1 and C1. C1's common arc (0,7) is a deliberately hard false-positive candidate for the relaxation: the two cycle covers averaged together may satisfy all cuts while neither is a tour. A float-only claim, unchecked dual, conversion issue, or solver abort counts as unresolved. Do not prespecify exact counts or tune the controls after reveal.

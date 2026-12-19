@@ -1,0 +1,213 @@
+"""Standalone exact checker and scorer. Imports neither arm nor oracle."""
+import json
+import sys
+import time
+from fractions import Fraction
+
+
+N = 8
+ALL = set(range(N))
+
+
+def masks():
+    for i in range(1, 255):
+        yield i, {j for j in ALL if 1 << j & i}
+
+
+def q(text):
+    assert isinstance(text, str) and len(text) <= 128
+    return Fraction(text)
+
+
+def cuts(arc_set):
+    for k, s in masks():
+        yield k, {e for e in arc_set if e[0] in s and e[1] not in s}
+
+
+def check_lp(lp, arcs, edge):
+    assert lp["status"] in ("feasible", "excluded", "unresolved")
+    if lp["status"] == "unresolved":
+        assert lp["class"] in ("timeout", "abort", "exact_refusal")
+        return lp["status"]
+    if lp["status"] == "feasible":
+        assert len(lp["x"]) == len(arcs)
+        xx = dict(zip(arcs, map(q, lp["x"])))
+        assert all(v >= 0 for v in xx.values()) and xx[edge] == 1
+        for j in ALL:
+            assert sum(xx[e] for e in arcs if e[0] == j) == 1
+            assert sum(xx[e] for e in arcs if e[1] == j) == 1
+        assert all(sum(xx[e] for e in cut) >= 1 for k, cut in cuts(arcs))
+        return lp["status"]
+    names = {}
+    for k in ALL:
+        for end, name in ((0, "out"), (1, "in")):
+            terms = {e for e in arcs if e[end] == k}
+            names[f"{name}+:{k}"] = (1, terms)
+            names[f"{name}-:{k}"] = (-1, terms)
+    names["force+"] = (1, {edge})
+    names["force-"] = (-1, {edge})
+    names.update((f"cut:{k}", (1, cut)) for k, cut in cuts(arcs))
+    cols = dict.fromkeys(arcs, 0)
+    rhs = 0
+    seen = set()
+    for key, weight in lp["multipliers"]:
+        assert key not in seen and key in names
+        seen.add(key)
+        u = q(weight)
+        assert u > 0
+        s, es = names[key]
+        rhs += u * s
+        for e in es:
+            cols[e] += u * s
+    assert rhs > 0 and all(w <= 0 for w in cols.values())
+    return lp["status"]
+
+
+def path_truth(arcs):
+    # Different oracle traversal: extend only along actual arcs, no full permutations.
+    nbr = {i: {j for a, j in arcs if a == i} for i in ALL}
+    supports = dict.fromkeys(arcs, 0)
+    nt = 0
+
+    def extend(current, unused, path):
+        nonlocal nt
+        if not unused:
+            if 0 in nbr[current]:
+                nt += 1
+                for e in path:
+                    supports[e] += 1
+                supports[current, 0] += 1
+            return
+        for v in nbr[current].intersection(unused):
+            extend(v, unused - {v}, path + ((current, v),))
+
+    extend(0, ALL - {0}, ())
+    return nt, supports
+
+
+def replay(panel, truth, candidate):
+    assert panel["n"] == N and len(panel["instances"]) == 6
+    assert len(truth["instances"]) == len(candidate["instances"]) == 6
+    results = []
+    for g, t, c in zip(panel["instances"], truth["instances"], candidate["instances"]):
+        start = time.monotonic_ns()
+        assert g["id"] == t["id"] == c["id"]
+        arcs = list(map(tuple, g["arcs"]))
+        es = set(arcs)
+        assert arcs == sorted(es) and all(i != j and {i, j} <= ALL for i, j in arcs)
+        nt, counts = path_truth(es)
+        assert nt == t["tour_count"]
+        assert [tuple(x["arc"]) for x in t["arc_labels"]] == arcs
+        assert all(counts[tuple(x["arc"])] == x["support_count"] and
+                   x["label"] == ("absent" if x["support_count"] == 0 else "required"
+                                  if x["support_count"] == nt else "optional")
+                   for x in t["arc_labels"])
+        assert [tuple(x["arc"]) for x in c["arcs"]] == arcs
+        empty = dict(cuts(es))
+        mask = c["unforced_empty_cut_mask"]
+        assert ((mask is None and all(empty.values())) or
+                (mask in empty and not empty[mask]))
+        d = dict.fromkeys(("assignment_excluded", "assignment_tour", "assignment_open",
+                           "cheap_cut_excluded", "additional_full_lp_excluded",
+                           "false_exclusions", "lp_remaining_supported",
+                           "lp_remaining_ineligible", "lp_unresolved",
+                           "lp_reconstruction_refusals", "lp_candidate_timeout", "lp_candidate_abort",
+                           "assignment_open_ineligible", "required", "optional", "ineligible"), 0)
+        checked = []
+        for e, row in zip(arcs, c["arcs"]):
+            u, v = e
+            rem = {a for a in es if (a == e or (a[0] != u and a[1] != v))}
+            # An x_e=1 row forces non-e entries of its tail row and head column to zero.
+            label = "ineligible" if counts[e] == 0 else "required" if counts[e] == nt else "optional"
+            d[label] += 1
+            status = row["assignment"]
+            assert status in ("excluded", "tour", "open")
+            d["assignment_" + status] += 1
+            item = {"arc": list(e), "truth": label, "assignment": status}
+            if status == "excluded":
+                rows = row["hall_rows"]
+                N_rows = sorted({b for a, b in rem if a in rows})
+                assert rows == sorted(set(rows)) and set(rows) <= ALL
+                assert row["hall_neighbors"] == N_rows and len(N_rows) < len(rows)
+                d["false_exclusions"] += int(counts[e] > 0)
+            else:
+                p = row["successor"]
+                assert len(p) == N and set(p) == ALL and p[u] == v
+                assert all((i, p[i]) in es for i in ALL)
+                j = p[0]
+                nr = 1
+                while j != 0:
+                    j = p[j]
+                    nr += 1
+                assert (nr == N) == (status == "tour")
+                if status == "tour":
+                    assert counts[e] > 0
+            if status == "open":
+                d["assignment_open_ineligible"] += int(counts[e] == 0)
+                mask = row["empty_cut_mask"]
+                possible_cuts = dict(cuts(rem))
+                assert ((mask is None and all(possible_cuts.values())) or
+                        (mask in possible_cuts and not possible_cuts[mask]))
+                try:
+                    lp = check_lp(row["lp"], arcs, e)
+                except (AssertionError, KeyError, ValueError, ZeroDivisionError, TypeError):
+                    d["lp_reconstruction_refusals"] += 1
+                    lp = "unresolved"
+                if row["lp"]["status"] == "unresolved" and row["lp"]["class"] in ("timeout", "abort"):
+                    d["lp_candidate_" + row["lp"]["class"]] += 1
+                item.update({"cheap_cut_mask": mask, "checked_lp": lp})
+                assert not (mask is not None and lp == "feasible")
+                if mask is not None:
+                    d["cheap_cut_excluded"] += 1
+                    d["false_exclusions"] += int(counts[e] > 0)
+                elif lp == "excluded":
+                    d["additional_full_lp_excluded"] += 1
+                    d["false_exclusions"] += int(counts[e] > 0)
+                elif lp == "feasible":
+                    d["lp_remaining_ineligible" if counts[e] == 0 else "lp_remaining_supported"] += 1
+                else:
+                    d["lp_unresolved"] += 1
+            checked.append(item)
+        assert d["assignment_open"] == sum(d[k] for k in (
+            "cheap_cut_excluded", "additional_full_lp_excluded", "lp_remaining_supported",
+            "lp_remaining_ineligible", "lp_unresolved"))
+        assert d["false_exclusions"] == 0
+        results.append({"id": g["id"], "tour_count": nt, "arcs": len(arcs),
+                        "counts": d, "independent_replay_ns": time.monotonic_ns() - start,
+                        "checked_arcs": checked})
+    return {"format": "0058 independently checked results, version 1", "instances": results}
+
+
+def negative_controls():
+    c = [(i, (i + 1) % N) for i in range(N)]
+    a = c[0]
+    # Empty Farkas multiplier does not prove a contradiction.
+    # Broken primal loses indegree and the forced value on a valid cycle.
+    bad = ({"status": "excluded", "multipliers": []},
+           {"status": "feasible", "x": ["0"] + ["1"] * (N - 1)},
+           {"status": "excluded", "multipliers": [["force-", "-1"]]})
+    for row in bad:
+        try:
+            check_lp(row, c, a)
+        except AssertionError:
+            continue
+        raise AssertionError("bad certificate was accepted")
+    assert check_lp({"status": "feasible", "x": ["1"] * N}, c, a) == "feasible"
+    return len(bad)
+
+
+def main():
+    first = time.monotonic_ns()
+    inp = []
+    for path in sys.argv[1:4]:
+        with open(path, encoding="utf-8") as f:
+            inp.append(json.load(f))
+    results = replay(*inp)
+    results["negative_controls_rejected"] = negative_controls()
+    results["checker_total_ns"] = time.monotonic_ns() - first
+    with open(sys.argv[4], "x", encoding="utf-8") as f:
+        f.write(json.dumps(results, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

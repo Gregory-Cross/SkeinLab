@@ -1,0 +1,21 @@
+{
+  "files": {
+    "CANDIDATES.json": "8d3c84bb1f6588df77c355664c61f4e533a1eb9a9487f68b2dddd388164a25ca",
+    "CHECKED.json": "bbdef2b31709139a1b472f17ce738fbde0d7b4995081724c62beda4296b56f6e",
+    "EVIDENCE.json": "ec9653eb12ecd1a2629b41183217a5759b751afb664bbe632f21a30f7cae4cb8",
+    "FREEZE.md": "876a838eea0522c98ea45e191ecf96a730a9353a8d71e58fe9cacbc1f7a8320d",
+    "FREEZE.sha256": "bf04f74c68c1d9109b1dc0bd83f8300a1156665bc12e151ec64e8cf3aad7f559",
+    "HANDOFF.md": "b0e23c2c83841f14c536d0a676aed967389aa17a495b94292bafba1a69d58fbf",
+    "INPUT_BINDINGS.json": "ea2e5c6ce4df1b3bb4e6df50cab079a84953d9698de00306d37aacd4deb59f65",
+    "ORACLE.json": "375b2bf8b287f0ced4454760e8ceabf1f86cf264f036f7c9f304e685f451b38a",
+    "PANEL.json": "b7331d85b96e1c037ea34c8cd182ed8ba6f1c77678a823bee6737e8d3081b8fc",
+    "REFERENCES.md": "0b2795c85e087bc1b76d58b542aeed5cffeb9931a5d27749cf334656f5c152df",
+    "REPORT.md": "42adf7cb51b57942f9347fb23d794710d6c28671c2d035cf4f3e2e836291a99f",
+    "RUN.log": "a51dd86269650d91a1041e46cba9e22ed410c3ab8066d3ad7e16566725de8924",
+    "make_panel.py.txt": "5b94ea0a31867ddc34ed4d4f89ffa0d859556829eafb2ba542ef93afd242f3ac",
+    "oracle.py.txt": "0cc6c123d39e720cf678b8c967e6e9c029551a542ed764b30f8dc5098f245693",
+    "propose.py.txt": "72ba4324ad93a87519fcbe5a3bf0cb94fa2a3ba4c047983e8da1cec95ea76f6f",
+    "replay.py.txt": "a75004a6e4c213afa4c04529e4fc5e0c129fadfee9a7ccb5e38b3278ad41ad48",
+    "verify_cover_schedule.py.txt": "2a625e908a9852dc0a0fc3a52343b48a50ff87a48dcc42b4abb91b04f247e885"
+  }
+}

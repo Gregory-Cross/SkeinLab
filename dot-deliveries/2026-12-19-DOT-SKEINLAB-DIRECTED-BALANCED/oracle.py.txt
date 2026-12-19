@@ -1,0 +1,36 @@
+"""Independent exact original-support truth, one anchored cycle orientation."""
+import itertools
+import json
+import sys
+import time
+
+
+def run(panel):
+    assert panel["n"] == 8 and len(panel["instances"]) == 6
+    results = []
+    for case in panel["instances"]:
+        start = time.monotonic_ns()
+        arcs = list(map(tuple, case["arcs"]))
+        count = dict.fromkeys(arcs, 0)
+        tours = 0
+        for q in itertools.permutations(range(1, 8)):
+            p = (0,) + q + (0,)
+            e = tuple(zip(p, p[1:]))
+            if not all(a in count for a in e):
+                continue
+            tours += 1
+            for a in e:
+                count[a] += 1
+        labels = [{"arc": list(a), "support_count": x,
+                   "label": "absent" if x == 0 else "required" if x == tours else "optional"}
+                  for a, x in count.items()]
+        results.append({"id": case["id"], "tour_count": tours, "arc_labels": labels,
+                        "tested_anchored_orders": 5040, "elapsed_ns": time.monotonic_ns() - start})
+    return {"format": "0058 exact force labels, version 1", "instances": results}
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8") as f:
+        panel = json.load(f)
+    with open(sys.argv[2], "x", encoding="utf-8") as f:
+        f.write(json.dumps(run(panel), indent=2) + "\n")

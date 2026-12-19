@@ -1,0 +1,8 @@
+# Commit-pinned sources
+
+All were accessed 2026-12-19 UTC. No external literature claim or new solver claim is made.
+
+- **SOURCE · Card 0043**: [HC-RUNGS/REPORT.md](https://github.com/Gregory-Cross/SkeinLab/blob/39b54fc8a53552236f847878608d4794906316d7/dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REPORT.md), “Directed” and “Ranked recommendation.” Establishes the earlier counts (485 assignment refusals, 15 tour witnesses, 17 open, 15 added exact exclusions, and 500 of 500 ineligible arcs excluded across the full earlier cohort) and its positive-case imbalance.
+- **SOURCE · Card 0043 staged comparison**: [pilot.py.txt](https://github.com/Gregory-Cross/SkeinLab/blob/39b54fc8a53552236f847878608d4794906316d7/dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/pilot.py.txt), function assignment; [subtour.py.txt](https://github.com/Gregory-Cross/SkeinLab/blob/39b54fc8a53552236f847878608d4794906316d7/dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/subtour.py.txt), rows/replay; [verify.py.txt](https://github.com/Gregory-Cross/SkeinLab/blob/39b54fc8a53552236f847878608d4794906316d7/dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/verify.py.txt), constraints/verify_lp. These establish the legacy selected-permutation and full-cut rational-certificate conventions.
+- **SOURCE · Card 0052**: [B2-STATUS-MAP/REPORT.md](https://github.com/Gregory-Cross/SkeinLab/blob/4a9753f7517fa2d93dedb6a5081a377482b04b87/dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md), ranked follow-ups, item 5. Bounded matched-density directed follow-up, not a general phase.
+- **SOURCE · present panel:** PANEL.json, ORACLE.json, CANDIDATES.json, CHECKED.json, FREEZE.md and RUN.log are the primary current evidence. See REPORT.md for replay commands and scope.

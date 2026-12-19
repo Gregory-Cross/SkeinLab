@@ -1,0 +1,36 @@
+"""Finite independent control for the fixed 0058 tie convention."""
+import itertools
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    panel = json.load(f)
+with open(sys.argv[2], encoding="utf-8") as f:
+    proposed = json.load(f)
+assert panel["n"] == 8 and len(panel["instances"]) == 6
+for g, got in zip(panel["instances"], proposed["instances"]):
+    assert g["id"] == got["id"]
+    es = set(map(tuple, g["arcs"]))
+    first = {}
+    count = 0
+    for perm in itertools.permutations(range(8)):
+        pe = tuple(enumerate(perm))
+        if not all(x in es for x in pe):
+            continue
+        count += 1
+        for e in pe:
+            first.setdefault(e, list(perm))
+    for z in got["arcs"]:
+        edge = tuple(z["arc"])
+        assert edge in es
+        if z["assignment"] == "excluded":
+            assert edge not in first
+        else:
+            assert first[edge] == z["successor"]
+    print(g["id"], count, "supported covers; all lex witnesses and refusals agree")
+    if g["id"] == "C1":
+        assert count == 2
+        e = next(x for x in got["arcs"]                if x["arc"] == [0, 7])
+        assert e["assignment"] == "open" and e["empty_cut_mask"] is None
+        assert e["lp"]["status"] == "feasible"
+        print("C1 common-arc primal", " ".join("{}>{}:{}".format(*a, v) for a, v in zip(g["arcs"], e["lp"]["x"])))

@@ -1,0 +1,144 @@
+"""0058 only: report candidate witnesses; solver status is never a proof."""
+import json
+import sys
+import time
+from fractions import Fraction
+
+import numpy as np
+from scipy.optimize import linprog
+
+
+N = 8
+CAP_SECONDS = 30
+
+
+def active(arcs, target):
+    u, v = target
+    return [(a, b) for a, b in arcs
+            if (a != u or b == v) and (b != v or a == u)]
+
+
+def assignment(arcs, target):
+    allowed = active(arcs, target)
+    choices = [tuple(b for a, b in allowed if a == i) for i in range(N)]
+
+    def lex_cover(prefix, used):
+        i = len(prefix)
+        if i == N:
+            return prefix
+        for j in choices[i]:
+            bit = 1 << j
+            if used & bit == 0:
+                p = lex_cover(prefix + [j], used | bit)
+                if p is not None:
+                    return p
+        return None
+
+    p = lex_cover([], 0)
+    if p is None:
+        for mask in range(1, 1 << N):
+            rows = [i for i in range(N) if mask & (1 << i)]
+            nbr = sorted({j for i in rows for j in choices[i]})
+            if len(nbr) < len(rows):
+                return "excluded", {"hall_rows": rows, "hall_neighbors": nbr}
+        raise AssertionError("no Hall witness for missing cover")
+    tour = [0]
+    while p[tour[-1]] not in tour:
+        tour.append(p[tour[-1]])
+    return ("tour" if len(tour) == N else "open"), {"successor": p}
+
+
+def zero_cut(arcs):
+    for mask in range(1, (1 << N) - 1):
+        if not any((mask >> i & 1) and not (mask >> j & 1) for i, j in arcs):
+            return mask
+    return None
+
+
+def rows(arcs, target):
+    names, coeffs, rhs = [], [], []
+
+    def add(name, indicator, s=1):
+        names.append(name)
+        coeffs.append([s * int(indicator(a, b)) for a, b in arcs])
+        rhs.append(s)
+
+    for k in range(N):
+        for s, sign in ((1, "+"), (-1, "-")):
+            add(f"out{sign}:{k}", lambda a, b: a == k, s)
+            add(f"in{sign}:{k}", lambda a, b: b == k, s)
+    add("force+", lambda a, b: (a, b) == target)
+    add("force-", lambda a, b: (a, b) == target, -1)
+    for mask in range(1, (1 << N) - 1):
+        add(f"cut:{mask}", lambda a, b: (mask >> a & 1) and not (mask >> b & 1))
+    return names, np.array(coeffs), np.array(rhs)
+
+
+def rational_text(x):
+    return str(Fraction(float(x)).limit_denominator(100000))
+
+
+def candidate(arcs, forced, deadline):
+    names, a, b = rows(arcs, forced)
+    m = len(arcs)
+    dt = deadline - time.monotonic()
+    if dt <= 0:
+        return {"status": "unresolved", "class": "timeout", "stage": "before_primal"}
+    f = linprog(np.zeros(m), A_ub=-a, b_ub=-b, bounds=(0, None),
+                method="highs", options={"time_limit": dt})
+    if f.status == 0:
+        return {"status": "feasible", "x": [rational_text(z) for z in f.x],
+                "numeric_status": int(f.status)}
+    if f.status != 2:
+        why = "timeout" if f.status == 1 and "time" in f.message.lower() else "abort"
+        return {"status": "unresolved", "class": why, "stage": "primal",
+                "numeric_status": int(f.status), "message": f.message}
+    dt = deadline - time.monotonic()
+    if dt <= 0:
+        return {"status": "unresolved", "class": "timeout", "stage": "before_dual"}
+    h = len(names)
+    z = linprog(np.ones(h), A_ub=np.vstack([a.T, -b.reshape(1, -1)]),
+                b_ub=np.array([0] * m + [-1]), bounds=(0, None),
+                method="highs", options={"time_limit": dt})
+    if z.status == 0:
+        y = [(names[k], rational_text(u)) for k, u in enumerate(z.x)]
+        return {"status": "excluded", "multipliers": [(k, s) for k, s in y if s != "0"],
+                "numeric_status": int(f.status), "dual_numeric_status": int(z.status)}
+    why = "timeout" if z.status == 1 and "time" in z.message.lower() else "abort"
+    return {"status": "unresolved", "class": why, "stage": "dual",
+            "numeric_status": int(z.status), "message": z.message}
+
+
+def solve_panel(panel):
+    assert panel["n"] == N and len(panel["instances"]) == 6
+    result = []
+    for subject in panel["instances"]:
+        start = time.monotonic_ns()
+        arcs = [tuple(x) for x in subject["arcs"]]
+        runs = []
+        deadline = time.monotonic() + CAP_SECONDS
+        assignment_ns = cut_ns = lp_ns = 0
+        for e in arcs:
+            tick = time.monotonic_ns()
+            a, evidence = assignment(arcs, e)
+            assignment_ns += time.monotonic_ns() - tick
+            r = {"arc": list(e), "assignment": a, **evidence}
+            if a == "open":
+                tick = time.monotonic_ns()
+                r["empty_cut_mask"] = zero_cut(active(arcs, e))
+                cut_ns += time.monotonic_ns() - tick
+                tick = time.monotonic_ns()
+                r["lp"] = candidate(arcs, e, deadline)
+                lp_ns += time.monotonic_ns() - tick
+            runs.append(r)
+        result.append({"id": subject["id"], "unforced_empty_cut_mask": zero_cut(arcs),
+                       "assignment_ns": assignment_ns, "cheap_cut_ns": cut_ns, "lp_ns": lp_ns,
+                       "total_ns": time.monotonic_ns() - start, "arcs": runs})
+    return {"format": "0058 candidate certificates, version 1", "instances": result}
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8") as f:
+        panel = json.load(f)
+    with open(sys.argv[2], "x", encoding="utf-8") as f:
+        f.write(json.dumps(solve_panel(panel), indent=2) + "\n")

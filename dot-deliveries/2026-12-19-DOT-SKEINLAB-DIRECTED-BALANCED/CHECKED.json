@@ -1,0 +1,1065 @@
+{
+  "format": "0058 independently checked results, version 1",
+  "instances": [
+    {
+      "id": "A0",
+      "tour_count": 1,
+      "arcs": 10,
+      "counts": {
+        "assignment_excluded": 0,
+        "assignment_tour": 2,
+        "assignment_open": 8,
+        "cheap_cut_excluded": 2,
+        "additional_full_lp_excluded": 0,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 6,
+        "lp_remaining_ineligible": 0,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 2,
+        "required": 8,
+        "optional": 0,
+        "ineligible": 2
+      },
+      "independent_replay_ns": 8771395,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        }
+      ]
+    },
+    {
+      "id": "A1",
+      "tour_count": 0,
+      "arcs": 10,
+      "counts": {
+        "assignment_excluded": 2,
+        "assignment_tour": 0,
+        "assignment_open": 8,
+        "cheap_cut_excluded": 8,
+        "additional_full_lp_excluded": 0,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 0,
+        "lp_remaining_ineligible": 0,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 8,
+        "required": 0,
+        "optional": 0,
+        "ineligible": 10
+      },
+      "independent_replay_ns": 4663529,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        }
+      ]
+    },
+    {
+      "id": "B0",
+      "tour_count": 1,
+      "arcs": 21,
+      "counts": {
+        "assignment_excluded": 1,
+        "assignment_tour": 2,
+        "assignment_open": 18,
+        "cheap_cut_excluded": 6,
+        "additional_full_lp_excluded": 6,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 6,
+        "lp_remaining_ineligible": 0,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 12,
+        "required": 8,
+        "optional": 0,
+        "ineligible": 13
+      },
+      "independent_replay_ns": 20800308,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        }
+      ]
+    },
+    {
+      "id": "B1",
+      "tour_count": 0,
+      "arcs": 21,
+      "counts": {
+        "assignment_excluded": 0,
+        "assignment_tour": 0,
+        "assignment_open": 21,
+        "cheap_cut_excluded": 14,
+        "additional_full_lp_excluded": 7,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 0,
+        "lp_remaining_ineligible": 0,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 21,
+        "required": 0,
+        "optional": 0,
+        "ineligible": 21
+      },
+      "independent_replay_ns": 16853175,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 15,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 241,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 240,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 14,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 14,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 14,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": 14,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        }
+      ]
+    },
+    {
+      "id": "C0",
+      "tour_count": 2,
+      "arcs": 15,
+      "counts": {
+        "assignment_excluded": 0,
+        "assignment_tour": 2,
+        "assignment_open": 13,
+        "cheap_cut_excluded": 0,
+        "additional_full_lp_excluded": 2,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 11,
+        "lp_remaining_ineligible": 0,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 2,
+        "required": 3,
+        "optional": 10,
+        "ineligible": 2
+      },
+      "independent_replay_ns": 16277221,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "truth": "required",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "truth": "required",
+          "assignment": "tour"
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "truth": "optional",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "tour_count": 0,
+      "arcs": 15,
+      "counts": {
+        "assignment_excluded": 0,
+        "assignment_tour": 0,
+        "assignment_open": 15,
+        "cheap_cut_excluded": 0,
+        "additional_full_lp_excluded": 14,
+        "false_exclusions": 0,
+        "lp_remaining_supported": 0,
+        "lp_remaining_ineligible": 1,
+        "lp_unresolved": 0,
+        "lp_reconstruction_refusals": 0,
+        "lp_candidate_timeout": 0,
+        "lp_candidate_abort": 0,
+        "assignment_open_ineligible": 15,
+        "required": 0,
+        "optional": 0,
+        "ineligible": 15
+      },
+      "independent_replay_ns": 11553172,
+      "checked_arcs": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "feasible"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            6,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "truth": "ineligible",
+          "assignment": "open",
+          "cheap_cut_mask": null,
+          "checked_lp": "excluded"
+        }
+      ]
+    }
+  ],
+  "negative_controls_rejected": 3,
+  "checker_total_ns": 81643510
+}

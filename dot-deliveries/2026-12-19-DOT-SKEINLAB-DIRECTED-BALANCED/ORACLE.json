@@ -1,0 +1,789 @@
+{
+  "format": "0058 exact force labels, version 1",
+  "instances": [
+    {
+      "id": "A0",
+      "tour_count": 1,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 4811252
+    },
+    {
+      "id": "A1",
+      "tour_count": 0,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 4123130
+    },
+    {
+      "id": "B0",
+      "tour_count": 1,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "support_count": 1,
+          "label": "required"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 4915571
+    },
+    {
+      "id": "B1",
+      "tour_count": 0,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 4678000
+    },
+    {
+      "id": "C0",
+      "tour_count": 2,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "support_count": 2,
+          "label": "required"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 2,
+          "label": "required"
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "support_count": 2,
+          "label": "required"
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "support_count": 1,
+          "label": "optional"
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "support_count": 1,
+          "label": "optional"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 4581605
+    },
+    {
+      "id": "C1",
+      "tour_count": 0,
+      "arc_labels": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            6,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "support_count": 0,
+          "label": "absent"
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "support_count": 0,
+          "label": "absent"
+        }
+      ],
+      "tested_anchored_orders": 5040,
+      "elapsed_ns": 3910657
+    }
+  ]
+}

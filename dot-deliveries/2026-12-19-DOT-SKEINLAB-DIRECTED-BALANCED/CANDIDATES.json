@@ -1,0 +1,3586 @@
+{
+  "format": "0058 candidate certificates, version 1",
+  "instances": [
+    {
+      "id": "A0",
+      "unforced_empty_cut_mask": null,
+      "assignment_ns": 158570,
+      "cheap_cut_ns": 1063121,
+      "lp_ns": 26543624,
+      "total_ns": 27992159,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "assignment": "tour",
+          "successor": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            0
+          ]
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1",
+              "1",
+              "0",
+              "1",
+              "1",
+              "1",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "assignment": "tour",
+          "successor": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            0
+          ]
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "A1",
+      "unforced_empty_cut_mask": 240,
+      "assignment_ns": 223870,
+      "cheap_cut_ns": 869989,
+      "lp_ns": 32321502,
+      "total_ns": 33646239,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "assignment": "excluded",
+          "hall_rows": [
+            1
+          ],
+          "hall_neighbors": []
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "assignment": "excluded",
+          "hall_rows": [
+            7
+          ],
+          "hall_neighbors": []
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "B0",
+      "unforced_empty_cut_mask": null,
+      "assignment_ns": 2136308,
+      "cheap_cut_ns": 2771540,
+      "lp_ns": 79357968,
+      "total_ns": 84594985,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            3,
+            2,
+            0,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            4,
+            2,
+            3,
+            1,
+            5,
+            6,
+            7,
+            0
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            5,
+            2,
+            3,
+            1,
+            0,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            6,
+            2,
+            3,
+            1,
+            5,
+            0,
+            7,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            3,
+            1,
+            5,
+            6,
+            0,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "assignment": "excluded",
+          "hall_rows": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "hall_neighbors": [
+            1,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            3,
+            2,
+            0,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:240",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            3,
+            2,
+            0,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "assignment": "tour",
+          "successor": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            0
+          ]
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            5,
+            2,
+            3,
+            1,
+            0,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "out-:4",
+                "1"
+              ],
+              [
+                "in+:5",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            6,
+            2,
+            3,
+            1,
+            5,
+            0,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "out-:5",
+                "1"
+              ],
+              [
+                "in+:6",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            3,
+            1,
+            5,
+            6,
+            0,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "in-:4",
+                "1"
+              ],
+              [
+                "out+:7",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:14",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "assignment": "tour",
+          "successor": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            0
+          ]
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "in-:4",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "B1",
+      "unforced_empty_cut_mask": null,
+      "assignment_ns": 330846,
+      "cheap_cut_ns": 2255319,
+      "lp_ns": 106060569,
+      "total_ns": 108847786,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            2,
+            0,
+            3,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            3,
+            2,
+            0,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 15,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            4,
+            2,
+            3,
+            1,
+            5,
+            6,
+            7,
+            0
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            5,
+            2,
+            3,
+            1,
+            0,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            6,
+            2,
+            3,
+            1,
+            5,
+            0,
+            7,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            3,
+            1,
+            5,
+            6,
+            0,
+            4
+          ],
+          "empty_cut_mask": 241,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            2,
+            0,
+            3,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            3,
+            2,
+            0,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 240,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            2,
+            0,
+            3,
+            1,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            5,
+            2,
+            3,
+            1,
+            0,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": 14,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:14",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            6,
+            2,
+            3,
+            1,
+            5,
+            0,
+            7,
+            4
+          ],
+          "empty_cut_mask": 14,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:14",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            3,
+            1,
+            5,
+            6,
+            0,
+            4
+          ],
+          "empty_cut_mask": 14,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:14",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            4,
+            2,
+            3,
+            1,
+            5,
+            6,
+            7,
+            0
+          ],
+          "empty_cut_mask": 14,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "force+",
+                "1"
+              ],
+              [
+                "cut:14",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            1,
+            2,
+            3,
+            0,
+            5,
+            6,
+            7,
+            4
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "out-:0",
+                "1"
+              ],
+              [
+                "cut:15",
+                "1"
+              ],
+              [
+                "cut:241",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "C0",
+      "unforced_empty_cut_mask": null,
+      "assignment_ns": 3082521,
+      "cheap_cut_ns": 3042443,
+      "lp_ns": 37437031,
+      "total_ns": 43758862,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:139",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "tour",
+          "successor": [
+            7,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0,
+            1
+          ]
+        },
+        {
+          "arc": [
+            2,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            0
+          ],
+          "assignment": "tour",
+          "successor": [
+            7,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0,
+            1
+          ]
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:2",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "out-:6",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:139",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            3,
+            4,
+            5,
+            6,
+            2,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "1",
+              "0",
+              "0",
+              "1",
+              "1",
+              "0",
+              "1",
+              "0",
+              "0",
+              "1"
+            ],
+            "numeric_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "unforced_empty_cut_mask": null,
+      "assignment_ns": 267686,
+      "cheap_cut_ns": 2004770,
+      "lp_ns": 69306852,
+      "total_ns": 71739650,
+      "arcs": [
+        {
+          "arc": [
+            0,
+            7
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "feasible",
+            "x": [
+              "1",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2",
+              "1/2"
+            ],
+            "numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:139",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            1,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "in-:2",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:120",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            0
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "2"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:135",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            2,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "2"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:139",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "out-:3",
+                "2"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:139",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            3,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "out-:3",
+                "2"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:135",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            5
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "in-:5",
+                "2"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:135",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            4,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "out-:4",
+                "1"
+              ],
+              [
+                "in-:4",
+                "1"
+              ],
+              [
+                "out+:5",
+                "1"
+              ],
+              [
+                "in+:5",
+                "1"
+              ],
+              [
+                "in-:6",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:139",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            4
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:0",
+                "1"
+              ],
+              [
+                "out-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "in-:4",
+                "2"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:139",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            5,
+            6
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "out+:4",
+                "1"
+              ],
+              [
+                "in+:4",
+                "1"
+              ],
+              [
+                "out-:5",
+                "1"
+              ],
+              [
+                "in-:5",
+                "1"
+              ],
+              [
+                "in-:6",
+                "1"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:135",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            2
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:0",
+                "1"
+              ],
+              [
+                "out+:1",
+                "1"
+              ],
+              [
+                "in-:2",
+                "1"
+              ],
+              [
+                "out-:6",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:116",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            6,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:1",
+                "1"
+              ],
+              [
+                "in-:3",
+                "1"
+              ],
+              [
+                "out-:6",
+                "1"
+              ],
+              [
+                "out+:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:120",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            1
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            2,
+            0,
+            4,
+            5,
+            6,
+            3,
+            1
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in-:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:124",
+                "1"
+              ],
+              [
+                "cut:135",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        },
+        {
+          "arc": [
+            7,
+            3
+          ],
+          "assignment": "open",
+          "successor": [
+            7,
+            0,
+            5,
+            1,
+            6,
+            4,
+            2,
+            3
+          ],
+          "empty_cut_mask": null,
+          "lp": {
+            "status": "excluded",
+            "multipliers": [
+              [
+                "in+:1",
+                "1"
+              ],
+              [
+                "out-:2",
+                "1"
+              ],
+              [
+                "out-:3",
+                "1"
+              ],
+              [
+                "in-:3",
+                "1"
+              ],
+              [
+                "out-:7",
+                "1"
+              ],
+              [
+                "force+",
+                "2"
+              ],
+              [
+                "cut:116",
+                "1"
+              ],
+              [
+                "cut:143",
+                "1"
+              ]
+            ],
+            "numeric_status": 2,
+            "dual_numeric_status": 0
+          }
+        }
+      ]
+    }
+  ]
+}

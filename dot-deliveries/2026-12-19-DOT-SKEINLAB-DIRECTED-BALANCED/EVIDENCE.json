@@ -1,0 +1,29 @@
+{
+  "panel": "six loopless directed n=8 graphs in three density-matched pairs",
+  "checked_evidence": {
+    "PANEL.json": "b7331d85b96e1c037ea34c8cd182ed8ba6f1c77678a823bee6737e8d3081b8fc",
+    "ORACLE.json": "375b2bf8b287f0ced4454760e8ceabf1f86cf264f036f7c9f304e685f451b38a",
+    "CANDIDATES.json": "8d3c84bb1f6588df77c355664c61f4e533a1eb9a9487f68b2dddd388164a25ca",
+    "CHECKED.json": "bbdef2b31709139a1b472f17ce738fbde0d7b4995081724c62beda4296b56f6e",
+    "RUN.log": "a51dd86269650d91a1041e46cba9e22ed410c3ab8066d3ad7e16566725de8924"
+  },
+  "counts": {
+    "supported": 29,
+    "true_ineligible": 63,
+    "assignment_open": 83,
+    "assignment_excluded": 3,
+    "cut_excluded": 30,
+    "additional_full_lp_excluded": 29,
+    "false_exclusions": 0,
+    "ineligible_still_lp_feasible": 1,
+    "lp_refusal_or_unresolved": 0
+  },
+  "case_remaining_ineligible": {
+    "id": "C1",
+    "arc": [
+      0,
+      7
+    ]
+  },
+  "proposal_version": "SciPy 1.17.0 HiGHS; independent rational replay."
+}

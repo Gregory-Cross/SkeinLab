@@ -1,0 +1,78 @@
+{
+  "verification": "Authority and imported-document seals checked by queue intake on Acer1; public blobs independently identified from pinned commits.",
+  "verified_input_seals": [
+    {
+      "name": "0058-directed-balanced.pointer.json",
+      "sha256": "cc36ca0e052599f9f8e70fd33d48045dd5bd8dd5a0a12e0b6eff3824084b19cd"
+    },
+    {
+      "name": "DOT-CARD-0058-DIRECTED-BALANCED.md",
+      "sha256": "a34ab147e96aa8fcf4b86038c66372e52cacc142dfd857082d803ea8d6eb0e61"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "DOT-QUEUE-RULES-R3.md",
+      "sha256": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707"
+    },
+    {
+      "name": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "B2-STATUS-MAP/REPORT.md (imported)",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    },
+    {
+      "name": "HC-RUNGS/REPORT.md (imported)",
+      "sha256": "24aebbba3a08402c8acb53488525cd365d6ec824ca8603d9dfc73a1cb2cab5fd"
+    }
+  ],
+  "published_sources": [
+    {
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REPORT.md",
+      "git_blob": "3f357bf9a48088682ca5448914186db7427af0ac",
+      "sha256": "24aebbba3a08402c8acb53488525cd365d6ec824ca8603d9dfc73a1cb2cab5fd"
+    },
+    {
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/pilot.py.txt",
+      "git_blob": "b290d9d4f9a8a64d93b7c0335b3a295758326fee",
+      "sha256": "19d3e6ddeb47c5d75e30f73bd4bf6f4898ff8a7a42113daf209fddb0bdc41b75"
+    },
+    {
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/subtour.py.txt",
+      "git_blob": "cac6ba05171ec276b753ca7a17ac138b731b60f5",
+      "sha256": "9f9c1939d4dac4aca3debb83a3b50358bfc12fd0eb310cecf78c43a61cd3c80e"
+    },
+    {
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/verify.py.txt",
+      "git_blob": "11937b20bdbcfe54a3f4917e87ff4b848802d099",
+      "sha256": "5a4fcc4e56a9d00645ca9a909eff7f19e7df31e2a0d24e5ca3a1ff0a106071e7"
+    },
+    {
+      "commit": "4a9753f7517fa2d93dedb6a5081a377482b04b87",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "git_blob": "b4e338b5d8d2342a16d33564affd63f6380a9f67",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    }
+  ],
+  "frozen_bytes": {
+    "PANEL.json": "b7331d85b96e1c037ea34c8cd182ed8ba6f1c77678a823bee6737e8d3081b8fc",
+    "FREEZE.md": "876a838eea0522c98ea45e191ecf96a730a9353a8d71e58fe9cacbc1f7a8320d",
+    "make_panel.py.txt": "5b94ea0a31867ddc34ed4d4f89ffa0d859556829eafb2ba542ef93afd242f3ac"
+  }
+}
