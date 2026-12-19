@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0085-fix-reference-ocaml",
+  "head": "87c5c28728bdae090e0e6f155cc169a77101a482",
+  "status": "PARTIAL",
+  "summary": "Bounded capture fix passed six desk controls; E3 diagnostic candidate is review-only pending lock regeneration and native replay.",
+  "done_at": "2026-12-19T23:24:14Z"
+}
