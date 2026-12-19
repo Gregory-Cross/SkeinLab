@@ -1,0 +1,47 @@
+# Card 0015: exact forced-edge lower-bound certificate
+
+**Scope.** Complete symmetric TSP on 4–12 vertices, original rational costs, target undirected e, and genuinely unrestricted global optimality. We test whether every tour containing e costs strictly more than the cost U of a feasible original tour. U need not be the exact optimum or avoid e by assumption. Ties refuse. No cuts inherited from an unverified branch, no metric or nonnegativity assumption for sound checking, no unseen data.
+
+## Ladder and frozen hypotheses
+
+- **T, weighted forced 1-tree.** Root 0 and the stored B1 penalties (no reoptimization of penalties). Minimize exactly inside the forced 1-tree family, not merely value a chosen 1-tree. This is the previous cheap baseline on the two residual cohorts.
+- **G, optimized bounded degree LP.** Fix x_e=1. Use the degree equations and explicit box 0≤x≤1, no cuts.
+- **S, optimized forced subtour LP.** Add valid subtour cuts, starting from canonical nonzero-weight shores in B1's unforced certificate. Separate with an exact integer-capacity global min cut; run to no violated cut or an explicit fixed cap. Only certified exact primal/dual equality plus an exact no-violated-cut test earns the name full subtour optimum; at cap keep only a checked lower bound (or no result).
+- **P, small-handle signed odd-cut strengthening.** Keep the subtour family and allow odd-crossing parity rows on the canonical complements of all size-three shores plus the explicitly installed subtour shores. Separate the minimum symmetric-difference expression for each tested shore by putting in T every crossing edge with x>1/2, flipping the minimum-|1−2x| edge on parity mismatch, and choosing the most violated such row. Recheck subtours after each insertion. This is a restricted strengthened relaxation, **not** the full comb or blossom closure; no claim of complete comb separation. On termination without caps require exact feasible primal and matching dual on the stated restricted system.
+
+**PROPOSED expectations on the 382 known unresolved exclusions:** T 0; G 30–90; S 200–330; P adds 0–35 beyond S. Zero protected accepted at every rung. A difference of one or two counts is no difference for interpretation. No random arm. Same incumbent policy (best exactly repriced stored NN/LS tour) and same targets throughout; include the known 68 exchange positives separately as an overlap check, never assume one method generally subsumes the other.
+
+## Weak duality, by hand
+
+For a Hamiltonian cycle, degree is 2 at each vertex and the crossing count of a proper nonempty shore is positive and even (entering and exiting paired). Thus x(δ(S))≥2. Given an odd set T⊆δ(S), an even crossing set cannot equal T. Its symmetric difference with T has size at least 1:
+```
+sum_(f in δ(S) minus T) x_f - sum_(f in T) x_f ≥ 1 - |T|.
+```
+This proof permits arbitrary distinct crossing edges in T, not necessarily disjoint teeth. Equality is permitted in a cut; only exclusion requires strict comparison. No bound claims validity for a malformed shore or an even T.
+
+Let A_{jf} be the exact cut coefficient (+1 on a subtour crossing; +1 or −1 on an odd-row crossing according to membership; zero otherwise), and d_j its right hand side. Eliminate x_e=1 exactly once: b_v=2−1(v incident to e), b_j=d_j−A_{je}. For every residual edge f={a,b}, let
+```
+r_f = c_f − π_a − π_b − Σ_j μ_j A_jf .
+```
+Use free rational π_v, nonnegative rational μ_j and nonnegative rational z_f with r_f+z_f≥0. Summing the constraints against any feasible forced tour and using x_f≤1 shows
+```
+L = c_e + Σ_v b_v π_v + Σ_j (d_j−A_je) μ_j − Σ_(f != e) z_f
+  ≤ cost of every tour containing e.
+```
+In particular z_f=max(0,−r_f) is always legal. The checker does not assume π optimal or z minimal. It checks every inequality even if a multiplier is zero. Forgetting the forced-edge subtraction on a crossing row or z's subtraction is unsound. A certificate verifies L and reprices U on the original complete matrix; L>U excludes e from every optimum. For a full exact relaxation optimum an independently validated feasible primal with matching objective is additional evidence, not necessary for a sound lower bound.
+
+**1-tree proof.** a 1-tree is an MST-like spanning tree on the nonroot vertices plus two distinct links to root (minimality is required of the chosen computed value, not of arbitrary 1-trees). Every tour through e belongs to that family after viewing its nonroot path as a tree. Reweight by c_ab+p_a+p_b: each tour increases by exactly 2Σp. For e away from root, the cheapest forced tree is Kruskal with e contracted/installed first, and the two cheapest distinct root links are independent. For root e, use e plus the cheapest other root link and a plain MST. Kruskal's cut/cycle argument works with ties and signed costs. Subtract 2Σp. Checker reconstructs this exact forced minimum with an independent MST implementation. A feasible but nonminimal 1-tree would not be a lower bound.
+
+**INFERENCE (rung relationship).** Optimizing all forced 1-tree potentials is not a strictly weaker relaxation than S. Rooted 1-trees form the product of a spanning-tree polytope on the other cities and the polytope choosing two distinct root links; intersecting with degree two gives exactly the symmetric subtour polytope. The forced face x_e=1 retains convex combinations only of 1-trees containing e. Thus LP strong duality for the degree equations identifies the unrestricted penalty supremum with the full forced subtour optimum. T in this experiment checks just the stored penalties, not that supremum.
+
+## Certificate interface and exact optimization boundary
+
+**PROPOSED format.** Bind costs, target and scope externally with original bytes when publishing evidence. LP certificate carries rung code, canonical exact rows (shore bitmask and empty tuple for subtour, or sorted odd crossing-edge tuple), π, μ, z in lexicographic residual edge order, a stated exact L, and a complete incumbent permutation. Check canonical sizes/types (including no bool-as-int or numeric subclasses), cut validity and column lengths, every dual sign and residual inequality, value and strict comparison after exact original-cost repricing. Tree certificate carries full rational penalties, L and incumbent plus separately supplied target; checker regenerates minimum. A checked bound without strict separation is a diagnostic, not a verifier acceptance. A theorem-level claim cannot take the optimizer or exact-label oracle as authority.
+
+**PROPOSED solver.** Own bounded exact simplex, stdlib. Write the dual as max with split degree potentials, nonnegative cut/cap multipliers, and a slack basis after an integral cost shift. Keep an edge row even for e but give its upper-box variable zero objective cost, equivalent to deleting the row since this variable can then satisfy it freely. At fixed e change degree/cut objective coefficients to residual b. Scale rational costs to integers and shift to nonnegative RHS; degree constraints imply the shifted residual objective differs by (n−1) times the shift. Undo the shift in π and independently check objective equality. A sparse fraction-free dictionary uses integer determinants/common denominators, checked exact divmod pivot updates, row-ratio comparisons by cross multiplication, Bland tie/order. Reuse root bases and append separated valid cuts as nonnegative dual columns, not new primal basis constraints. Extract primal x from the objective coefficient (with sign) of each original dual slack and independently validate exact bounds/degrees/cuts and original objective equality at optimized rungs. Exact verified sign-correct duals remain sound even when a fixed cap stops optimization. Keep changes confined to proposer/scratch.
+
+**INFERENCE (addendum A §3).** In a prior one-obligation case the rejected local pattern, combined with existing coverage, is logically equivalent to excluding the target, not a weaker proposition. Similarly, a strict bound is sufficient but not necessary at a particular LP rung or for a nonoptimal incumbent. If L equals the exact forced optimum and U equals the global optimum, L>U is exactly equivalent to exclusion. This distinction is not a near-proof score. The discovery cohort is correlated; report distinct-instance as well as edge counts.
+
+## Primary precedents (accessed 2026-12-19 UTC)
+
+[Held and Karp, *The Traveling-Salesman Problem and Minimum Spanning Trees*, 1970](https://doi.org/10.1287/opre.18.6.1138), weighted 1-tree bound; [Dantzig, Fulkerson and Johnson, 1954](https://doi.org/10.1287/opre.2.4.393), degree and subtour formulation; [Applegate, Bixby, Chvátal and Cook, *Implementing the Dantzig-Fulkerson-Johnson Algorithm*, §§2–3](https://www.math.uwaterloo.ca/~bico/papers/dfj_mathprog.pdf), separation and stronger cuts; [Padberg and Rinaldi, 1991](https://doi.org/10.1137/1033004), branch-and-cut bounds after fixing; [Applegate et al., *Certification of an Optimal TSP Tour Through 85,900 Cities*, §§3–8](https://www.math.uwaterloo.ca/~bico/papers/proof.pdf), repriced tour, checked cuts, dual bound/completion, reduced-cost fixing and edge-branch leaf certification; [Applegate, Cook, Dash and Espinoza, *Exact Solutions to Linear Programming Problems*, 2007](https://www.math.uwaterloo.ca/~bico/papers/exact_simplex.pdf), exact rational LP computation. This is a bounded prototype and a comparison on one public corpus, not a new LP/TSP theorem.
