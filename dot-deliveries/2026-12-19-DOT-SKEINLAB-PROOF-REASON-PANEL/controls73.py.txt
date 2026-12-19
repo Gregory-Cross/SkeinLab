@@ -1,0 +1,41 @@
+"""Separate historical n=8 relaxation-miss control; never a fit or panel row."""
+from pathlib import Path
+from fractions import Fraction as F
+from itertools import combinations
+import sys
+from fixed73 import *
+from rungs73 import star_rung,tree_pool
+from lp73 import propose,augment
+
+def get_control():
+    # 0038's undirected label order A,B,C,a,b,c,p,q. Cost 4 on
+    # the seven G edges and pA,qa; 8 on the mark pq; 7 elsewhere.
+    cheap={(0,1),(0,2),(3,4),(3,5),(4,5),(1,4),(2,5),(0,6),(3,7)}
+    mark=edge(6,7)
+    c=[8 if j==mark else 4 if e in cheap else 7 for j,e in enumerate(E)]
+    o=exact_labels(c);verify_labels(c,o)
+    available=(6,0,2,5,4,1,7,3)
+    u=cost_of(c,available)
+    assert [o['opt'],o['force'][mark],o['avoid'][mark],u]==[38,39,38,38]
+    l0,ns,b=propose(c)
+    l1,ns,b=propose(c,mark)
+    assert b=='EXACT' and F(l1['lb'])==F(75,2)
+    lc,ns,st,n=augment(c,mark,l1)
+    tree,ts=tree_pool(c,mark,l0)
+    z=scores(c)
+    deleted=0;min_gain=1000
+    for a in map(int,BYEDGE[mark]):
+        alt=[t for t,msk in enumerate(MASKS) if not (msk>>mark)&1 and
+             (msk^MASKS[a]).bit_count()==4 and z[t]<z[a]]
+        if alt:
+            deleted+=1;min_gain=min(min_gain,max(int(z[a]-z[t]) for t in alt))
+    assert deleted==720
+    print('0038 independent 720/720 direct deletions; forced/avoiding',39,38,'forced LP',l1['lb'],'comb',st,lc['lb'],flush=True)
+    return {'scope':'historical diagnostic only; excluded from all chooser outcomes',
+            'costs':c,'edge':list(E[mark]),'U_witness':list(available),'opt':o['opt'],'forced':o['force'][mark],
+            'avoid':o['avoid'][mark],'LP_e':l1,'comb_e':lc,'comb_status':st,'comb_rounds':n,
+            'forced_tree_pool':ts,'tree_best':tree,'direct_2opt_covered':deleted,'marked_tours':len(BYEDGE[mark]),
+            'min_direct_improvement_margin':min_gain,'JV':star_rung(matrix(c),mark,'JV')[0],
+            'MAX3':star_rung(matrix(c),mark,'MAX3')[0]}
+
+if __name__=='__main__':save(Path(sys.argv[1]),get_control())

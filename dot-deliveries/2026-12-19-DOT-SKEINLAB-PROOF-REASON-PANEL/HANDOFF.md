@@ -1,0 +1,7 @@
+Status: SEALED author evidence. At the frozen 12-token budget, adding new and legacy fits gives no incremental proof gain on either development or the separate new family. Exact ladder closes 312 of 320 hard E, 0 protected hits, 0 caps. Independent team review remains separate.
+
+**SOURCE.** Private subagent q73, Max, completed generation, proof replay, chooser comparison, and packaging. Start, phase clocks, and end are in RUN.log; the frozen protocol and matrix/panel seals predate feature output. Fit processing has no exact-label or exact-TSP input; the 0070 cost-only module and separate 0068 check were read and byte-bound. No B2 held-out data, native shared build, Acer1 write, or GitHub write by q73. The whole candidate set includes O and R as controls.
+
+Lessons: Read the incumbent and relaxation limitations separately. All eight ladder misses could not be closed by any strict bound against the then-current incumbent; all nine routing-only misses cluster in the same small set of graphs with a nonoptimal incumbent. Additional fit columns did not repair that selection behavior.
+
+New ideas: For the next frozen panel, stratify genuinely optimistic forced LP points separately from incumbent-limited rows and price feature acquisition; test a cheap branch deciding whether to improve a tour or ask for a stronger proof. Require fresh family reproduction before pursuing a fitted policy.

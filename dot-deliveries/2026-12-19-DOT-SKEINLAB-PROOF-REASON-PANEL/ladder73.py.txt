@@ -1,0 +1,100 @@
+"""Phase B: run and replay every declared rung on the frozen open panel."""
+from pathlib import Path
+from time import perf_counter_ns
+from fractions import Fraction as F
+import sys
+from fixed73 import *
+from lp73 import propose, verify, augment, sep_violations, combs
+from rungs73 import ORDER, tree_pool, tree_check, star_rung, neighbors, x_best, x_rung, state_trace, prop_check, reason
+
+def finish(st,proof,ns,**rest):
+    return {'status':st,'proof':bool(proof),'ns':ns,**rest}
+
+def check_panel(path):
+    d=Path(path); cases=read(d/'CASES.json'); p=read(d/'PANEL.json')
+    if sha(d/'CASES.json')!=p['cost_sha256']:raise ValueError('case mismatch')
+    if p['schema']!='0073_v1':raise ValueError('schema')
+    expected='\n'.join(sha(d/x)+'  '+x for x in ('CASES.json','PANEL.json'))+'\n'
+    if (d/'PANEL.sha256').read_text()!=expected:raise ValueError('seal mismatch')
+    if len(cases)!=60 or cases!=make_cases():raise ValueError('case order')
+    if [v['id'] for v in cases]!=[v['id'] for v in p['cases']]:raise ValueError('open row identity')
+    return cases,p
+
+def main(path, output):
+    d=Path(path);out=Path(output); cases,p=check_panel(path)
+    if out.exists():raise FileExistsError('refusing to replace proof tape')
+    t=perf_counter_ns();neis=neighbors()
+    print('neighbors',neis[0].shape,neis[1].shape,'build_ns',perf_counter_ns()-t,flush=True)
+    t=perf_counter_ns();C,T=combs()
+    print('distinct comb rows',len(T),'build_ns',perf_counter_ns()-t,flush=True)
+    results=[]
+    attempts=0
+    for case,panel in zip(cases,p['cases']):
+        record={'id':case['id']}
+        tic=perf_counter_ns()
+        c=case['c'];mat=matrix(c); lp=panel['lp']; o=panel['oracle'];U=panel['inc']['u'];O=o['opt']
+        if cost_of(c,tuple(panel['inc']['tour']))!=U:raise ValueError('U')
+        # The common screen receipts are replayed before they seed PROP.
+        x,y,rc=verify(c,None,lp)
+        for k,(r,tree,w) in enumerate(panel['screen']):
+            z=tree_check(c,k,tree)
+            q=F(lp['lb'])+rc[k]
+            required=('RC' if q>U else 'TREE0' if z>U else '-')
+            if F(r)!=q or required!=w:raise ValueError('cheap mismatch')
+        assert panel['open']==[k for k,u in enumerate(panel['screen']) if u[-1]=='-']
+        begin=perf_counter_ns()
+        pp=state_trace(panel['screen'])
+        f,r=prop_check(panel['screen'],pp)
+        pt=perf_counter_ns()-begin
+        record['prop_trace']=pp
+        record['prop_ns']=pt
+        marks={k for k in f if k in panel['open']}
+        record['prop_marks']=sorted(marks)
+        # Label check is deliberately AFTER construction.
+        if any(o['labels'][k]!='E' for k in f) or any(o['labels'][k]!='R' for k in r):
+            raise ValueError('protected proof or false force in PROP')
+        xt=[];xb=[]
+        for nn in neis:
+            t=perf_counter_ns();xt.append(x_best(c,nn));xb.append(perf_counter_ns()-t)
+        record['x_witness']=[[[j,int(b[j])] for j in range(len(TOURS)) if int(v[b[j]])<int(v[j])]
+                             for v,b in xt]
+        rowrows=[]
+        for k in panel['open']:
+            fo=o['force'][k]; lbl=o['labels'][k]
+            ru={}
+            if attempts>=1000:
+                for g in ORDER:ru[g]=finish('CAP_PANEL',False,0)
+            else:
+                for name in ('JV','MAX3'):
+                    t=perf_counter_ns();sr,checks=star_rung(mat,k,name)
+                    ru[name]=finish('EXACT',sr is not None,perf_counter_ns()-t,check=sr,probes=checks)
+                t=perf_counter_ns(); tr,ls=tree_pool(c,k,lp);lb=tr[-1]
+                ru['TREE']=finish('EXACT',F(lb)>U,perf_counter_ns()-t,lb=lb,cert=tr,pool=ls)
+                bs,tm,st=propose(c,k)
+                ru['SEC']=finish(st,bs is not None and F(bs['lb'])>U,tm,lb=None if bs is None else bs['lb'],cert=bs)
+                cc,ct,cs,rounds=augment(c,k,bs)
+                ru['COMB']=finish(cs,cs=='EXACT' and F(cc['lb'])>U,ct+tm,added_ns=ct,lb=None if cc is None else cc['lb'],
+                                  rounds=rounds,cert=None if cc==bs else cc,same=cc==bs)
+                for idx,name in enumerate(('X2','X3')):
+                    t=perf_counter_ns(); dec=x_rung(c,k,*xt[idx],idx+2)
+                    ru[name]=finish('EXACT',dec[0]=='PROOF',perf_counter_ns()-t+xb[idx],coverage=dec)
+                ru['PROP']=finish('EXACT',k in marks,pt)
+            attempts+=1
+            hit=[g for g in ORDER if ru[g]['proof']]
+            if hit and lbl!='E':raise ValueError(f'STOP protected excluded {case["id"]} {k} {hit}')
+            all_reason={g:reason(g,ru[g],U,O,fo) for g in ORDER}
+            if any(out['status'].startswith('CAP') or out['status'].startswith('OPEN_') for out in ru.values()):
+                bad=[g for g in ORDER if ru[g]['status']!='EXACT']
+                print('UNRESOLVED',case['id'],k,bad,flush=True)
+            conclusion=('PROVED' if hit else 'INCUMBENT_CEILING' if fo<=U else
+                        'CAPPED_OR_RECONSTRUCTION' if any(x['status']!='EXACT' for x in ru.values()) else
+                        'RELAXATION_AND_EXCHANGE_LIMIT')
+            rowrows.append({'k':k,'rungs':ru,'first':hit[0] if hit else '-','reasons':all_reason,'overall':conclusion})
+        record['rows']=rowrows
+        results.append(record)
+        print(case['id'],'open',len(rowrows),'any proof',sum(r['first']!='-' for r in rowrows),'case_ns',perf_counter_ns()-tic,flush=True)
+    save(out,{'panel_sha256':sha(d/'PANEL.json'),'order':list(ORDER),'graphs':results})
+    print('ladder',sha(out),len(results),'graphs',attempts,'edges',flush=True)
+
+if __name__=='__main__':
+    main(*sys.argv[1:])

@@ -1,0 +1,201 @@
+"""Phase C: deterministic cost-only proof chooser evaluation (frozen)."""
+from collections import Counter, defaultdict
+from pathlib import Path
+from itertools import chain
+from time import perf_counter_ns
+from random import Random
+import json
+import sys
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from fixed73 import E, sha, save, read
+
+ORDER=('JV','MAX3','TREE','SEC','COMB','X2','X3','PROP')
+TOKENS=dict(zip(ORDER,(1,4,2,6,9,8,10,3)))
+BUDGETS=(8,12,18)
+CONTROLS=('cost_only','lp_only','tie_graph_only','no_fit_union')
+ARM=(*CONTROLS,'all_fits')
+SEED=7304
+
+def locked_fit(P,Y): 
+    out=[]
+    for t in range(len(ORDER)):
+        y=Y[:,t]
+        if not y.any() or y.all():
+            out.append(float(y[0]))
+        else:
+            c=RandomForestClassifier(n_estimators=64,max_depth=5,min_samples_leaf=8,random_state=SEED,n_jobs=1)
+            c.fit(P,y);out.append(c)
+    return out
+
+def prob(mm,F):
+    out=[]
+    for obj in mm:
+        out.append(np.full(len(F),obj) if isinstance(obj,float) else obj.predict_proba(F)[:,1])
+    return np.column_stack(out)
+
+def rank(p):
+    return sorted(range(len(ORDER)),key=lambda i:(-float(p[i])/TOKENS[ORDER[i]],i))
+
+def try_budget(p,truth,budget,fixed=False):
+    seq=list(range(len(ORDER))) if fixed else rank(p)
+    for j in seq:
+        order=ORDER[j]
+        amt=TOKENS[order]
+        if budget<amt:continue
+        budget-=amt
+        yield order
+        if truth[j]:return
+
+def run_chooser(di):
+    d=Path(di)
+    seal=(d/'PANEL.sha256').read_text().splitlines()
+    cost=read(d/'CASES.json');pa=read(d/'PANEL.json'); tp=read(d/'LADDER.json')
+    blockfile=read(d/'FEATURE-SCHEMA.json')
+    if not (sha(d/'CASES.json')==pa['cost_sha256']==blockfile['cost_sha256']==seal[0].split()[0]
+            and sha(d/'PANEL.json')==tp['panel_sha256']==seal[1].split()[0]):
+        raise ValueError('join bindings')
+    if tuple(tp['order'])!=ORDER:raise ValueError('rung identity')
+    cube=np.load(d/'FEATURES.npy',allow_pickle=False)
+    cube=np.nan_to_num(cube,nan=0.0)
+    if list(cube.shape)!=blockfile['shape'] or cube.shape[0:2]!=(60,len(E)):raise ValueError('feature identity')
+    feat=[];ys=[];rec=[];info=[]
+    for i,(x,p,l) in enumerate(zip(cost,pa['cases'],tp['graphs'])):
+        if x['id']!=p['id'] or p['id']!=l['id']:raise ValueError('graph order')
+        if [r['k'] for r in l['rows']]!=p['open']:raise ValueError('row order')
+        for r in l['rows']:
+            k=r['k']
+            label=p['oracle']['labels'][k]
+            labels=[r['rungs'][n]['proof'] for n in ORDER]
+            if label!='E' and any(labels):raise ValueError('STOP false exclusion')
+            feat.append(cube[i,k,:]);ys.append(labels)
+            rec.append((x['id'],x['family'],k,label,r['first']))
+            info.append((p,r))
+    X=np.asarray(feat,dtype=np.float32);Y=np.asarray(ys,dtype=np.int8)
+    names=blockfile['names']; B=blockfile['blocks']
+    feats=[B['cost'],B['lp'],B['graph'],B['cost']+B['lp']+B['graph'],list(range(len(names)))]
+    split={f:[i for i,r in enumerate(rec) if r[1]==f] for f in 'IGB'}
+    folds=[('I',split['G'],split['I']),('G',split['I'],split['G']),('B',split['I']+split['G'],split['B'])]
+    t0=perf_counter_ns()
+    scores={};fits={}
+    for target,train,test in folds:
+        arr={}; ff={}
+        for arm,cols in zip(ARM,feats):
+            Z=X[:,cols]
+            ff[arm]=locked_fit(Z[train],Y[train])
+            arr[arm]=prob(ff[arm],Z[test])
+        scores[target]=arr;fits[target]=ff
+    training_ns=perf_counter_ns()-t0
+    plan={}; counts=defaultdict(dict); raw=[]; bygraph={}
+    for target,train,test in folds:
+        for j,row in enumerate(test):
+            id,f,k,l,first=rec[row]; yr=Y[row]
+            if first!='-' and first!=ORDER[next(i for i,x in enumerate(yr) if x)]:
+                raise ValueError('first proof identity')
+            raw.append([id,k,l,first,{ar:[float(x) for x in scores[target][ar][j]] for ar in ARM}])
+            for BGT in BUDGETS:
+                passed={}
+                for ar in (*ARM,'fixed_order'):
+                    pr=scores[target].get(ar,scores[target]['cost_only'])[j]
+                    seq=list(try_budget(pr,yr,BGT,ar=='fixed_order'))
+                    hit=any(yr[ORDER.index(n)] for n in seq)
+                    if hit and l!='E':raise ValueError('STOP false chooser exclusion')
+                    plan[(target,ar,BGT,row)]=(hit,seq)
+                    passed[ar]=int(hit)
+                ceil=int(any(gg and TOKENS[rung]<=BGT for rung,gg in zip(ORDER,yr)))
+                key=(target,id,BGT)
+                g=bygraph.setdefault(key,{'E':0,'max':0,**{a:0 for a in (*ARM,'fixed_order')}})
+                g['E']+=int(l=='E');g['max']+=ceil
+                for ar,x in passed.items():g[ar]+=x
+    stats={}
+    for cohort,fa in [('I','I'),('G','G'),('dev','IG'),('B','B')]:
+        stats[cohort]={}
+        for bg in BUDGETS:
+            group=[g for (fam,id,bg0),g in bygraph.items() if fam in fa and bg==bg0]
+            sums={ar:sum(g[ar] for g in group) for ar in group[0]}
+            best=max(CONTROLS,key=lambda a:(sums[a],-CONTROLS.index(a)))
+            den=sums['E']; delta=(sums['all_fits']-sums[best])/den
+            head=(1-sums[best]/den)
+            ra=Random(7351)
+            boots=[]
+            gg={f:[g for (fam,id,bg0),g in bygraph.items() if fam==f and bg==bg0] for f in fa}
+            # Cluster resampling within each frozen family, never edge-wise.
+            for _ in range(2000):
+                j=[x for f in fa for x in ra.choices(gg[f],k=len(gg[f]))]
+                dn=sum(x['E'] for x in j)
+                if dn:
+                    v=(sum(x['all_fits'] for x in j)-max(sum(x[a] for x in j) for a in CONTROLS))/dn
+                    boots.append(v)
+            boots.sort()
+            q=[boots[int((len(boots)-1)*a)] for a in (.025,.975)]
+            stats[cohort][str(bg)]={'counts':sums,'best_control':best,'delta':delta,
+                'headroom_ratio':delta/head if head>0 else None,'paired_interval':q,
+                'gate':bool(head>0 and delta/head>=.1 and q[0]>0)}
+    attr={}
+    for target in ('I','G','B'):
+        test=split[target]; Z=X[test]; OO=Y[test]
+        rgen=np.random.default_rng(7391)
+        grouped=defaultdict(list)
+        for j,k in enumerate(test):grouped[rec[k][0]].append(j)
+        for label,cols in B.items():
+            sm=Z.copy()
+            for jj in grouped.values():
+                perm=rgen.permutation(jj)
+                sm[np.ix_(jj,cols)]=Z[np.ix_(perm,cols)]
+            pps=prob(fits[target]['all_fits'],sm)
+            hh=0
+            for p,row in zip(pps,OO,strict=True):
+                seq=list(try_budget(p,row,12))
+                hh+=int(any(row[ORDER.index(n)] for n in seq))
+            before=stats[target]['12']['counts']['all_fits']
+            attr.setdefault(target,{})[label]=[before,hh]
+    counts_scope={}
+    for target in 'IGB':
+        subset=[i for i in split[target] if rec[i][3]=='E']
+        zz=Counter()
+        first=Counter(rec[i][4] for i in subset)
+        for i in subset:
+            p,r=info[i]
+            opt=p['oracle']['opt']; f=p['oracle']['force'][r['k']]
+            zz[r['overall']]+=1
+            base=r['rungs']['SEC']
+            comb=r['rungs']['COMB']
+            zz['any_capped_or_refused']+=int(any(x['status']!='EXACT' for x in r['rungs'].values()))
+            zz['forced_opt_le_U']+=int(f<=p['inc']['u'])
+            zz['proof_non_LP_at_sec_intrinsic']+=int(r['first']!='-' and base['status']=='EXACT'
+                and evalfrac(base['lb'])<=opt)
+            zz['comb_beyond_SEC']+=int(comb['proof'] and not base['proof'])
+            zz['X2_beyond_all_bounds']+=int(r['rungs']['X2']['proof'] and not any(r['rungs'][k]['proof'] for k in ('TREE','SEC','COMB')))
+            zz['X3_beyond_all_bounds']+=int(r['rungs']['X3']['proof'] and not any(r['rungs'][k]['proof'] for k in ('TREE','SEC','COMB')))
+            zz['SEC_intrinsic_optimism']+=int(r['reasons']['SEC']=='RELAXATION_NONSTRICT_EVEN_AT_OPT')
+            zz['COMB_intrinsic_optimism']+=int(r['reasons']['COMB']=='RELAXATION_NONSTRICT_EVEN_AT_OPT')
+            zz['SEC_rescued_with_exact_incumbent']+=int(r['reasons']['SEC']=='INCUMBENT_PREVENTS_THIS_BOUND')
+        counts_scope[target]={'hard':len(subset),'first':dict(first),'reasons':dict(zz),
+                              'positive_by_rung':{g:sum(int(Y[i,j]) for i in subset) for j,g in enumerate(ORDER)},
+                              'open':len(split[target])}
+    perf={}
+    for target in 'IGB':
+        for ar in (*ARM,'fixed_order'):
+            cc={}
+            for bg in BUDGETS:
+                se=[v for (f,a,bg0,i),v in plan.items() if f==target and a==ar and bg==bg0]
+                cc[str(bg)]={'attempts':sum(len(z) for h,z in se),
+                    'tokens':sum(sum(TOKENS[k] for k in z) for h,z in se),
+                    'attempt_counts':dict(Counter(chain.from_iterable(z for h,z in se)))}
+            perf.setdefault(target,{})[ar]=cc
+    median_ns={}
+    for j,g in enumerate(ORDER):
+        times=[r['rungs'][g]['ns'] for p,r in info]
+        median_ns[g]=[int(np.median(times)),int(sum(times))]
+    save(d/'PREDICTIONS.json',raw)
+    save(d/'METRICS.json',{'panel_sha256':sha(d/'PANEL.json'),'proof_sha256':sha(d/'LADDER.json'),
+         'feature_sha256':sha(d/'FEATURES.npy'),'stats':stats,'attribution':attr,'counts':counts_scope,
+         'attempt_costs':perf,'rung_median_sum_ns':median_ns,'train_and_predict_ns':training_ns})
+    for cohort in ('I','G','dev','B'):print(cohort,stats[cohort]['12'],flush=True)
+    print('ladder',counts_scope,flush=True)
+    print('attribution',attr,flush=True)
+    print('metrics',sha(d/'METRICS.json'),'predictions',sha(d/'PREDICTIONS.json'),flush=True)
+def evalfrac(x):
+    from fractions import Fraction
+    return Fraction(x)
+if __name__=='__main__':run_chooser(sys.argv[1])

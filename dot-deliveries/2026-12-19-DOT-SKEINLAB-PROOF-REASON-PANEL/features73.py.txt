@@ -1,0 +1,114 @@
+"""Cost-only process. It has no imports, path arguments or schema for labels."""
+from itertools import combinations
+from pathlib import Path
+from hashlib import sha256
+from time import perf_counter_ns
+import json
+import sys
+import numpy as np
+from kinds70 import emit, NAMES
+
+N=8; V=tuple(range(N)); E=tuple(combinations(V,2))
+
+COST=('edge_cost','scaled_cost','two_endpoint_min','two_endpoint_mean','endpoint_minmax')
+GRAPH=('endpoint_strict_rank_lo','endpoint_strict_rank_hi','endpoint_tie_lo','endpoint_tie_hi','shared_cheaper_nbrs',
+       'mutual_top2','either_top2','cost_bucket_size','endpoint_k2nn_mean')
+OLD_FITS=('mst_path_residual','mst_path_steps','mds2_signed_residual','mds2_abs_residual','gram_positive_energy')
+
+def emit_cost(c):
+    # Shape/keys and known small integer domain protect all paths below. No
+    # imports from the exact oracle/certificate or results code are allowed.
+    if type(c) is not list or len(c)!=28 or any(type(z) is not int or not 1<=z<=64 for z in c):
+        raise ValueError('matrix input')
+    d=np.zeros((N,N),dtype=np.int64)
+    u,v=np.asarray(E,dtype=np.int64).T
+    d[u,v]=d[v,u]=c
+    median=float(np.median(c))
+    features={}
+    t=perf_counter_ns()
+    cv=[]
+    for a,b in E:
+        x=d[a,[j for j in V if j!=a]]
+        y=d[b,[j for j in V if j!=b]]
+        cv.append([d[a,b],d[a,b]/median,(x.min()+y.min())/(2*median),
+                   (x.mean()+y.mean())/(2*median),(min(x.max(),y.max()))/median])
+    features['cost']=np.asarray(cv)
+    ct=perf_counter_ns()-t
+    t=perf_counter_ns()
+    gv=[]
+    for a,b in E:
+        z=d[a,b]
+        others=[j for j in V if j not in (a,b)]
+        ra=sum(d[a,j]<z for j in others); rb=sum(d[b,j]<z for j in others)
+        ta=sum(d[a,j]==z for j in others);tb=sum(d[b,j]==z for j in others)
+        z_count=sum(x==z for x in c)
+        pa=sorted(d[a,j] for j in V if j!=a)[:2]
+        pb=sorted(d[b,j] for j in V if j!=b)[:2]
+        gv.append([min(ra,rb),max(ra,rb),min(ta,tb),max(ta,tb),sum(d[a,j]<z and d[b,j]<z for j in others),
+                   int(max(ra,rb)<2),int(min(ra,rb)<2),z_count,(sum(pa)+sum(pb))/(4*median)])
+    features['graph']=np.asarray(gv)
+    gt=perf_counter_ns()-t
+    t=perf_counter_ns()
+    a=[[] for _ in V];p=list(V)
+    def root(u):
+        while p[u]!=u:u=p[u]
+        return u
+    for i,j in sorted(E,key=lambda z:(int(d[z]),z)):
+        r,s=root(i),root(j)
+        if r!=s:
+            p[s]=r;a[i].append(j);a[j].append(i)
+    dist=np.zeros((N,N),dtype=np.int64);steps=np.zeros((N,N),dtype=np.int64)
+    for s in V:
+        q=[(s,s,0,0)]
+        for i,pre,w,k in q:
+            dist[s,i]=w;steps[s,i]=k
+            q.extend((j,i,w+d[i,j],k+1) for j in a[i] if j!=pre)
+    h=np.eye(N)-np.ones((N,N))/N
+    G=-.5*h@(d*d)@h
+    lam,Q=np.linalg.eigh(G)
+    z=Q[:,-2:]*np.sqrt(np.maximum(0,lam[-2:]))
+    fit=np.linalg.norm(z[u]-z[v],axis=1)
+    r=(fit-d[u,v])/median
+    f=np.column_stack([(dist[u,v]-d[u,v])/median,steps[u,v],r,np.abs(r),
+                       np.full(len(E),sum(np.maximum(lam,0))/max(1,float(sum(np.abs(lam)))))])
+    features['legacy_fit']=f
+    geom=perf_counter_ns()-t
+    t=perf_counter_ns();f70,meta=emit(d.tolist());tm=perf_counter_ns()-t
+    ns=list(NAMES)
+    li=[i for i,n in enumerate(ns) if str(n).startswith('w5_70__poly__')]
+    op=[i for i in range(len(ns)) if i not in li]
+    if len(li)!=11 or len(op)!=22: 
+        # Do not silently relabel novel fields if upstream schema changes.
+        raise ValueError(('unexpected 0070 family split',li,op,ns))
+    features['lp']=f70[:,li]
+    features['fits70']=f70[:,op]
+    names=[*COST,*GRAPH,*OLD_FITS,*[str(ns[i]) for i in li],*[str(ns[i]) for i in op]]
+    tdata={'cost_ns':ct,'graph_ns':gt,'legacy_fit_ns':geom,'kinds70_total_ns':tm,'kinds70':meta}
+    return features,names,tdata
+
+if __name__=='__main__':
+    src,seal,out=map(Path,sys.argv[1:])
+    b=src.read_bytes()
+    if sha256(b).hexdigest()!=seal.read_text().splitlines()[0].split()[0]:raise ValueError('unsealed cost data')
+    rows=json.loads(b)
+    if len(rows)!=60:raise ValueError('only fixed 60')
+    arrays=[];times=[];nms=None
+    for row in rows:
+        if set(row)!={'id','family','c','role'}:raise ValueError('record schema')
+        ft,nm,t=emit_cost(row['c'])
+        if nms is None:nms=nm
+        if nm!=nms:raise ValueError('feature schema')
+        a=np.column_stack(list(ft.values()))
+        if np.isinf(a).any():raise ValueError('infinite feature')
+        arrays.append(a)
+        times.append({'id':row['id'],**t})
+    values=np.stack(arrays)
+    np.save(out/'FEATURES.npy',values,allow_pickle=False)
+    blocks={};k=0
+    for t,ar in ft.items():
+        blocks[t]=list(range(k,k+ar.shape[1]));k+=ar.shape[1]
+    (out/'FEATURE-SCHEMA.json').write_text(json.dumps({'schema':'0073_matrix_only','cost_sha256':sha256(b).hexdigest(),
+        'shape':list(values.shape),'names':nms,'blocks':blocks,
+        'missing_per_col':np.isnan(values).sum(axis=(0,1)).tolist()},indent=2)+'\n')
+    (out/'FEATURE-TIMES.json').write_text(json.dumps(times,separators=(',',':'),sort_keys=True)+'\n')
+    print('features',values.shape,'per family',blocks,flush=True)

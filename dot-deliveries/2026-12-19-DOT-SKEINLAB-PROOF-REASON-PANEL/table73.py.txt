@@ -1,0 +1,60 @@
+"""Prepare compact public projections of the exact frozen tapes."""
+from collections import Counter
+from pathlib import Path
+from fractions import Fraction as F
+from fixed73 import *
+from rungs73 import ORDER
+import sys
+
+def show(d, dst):
+    d=Path(d); dst=Path(dst)
+    x=read(d/'CASES.json');p=read(d/'PANEL.json');t=read(d/'LADDER.json');met=read(d/'METRICS.json');f=read(d/'FEATURE-SCHEMA.json')
+    lines=[['case','edge','role','label','U','OPT','forced_OPT','first_proof','proof_mask','TREE_lb','SEC_lb',
+            'COMB_lb','JV_code','MAX3_code','TREE_code','SEC_code','COMB_code','X2_code','X3_code','PROP_code','all_fail_reason']]
+    case_summary=[];first=Counter();block=Counter();examples={};rounds=Counter()
+    ts_names={
+      'PROVED':'Y','INCUMBENT_CEILING':'IU','TESTED_PENALTY_POOL_NONSTRICT':'TP',
+      'RELAXATION_NONSTRICT_EVEN_AT_OPT':'RL','INCUMBENT_PREVENTS_THIS_BOUND':'IB',
+      'NO_UNIVERSAL_WITNESS':'NW','NO_FIXED_THIRD_STAR_COVERS_ALL_FIBERS':'HF',
+      'MARKED_2OPT_LOCAL_MINIMUM':'X2L','MARKED_3OPT_LOCAL_MINIMUM':'X3L',
+      'NO_DEDUCTION_AT_FIXED_POINT':'FP'
+    }
+    for row,P,G in zip(x,p['cases'],t['graphs']):
+        O=P['oracle']['opt'];U=P['inc']['u']; R=P['oracle']; cid=row['id'];fc=Counter()
+        active=len(P['open']); hard=0;closed=0
+        for rr in G['rows']:
+            k=rr['k'];a,b=E[k];lf=R['labels'][k];fu=R['force'][k]
+            reasons=rr['reasons']; ru=rr['rungs']; g=rr['first']
+            if lf=='E':
+                hard+=1;closed+=g!='-';first[g]+=1;fc[g]+=1
+                for n in ORDER:
+                    s=reasons[n]
+                    block[n,s]+=1
+                    if s not in ('PROVED','INCUMBENT_CEILING'):examples.setdefault((n,s),(cid,(a,b),U,O,fu))
+                if fu<=U: examples.setdefault(('ALL','INCUMBENT_CEILING'),(cid,(a,b),U,O,fu))
+                if g=='-': examples.setdefault(('ALL','UNPROVED'),(cid,(a,b),U,O,fu))
+                if F(ru['SEC']['lb'])<=O and fu not in [None]:
+                    examples.setdefault(('SEC','ABS_LE_OPT'),(cid,(a,b),U,O,fu))
+                if g=='COMB': examples.setdefault(('COMB','MARGINAL'),(cid,(a,b),U,O,fu))
+                if g in ('X2','X3'):examples.setdefault((g,'FIRST'),(cid,(a,b),U,O,fu))
+            rounds[ru['COMB']['rounds']]+=1
+            lines.append([cid,f'{a}{b}',row['role'],lf,U,O,fu,g,
+                          ''.join("1" if ru[n]['proof'] else "0" for n in ORDER),
+                          ru['TREE']['lb'],ru['SEC']['lb'],ru['COMB']['lb'],
+                          *[ts_names.get(reasons[n],reasons[n]) for n in ORDER],rr['overall']])
+        case_summary.append([cid,U,O,R['ties'],active,hard,closed,dict(fc)])
+    (dst/'RUNG-TAGS.tsv').write_text('\n'.join('\t'.join(map(str,w)) for w in lines)+'\n')
+    rows=[['case','U','OPT','optimal_tour_count','screen_open','hard_E','any_proof','first_proof_counts']]
+    rows.extend(case_summary)
+    (dst/'CASE-SUMMARY.tsv').write_text('\n'.join('\t'.join(map(str,w)) for w in rows)+'\n')
+    save(dst/'REASON-COUNTS.json',{'proof_mask_order':list(ORDER),'status_codes':ts_names,'first':dict(first),
+           'reasons_on_hard_E':[[*key,z] for key,z in sorted(block.items())],
+           'example_index':[[*key,*z] for key,z in sorted(examples.items())],
+           'comb_round_histogram_open':dict(rounds)})
+    print('first',dict(first))
+    print('exact reasons',dict(block))
+    print('example positions',examples)
+    print('comb rounds',dict(rounds))
+    print('incumbent not exact',[(q[0],q[1],q[2]) for q in case_summary if q[1]>q[2]])
+    print('features missing',sum(f['missing_per_col']))
+if __name__=='__main__':show(*sys.argv[1:])

@@ -1,0 +1,213 @@
+"""Historical exact local screens and small fixed eight-city rung replay."""
+from fractions import Fraction as F
+from functools import lru_cache
+from time import perf_counter_ns
+from itertools import combinations
+import importlib
+import numpy as np
+from fixed73 import E,I,M,N,V,TOURS,TEDGES,MASKS,BYEDGE,edge,cost_of,scores
+from lp73 import verify, propose, augment
+from star68 import jv, max3, stars
+from check68 import check as check_star
+
+ORDER=('JV','MAX3','TREE','SEC','COMB','X2','X3','PROP')
+TOKENS=dict(zip(ORDER,(1,4,2,6,9,8,10,3)))
+ZERO=tuple(F(0) for _ in V)
+
+def reweighted(c,p):
+    return [F(z)-p[a]-p[b] for (a,b),z in zip(E,c)]
+
+def tree_propose(c,k,root,p):
+    w=reweighted(c,p)
+    rst=[j for j,(a,b) in enumerate(E) if root in (a,b)]
+    interior=[j for j,(a,b) in enumerate(E) if root not in (a,b)]
+    rad=sorted(rst,key=lambda j:(w[j],j))
+    if k in rst:
+        chosen_rad=[k,next(j for j in rad if j!=k)]
+    else:
+        chosen_rad=rad[:2]
+    leader=list(V)
+    def find(a):
+        while a!=leader[a]:a=leader[a]
+        return a
+    chosen=[]
+    choose_order=((k,) if k in interior else ()) + tuple(sorted(interior,key=lambda j:(w[j],j)))
+    for j in choose_order:
+        a,b=E[j];a,b=find(a),find(b)
+        if a!=b:
+            chosen.append(j)
+            leader[a]=b
+        if len(chosen)==N-2:break
+    if len(chosen)!=N-2:raise AssertionError('no spanning tree in complete support')
+    value=sum(w[j] for j in chosen+chosen_rad)+2*sum(p)
+    return [root,[str(x) for x in p],sorted(chosen+chosen_rad),str(value)]
+
+def tree_check(c,k,cert):
+    root,p,indices,lb=cert
+    if type(root) is not int or root not in V or len(p)!=N or len(indices)!=N or len(set(indices))!=N or k not in indices:
+        raise ValueError('tree identities')
+    if any(type(i) is not int or not 0<=i<M for i in indices):raise ValueError('tree edge index')
+    p=list(map(F,p));w=reweighted(c,p)
+    branches=[j for j in indices if root in E[j]]
+    inner=[j for j in indices if root not in E[j]]
+    if len(branches)!=2 or len(inner)!=N-2:raise ValueError('root degree')
+    unused_root=[w[j] for j in range(M) if root in E[j] and j not in branches]
+    if any(w[j]>min(unused_root) for j in branches if j!=k):raise ValueError('root choice')
+    adjacency={a:[] for a in V if a!=root}
+    for i in inner:
+        a,b=E[i];adjacency[a].append((b,i));adjacency[b].append((a,i))
+    source=next(iter(adjacency));front=[source];seen={source}
+    for a in front:
+        for b,i in adjacency[a]:
+            if b not in seen:
+                seen.add(b);front.append(b)
+    if len(seen)!=N-1:raise ValueError('spanning')
+    # Cycle property in the contracted MST when a non-root edge is forced.
+    for j,(a,b) in enumerate(E):
+        if root in (a,b) or j in inner:continue
+        queue=[(a,None,None)]
+        for x,reached,limit in queue:
+            if x==b:
+                if limit is not None and w[j]<limit:raise ValueError('MST path exchange')
+                break
+            for y,i in adjacency[x]:
+                if y==reached:continue
+                nxt=limit if i==k else (w[i] if limit is None else max(limit,w[i]))
+                queue.append((y,x,nxt))
+        else:raise ValueError('disconnected path')
+    value=sum(w[j] for j in indices)+2*sum(p)
+    if value!=F(lb):raise ValueError('tree value')
+    return value
+
+def cheap(c,inc,base):
+    x,y,rc=verify(c,None,base)
+    u=inc['u']
+    if cost_of(c,tuple(inc['tour']))!=u:raise ValueError('incumbent mismatch')
+    table=[]
+    for k in range(M):
+        v=F(base['lb'])+rc[k]
+        tc=tree_propose(c,k,0,ZERO)
+        t=tree_check(c,k,tc)
+        why=('RC' if v>u else 'TREE0' if t>u else '-')
+        table.append([str(v),tc,why])
+    return table
+
+def tree_pool(c,k,base):
+    x,y,r=verify(c,None,base)
+    pool=sorted(set([ZERO,tuple(y),tuple(v/2 for v in y)]))
+    certs=[tree_propose(c,k,root,p) for p in pool for root in V]
+    # The winning bound plus each exact candidate value is auditable by the
+    # lexicographic fixed pool; unknown alternate potentials are never ruled out.
+    best=max(certs,key=lambda rec:F(rec[-1]))
+    checked=[tree_check(c,k,rec) for rec in certs]
+    if max(checked)!=F(best[-1]):raise AssertionError('tree pool max')
+    return best,[str(v) for v in checked]
+
+def star_rung(d,k,kind):
+    a,b=E[k]
+    got,probes=(jv if kind=='JV' else max3)(d,a,b)
+    if got is None:return None,probes
+    r,v=got
+    v2=check_star(N,(a,b),r,stars(d,a,b,r),v,kind)
+    if v2!=v:raise AssertionError('independent star check')
+    return [r,v],probes
+
+def neighbors():
+    x=[[] for _ in TOURS];y=[[] for _ in TOURS]
+    for i,f in enumerate(MASKS):
+        for j in range(i):
+            d=(f^MASKS[j]).bit_count()
+            if d==4:
+                x[i].append(j);x[j].append(i)
+            if 4<=d<=6:
+                y[i].append(j);y[j].append(i)
+    return [np.asarray([sorted(q) for q in p],dtype=np.int64) for p in (x,y)]
+
+def x_best(c,NEI):
+    v=scores(c); a=v[NEI].argmin(axis=1)
+    b=NEI[np.arange(len(TOURS)),a]
+    return v,b
+
+def x_rung(c,k,v,b,kmax):
+    j=BYEDGE[k]
+    gaps=v[j]-v[b[j]]
+    ii=int(gaps.argmin())
+    a=int(j[ii]); goal=int(b[a]); g=int(gaps[ii])
+    if g>0:
+        for a in map(int,j):
+            bb=int(b[a])
+            if not 2 <= (MASKS[a]^MASKS[bb]).bit_count()//2 <= kmax or cost_of(c,TOURS[bb])>=cost_of(c,TOURS[a]):
+                raise ValueError('exchange checker refused')
+        return ['PROOF',g,int(len(j))]
+    # A specific marked local minimum is the exact failing coverage branch.
+    if not (MASKS[a]>>k)&1 or cost_of(c,TOURS[goal])<cost_of(c,TOURS[a]):raise ValueError('negative exchange branch')
+    return ['LOCAL_MIN',a,g]
+
+def state_trace(screen):
+    forb={k for k,row in enumerate(screen) if row[-1]!='-'}
+    req=set()
+    trace=[]
+    while True:
+        found=False
+        for a in V:
+            live={j for j,e in enumerate(E) if a in e and j not in forb}
+            forced=live & req
+            if len(live)<2 or len(forced)>2:raise ValueError('prop contradiction')
+            if len(live)==2 and live-req:
+                z=min(live-req);req.add(z);trace.append(['REQ2',z,a]);found=True;break
+            if len(forced)==2 and live-forced:
+                z=min(live-forced);forb.add(z);trace.append(['DROP2',z,a]);found=True;break
+        if found:continue
+        f_adj={a:[] for a in V}
+        for j in req:
+            a,b=E[j];f_adj[a].append(b);f_adj[b].append(a)
+        for a,b in E:
+            k=edge(a,b)
+            if k in forb or k in req or len(f_adj[a])!=1 or len(f_adj[b])!=1:continue
+            path=[a]
+            while len(f_adj[path[-1]])-(len(path)>1)>0:
+                others=[x for x in f_adj[path[-1]] if len(path)<2 or x!=path[-2]]
+                if not others:break
+                if any(x in path for x in others):raise ValueError('cycle entering path')
+                path.append(others[0])
+            if path[-1]==b and len(path)<N:
+                forb.add(k);trace.append(['PATH',k,path]);found=True;break
+        if not found:return trace
+
+def prop_check(screen,tape):
+    removed={i for i,v in enumerate(screen) if v[-1]!='-'}
+    forced=set();live=set(range(M))-removed
+    for kind,k,a in tape:
+        if k not in live or k in forced:raise ValueError('inactive prop')
+        if kind in ('REQ2','DROP2'):
+            z={i for i in live if a in E[i]}
+            if a not in E[k]:raise ValueError('prop reference')
+            if kind=='REQ2':
+                if len(z)!=2:raise ValueError('prop degree')
+                forced.add(k)
+            else:
+                if len(z & forced)!=2:raise ValueError('prop degree')
+                live.remove(k);removed.add(k)
+        elif kind=='PATH':
+            if not 3<=len(a)<N or len(set(a))!=len(a) or E[k]!=tuple(sorted((a[0],a[-1]))):
+                raise ValueError('prop path')
+            if not all(edge(x,y) in forced for x,y in zip(a,a[1:])):raise ValueError('prop unforced path')
+            live.remove(k);removed.add(k)
+        else: raise ValueError('prop kind')
+    return sorted(removed),sorted(forced)
+
+def reason(rung,outcome,u,opt,fo):
+    if outcome['proof']:return 'PROVED'
+    info=outcome['status']
+    if info.startswith('CAP') or info.startswith('OPEN_'):return info
+    if rung in ('TREE','SEC','COMB'):
+        l=F(outcome['lb'])
+        if fo<=u:return 'INCUMBENT_CEILING'
+        if rung=='TREE':
+            return 'TESTED_PENALTY_POOL_NONSTRICT'
+        if l<=opt:return 'RELAXATION_NONSTRICT_EVEN_AT_OPT'
+        if l<=u:return 'INCUMBENT_PREVENTS_THIS_BOUND'
+        raise ValueError('strict checked lower bound cannot miss')
+    return {'JV':'NO_UNIVERSAL_WITNESS','MAX3':'NO_FIXED_THIRD_STAR_COVERS_ALL_FIBERS',
+            'X2':'MARKED_2OPT_LOCAL_MINIMUM','X3':'MARKED_3OPT_LOCAL_MINIMUM',
+            'PROP':'NO_DEDUCTION_AT_FIXED_POINT'}[rung]

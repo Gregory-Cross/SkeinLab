@@ -1,0 +1,59 @@
+{
+  "0068": {
+    "commit": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+    "folder": "SAFE-LOCAL-RULE",
+    "files": [
+      {
+        "name": "star68.py.txt",
+        "gitblob": "5c032f51a858f199bb136dc0b9250124cb128089",
+        "sha256": "1d793b09cc7d436bf34f7faa5dadcfa8c384862c52aa2b1e835593900c84921d"
+      },
+      {
+        "name": "check68.py.txt",
+        "gitblob": "9699120d777f65fd3c4764dce1fe2aec045cacdc",
+        "sha256": "270dfa8ce8eb37a1819fa2a2be7427b9ef5628e5e022399f7a1b76ce6b1b0afb"
+      }
+    ]
+  },
+  "0070": {
+    "commit": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+    "folder": "NEW-KINDS-1",
+    "files": [
+      {
+        "name": "postimage/kinds70.py.txt",
+        "gitblob": "bd3ade780f307f6683047e8ea4bc3249431a8ff9",
+        "sha256": "e2606d4e26ab46765be9f736fe9d16697912efc6b9a7c65d62b460fd48aa857a"
+      }
+    ]
+  },
+  "0069": {
+    "commit": "2c7ba457a57a5cb5d3c59b174c0ba50880b81a92",
+    "folder": "OWNER-EXPLAINER",
+    "files": [
+      {
+        "name": "EXPLAINER.md",
+        "gitblob": "e93059a1b02f1fed430f09b64e09229a02e11e01"
+      }
+    ]
+  },
+  "0033": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "folder": "B2-ROUND-2",
+    "files": [
+      {
+        "name": "REPORT.md",
+        "gitblob": "30ac7495848c2703efd27c46753652ac4fd3ad1d"
+      }
+    ]
+  },
+  "0038": {
+    "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+    "folder": "TWO-OPT-LP",
+    "files": [
+      {
+        "name": "REPORT.md",
+        "gitblob": "9df3fcf900f68fd7f8553ac47b629797774cba93"
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+"""Independent tape/scoring audit; no floating optimizer called."""
+from pathlib import Path
+from collections import Counter 
+import ast
+import copy
+import sys
+from fractions import Fraction as F
+from fixed73 import *
+from lp73 import verify, sep_violations
+from rungs73 import ORDER, TOKENS, prop_check, tree_check, tree_pool
+import check68
+
+def try_reject(thunk,label):
+    try:thunk()
+    except (ValueError,ArithmeticError,IndexError):return label
+    raise ValueError('unexpectedly accepted mutation: '+label)
+
+def require(cond,msg):
+    if not cond:raise ValueError(msg)
+
+def audit(d):
+    d=Path(d)
+    cases=read(d/'CASES.json')
+    panel=read(d/'PANEL.json')
+    tape=read(d/'LADDER.json')
+    met=read(d/'METRICS.json')
+    preds=read(d/'PREDICTIONS.json')
+    require(tape['panel_sha256']==met['panel_sha256']==sha(d/'PANEL.json'),'identity')
+    require(met['proof_sha256']==sha(d/'LADDER.json') and met['feature_sha256']==sha(d/'FEATURES.npy'),'metrics binding')
+    order=tuple(tape['order']); require(order==ORDER,'order')
+    arm=('cost_only','lp_only','tie_graph_only','no_fit_union','all_fits','fixed_order')
+    sums={}
+    counts=Counter()
+    scored=[]
+    ctrl=[]
+    ix=0
+    for c0,P,G in zip(cases,panel['cases'],tape['graphs'],strict=True):
+        c=c0['c'];fam=c0['family'];oid=P['oracle'];mat=matrix(c);v=scores(c)
+        require(c0['id']==P['id']==G['id'],'row graph identity')
+        verify_labels(c,oid)
+        U=P['inc']['u'];O=oid['opt']
+        require(cost_of(c,tuple(P['inc']['tour']))==U,'not actual incumbent')
+        verify(c,None,P['lp'])
+        ps,qq=prop_check(P['screen'],G['prop_trace'])
+        prop_positive=set(ps)&set(P['open'])
+        require(prop_positive==set(G['prop_marks']),'PROP tape')
+        for g in G['x_witness']:
+            require(len({a for a,b in g})==len(g),'unique witness key')
+        W=[dict(g) for g in G['x_witness']]
+        for row in G['rows']:
+            rr=row['rungs'];k=row['k'];a,b=E[k];lbl=oid['labels'][k]
+            recomputed={}
+            for n,criterion in (('JV',check68.criterion_jv),('MAX3',check68.criterion_max)):
+                margins=[]
+                for z in V:
+                    if z in (a,b):continue
+                    view=[mat[u] for u in (a,b,z)]
+                    margins.append(criterion(N,(a,b),z,view))
+                p=max(margins)>0
+                recomputed[n]=p
+                if p:
+                    z,g=rr[n]['check']
+                    require(check68.check(N,(a,b),z,[mat[u] for u in (a,b,z)],g,n)>0,'star')
+                elif rr[n]['check'] is not None:raise ValueError('false star witness')
+            mt,struct=tree_pool(c,k,P['lp'])
+            require(struct==rr['TREE']['pool'] and tree_check(c,k,rr['TREE']['cert'])==F(mt[-1]),'tree pool')
+            recomputed['TREE']=F(mt[-1])>U
+            ss=rr['SEC']['cert']
+            if ss is not None:verify(c,k,ss)
+            recomputed['SEC']=rr['SEC']['status']=='EXACT' and F(ss['lb'])>U
+            co=ss if rr['COMB']['same'] else rr['COMB']['cert']
+            if co is not None:verify(c,k,co,True)
+            if rr['COMB']['status']=='EXACT':require(not sep_violations(co)[0],'comb incomplete')
+            recomputed['COMB']=rr['COMB']['status']=='EXACT' and F(co['lb'])>U
+            for j,n in enumerate(('X2','X3')):
+                good=rr[n]['proof']
+                if good:
+                    for f in map(int,BYEDGE[k]):
+                        require(f in W[j],'untreated tour')
+                        bidx=W[j][f]
+                        require(2<=(MASKS[f]^MASKS[bidx]).bit_count()//2<=2+j and
+                                cost_of(c,TOURS[bidx])<cost_of(c,TOURS[f]),'exchange')
+                else:
+                    f=rr[n]['coverage'][1]
+                    require((MASKS[f]>>k)&1,'unmarked local-min witness')
+                    require(not any(4<=(m^MASKS[f]).bit_count()<=4+2*j and v[t]<v[f]
+                                    for t,m in enumerate(MASKS)),'local minimum not exact')
+                recomputed[n]=good
+            recomputed['PROP']=k in prop_positive
+            require(all(recomputed[x]==rr[x]['proof'] for x in order),'different proof decisions')
+            require(all(oid['labels'][k]=='E' for v0 in recomputed.values() if v0),'protected exclusion')
+            require(row['first']==next((q for q in order if recomputed[q]),'-'),'first mismatch')
+            assert len(row['reasons'])==len(order)
+            pp=preds[ix];ix+=1
+            require(pp[:4]==[c0['id'],k,lbl,row['first']],'precision tape key')
+            codes=[]
+            for n in order:counts[n]+=int(recomputed[n])
+            for budget in (8,12,18):
+                gg=sums.setdefault((fam,str(budget)),Counter())
+                gg['E']+=lbl=='E'
+                gg['max']+=any(recomputed[n] and TOKENS[n]<=budget for n in order)
+                for akey in arm:
+                    if akey=='fixed_order':cur=order
+                    else:
+                        p=pp[-1][akey]
+                        cur=tuple(g for j,g in sorted(enumerate(order),key=lambda t:(-p[t[0]]/TOKENS[t[1]],t[0])))
+                    remaining=budget;done=False
+                    for g in cur:
+                        if TOKENS[g]>remaining:continue
+                        remaining-=TOKENS[g]
+                        if recomputed[g]:
+                            done=True;break
+                    gg[akey]+=done
+            if not ctrl and ss:
+                ctrl.extend([
+                try_reject(lambda: verify(c,k,{**ss,'lb':str(F(ss['lb'])+1)}),'overstated LP bound'),
+                try_reject(lambda: verify(c,k,{**ss,'u':[[0,"1"]]}),'wrong LP sign'),
+                try_reject(lambda: verify(c,k,{**ss,'x':[[i,z] for i,z in ss['x'] if i!=k]}),'remove forced coordinate'),
+                try_reject(lambda: verify(c,k,{**ss,'comb':[-1]}),'invalid comb row identity'),
+                try_reject(lambda: tree_check(c,k,[0,['0']*N,[k]*N,'0']),'repeated tree edge'),
+                try_reject(lambda: prop_check(P['screen'],[['PATH',k,list(E[k])]]),'invalid closure path')])
+            counts['open']+=1
+    require(ix==len(preds),'extra prediction rows')
+    for (fam,bg),r in sums.items():
+        require(dict(r)==met['stats'][fam][bg]['counts'],'budget reconstruction')
+    f=Path(__file__).with_name('features73.py')
+    source=ast.parse(f.read_text())
+    mod=[n.module for n in ast.walk(source) if isinstance(n,ast.ImportFrom)]
+    require(not set(mod)&{'fixed73','lp73','grade73','rungs73','ladder73'},'feature layer import barrier')
+    require(len(ctrl)==6,'refusal coverage')
+    print('VERIFIED',dict(counts), 'all budget histories agree; refusals',ctrl,'cost-only import boundary passed',flush=True)
+
+if __name__=='__main__':audit(sys.argv[1])

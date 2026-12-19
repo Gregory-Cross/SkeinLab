@@ -1,0 +1,160 @@
+"""Fixed eight-city subtour / comb requests to HiGHS; exact replay outside it."""
+from fractions import Fraction as F
+from itertools import combinations
+from math import lcm
+from time import perf_counter_ns
+import numpy as np
+from scipy.optimize import linprog
+from scipy.sparse import csr_matrix, vstack
+from fixed73 import E, M, N, V, TARRAY
+
+ALL=(1<<N)-1
+D=np.asarray([[int(i in e) for e in E] for i in V],dtype=np.int64)
+SHORES=tuple(range(2,ALL,2))
+CUT=np.asarray([[((s>>a)^(s>>b))&1 for a,b in E] for s in SHORES],dtype=np.int64)
+CUTSQUARE={s:CUT[i] for i,s in enumerate(SHORES)}
+cut=lambda s: CUTSQUARE[s if not s&1 else ALL^s]
+COMBS=None
+TEMPLATES=None
+ROWB={}
+
+def combs():
+    global COMBS,TEMPLATES
+    if COMBS is not None: return COMBS,TEMPLATES
+    table={}
+    for h in SHORES:
+        if min(h.bit_count(),N-h.bit_count())<3: continue
+        ts=[s for s in range(1,ALL) if s&h and s&(ALL^h)]
+        for i,t1 in enumerate(ts):
+            for j in range(i+1,len(ts)):
+                t2=ts[j]
+                if t1&t2:continue
+                a=cut(h)+cut(t1)+cut(t2)
+                for t3 in ts[j+1:]:
+                    if (t1|t2)&t3: continue
+                    row=tuple(int(w) for w in (a+cut(t3)))
+                    table.setdefault(row,(h,t1,t2,t3))
+    COMBS=np.asarray(list(table),dtype=np.int64)
+    TEMPLATES=tuple(table.values())
+    return COMBS,TEMPLATES
+
+def encode(v):
+    return str(v)
+
+def put(v):
+    return [[i,encode(x)] for i,x in enumerate(v) if x]
+
+def take(rows,n):
+    z=[F(0)]*n;s=set()
+    for i,v in rows:
+        if type(i) is not int or not 0<=i<n or i in s: raise ValueError('sparse index')
+        s.add(i)
+        z[i]=F(v)
+    return z
+
+def mdl(mark,xrows):
+    q=() if mark is None else (mark,)
+    key=(q,tuple(xrows))
+    if key in ROWB: return ROWB[key]
+    A=D if mark is None else np.vstack((D,np.eye(M,dtype=np.int64)[mark]))
+    b=np.array([2]*N+([1] if q else []),dtype=np.int64)
+    if xrows:
+        C,T=combs()
+        Z=np.concatenate((CUT,C[np.asarray(xrows,dtype=np.int64)]),axis=0)
+    else:
+        Z=CUT
+    rhs=np.array([2]*len(CUT)+[10]*len(xrows),dtype=np.int64)
+    obj=(A,b,Z,rhs)
+    if len(ROWB)<2500:ROWB[key]=obj
+    return obj
+
+def corr(xs):
+    return [F(float(x)).limit_denominator(65536) for x in xs]
+
+def verify(c,mark,record,check_comb_targets=False):
+    xx=record['comb']
+    if type(xx) is not list or len(set(xx))!=len(xx) or any(type(i) is not int for i in xx):
+        raise ValueError('comb identity')
+    if xx:
+        C,T=combs()
+        if any(not 0<=i<len(T) for i in xx):raise ValueError('bad comb index')
+        if check_comb_targets:
+            for ci in xx:
+                h,*t=T[ci]
+                if len(t)!=3 or any(not((s&h) and (s&(ALL^h))) for s in t) or any(a&b for a,b in combinations(t,2)): raise ValueError('invalid 3 tooth')
+                if int(C[ci][TARRAY].sum(axis=1).min())<10: raise ValueError('cut fails a literal tour')
+    A,b,Z,rhs=mdl(mark,xx)
+    x=take(record['x'],M); y=take(record['y'],len(b)); u=take(record['u'],M); z=take(record['z'],len(rhs))
+    if any(w<0 or w>1 for w in x) or any(w>0 for w in u) or any(w<0 for w in z):
+        raise ValueError('LP sign or box error')
+    d=lcm(*(w.denominator for w in x))
+    if d*32>=1<<62:raise ValueError('LP exact arithmetic outside bound')
+    k=np.asarray([int(w*d) for w in x],dtype=np.int64)
+    if (A@k!=b*d).any() or (Z@k<rhs*d).any():raise ValueError('primal constraints')
+    # Use Python Fractions for exact dual column constraints.
+    cols=list(u)
+    for i,yi in enumerate(y):
+        if yi:
+            for j in np.nonzero(A[i])[0]: cols[j]+=yi
+    for i,zi in enumerate(z):
+        if zi:
+            for j in np.nonzero(Z[i])[0]: cols[j]+=int(Z[i,j])*zi
+    rc=[F(cj)-p for cj,p in zip(c,cols)]
+    if min(rc)<0:raise ValueError('dual constraint')
+    value=sum(w*cj for w,cj in zip(x,c))
+    dual=sum(yi*int(bi) for yi,bi in zip(y,b))+sum(zi*int(ri) for zi,ri in zip(z,rhs))+sum(u)
+    if dual!=value or F(record['lb'])!=value:raise ValueError('duality or objective')
+    return x,y,rc
+
+def propose(c,mark=None,xx=()):
+    A,b,Z,rhs=mdl(mark,xx)
+    reasons=[]
+    start=perf_counter_ns()
+    for method in ('highs-ds','highs-ipm'):
+        p=linprog(np.array(c,dtype=np.float64),A_ub=csr_matrix(-Z),b_ub=-rhs,
+                  A_eq=csr_matrix(A),b_eq=b,bounds=(0,1),method=method,
+                  options={'time_limit':2.0})
+        if not p.success:
+            reasons.append(f'{method}:{p.status}')
+            continue
+        x=corr(p.x); y=corr(p.eqlin.marginals); u=corr(p.upper.marginals); z=[-v for v in corr(p.ineqlin.marginals)]
+        cert={'comb':list(xx),'lb':encode(sum(w*cj for w,cj in zip(x,c))),
+              'x':put(x),'y':put(y),'z':put(z),'u':put(u)}
+        try:
+            verify(c,mark,cert)
+        except ValueError as err:
+            reasons.append(method+':'+str(err));continue
+        return cert,perf_counter_ns()-start,'EXACT'
+    return None,perf_counter_ns()-start,'OPEN_RECONSTRUCTION:'+','.join(reasons)
+
+def sep_violations(cert):
+    C,T=combs()
+    x=take(cert['x'],M)
+    d=lcm(*(w.denominator for w in x))
+    if d*32>=1<<62:raise ValueError('overflow')
+    k=np.asarray([int(w*d) for w in x],dtype=np.int64)
+    val=C@k
+    return [int(i) for i in np.flatnonzero(val<10*d)],val
+
+def augment(c,mark,base):
+    t=perf_counter_ns()
+    if base is None:
+        return None,0,'OPEN_BASE',0
+    x=base; tried=0
+    for j in range(17):
+        v,sl=sep_violations(x)
+        if not v:
+            # This also makes the current restricted optimum the true optimum
+            # over every valid 3-tooth row on this fixed eight-city graph.
+            verify(c,mark,x,True)
+            return x,perf_counter_ns()-t,'EXACT',tried
+        if j==16:
+            return x,perf_counter_ns()-t,'CAP_COMB',tried
+        seen=set(x['comb'])
+        vv=sorted((int(sl[i]),i) for i in v if i not in seen)[:16]
+        if not vv:raise AssertionError('violated active cut')
+        x2,tm,status=propose(c,mark,x['comb']+[i for _,i in vv])
+        tried+=1
+        if x2 is None:return x,perf_counter_ns()-t,status,tried
+        x=x2
+    raise AssertionError('unreachable')

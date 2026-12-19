@@ -1,0 +1,168 @@
+Card 0073 clock ledger (UTC); Python 3.12.16; NumPy 2.3.5; SciPy 1.17.0; scikit-learn 1.8.0
+WORK_START 2026-12-19T22:15:15.450116198Z
+FREEZE_CLOCK 2026-12-19T22:15:15.453602984Z
+PANEL_START 2026-12-19T22:17:27.759138855Z
+I00 opt 80 u 80 open 17 hard_E 6 label_ns 26005191 base_lp_ns 8092914 case_ns 45511680
+I01 opt 75 u 75 open 12 hard_E 4 label_ns 31353645 base_lp_ns 8677841 case_ns 51317390
+I02 opt 77 u 78 open 18 hard_E 10 label_ns 32458727 base_lp_ns 6490970 case_ns 48830126
+I03 opt 78 u 78 open 18 hard_E 10 label_ns 27759857 base_lp_ns 6715204 case_ns 44871845
+I04 opt 81 u 81 open 16 hard_E 1 label_ns 28759149 base_lp_ns 13405749 case_ns 53215228
+I05 opt 75 u 75 open 14 hard_E 4 label_ns 37922283 base_lp_ns 9307697 case_ns 57273913
+I06 opt 70 u 70 open 14 hard_E 4 label_ns 27373405 base_lp_ns 5527069 case_ns 41199156
+I07 opt 82 u 82 open 19 hard_E 9 label_ns 28931778 base_lp_ns 8598074 case_ns 52008441
+I08 opt 74 u 74 open 11 hard_E 3 label_ns 27491309 base_lp_ns 7279582 case_ns 41268455
+I09 opt 71 u 71 open 13 hard_E 5 label_ns 32996653 base_lp_ns 4762056 case_ns 48766490
+I10 opt 73 u 73 open 14 hard_E 2 label_ns 27108358 base_lp_ns 5701944 case_ns 41358354
+I11 opt 79 u 79 open 18 hard_E 10 label_ns 26502660 base_lp_ns 7401712 case_ns 44135136
+I12 opt 70 u 70 open 12 hard_E 4 label_ns 28434455 base_lp_ns 5102947 case_ns 43900777
+I13 opt 81 u 81 open 14 hard_E 6 label_ns 25208270 base_lp_ns 6046194 case_ns 39688901
+I14 opt 71 u 71 open 9 hard_E 1 label_ns 27123242 base_lp_ns 5217594 case_ns 44234526
+I15 opt 77 u 77 open 14 hard_E 6 label_ns 27382186 base_lp_ns 6720193 case_ns 42877542
+I16 opt 77 u 77 open 18 hard_E 6 label_ns 29157045 base_lp_ns 4980089 case_ns 44007251
+I17 opt 80 u 80 open 15 hard_E 5 label_ns 25418806 base_lp_ns 6597268 case_ns 39431871
+I18 opt 76 u 76 open 13 hard_E 5 label_ns 27820819 base_lp_ns 4787615 case_ns 42113737
+I19 opt 74 u 74 open 17 hard_E 7 label_ns 24442758 base_lp_ns 5548596 case_ns 38608386
+G00 opt 38 u 38 open 18 hard_E 10 label_ns 27505737 base_lp_ns 6680605 case_ns 45513384
+G01 opt 44 u 44 open 21 hard_E 0 label_ns 26271471 base_lp_ns 9091986 case_ns 42891294
+G02 opt 44 u 44 open 21 hard_E 11 label_ns 28908059 base_lp_ns 24674760 case_ns 62048411
+G03 opt 46 u 48 open 24 hard_E 12 label_ns 26054370 base_lp_ns 7919204 case_ns 43385293
+G04 opt 42 u 42 open 18 hard_E 8 label_ns 29283619 base_lp_ns 6599366 case_ns 43359826
+G05 opt 46 u 46 open 18 hard_E 5 label_ns 27320225 base_lp_ns 5201442 case_ns 42188099
+G06 opt 44 u 44 open 17 hard_E 9 label_ns 29577231 base_lp_ns 4703534 case_ns 44896640
+G07 opt 40 u 40 open 25 hard_E 8 label_ns 32994113 base_lp_ns 8016425 case_ns 50778050
+G08 opt 40 u 40 open 19 hard_E 11 label_ns 27371863 base_lp_ns 5403490 case_ns 43432998
+G09 opt 36 u 36 open 18 hard_E 3 label_ns 28321582 base_lp_ns 10819601 case_ns 48201181
+G10 opt 44 u 44 open 15 hard_E 7 label_ns 26362618 base_lp_ns 5087836 case_ns 39992556
+G11 opt 44 u 44 open 16 hard_E 8 label_ns 28372624 base_lp_ns 6319692 case_ns 43161472
+G12 opt 46 u 46 open 21 hard_E 8 label_ns 25091251 base_lp_ns 7237161 case_ns 42054256
+G13 opt 44 u 44 open 21 hard_E 6 label_ns 26176672 base_lp_ns 6956694 case_ns 41672493
+G14 opt 40 u 40 open 17 hard_E 9 label_ns 28259843 base_lp_ns 6551235 case_ns 43072469
+G15 opt 44 u 44 open 14 hard_E 6 label_ns 24772648 base_lp_ns 5932851 case_ns 41379123
+G16 opt 44 u 44 open 19 hard_E 6 label_ns 28330359 base_lp_ns 6253830 case_ns 44026115
+G17 opt 42 u 42 open 21 hard_E 9 label_ns 30031136 base_lp_ns 7283797 case_ns 50581228
+G18 opt 42 u 42 open 15 hard_E 7 label_ns 26065437 base_lp_ns 5754212 case_ns 40435082
+G19 opt 44 u 44 open 17 hard_E 5 label_ns 28748932 base_lp_ns 5635918 case_ns 42933357
+B00 opt 73 u 74 open 16 hard_E 6 label_ns 27467315 base_lp_ns 7359070 case_ns 43055457
+B01 opt 72 u 72 open 12 hard_E 4 label_ns 26231910 base_lp_ns 4493439 case_ns 38994675
+B02 opt 66 u 66 open 10 hard_E 2 label_ns 26529598 base_lp_ns 5576986 case_ns 40548280
+B03 opt 69 u 69 open 13 hard_E 5 label_ns 26124329 base_lp_ns 5237729 case_ns 39218195
+B04 opt 71 u 71 open 17 hard_E 6 label_ns 27308864 base_lp_ns 6471785 case_ns 40523457
+B05 opt 75 u 75 open 13 hard_E 3 label_ns 27117003 base_lp_ns 6456099 case_ns 39804662
+B06 opt 73 u 73 open 13 hard_E 1 label_ns 28014483 base_lp_ns 4684248 case_ns 42598160
+B07 opt 73 u 73 open 14 hard_E 1 label_ns 25165791 base_lp_ns 5211823 case_ns 39754593
+B08 opt 71 u 71 open 11 hard_E 3 label_ns 28037497 base_lp_ns 5724326 case_ns 41259865
+B09 opt 72 u 72 open 13 hard_E 0 label_ns 27552599 base_lp_ns 6347954 case_ns 40216229
+B10 opt 72 u 72 open 13 hard_E 5 label_ns 29371996 base_lp_ns 6397846 case_ns 45812336
+B11 opt 66 u 66 open 12 hard_E 4 label_ns 26339692 base_lp_ns 5447137 case_ns 39688832
+B12 opt 73 u 73 open 11 hard_E 1 label_ns 24655052 base_lp_ns 5354046 case_ns 37470387
+B13 opt 73 u 73 open 11 hard_E 3 label_ns 27446580 base_lp_ns 4805624 case_ns 40900114
+B14 opt 73 u 73 open 15 hard_E 4 label_ns 25647970 base_lp_ns 5494414 case_ns 41165314
+B15 opt 68 u 68 open 9 hard_E 1 label_ns 26169986 base_lp_ns 5619917 case_ns 40492019
+B16 opt 75 u 75 open 16 hard_E 4 label_ns 25203082 base_lp_ns 6225243 case_ns 39798805
+B17 opt 72 u 72 open 13 hard_E 5 label_ns 25091532 base_lp_ns 6696597 case_ns 39645881
+B18 opt 72 u 72 open 13 hard_E 5 label_ns 27522211 base_lp_ns 5730658 case_ns 42684170
+B19 opt 73 u 73 open 15 hard_E 1 label_ns 27589236 base_lp_ns 4211292 case_ns 40532693
+PANEL_SEALED graphs 60 open 931 sha c0fa73c23764d167546336baee5312d2c1cf20e295374a928f8c11b101bc8845
+PANEL_END 2026-12-19T22:17:31.198730382Z
+2026-12-19T22:18:21.092692104Z LADDER_START
+neighbors (2520, 20) (2520, 116) build_ns 304526976
+distinct comb rows 42840 build_ns 803491092
+I00 open 17 any proof 6 case_ns 221180482
+I01 open 12 any proof 4 case_ns 162444366
+I02 open 18 any proof 10 case_ns 280953261
+I03 open 18 any proof 10 case_ns 252308232
+I04 open 16 any proof 1 case_ns 161297008
+I05 open 14 any proof 4 case_ns 171837748
+I06 open 14 any proof 4 case_ns 134128541
+I07 open 19 any proof 9 case_ns 236995030
+I08 open 11 any proof 3 case_ns 135767280
+I09 open 13 any proof 5 case_ns 161417115
+I10 open 14 any proof 2 case_ns 151743256
+I11 open 18 any proof 10 case_ns 226816388
+I12 open 12 any proof 4 case_ns 159410481
+I13 open 14 any proof 6 case_ns 152906278
+I14 open 9 any proof 1 case_ns 91140444
+I15 open 14 any proof 6 case_ns 218478447
+I16 open 18 any proof 6 case_ns 240116818
+I17 open 15 any proof 5 case_ns 205634745
+I18 open 13 any proof 5 case_ns 138329142
+I19 open 17 any proof 7 case_ns 206736734
+G00 open 18 any proof 10 case_ns 244293938
+G01 open 21 any proof 0 case_ns 242505244
+G02 open 21 any proof 11 case_ns 322670192
+G03 open 24 any proof 8 case_ns 306449592
+G04 open 18 any proof 8 case_ns 237546660
+G05 open 18 any proof 5 case_ns 209349402
+G06 open 17 any proof 9 case_ns 196329132
+G07 open 25 any proof 8 case_ns 338280758
+G08 open 19 any proof 11 case_ns 250034309
+G09 open 18 any proof 3 case_ns 225973006
+G10 open 15 any proof 7 case_ns 212254237
+G11 open 16 any proof 8 case_ns 186617161
+G12 open 21 any proof 8 case_ns 280151580
+G13 open 21 any proof 6 case_ns 269372930
+G14 open 17 any proof 9 case_ns 223646672
+G15 open 14 any proof 6 case_ns 179680169
+G16 open 19 any proof 6 case_ns 239728929
+G17 open 21 any proof 9 case_ns 266629693
+G18 open 15 any proof 7 case_ns 206270508
+G19 open 17 any proof 5 case_ns 212151010
+B00 open 16 any proof 2 case_ns 177839338
+B01 open 12 any proof 4 case_ns 136901573
+B02 open 10 any proof 2 case_ns 107142106
+B03 open 13 any proof 5 case_ns 240668264
+B04 open 17 any proof 6 case_ns 235766522
+B05 open 13 any proof 3 case_ns 149985268
+B06 open 13 any proof 1 case_ns 140333858
+B07 open 14 any proof 1 case_ns 145476591
+B08 open 11 any proof 3 case_ns 136872376
+B09 open 13 any proof 0 case_ns 127240257
+B10 open 13 any proof 5 case_ns 134034440
+B11 open 12 any proof 4 case_ns 146783558
+B12 open 11 any proof 1 case_ns 115366762
+B13 open 11 any proof 3 case_ns 111043694
+B14 open 15 any proof 4 case_ns 195265500
+B15 open 9 any proof 1 case_ns 100125545
+B16 open 16 any proof 4 case_ns 190969377
+B17 open 13 any proof 5 case_ns 261619003
+B18 open 13 any proof 5 case_ns 198281784
+B19 open 15 any proof 1 case_ns 181537453
+ladder 51b5b99822a9c7d803a36ea107ec9769ae286feba569fc0acfa42d53f2662960 60 graphs 931 edges
+LADDER_TAPE 2026-12-19T22:18:34.670322499Z
+2026-12-19T22:18:21.094875379Z FEATURE_START
+  File "features73.py", line 72
+    f=np.column_stack(((dist[u,v]-d[u,v])/median,steps[u,v],r,np.abs(r),
+                     ^
+SyntaxError: '(' was never closed
+FEATURE_FIXED_START 2026-12-19T22:19:11.892904744Z
+features (60, 28, 52) per family {'cost': [0, 1, 2, 3, 4], 'graph': [5, 6, 7, 8, 9, 10, 11, 12, 13], 'legacy_fit': [14, 15, 16, 17, 18], 'lp': [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], 'fits70': [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]}
+FEATURE_END 2026-12-19T22:19:12.866007158Z
+Pre-output feature failure above was parser syntax; corrected delimiters and matched the pinned NAMES namespace before any feature values. The panel, ladder, models and gate were unchanged.
+GRADE_START 2026-12-19T22:19:31.298308555Z
+I {'counts': {'E': 108, 'max': 108, 'cost_only': 104, 'lp_only': 104, 'tie_graph_only': 104, 'no_fit_union': 104, 'all_fits': 104, 'fixed_order': 20}, 'best_control': 'cost_only', 'delta': 0.0, 'headroom_ratio': 0.0, 'paired_interval': [0.0, 0.0], 'gate': False}
+G {'counts': {'E': 148, 'max': 144, 'cost_only': 140, 'lp_only': 141, 'tie_graph_only': 141, 'no_fit_union': 141, 'all_fits': 141, 'fixed_order': 62}, 'best_control': 'lp_only', 'delta': 0.0, 'headroom_ratio': 0.0, 'paired_interval': [0.0, 0.0], 'gate': False}
+dev {'counts': {'E': 256, 'max': 252, 'cost_only': 244, 'lp_only': 245, 'tie_graph_only': 245, 'no_fit_union': 245, 'all_fits': 245, 'fixed_order': 82}, 'best_control': 'lp_only', 'delta': 0.0, 'headroom_ratio': 0.0, 'paired_interval': [0.0, 0.0], 'gate': False}
+B {'counts': {'E': 64, 'max': 60, 'cost_only': 58, 'lp_only': 58, 'tie_graph_only': 58, 'no_fit_union': 58, 'all_fits': 58, 'fixed_order': 25}, 'best_control': 'cost_only', 'delta': 0.0, 'headroom_ratio': 0.0, 'paired_interval': [0.0, 0.0], 'gate': False}
+ladder {'I': {'hard': 108, 'first': {'SEC': 88, 'TREE': 13, 'X2': 3, 'COMB': 1, 'JV': 3}, 'reasons': {'PROVED': 108, 'any_capped_or_refused': 0, 'forced_opt_le_U': 3, 'proof_non_LP_at_sec_intrinsic': 0, 'comb_beyond_SEC': 1, 'X2_beyond_all_bounds': 3, 'X3_beyond_all_bounds': 3, 'SEC_intrinsic_optimism': 0, 'COMB_intrinsic_optimism': 0, 'SEC_rescued_with_exact_incumbent': 1}, 'positive_by_rung': {'JV': 3, 'MAX3': 3, 'TREE': 14, 'SEC': 104, 'COMB': 105, 'X2': 39, 'X3': 96, 'PROP': 8}, 'open': 296}, 'G': {'hard': 148, 'first': {'MAX3': 13, 'SEC': 80, 'TREE': 44, '-': 4, 'X3': 2, 'X2': 1, 'JV': 4}, 'reasons': {'PROVED': 144, 'any_capped_or_refused': 0, 'forced_opt_le_U': 7, 'proof_non_LP_at_sec_intrinsic': 0, 'comb_beyond_SEC': 0, 'X2_beyond_all_bounds': 1, 'X3_beyond_all_bounds': 3, 'SEC_intrinsic_optimism': 0, 'COMB_intrinsic_optimism': 0, 'SEC_rescued_with_exact_incumbent': 0, 'INCUMBENT_CEILING': 4}, 'positive_by_rung': {'JV': 4, 'MAX3': 17, 'TREE': 52, 'SEC': 141, 'COMB': 141, 'X2': 63, 'X3': 130, 'PROP': 3}, 'open': 375}, 'B': {'hard': 64, 'first': {'-': 4, 'X2': 1, 'X3': 1, 'TREE': 20, 'SEC': 38}, 'reasons': {'INCUMBENT_CEILING': 4, 'any_capped_or_refused': 0, 'forced_opt_le_U': 6, 'proof_non_LP_at_sec_intrinsic': 0, 'comb_beyond_SEC': 0, 'X2_beyond_all_bounds': 1, 'X3_beyond_all_bounds': 2, 'SEC_intrinsic_optimism': 0, 'COMB_intrinsic_optimism': 0, 'SEC_rescued_with_exact_incumbent': 0, 'PROVED': 60}, 'positive_by_rung': {'JV': 0, 'MAX3': 0, 'TREE': 20, 'SEC': 58, 'COMB': 58, 'X2': 25, 'X3': 53, 'PROP': 7}, 'open': 260}}
+attribution {'I': {'cost': [104, 104], 'graph': [104, 104], 'legacy_fit': [104, 104], 'lp': [104, 73], 'fits70': [104, 104]}, 'G': {'cost': [141, 141], 'graph': [141, 141], 'legacy_fit': [141, 141], 'lp': [141, 136], 'fits70': [141, 141]}, 'B': {'cost': [58, 58], 'graph': [58, 58], 'legacy_fit': [58, 58], 'lp': [58, 55], 'fits70': [58, 58]}}
+metrics d262d7ff239fecf5a1538e666787c3113f17b8c14f69d45645e68e4a2ab8b00c predictions c4bc1d12caa944d609d2cb3204341666a9da7ae7174be8c2ff84bbb6447580e5
+GRADE_END 2026-12-19T22:19:44.372687980Z
+AUDIT_START 2026-12-19T22:19:58.028254116Z
+VERIFIED {'JV': 7, 'MAX3': 20, 'TREE': 86, 'SEC': 303, 'COMB': 304, 'X2': 127, 'X3': 279, 'PROP': 18, 'open': 931} all budget histories agree; refusals ['overstated LP bound', 'wrong LP sign', 'remove forced coordinate', 'invalid comb row identity', 'repeated tree edge', 'invalid closure path'] cost-only import boundary passed
+AUDIT_END 2026-12-19T22:20:09.226188761Z
+CONTROL_START 2026-12-19T22:21:18.683125057Z
+0038 independent 720/720 direct deletions; forced/avoiding 39 38 forced LP 75/2 comb EXACT 39
+CONTROL_END 2026-12-19T22:21:20.335809403Z
+REPEAT_START 2026-12-19T22:21:58.868185332Z
+features (60, 28, 52) per family {'cost': [0, 1, 2, 3, 4], 'graph': [5, 6, 7, 8, 9, 10, 11, 12, 13], 'legacy_fit': [14, 15, 16, 17, 18], 'lp': [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], 'fits70': [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]}
+FEATURES.npy identical 5ead7892c3d938589e678b89858654764a9eed94112dcc7d2df07924c10ce469
+PREDICTIONS.json identical c4bc1d12caa944d609d2cb3204341666a9da7ae7174be8c2ff84bbb6447580e5
+Traceback (most recent call last):
+AssertionError: LADDER.json
+Initial repeat projection accidentally retained fields literally named ns; normalization fixed below, using the same captured files. No rerun or alternative data selection.
+FEATURES.npy identical 5ead7892c3d938589e678b89858654764a9eed94112dcc7d2df07924c10ce469
+PREDICTIONS.json identical c4bc1d12caa944d609d2cb3204341666a9da7ae7174be8c2ff84bbb6447580e5
+LADDER.json all non-timing decisions identical a439b540a696456890d88b1eb94448b1ae2570842f9bad4a4bbfccf081099596
+METRICS.json all non-timing decisions identical ce336a233bcefae47da7d8e9849ac05b7edec7d6b3850c1fd8f5a4bd8b43709a
+REPEAT_CLOCK_BY_OUTPUT 2026-12-19T22:22:32.134330338Z
+WORK_END 2026-12-19T22:24:01.208970383Z

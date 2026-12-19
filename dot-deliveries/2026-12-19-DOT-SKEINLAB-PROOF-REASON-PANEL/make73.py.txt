@@ -1,0 +1,36 @@
+"""Phase A: freeze exact labels and open cohort before any fit measurement."""
+from pathlib import Path
+from time import perf_counter_ns
+from fixed73 import *
+from lp73 import propose, verify
+from rungs73 import cheap
+
+def main(dst):
+    out=Path(dst)
+    if any((out/i).exists() for i in ('CASES.json','PANEL.json','PANEL.sha256')):
+        raise FileExistsError('refusing to replace frozen files')
+    t=perf_counter_ns()
+    cases=make_cases();save(out/'CASES.json',cases)
+    outrec=[]
+    for row in cases:
+        since=perf_counter_ns();c=row['c']
+        t=perf_counter_ns();opt=exact_labels(c);verify_labels(c,opt);labelmt=perf_counter_ns()-t
+        inc=incumbent(c)
+        base,elapsed,st=propose(c)
+        if st!='EXACT':raise ValueError(('base LP unverified',row['id'],st))
+        screen=cheap(c,inc,base)
+        if any(r[-1]!='-' and o!='E' for r,o in zip(screen,opt['labels'])):raise ValueError('protected screen hit')
+        op=[k for k,s in enumerate(screen) if s[-1]=='-']
+        record={'id':row['id'],'oracle':opt,'inc':inc,'lp':base,'screen':screen,'open':op}
+        outrec.append(record)
+        print(row['id'],'opt',opt['opt'],'u',inc['u'],'open',len(op),'hard_E',sum(opt['labels'][i]=='E' for i in op),
+              'label_ns',labelmt,'base_lp_ns',elapsed,'case_ns',perf_counter_ns()-since,flush=True)
+    count=sum(len(r['open']) for r in outrec)
+    if count>1000: print('CAP panel proof rows beyond 1000',count,flush=True)
+    save(out/'PANEL.json',{'schema':'0073_v1','cost_sha256':sha(out/'CASES.json'),'cases':outrec})
+    (out/'PANEL.sha256').write_text('\n'.join(sha(out/x)+'  '+x for x in ('CASES.json','PANEL.json'))+'\n')
+    print('PANEL_SEALED','graphs',len(outrec),'open',count,'sha',sha(out/'PANEL.json'),flush=True)
+
+if __name__=='__main__':
+    import sys
+    main(sys.argv[1])

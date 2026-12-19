@@ -1,0 +1,137 @@
+"""Frozen eight-city family and exact finite representation; no outcomes read."""
+from itertools import combinations, permutations
+from pathlib import Path
+from random import Random
+import hashlib
+import json
+import numpy as np
+
+N=8
+V=tuple(range(N))
+E=tuple(combinations(V,2))
+I={e:i for i,e in enumerate(E)}
+M=len(E)
+
+def edge(a,b):
+    return I[min(a,b),max(a,b)]
+
+def matrix(c):
+    if type(c) is not list or len(c)!=M or any(type(z) is not int or not 1<=z<=64 for z in c):
+        raise ValueError('matrix input bounds')
+    d=[[0]*N for _ in V]
+    for (a,b),z in zip(E,c): d[a][b]=d[b][a]=z
+    return d
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def canon(x):
+    return (json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)+'\n').encode()
+
+def save(path,value):
+    Path(path).write_bytes(canon(value))
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+def make_cases():
+    cases=[]
+    grid=tuple((x,y) for x in range(6) for y in range(6))
+    for fam,seed in [('I',731013),('G',731037),('B',731081)]:
+        rng=Random(seed)
+        for j in range(20):
+            if fam=='I':
+                c=[8+rng.randrange(8) for _ in E]
+            elif fam=='G':
+                p=rng.sample(grid,N)
+                c=[3+abs(p[a][0]-p[b][0])+abs(p[a][1]-p[b][1]) for a,b in E]
+            else:
+                # Fresh held-back block family. Membership is randomized;
+                # costs are 8..15, so every triangle is strict.
+                group=[0]*4+[1]*4
+                rng.shuffle(group)
+                c=[8+4*(group[a]==group[b])+rng.randrange(4) for a,b in E]
+            d=matrix(c)
+            assert all(d[a][b]<d[a][x]+d[x][b] for a,b in E for x in V if x not in (a,b))
+            cases.append({'id':f'{fam}{j:02d}','family':fam,'role':'new' if fam=='B' else 'development','c':c})
+    assert len({tuple(x['c']) for x in cases})==60
+    return cases
+
+def locations(order):
+    if not (len(order)==N and set(order)==set(V)):
+        raise ValueError('not exactly one complete tour')
+    return tuple(edge(a,b) for a,b in zip(order,order[1:]+order[:1]))
+
+def cost_of(c,order):
+    return sum(c[k] for k in locations(order))
+
+TOURS=tuple((0,)+p for p in permutations(V[1:]) if p[0]<p[-1])
+TEDGES=tuple(locations(p) for p in TOURS)
+TARRAY=np.asarray(TEDGES,dtype=np.int64)
+MASKS=tuple(sum(1<<k for k in es) for es in TEDGES)
+BYEDGE=tuple(np.asarray([j for j,es in enumerate(TEDGES) if k in es],dtype=np.int64) for k in range(M))
+assert len(TOURS)==2520 and {len(x) for x in BYEDGE}=={720}
+
+def scores(c):
+    # Int64 sums exactly: every input cost <=64, every tour has eight edges.
+    return np.asarray(c,dtype=np.int64)[TARRAY].sum(axis=1)
+
+def exact_labels(c):
+    v=scores(c); opt=int(v.min())
+    force=[int(v[js].min()) for js in BYEDGE]
+    avoid=[min(int(t) for j,t in enumerate(v) if not ((MASKS[j]>>k)&1)) for k in range(M)]
+    deg=[('E' if f>opt else 'R' if a>opt else 'O') for f,a in zip(force,avoid)]
+    return {'opt':opt,'ties':int((v==opt).sum()),'force':force,'avoid':avoid,'labels':deg}
+
+def hk(c,forbid=None):
+    # Independent edge-forbidden subset path recurrence on cities 1..7.
+    d=matrix(c)
+    if forbid is not None:
+        a,b=E[forbid];d[a][b]=d[b][a]=4096
+    size=1<<(N-1); z=[[4096]*N for _ in range(size)]
+    for j in V[1:]:
+        z[1<<(j-1)][j]=d[0][j]
+    for s in range(1,size):
+        for j in V[1:]:
+            bit=1<<(j-1)
+            if not s&bit or s==bit: continue
+            rem=s^bit
+            z[s][j]=min(z[rem][k]+d[k][j] for k in V[1:] if rem&(1<<(k-1)))
+    return z,min(z[-1][j]+d[j][0] for j in V[1:])
+
+def verify_labels(c, oracle):
+    z,opt=hk(c)
+    if opt!=oracle['opt']: raise AssertionError('ordinary optimum')
+    full=(1<<(N-1))-1
+    for i,(a,b) in enumerate(E):
+        if a==0:
+            f=z[full][b]+c[i]
+        else:
+            bit_a,bit_b=1<<(a-1),1<<(b-1)
+            f=min(z[s][a]+c[i]+z[full^s][b] for s in range(1,full) if s&bit_a and not s&bit_b)
+        avoid=hk(c,i)[1]
+        if (f,avoid)!=(oracle['force'][i],oracle['avoid'][i]): raise AssertionError(('conditional',i,f,avoid))
+        lbl=('E' if f>opt else 'R' if avoid>opt else 'O')
+        if lbl!=oracle['labels'][i]: raise AssertionError('label')
+    return M
+
+def incumbent(c):
+    d=matrix(c)
+    tries=[]
+    for a in (0,2,4,6):
+        p=[a];todo=set(V)-{a}
+        while todo:
+            b=min(todo,key=lambda x:(d[p[-1]][x],x))
+            todo.remove(b);p.append(b)
+        opts=[]
+        for i in range(N-1):
+            for j in range(i+2,N):
+                if i==0 and j==N-1: continue
+                q=tuple(p[:i+1]+p[i+1:j+1][::-1]+p[j+1:])
+                opts.append((cost_of(c,q),q))
+        cand=min(opts)
+        opts.append((cost_of(c,tuple(p)),tuple(p)))
+        # Only a strict improvement; ties leave the original proposal.
+        tries.append(cand if cand[0]<opts[-1][0] else opts[-1])
+    u,t=min(tries)
+    return {'u':u,'tour':list(t),'initial_tries':[z[0] for z in tries]}
