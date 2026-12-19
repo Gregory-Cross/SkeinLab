@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0038-two-opt-lp",
+  "head": "4860e4d650c31fb4b6d933124545caed54433b4e",
+  "status": "SEALED",
+  "summary": "Refuted at the minimum n=6: forced LP 47, OPT 48, forced tour 49; all 38 archived random X3 controls replayed.",
+  "done_at": "2026-12-19T13:24:37.5018352Z"
+}
