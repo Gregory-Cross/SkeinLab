@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0033-b2-round-2",
+  "head": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+  "status": "SEALED",
+  "summary": "96/100 firings certified; typed replay had zero protected firings; boundary joins proved 229 beyond propagation.",
+  "done_at": "2026-12-19T11:11:12Z"
+}
