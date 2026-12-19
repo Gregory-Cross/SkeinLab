@@ -1,0 +1,105 @@
+"""Independent exact-label and pinned-score replay of all full-gate kills."""
+from collections import Counter
+from datetime import datetime,timezone
+from fractions import Fraction
+from importlib.machinery import SourceFileLoader
+from importlib.util import spec_from_loader,module_from_spec
+from math import lcm
+from pathlib import Path
+import json
+import sys
+from emit_locked36 import LockedProposal
+
+HERE=Path(__file__).resolve().parent
+SRC=HERE.parent/"controls"/"logs"
+FIXED={(a,q):f for a,q,f in [
+    ("base","any-02","BASE-POTENTIAL-AUDIT.jsonl"),
+    ("base","multi-03","BASE-POTENTIAL-AUDIT.jsonl"),
+    ("expanded","multi-01","NUMERIC-01-AUDIT.jsonl"),
+    ("expanded","multi-07","NUMERIC-07-AUDIT.jsonl"),
+]}
+
+def require(ok,error):
+    if not ok:raise ValueError(error)
+
+def checked_fixed(arm,q,f):
+    rows=[row for l in (SRC/f).open(encoding="utf-8") if "edge" in (row:=json.loads(l))]
+    if f.startswith("BASE-"): rows=[a for a in rows if a["rule"]==q]
+    require(len(rows)==1,"fixed proof row ambiguous")
+    r=rows[0]
+    scores=r.get("exact_scores",r.get("scores"))
+    G=r.get("potential",r.get("p"))
+    return dict(base_costs=r["base"], target=r["edge"], potential=G, case=r["case"],
+                shifted_costs=r["shifted"], scores=scores, n=r["n"],
+                original_potential=G, label=1, source=f)
+
+def load_panel():
+    x=SourceFileLoader("_fixed_panel36",str(HERE/"build_panels36.py.txt"))
+    s=spec_from_loader("_fixed_panel36",x)
+    m=module_from_spec(s);x.exec_module(m)
+    return m
+
+def check(m,P,r,key,w):
+    n=w["n"]; c=w["base_costs"]; E=m.undirected(n)
+    require(m.original_id(n,c)==w["case"],"error in original-case identity")
+    p=[Fraction(x) for x in w["potential"]]
+    y=[Fraction(w0)+p[u]+p[v] for (u,v),w0 in zip(E,c,strict=True)]
+    require(len(p)==n and min(y)>=0 and y==[Fraction(a) for a in w["shifted_costs"]],"potential transport mismatch")
+    e=E.index(tuple(w["target"]))
+    old=m.label(n,c)
+    new=m.label(n,y)
+    require(new[0]-old[0]==2*sum(p) and new[1:]==old[1:],"exact label transport mismatch")
+    require(new[-1][e]==w["label"] and new[-1][e] in (1,2),"not a protected edge")
+    d=lcm(*(a.denominator for a in y))
+    D=[int(d*a) for a in y]
+    V,_=P.proposal(n,D,[key])
+    scores=[X[e] for X in V[key]]
+    fires=all(z!=-32768 and (z>=a["cut"] if a["op"]==">=" else z<=a["cut"])
+              for z,a in zip(scores,r["atoms"],strict=True))
+    return {"case":w["case"],"target":w["target"],"label":new[-1][e],
+            "min_original_cost":str(old[0]),"min_shifted_cost":str(new[0]),
+            "all_optima":new[1],"optima_with_edge":new[2][e],
+            "integerization_factor":d,"pinned_scores":scores,"submitted_exact_scores":w["scores"],
+            "score_concordance":scores==w["scores"],"pinned_fire":fires,
+            "source":w.get("source","generic-full-prelock-gate")}
+
+if __name__=="__main__":
+    require((HERE.parent/"FREEZE_OK").exists(),"needs freeze")
+    t=lambda:datetime.now(timezone.utc).isoformat()
+    root=Path(sys.argv[1])
+    arm=sys.argv[2]
+    print(json.dumps({"start_utc":t(),"arm":arm}),file=sys.stderr)
+    try:
+        P=LockedProposal()
+        m=load_panel()
+        tr=Counter()
+        q0=json.loads((root/"prelock-candidates.json").read_text())
+        X=json.loads((root/"orbit"/"RESULTS.json").read_text())
+        Z=json.loads((root/"prelock-dispositions.json").read_text())
+        canon=lambda r:json.dumps(r["atoms"],sort_keys=True,separators=(",",":"))
+        fixed={canon(P.pools[(arm,q)]):(q,p) for (a,q),p in FIXED.items() if a==arm}
+        output={}
+        for k,r in q0.items():
+            tag=Z[k]["outcome"]
+            if k in X["refuted"]:
+                w=X["refuted"][k]
+            elif canon(r) in fixed:
+                name,p=fixed[canon(r)]
+                w=checked_fixed(arm,name,p)
+            else:
+                tr[tag]+=1
+                continue
+            key=(arm,k)
+            P.pools[key]=r
+            evidence=check(m,P,r,key,w)
+            if evidence["pinned_fire"] and evidence["score_concordance"]:
+                state="exact-killed"
+            else:
+                state="refusal-pinned-discrepancy"
+            require(tag!="finite-clear","contradiction: admitted candidate had an exact witness")
+            tr[state]+=1
+            output[k]={"prior_prelock_status":tag,"rechecked":state,"witness":evidence}
+        require(sum(tr.values())==len(q0),"reconciliation enumeration mismatch")
+        print(json.dumps({"arm":arm,"outcomes":tr,"rechecks":output},sort_keys=True,indent=2))
+    finally:
+        print(json.dumps({"end_utc":t(),"arm":arm}),file=sys.stderr)

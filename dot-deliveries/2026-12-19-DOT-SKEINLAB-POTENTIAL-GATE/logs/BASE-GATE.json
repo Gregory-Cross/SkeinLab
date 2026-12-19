@@ -1,0 +1,141 @@
+{
+  "arm": "base",
+  "start_utc": "2026-12-19T12:04:31.208243+00:00",
+  "end_utc": "2026-12-19T12:04:33.507321+00:00",
+  "totals": {
+    "multi-01": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-02": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-03": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-04": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-05": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-06": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-07": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-08": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "any-02": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    }
+  },
+  "modes": {
+    "multi-01": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-02": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-03": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-04": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-05": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-06": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-07": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-08": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "any-02": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    }
+  },
+  "refuted": {},
+  "baseline_varies": {},
+  "baseline_has_data": {},
+  "exact_baseline_abstentions": {
+    "multi-01": [],
+    "multi-02": [],
+    "multi-03": [],
+    "multi-04": [],
+    "multi-05": [],
+    "multi-06": [],
+    "multi-07": [],
+    "multi-08": [],
+    "any-02": []
+  },
+  "classification": "unsupported is unresolved; a finite non-hit is not proof"
+}

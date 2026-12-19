@@ -1,0 +1,55 @@
+{
+  "start_utc": "2026-12-19T12:20:50.325559+00:00",
+  "end_utc": "2026-12-19T12:20:52.120179+00:00",
+  "status": "pass",
+  "replayed": {
+    "base": {
+      "candidate_population": 126,
+      "counts": {
+        "unresolved": 126
+      },
+      "selected": {
+        "any": {
+          "coverage": 0,
+          "rules": 0,
+          "ids": []
+        },
+        "multi": {
+          "coverage": 0,
+          "rules": 0,
+          "ids": []
+        }
+      },
+      "exact_gated_sha256": "0f8e62c389b81e4293cc4a0946d5560704adcb3b2641c4f02ffde518930f8853"
+    },
+    "expanded": {
+      "candidate_population": 101,
+      "counts": {
+        "finite-clear": 41,
+        "exact-killed": 14,
+        "unresolved": 46
+      },
+      "selected": {
+        "any": {
+          "coverage": 128,
+          "rules": 3,
+          "ids": [
+            "candidate-001",
+            "candidate-005",
+            "candidate-021"
+          ]
+        },
+        "multi": {
+          "coverage": 128,
+          "rules": 3,
+          "ids": [
+            "candidate-020",
+            "candidate-005",
+            "candidate-021"
+          ]
+        }
+      },
+      "exact_gated_sha256": "599dd36fcf61c9feba64dc63c8d3eed85ef760fbe9050edbe300dd47227e9bfe"
+    }
+  }
+}

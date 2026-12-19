@@ -1,0 +1,10 @@
+START 2026-12-19T12:05:55.249622822Z
+PASS: 6 structural refusals, each on 1,460 original cases (8,760 rule-case rows); all valid shifts within n<=9; 3 proof-check refusal controls
+multi-01 {'cut': 2503, 'left': ['c18__curvature__degree_max', 'self'], 'op': '>=', 'right': ['c19__halin19__wheel_graph_opt_tour', 'self']} 0 1460
+multi-02 {'cut': 1319, 'left': ['c18__curvature__knn_edge', 'cheapest_2_partner_all'], 'op': '>='} 0 1460
+multi-04 {'cut': 2503, 'left': ['c18__curvature__degree_max', 'self'], 'op': '>=', 'right': ['c19__halin19__wheel_graph_opt_tour', 'self']} 0 1460
+multi-05 {'cut': 3549, 'left': ['c18__curvature__degree_max', 'both_end_exists'], 'op': '>=', 'right': ['c19__halin19__wheel_graph_opt_tour', 'self']} 0 1460
+multi-06 {'cut': 1319, 'left': ['c18__curvature__knn_edge', 'cheapest_2_partner_all'], 'op': '>='} 0 1460
+multi-08 {'cut': 1319, 'left': ['c18__curvature__knn_edge', 'cheapest_2_partner_all'], 'op': '>='} 0 1460
+END 2026-12-19T12:05:55.327935954Z
+PASS

@@ -1,0 +1,35 @@
+"""Check the exact tree column for the already fixed multi-07 counterexample."""
+import json
+from pathlib import Path
+import sys
+
+from controls36 import dense,need,ordinals,pack,raw_columns,stamp
+from audit_exact36 import exact_ordinals
+from tree_cert36 import certify
+
+
+def run(fixed, out):
+    start=stamp()
+    a=[x for s in fixed.read_text().splitlines() if (x:=json.loads(s)).get("rule")=="multi-07"]
+    need(len(a)==1,"missing fixed multi-07 control")
+    r=a[0];D=dense(r["n"],r["costs"])
+    v,cert=certify(D)
+    k="c17__additive_tree__nj_nnls_rank_shift_min"
+    native=ordinals(raw_columns(D,[k])[k])
+    exact=exact_ordinals(v)
+    need(exact==native,"exact NJ/NNLS fit ordinal differs from pinned native emitter")
+    out.write(pack(dict(case=r["tested_cost_id"],start_utc=start,end_utc=stamp(),exact_ordinal=list(exact),
+                        actual_pinned_ordinal=list(native),exact_nnls_certificate=cert)))
+
+
+if __name__=="__main__":
+    a,b=(Path(s) for s in sys.argv[1:])
+    with b.open("x",encoding="utf8") as f:
+        begin=stamp()
+        try:
+            run(a,f)
+        except BaseException as error:
+            f.write(pack(dict(kind="run",start_utc=begin,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=begin,end_utc=stamp(),result="pass")))

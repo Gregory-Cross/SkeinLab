@@ -1,0 +1,22 @@
+{
+  "T0_complete_tapes": {
+    "X.npy": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "bench.npz": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+    "context.npz": "b5a5ecf49b1480427ead814b227f8badbad765616ba0fde58fc4ec57702f6347"
+  },
+  "feature_tapes": {
+    "t5a/private/dev_features.npy": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+    "t5b/features5b.npy": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1"
+  },
+  "postimage_sha256": {
+    "t5a/emitter.py": "48b15c36002ed9745bd826945985453e26cce45027d8703bb17be826269b935c",
+    "t5a/feature_metadata.json": "d2569e66b84da5de01d6e3875ec1c1d08e0ca142bad1e84cae1a43e8e8d33e64",
+    "t5a/run.py": "70ee78f5744696b7588b0fa8a2d5f796cc43e1c69c1e58351a73e3735aea2c59",
+    "t5b/check5b.py": "7fff2d75217882c21533b7a13132cc5fdea596db1ce45c1985967d37c167ab20",
+    "t5b/emission_only.py": "a35816d479d5061c64660cc4be33bb5f12b7613531bbb93e800fc42e7b388cd0",
+    "t5b/emit5b.py": "67c45ab011bd9be16c011838d6966d98507705688164c79d00ec0b760ce005fa",
+    "t5b/features5b-metadata.json": "da4e95640ef59bb541526be727ff42ad6277ec3fb46d9b5ac77b534eccd0796d",
+    "t5b/run5b.py": "b3221a55d78114a3f13730cefb8c70cb6b1db17267f93c6c359257f6a94b418c"
+  },
+  "source_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46"
+}

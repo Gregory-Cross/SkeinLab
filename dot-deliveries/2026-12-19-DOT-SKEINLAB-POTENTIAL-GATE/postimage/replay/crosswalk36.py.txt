@@ -1,0 +1,107 @@
+"""Canonical atom identity: original 22 fixed outcomes versus full generic gate."""
+from collections import Counter
+from datetime import datetime,timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+def need(yes,message):
+    if not yes: raise ValueError(message)
+
+def load(path):
+    return json.loads(path.read_text())
+
+def fingerprint(r):
+    return sha256(json.dumps(r["atoms"],sort_keys=True,separators=(",",":")).encode("ascii")).hexdigest()
+
+def crosswalk(root, full):
+    scopes=load(root/"out"/"LOCKED-RECONCILIATION.json")["profile"]
+    out={}
+    total=Counter()
+    for arm,ob in scopes.items():
+        prior=load(root/"replay"/"legacy"/(arm+"-rules-frozen.json"))
+        generic=full/("lock-"+arm)
+        strategy="serial"
+        if arm=="expanded" and (full/"lock-expanded-shards"/"prelock-dispositions.json").is_file():
+            generic=full/"lock-expanded-shards"
+            strategy="four-worker-case-shards"
+        tested=load(generic/"prelock-candidates.json")
+        path=generic/"prelock-dispositions.json"
+        complete=path.is_file()
+        if complete:
+            report=load(path)
+            recheck=load(generic/"independent-full-kill-check.json")
+            gate_lock=load(generic/"rules-frozen.json")
+            new_controls={m:{r["potential_gate_id"] for r in gate_lock["locked_"+m+"_rules"]}
+                          for m in ("any","multi")}
+            checkpoint=None
+        else:
+            report=None
+            cp=full/("checkpoint-"+arm+"-final")/"CHECKPOINT.json"
+            if not cp.is_file():
+                cp=full/("checkpoint-"+arm)/"CHECKPOINT.json"
+            checkpoint=load(cp)
+            gate_lock=None
+            new_controls=None
+            recheck={"rechecks":{cid : {"rechecked":("exact-killed-in-prefix" if item["exact_and_original_agree"]
+                                                      else "refusal-pinned-discrepancy")}
+                                 for cid,item in checkpoint["rules"].items()}}
+        inv={}
+        for k,v in tested.items():
+            h=fingerprint(v)
+            need(h not in inv,"duplicate canonical prelock hypothesis")
+            inv[h]=k
+        orig={}
+        seen=set()
+        named_sources={
+            ("base","multi-03"):"control-BASE-POTENTIAL-AUDIT.jsonl",
+            ("base","any-02"):"control-BASE-POTENTIAL-AUDIT.jsonl",
+            ("base","multi-07"):"control-BASE-07-EXACT.jsonl",
+            ("expanded","multi-01"):"control-NUMERIC-01-AUDIT.jsonl",
+            ("expanded","multi-07"):"control-NUMERIC-07-AUDIT.jsonl",
+        }
+        for mode in ("multi","any"):
+            for rule in prior["locked_"+mode+"_rules"]:
+                h=fingerprint(rule)
+                if h in seen:continue
+                seen.add(h)
+                rid=rule["id"]
+                need(h in inv,"prior rule absent from identical full candidate set")
+                j=inv[h]
+                need(rule["atoms"]==tested[j]["atoms"] and rule["hard"]==tested[j]["hard"],
+                     "hash collision or coverage drift")
+                old=ob["rules"][rid]["status"]
+                orig[rid]={"fingerprint_sha256":h,"prelock_candidate_id":j,
+                            "fixed_22_status":old,
+                            "raw_full_generic_gate_status":(report[j]["outcome"] if complete else
+                                ("reported-hit-in-prefix" if j in checkpoint["rules"] else "not-finalized")),
+                            "new_locked_modes":([m for m in ("any","multi") if j in new_controls[m]]
+                                                 if complete else None),
+                            "separate_recheck":recheck["rechecks"].get(j,{}).get("rechecked")}
+                if old=="refuted":
+                    orig[rid]["separate_fixed_witness_log"] = named_sources.get(
+                        (arm,rid),"control-EXPANDED-GATE-AUDIT.jsonl")
+                if old=="structurally_vacuous_on_scope":
+                    orig[rid]["structural_vacuity_source"]="fixed-22 reconciliation, n<=8 origin/shift domain"
+                total[old]+=1
+        need(set(orig)==set(ob["rules"]),"22 source profile and canonical lock differ")
+        out[arm]={"old_rules":orig,"num_full_candidates":len(tested),"full_gate_complete":complete,"complete_strategy":strategy if complete else None,
+                  "prefix_rows_if_incomplete":None if complete else checkpoint["completed_row_snapshot"],
+                  "prefix_witnesses_if_incomplete":None if complete else checkpoint["closed_hits"],
+                  "raw_full_generic_counts":Counter(e["outcome"] for e in report.values()) if complete else None,
+                  "new_lock_counts":{m:len(v) for m,v in new_controls.items()} if complete else None,
+                  "postgate_hard_E":({"any":gate_lock["coverage_any_edges"],"multi":gate_lock["coverage_multi_edges"]}
+                                     if complete else None)}
+    return {"old_22_counts":total,"arms":out,
+            "note":"Raw full generic counts not replaced by supplemental fixed-22 conclusions."}
+
+if __name__=="__main__":
+    root,full=map(Path,sys.argv[1:])
+    def stamp(k):
+        print(json.dumps({k:datetime.now(timezone.utc).isoformat()}),file=sys.stderr)
+    stamp("start_utc")
+    try:
+        print(json.dumps(crosswalk(root,full),sort_keys=True,indent=2))
+    finally:
+        stamp("end_utc")

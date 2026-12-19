@@ -1,0 +1,55 @@
+"""Compact the historical, already public abstention names; collect public replay seals."""
+from collections import defaultdict
+from hashlib import sha256
+from pathlib import Path
+import csv
+import json
+import sys
+
+REV={"origin/0030":"28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+     "origin/0033":"e9b2c88c583195f3ed526226c0f27a002175d35a"}
+
+
+def put(p,x):
+    p.write_text(json.dumps(x,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+
+
+def main(root, controls):
+    logs=root/"logs"
+    RR=defaultdict(list)
+    with (logs/"TINY-ABSTENTIONS.csv").open(newline="",encoding="utf-8") as fp:
+        for row in csv.DictReader(fp):
+            RR[row["arm"]+":"+row["canonical_rule"]].append([row["case_id"],int(row["n"]),row["original_trial_file_status"]])
+    d=defaultdict(list)
+    for k,arr in RR.items():
+        # Preserve the published corpus order, not sorted graph digests.
+        d[json.dumps(arr,separators=(",",":"))].append(k)
+    rows=[{"rules":sorted(d[z]),"case_id_n_status":json.loads(z)} for z in sorted(d)]
+    assert sum(len(v["rules"])*len(v["case_id_n_status"]) for v in rows)==7106
+    assert len(rows)==1 and len(rows[0]["case_id_n_status"])==646 and len(rows[0]["rules"])==11
+    put(logs/"TINY-ABSTENTIONS-NAMED.json",rows)
+
+    files=[]
+    def add(rev,path,name,file,layer):
+        bits=file.read_bytes()
+        files.append({"git_commit":REV[rev],"path":path,"name":name,"layer":layer,
+                      "sha256":sha256(bits).hexdigest(),"bytes":len(bits)})
+    for l in (root/"paths.tsv").read_text(encoding="utf-8").splitlines():
+        rev,p,n=l.split("\t")
+        add(rev,p,n,root/"src"/n,"src")
+    for l in (root/"shots.list").read_text(encoding="utf-8").splitlines():
+        p=l.split(" ",1)[1]
+        n=Path(p).name
+        add("origin/0030",p,n,root/"src"/n,"src")
+    for p in (root/"base-structural-paths.txt").read_text(encoding="utf-8").splitlines():
+        n="base-"+Path(p).name
+        add("origin/0030",p,n,root/"src"/n,"src")
+    for l in (controls/"MATERIALIZE.tsv").read_text(encoding="utf-8").splitlines():
+        p,n=l.split()
+        add("origin/0030",p,n,controls/n,"controls")
+    put(root/"AUDIT-INPUTS.json",files)
+    print("646 historical case identities shared exactly across 11 rule ledgers; source files",len(files))
+
+
+if __name__=="__main__":
+    main(*map(Path,sys.argv[1:]))

@@ -1,0 +1,70 @@
+{
+  "checks": "Read-only Get-FileHash on acer1 for the sealed queue and card before acceptance.",
+  "pointer_sha256": "036acb6abc2a6286c6ce27d801391483bd0d6adc8ce334c7535d650e5c32d594",
+  "card_sha256": "417db7b5517caec461ef53a5d2e07461c8909d9844a6d267756ff8342e5c4f36",
+  "direction_sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "acceptance_commit": "9312fd6d0b35859d58e0380d11b5fb8b6c2244fa",
+  "prior_0030_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+  "parent_0033_commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+  "freeze_commit": "bc0c4eeb2537185dedb59efc1f28d80982e6b196",
+  "verified_acer1_inputs": [
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "DOT-QUEUE-RULES-R1.md",
+      "sha256": "d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73"
+    },
+    {
+      "name": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "c23859d191928b15c181632e7dc9bf9aa72c4de69a6a258ac2682e1343e8bef4"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "4905ffa35c829f1e01bf63a0bff2af1baf09ee0c30c149136569e6766a06343f"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "39c27475848f78f298c3319034d4093fcca37cc75777853509689e82d72aed1c"
+    }
+  ],
+  "read_bound_review_members": [
+    {
+      "path": "PROOFS.md",
+      "sha256": "0557b8132d0f6fc01a55d65b6f2ef72fba516c21346f9d36c20effada72b7baa"
+    },
+    {
+      "path": "checks/check_k5.py",
+      "sha256": "59fd8b9574c96fcd5e362c63a83324e49d37df088603bfc64f8a98a9f3cd55bf"
+    },
+    {
+      "path": "outputs/k5-huntpot.txt",
+      "sha256": "5eecf3fcb5374b389ff3aae312b02f7a83f42b08aa314775a709f38e1715318e"
+    },
+    {
+      "path": "outputs/k5-verify-multi06-min.txt",
+      "sha256": "de46de87de08883824e8c491a46458c166496589bb926d84d4f6ccabe9e20812"
+    },
+    {
+      "path": "outputs/k5-verify-multi07-min.txt",
+      "sha256": "d79f23b29b5ff6e3078d06acb450dc9bfc230141a9b6b1da49609bceb9c5a81e"
+    },
+    {
+      "path": "outputs/k5-verify-multi08.txt",
+      "sha256": "3d2eac6adb8101db6ac0bfd6ed9acea833ff3587f4600a4d1ff3800804550f28"
+    }
+  ]
+}

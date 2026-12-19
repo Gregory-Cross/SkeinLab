@@ -1,0 +1,76 @@
+"""Bounded common minimization of the already checked base orbit witness."""
+from fractions import Fraction as Q
+from math import lcm
+from pathlib import Path
+import json
+import sys
+
+from audit_base_shift36 import TREE,WEIGHT,spectral_order
+from audit_exact36 import exact_ordinals
+from controls36 import E,all_tours,atom_at,atom_true,exact_tours,need,pack,record,scores,shift,stamp
+from exact_columns36 import raw_exact
+from tree_cert36 import certify
+
+
+def run(checked,src,out):
+    picked=json.loads(checked.read_text(encoding="utf8").splitlines()[0])
+    n=picked["n"]; es=E(n); base=tuple(picked["base"]); j=es.index(tuple(picked["edge"]))
+    initial=tuple(map(Q,picked["potential"])); P=initial
+    names=(TREE,WEIGHT,"c17__base__knn_rank_max")
+    rules={rid:record(src,"base",rid)["rule"] for rid in ("multi-03","any-02")}
+    def test(t, native=False):
+        w=shift(n,base,t)
+        if min(w)<0:
+            return None
+        C=[[Q(0)]*n for _ in range(n)]
+        for (a,b),x in zip(es,w,strict=True):
+            C[a][b]=C[b][a]=x
+        raw=raw_exact(C,names); raw[TREE],cert=certify(C);raw[WEIGHT]=spectral_order(C)
+        z={k:exact_ordinals(raw[k]) for k in names}
+        found={}
+        for rid,rule in rules.items():
+            atoms=rule["atoms"]; exact=[atom_at(es,w,z,a,j) for a in atoms]
+            if not all(atom_true(v,a) for a,v in zip(atoms,exact,strict=True)):
+                return None
+            if native:
+                d=lcm(*(q.denominator for q in w))
+                seen,fire,_=scores([[int(d*x) for x in row] for row in C],atoms,j)
+                need(fire and seen==exact,"native mismatch at minimized base witness")
+            found[rid]=exact
+        return w,found,cert
+    need(test(P),"original pair did not verify")
+    s=stamp()
+    tested=0; moves=[]
+    for turn in range(2):
+        for u,p in enumerate(P):
+            if p==0:
+                continue
+            for q in (Q(0),p/2):
+                trial=P[:u]+(q,)+P[u+1:]
+                tested+=1
+                if test(trial):
+                    P=trial
+                    moves.append([turn,u,str(p),str(q)])
+                    break
+    w,res,cert=test(P,True)
+    ts=all_tours(n)
+    opt0,l0,z0=exact_tours(base,ts);opt1,l1,z1=exact_tours(w,ts)
+    need(opt1==opt0+2*sum(P) and (l0,z0)==(l1,z1) and l1[j]=="O","minimized label changed")
+    out.write(pack(dict(start_utc=s,end_utc=stamp(),case=picked["case"],n=n,edge=es[j],
+        original_potential=list(map(str,initial)),potential=list(map(str,P)),moves=moves,
+        trial_count=tested,new_costs=list(map(str,w)),score=res,exact_tree_certificate=cert,
+        optimum=str(opt1),conditional_optima=[str(opt1),str(opt1)],optional_incidence=[sum(j in t for t in z1),len(z1)],
+        verdict="locally reduced by two passes, not globally minimum")))
+
+
+if __name__=="__main__":
+    a,b,c=map(Path,sys.argv[1:])
+    with c.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,b,f)
+        except BaseException as error:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="pass")))

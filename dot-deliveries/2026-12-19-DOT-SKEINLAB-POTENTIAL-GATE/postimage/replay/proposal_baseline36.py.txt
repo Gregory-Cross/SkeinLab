@@ -1,0 +1,74 @@
+"""Repeat only the no-shift numerical applicability ledger, never justify a kill."""
+import argparse
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+from emit_locked36 import LockedProposal
+
+P = None
+
+def init():
+    global P
+    P = LockedProposal()
+
+def one(row):
+    vals,vary = P.proposal(row["n"],row["c"])
+    result={}
+    for (arm,rid),scores in vals.items():
+        info=P.pools[arm,rid]
+        q=[0,0,0,0,0]
+        for e, ss in enumerate(zip(*scores,strict=True)):
+            if -32768 in ss:continue
+            q[0]+=1
+            ok=all(s>=a["cut"] if a["op"]==">=" else s<=a["cut"]
+                   for s,a in zip(ss,info["atoms"],strict=True))
+            if ok:
+                q[1]+=1
+                q[2+row["labels"][e]]+=1
+        result[f"{arm}/{rid}"]=q
+    return {"id":row["id"],"pool":row["pool"],"rules_advisory":[result,vary]}
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("panel",type=Path)
+    ap.add_argument("out",type=Path)
+    ap.add_argument("--jobs",type=int,default=2)
+    a=ap.parse_args()
+    if not Path(__file__).resolve().parents[1].joinpath("FREEZE_OK").exists():
+        raise ValueError("freeze required")
+    utc=lambda:datetime.now(timezone.utc).isoformat()
+    a.out.mkdir(parents=True,exist_ok=True)
+    (a.out/"begin.utc").write_text(utc()+"\n")
+    results=defaultdict(Counter)
+    vary=defaultdict(Counter)
+    abstain=defaultdict(list)
+    source=lambda: (json.loads(line) for line in a.panel.open())
+    status="fatal"
+    try:
+        with ProcessPoolExecutor(max_workers=a.jobs,initializer=init) as ex, \
+                  (a.out/"cases.jsonl").open("w") as log:
+            for k,row in enumerate(ex.map(one,source(),chunksize=4)):
+                pool=row["pool"]
+                rs, vs=row["rules_advisory"]
+                for r,(elig,fired,e,o,req) in rs.items():
+                    t=results[f"{pool}/{r}"]
+                    t.update({"graphs":1,"applicable":bool(elig),"applicable_edges":elig,
+                              "triggered_E":e,"triggered_O_advisory":o,"triggered_R_advisory":req})
+                    if not elig:abstain[f"{pool}/{r}"].append(row["id"])
+                for c,p in vs.items():
+                    t=vary[f"{pool}/{c}"]
+                    t.update({"graphs":1,"with_values":bool(p["with_values"]),"varying":p["varying"]})
+                log.write(json.dumps(row,separators=(",",":"))+"\n")
+        (a.out/"summary.json").write_text(json.dumps({
+            "status":"numerical proposals only; no protected kill verified here",
+            "rule_stats":results,"baseline_columns":vary,"abstentions":abstain},
+            sort_keys=True,indent=2)+"\n")
+        status="completed"
+    finally:
+        (a.out/"end.utc").write_text(utc()+" "+status+"\n")
+
+if __name__=="__main__":
+    main()

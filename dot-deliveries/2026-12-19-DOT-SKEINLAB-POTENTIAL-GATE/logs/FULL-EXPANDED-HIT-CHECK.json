@@ -1,0 +1,454 @@
+{
+  "arm": "expanded",
+  "outcomes": {
+    "exact-killed": 16,
+    "finite-clear": 41,
+    "unresolved": 44
+  },
+  "rechecks": {
+    "candidate-002": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 9,
+        "case": "cd46118d436e19bc9d25c1a23671bc63e2ab7832d773528703b587d8f55fd729",
+        "integerization_factor": 1,
+        "label": 1,
+        "min_original_cost": "11",
+        "min_shifted_cost": "9",
+        "optima_with_edge": 3,
+        "pinned_fire": true,
+        "pinned_scores": [
+          1365
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          1365
+        ],
+        "target": [
+          1,
+          7
+        ]
+      }
+    },
+    "candidate-003": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-004": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-006": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-007": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-008": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-009": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-010": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 1,
+        "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+        "integerization_factor": 4,
+        "label": 2,
+        "min_original_cost": "37",
+        "min_shifted_cost": "77/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          0,
+          -3640
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          0,
+          -3640
+        ],
+        "target": [
+          3,
+          4
+        ]
+      }
+    },
+    "candidate-038": {
+      "prior_prelock_status": "unresolved",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 3,
+        "case": "79bf80af2d0f855cc8e660e58c6cda84ad69efacb72fa6e89b4af502044f8c7b",
+        "integerization_factor": 1,
+        "label": 1,
+        "min_original_cost": "9",
+        "min_shifted_cost": "17",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          -4096,
+          2730
+        ],
+        "score_concordance": true,
+        "source": "NUMERIC-07-AUDIT.jsonl",
+        "submitted_exact_scores": [
+          -4096,
+          2730
+        ],
+        "target": [
+          1,
+          2
+        ]
+      }
+    },
+    "candidate-039": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 10,
+        "case": "d4c4893b62699037cd53efeea7b20c053194f7feeb78fa6c8aff789bde270509",
+        "integerization_factor": 4,
+        "label": 1,
+        "min_original_cost": "11",
+        "min_shifted_cost": "25/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3891,
+          3686
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3891,
+          3686
+        ],
+        "target": [
+          1,
+          6
+        ]
+      }
+    },
+    "candidate-040": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 10,
+        "case": "d4c4893b62699037cd53efeea7b20c053194f7feeb78fa6c8aff789bde270509",
+        "integerization_factor": 4,
+        "label": 1,
+        "min_original_cost": "11",
+        "min_shifted_cost": "25/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3891,
+          3686
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3891,
+          3686
+        ],
+        "target": [
+          1,
+          6
+        ]
+      }
+    },
+    "candidate-080": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 9,
+        "case": "cd46118d436e19bc9d25c1a23671bc63e2ab7832d773528703b587d8f55fd729",
+        "integerization_factor": 1,
+        "label": 1,
+        "min_original_cost": "11",
+        "min_shifted_cost": "15",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          4096
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          4096
+        ],
+        "target": [
+          0,
+          2
+        ]
+      }
+    },
+    "candidate-085": {
+      "prior_prelock_status": "unresolved",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 3,
+        "case": "79bf80af2d0f855cc8e660e58c6cda84ad69efacb72fa6e89b4af502044f8c7b",
+        "integerization_factor": 1,
+        "label": 1,
+        "min_original_cost": "9",
+        "min_shifted_cost": "17",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          2730,
+          4096
+        ],
+        "score_concordance": true,
+        "source": "NUMERIC-01-AUDIT.jsonl",
+        "submitted_exact_scores": [
+          2730,
+          4096
+        ],
+        "target": [
+          1,
+          2
+        ]
+      }
+    },
+    "candidate-089": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 8,
+        "case": "206ee97283a18afa8c4f73a9dc563f5374515875e6e04f594b5027e0f71da8dd",
+        "integerization_factor": 1,
+        "label": 1,
+        "min_original_cost": "11",
+        "min_shifted_cost": "9",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3686,
+          3686
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3686,
+          3686
+        ],
+        "target": [
+          0,
+          1
+        ]
+      }
+    },
+    "candidate-090": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 7,
+        "case": "56ca149d71e79028f22dee5eb38b63ccd2fa73523882a107c8bcb5e8596b9818",
+        "integerization_factor": 4,
+        "label": 1,
+        "min_original_cost": "9",
+        "min_shifted_cost": "15/2",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3686,
+          3891
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3686,
+          3891
+        ],
+        "target": [
+          0,
+          2
+        ]
+      }
+    },
+    "candidate-092": {
+      "prior_prelock_status": "exact-killed",
+      "rechecked": "exact-killed",
+      "witness": {
+        "all_optima": 9,
+        "case": "d9ab7149b0325db887bb1415d91a7965bb2333babb4540cb46e34873ca1b9091",
+        "integerization_factor": 4,
+        "label": 1,
+        "min_original_cost": "10",
+        "min_shifted_cost": "10",
+        "optima_with_edge": 1,
+        "pinned_fire": true,
+        "pinned_scores": [
+          3640,
+          4096
+        ],
+        "score_concordance": true,
+        "source": "generic-full-prelock-gate",
+        "submitted_exact_scores": [
+          3640,
+          4096
+        ],
+        "target": [
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

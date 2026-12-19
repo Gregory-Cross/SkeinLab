@@ -1,0 +1,45 @@
+"""Check sharded computation against the already-existing capped serial prefix."""
+from datetime import datetime,timezone
+from hashlib import sha256
+from pathlib import Path
+from itertools import zip_longest
+import json
+import sys
+
+def require(v,why):
+    if not v:raise ValueError(why)
+
+def read(p):
+    return json.loads(p.read_text())
+
+if __name__=="__main__":
+    full=Path(sys.argv[1])
+    def stamp(k):
+        print(json.dumps({k:datetime.now(timezone.utc).isoformat()}),file=sys.stderr)
+    stamp("start_utc")
+    try:
+        a=full/"lock-expanded"/"orbit"/"ledger.jsonl"
+        b=full/"lock-expanded-shards"/"orbit"/"ledger.jsonl"
+        raw_serial=[json.loads(l) for l in a.open()]
+        raw_merged=[json.loads(l) for l in b.open()]
+        require(len(raw_merged)==1465 and raw_serial==raw_merged[:len(raw_serial)],
+                "merged serial ordering or early-stop prefix differs")
+        ck=read(full/"checkpoint-expanded-final"/"CHECKPOINT.json")
+        s=read(b.parent/"RESULTS.json")
+        require(ck["completed_row_snapshot"]==len(raw_serial),"checkpoint prefix differs")
+        require(all(k in s["refuted"] and z["generic_witness"]==s["refuted"][k]
+                     for k,z in ck["rules"].items()),"merged earliest witness differs from serial checkpoint")
+        shards=sorted((full/"lock-expanded-shards"/"shards").glob("*/RESULTS.json"))
+        first_raw=sum(sum(q["attempted"] for q in read(p)["totals"].values()) for p in shards)
+        scientific=sum(q["attempted"] for q in s["totals"].values())
+        require(first_raw>=scientific,"discard count below zero")
+        print(json.dumps({"matching_serial_prefix_rows":len(raw_serial),
+                          "complete_sharded_rows":len(raw_merged),
+                          "matching_earliest_witnesses":len(ck["rules"]),
+                          "chunks":len(shards),"physical_shard_attempts":first_raw,
+                          "scientific_budget_attempts_retained":scientific,
+                          "post_first_hit_extra_discarded":first_raw-scientific,
+                          "serial_ledger_sha256":sha256(a.read_bytes()).hexdigest(),
+                          "shard_ledger_sha256":sha256(b.read_bytes()).hexdigest()},sort_keys=True))
+    finally:
+        stamp("end_utc")

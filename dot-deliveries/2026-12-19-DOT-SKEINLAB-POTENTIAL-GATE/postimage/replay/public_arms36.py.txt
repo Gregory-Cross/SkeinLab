@@ -1,0 +1,70 @@
+"""Audit original paired 0030 shortlists from public rows, no hypothesis search."""
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import csv
+import json
+import sys
+
+def require(yes,msg):
+    if not yes: raise ValueError(msg)
+
+def one(src, arm):
+    f=src/("B2-T2-"+arm+"-rules-frozen.json")
+    g=src/(arm+"-dev-firing.csv")
+    h=src/(arm+"-falsification.json")
+    s=src/(arm+"-RULES-LOCK.sha256")
+    digest=lambda p:sha256(p.read_bytes()).hexdigest()
+    lock=json.loads(f.read_text())
+    if len(s.read_text().split()):
+        # Source hash is the published rule-lock file: no reinterpretation of JSON.
+        require(digest(f)==s.read_text().split()[0],"rule-lock content mismatch")
+    finite=json.loads(h.read_text())["records"]
+    canon=lambda q:json.dumps(q["atoms"],sort_keys=True)
+    rules={}
+    aliases={}
+    arms={}
+    for mode in ("multi","any"):
+        seen=[]
+        for r in lock["locked_"+mode+"_rules"]:
+            k=canon(r)
+            if k not in aliases:
+                aliases[k]=r["id"]
+                rules[r["id"]]=r
+            seen.append(aliases[k])
+        arms[mode]=set(seen)
+    require(set(rules)==set(finite),"falsification ledger changed rules")
+    hits={r:set() for r in rules}
+    for row in csv.DictReader(g.open(encoding="utf-8")):
+        q=row["rule"]
+        require(q in rules and int(row["hard_E"])==1 and int(row["edge_label"])==0,"bad public development label")
+        key=(row["case_id"],int(row["u"]),int(row["v"]))
+        require(key not in hits[q],"duplicate positive incidence")
+        hits[q].add(key)
+    require(all(len(hits[q])==rules[q]["hard"] for q in hits),"published rule coverage mismatch")
+    def cover(ids):
+        return len(set().union(*(hits[q] for q in ids)))
+    for mode,v in arms.items():
+        require(cover(v)==lock["coverage_"+mode+"_edges"],"published arm coverage mismatch")
+    return {
+        "rules_counts":{"union":len(rules),**{k:len(v) for k,v in arms.items()}},
+        "ids":{k:sorted(v) for k,v in arms.items()},
+        "prior_development_coverage":{k:cover(v) for k,v in arms.items()},
+        "prior_surviving_development_coverage":{
+            k:cover({r for r in v if finite[r]["status"]=="finite-survivor"}) for k,v in arms.items()},
+        "prior_dispositions":{q:finite[q]["status"] for q in rules},
+        "per_rule_development_incidences":{q:len(e) for q,e in hits.items()},
+        "signed_sources":{p.name:digest(p) for p in (f,g,h,s)}
+    }
+
+if __name__=="__main__":
+    src=Path(sys.argv[1])
+    p=Path(__file__).resolve().parents[1]
+    require((p/"FREEZE_OK").exists(),"needs freeze")
+    stamp=lambda:datetime.now(timezone.utc).isoformat()
+    print(json.dumps({"start_utc":stamp()},sort_keys=True),file=sys.stderr)
+    try:
+        out={a:one(src,a) for a in ("base","expanded")}
+        print(json.dumps(out,sort_keys=True,indent=2))
+    finally:
+        print(json.dumps({"end_utc":stamp()},sort_keys=True),file=sys.stderr)

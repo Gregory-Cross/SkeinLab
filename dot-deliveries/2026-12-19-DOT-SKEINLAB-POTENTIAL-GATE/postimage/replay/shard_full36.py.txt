@@ -1,0 +1,173 @@
+"""Deterministic 4-way computation of the same frozen full expanded orbit."""
+import ast
+from collections import Counter,defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime,timezone
+import json
+from pathlib import Path
+import subprocess
+import sys
+from textwrap import dedent
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+FULL=HERE/"full"
+ORIGINAL=FULL/"lock-expanded"
+OUT=FULL/"lock-expanded-shards"
+CODE=(ROOT/"gate36.py").read_bytes()
+
+def require(ok, msg):
+    if not ok: raise ValueError(msg)
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+def load(p):
+    return json.loads(p.read_text())
+
+def dump(p,obj):
+    p.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n")
+
+def worker(job):
+    start, lines, bank=job
+    from types import SimpleNamespace
+    loc=OUT/"shards"/f"{start:04d}"
+    loc.mkdir(parents=True,exist_ok=True)
+    inp=loc/"cases.jsonl";inp.write_text("".join(lines))
+    ns={"__name__":"_expanded_orbit_shard"}
+    exec(compile(CODE,str(ROOT/"gate36.py"),"exec"),ns)
+    ns["load_rules"]=lambda _root,_arm:bank
+    ns["run"](SimpleNamespace(root=ROOT,arm="expanded",out=loc,corpus=inp))
+    return start
+
+def merge(ledgers,bank):
+    parent=OUT/"orbit";parent.mkdir(exist_ok=True)
+    refs={}
+    totals=defaultdict(Counter)
+    modes=defaultdict(Counter)
+    has=Counter()
+    vary=Counter()
+    abst=defaultdict(list)
+    stopped=set()
+    rows=0
+    times=[]
+    with (parent/"ledger.jsonl").open("w") as sink:
+        for start in ledgers:
+            loc=OUT/"shards"/f"{start:04d}"
+            res=load(loc/"RESULTS.json")
+            times.append((res["start_utc"],res["end_utc"]))
+            has.update(res["baseline_has_data"])
+            vary.update(res["baseline_varies"])
+            live=set(bank)-stopped
+            for rid in sorted(live):
+                totals[rid].update(res["totals"][rid])
+                modes[rid].update(res["modes"][rid])
+                abst[rid].extend(res["exact_baseline_abstentions"][rid])
+                if rid in res["refuted"]:refs[rid]=res["refuted"][rid]
+            first_stops=set(stopped)
+            for line in (loc/"ledger.jsonl").open():
+                x=json.loads(line)
+                x["open_rule_attempts"]=[q for q in x["open_rule_attempts"] if q not in stopped]
+                first_stops.update(x["known_stopped"])
+                x["known_stopped"]=sorted(first_stops)
+                sink.write(json.dumps(x,separators=(",",":"))+"\n")
+                rows+=1
+            stopped=first_stops
+    require(rows==1465 and stopped==set(refs),"combined gate extent or stops differ")
+    result=dict(arm="expanded",start_utc=min(a for a,b in times),end_utc=max(b for a,b in times),
+                totals=totals,modes=modes,refuted=refs,baseline_varies=vary,
+                baseline_has_data=has,exact_baseline_abstentions=abst,
+                classification="4-way independent contiguous case chunks; counts for each rule stop at its global first hit",
+                baseline_variation_scope="column counts include extra local probes; only existential variation is used for globally complete rules")
+    dump(parent/"RESULTS.json",result)
+    return result
+
+def lock(bank,gated):
+    sys.path.insert(0,str(HERE/"legacy")); import rules30 as R
+    import numpy as np
+    tape=subprocess.check_output([sys.executable,"-B",str(FULL/"verify_dev_tapes.py")])
+    (OUT/"full-input-byte-replay.json").write_bytes(tape)
+    extras=[(FULL/"t5a"/"emitter.py",FULL/"t5a"/"feature_metadata.json",FULL/"t5a"/"private"/"dev_features.npy"),
+            (FULL/"t5b"/"emit5b.py",FULL/"t5b"/"features5b-metadata.json",FULL/"t5b"/"features5b.npy")]
+    B,_=R.read_dev(FULL/"bench",HERE/"legacy"/"COLUMN-BLOCKS.tsv",extras)
+    META={x["name"]:x for x in B.meta}
+    # Execute exactly the original shortlist nested function body, extracted
+    # from the pinned source AST. The priority and stopping rule are unchanged.
+    p=HERE/"legacy"/"rules30.py";raw=p.read_text(); parsed=ast.parse(raw)
+    E=next(a for a in parsed.body if isinstance(a,ast.FunctionDef) and a.name=="engine")
+    S=next(a for a in E.body if isinstance(a,ast.FunctionDef) and a.name=="shortlist")
+    block=dedent("".join(raw.splitlines(keepends=True)[S.lineno-1:S.end_lineno]))
+    ns={};exec(compile(block,str(p),"exec"),ns);shortlist=ns["shortlist"]
+    cover_any=[]
+    cover_multi=[]
+    desc={}
+    restored={}
+    cache={}
+    for rid,r in bank.items():
+        V=R.evaluate(B,r,cache=cache)
+        require(not np.any(V&B.protected),"restored candidate has a protected development hit")
+        h=R.support(V&B.hard)
+        restored[rid]=h.bit_count()
+        require(h.bit_count()==r["hard"],"restored hard-E count differs")
+        z=gated["totals"][rid]
+        varying=gated["baseline_varies"]
+        fs=[META[c] for c in r["columns"] if varying[c]
+            and META[c]["fit_family_id"] in r["fit_families"] and META[c]["kind"] in r["fit_kinds"]]
+        af=sorted({q["fit_family_id"] for q in fs});ak=sorted({q["kind"] for q in fs})
+        if rid in gated["refuted"]:
+            status="exact-killed"
+        elif (z["cases_seen"]==1465 and z.get("valid",0)==z.get("exact_evaluated",0)
+              and not z.get("unsupported") and not z.get("adversarial_unsupported_cases") and
+              z.get("protected_edges_exact",0)>0):
+            status="finite-clear"
+            r=dict(r,potential_gate_id=rid,active_fit_families=af,active_fit_kinds=ak)
+            cover_any.append((r,h))
+            if len(af)>=2 and len(ak)>=2:cover_multi.append((r,h))
+        else:
+            status="unresolved"
+        desc[rid]={"outcome":status,"budget":dict(z),"active_families":af,"active_kinds":ak}
+    A,ca=shortlist(cover_any,8)
+    M,cm=shortlist(cover_multi,8)
+    for mode,v in (("any",A),("multi",M)):
+        for j,r in enumerate(v,1):r["id"]=mode+f"-{j:02d}"
+    dump(OUT/"prelock-dispositions.json",desc)
+    dump(OUT/"restored-hard-bit-counts.json",restored)
+    dump(OUT/"rules-frozen.json",dict(locked_any_rules=A,locked_multi_rules=M,
+                                    coverage_any_edges=ca,coverage_multi_edges=cm,hard=26506))
+    return Counter(x["outcome"] for x in desc.values()),len(A),len(M),ca,cm
+
+if __name__=="__main__":
+    require((ROOT/"FREEZE_OK").is_file(),"freeze required")
+    require("exit=124" in (ORIGINAL/"RUN.UTC").read_text(),"serial must cap first")
+    OUT.mkdir(parents=True,exist_ok=True)
+    print(json.dumps({"start_utc":utc(),"workers":4,"chunk_size":32}),flush=True)
+    try:
+        b=load(ORIGINAL/"prelock-candidates.json")
+        lines=(ORIGINAL/"orbit-corpus.jsonl").read_text().splitlines(keepends=True)
+        require(len(lines)==1465 and len(b)==101,"unexpected frozen orbit input")
+        from importlib.machinery import SourceFileLoader
+        from importlib.util import spec_from_loader,module_from_spec
+        af=SourceFileLoader("_d36_exact_provider",str(ROOT/"controls"/"src"/"exact_columns36.py"))
+        spec=spec_from_loader("_d36_exact_provider",af)
+        provider=module_from_spec(spec); af.exec_module(provider)
+        from fractions import Fraction
+        from itertools import combinations
+        wanted={col for r in b.values() for col in r["columns"]}
+        keysets=set()
+        for n in (5,6,7,8):
+            row=next(x for l in lines if (x:=json.loads(l))["n"]==n)
+            a=[[Fraction(0) for _ in range(n)] for _ in range(n)]
+            for (u,v),x in zip(combinations(range(n),2),row["c"],strict=True):
+                a[u][v]=a[v][u]=Fraction(x)
+            keysets.add(frozenset(provider.raw_exact(a,wanted)))
+        require(len(keysets)==1,"provider exact-column availability differs by case size")
+        for name in ("prelock-candidates.json","baseline-restore.json","orbit-corpus.jsonl"):
+            (OUT/name).write_bytes((ORIGINAL/name).read_bytes())
+        with ProcessPoolExecutor(max_workers=4) as ex:
+            finished=list(ex.map(worker,((j,lines[j:j+32],b) for j in range(0,len(lines),32)),chunksize=1))
+        z=merge(finished,b)
+        raw=lock(b,z)
+        print(json.dumps({"outcomes":raw[0],"any_rules":raw[1],"multi_rules":raw[2],
+                          "any_hard_E":raw[3],"multi_hard_E":raw[4]}),flush=True)
+    finally:
+        print(json.dumps({"end_utc":utc()}),flush=True)

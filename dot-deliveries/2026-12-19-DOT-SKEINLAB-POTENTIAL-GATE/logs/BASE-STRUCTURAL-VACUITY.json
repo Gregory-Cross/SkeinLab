@@ -1,0 +1,179 @@
+{
+  "negative_controls": [
+    "CAP",
+    "BAR",
+    "SOURCE"
+  ],
+  "rules": {
+    "multi-01": {
+      "atom": {
+        "cut": 2503,
+        "left": [
+          "c18__curvature__degree_max",
+          "self"
+        ],
+        "op": ">=",
+        "right": [
+          "c19__halin19__wheel_graph_opt_tour",
+          "self"
+        ]
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 2503,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    },
+    "multi-02": {
+      "atom": {
+        "cut": 1319,
+        "left": [
+          "c18__curvature__knn_edge",
+          "cheapest_2_partner_all"
+        ],
+        "op": ">="
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 1319,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    },
+    "multi-04": {
+      "atom": {
+        "cut": 2503,
+        "left": [
+          "c18__curvature__degree_max",
+          "self"
+        ],
+        "op": ">=",
+        "right": [
+          "c19__halin19__wheel_graph_opt_tour",
+          "self"
+        ]
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 2503,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    },
+    "multi-05": {
+      "atom": {
+        "cut": 3549,
+        "left": [
+          "c18__curvature__degree_max",
+          "both_end_exists"
+        ],
+        "op": ">=",
+        "right": [
+          "c19__halin19__wheel_graph_opt_tour",
+          "self"
+        ]
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 3549,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    },
+    "multi-06": {
+      "atom": {
+        "cut": 1319,
+        "left": [
+          "c18__curvature__knn_edge",
+          "cheapest_2_partner_all"
+        ],
+        "op": ">="
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 1319,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    },
+    "multi-08": {
+      "atom": {
+        "cut": 1319,
+        "left": [
+          "c18__curvature__knn_edge",
+          "cheapest_2_partner_all"
+        ],
+        "op": ">="
+      },
+      "old_triggers": 0,
+      "proof": {
+        "left_if_finite": 0,
+        "nonfinite_disposition": "no fire",
+        "required_lower": 1319,
+        "right_lower_if_finite": 0,
+        "score_upper_if_finite": 0
+      },
+      "rows_by_n": {
+        "5": 792,
+        "6": 156,
+        "7": 256,
+        "8": 256
+      },
+      "structural_scope": "all valid shifts on 4 <= n <= 9",
+      "tiny_and_random_original_case_rows": 1460
+    }
+  },
+  "rules_lock_sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472",
+  "source_emitter_sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7"
+}

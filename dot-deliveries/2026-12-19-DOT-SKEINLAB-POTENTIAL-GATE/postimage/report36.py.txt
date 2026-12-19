@@ -1,0 +1,49 @@
+from collections import Counter
+from pathlib import Path
+import argparse,json
+
+def read(p):return json.loads(p.read_text())
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--state',type=Path,required=True)
+    a=ap.parse_args()
+    status=read(a.state)
+    root=Path('/tmp/d36')
+    rc=read(root/'out'/'LOCKED-RECONCILIATION.json')['profile']
+    sty=dict(finite_survivor='finite survivor, previously nonvacuous',
+             originally_vacuous_exact_no_protected_hit='exact non-hit, originally vacuous',
+             unresolved_exact_emitter='unresolved exact emitter',
+             structurally_vacuous_on_scope='structurally vacuous on n≤9',
+             refuted='refuted')
+    cats=Counter(z['status'] for p in rc.values() for z in p['rules'].values())
+    adv=read(root/'out'/'BASELINE-SYMMETRY.json')['counts']
+    lines=['# Card 0036: potential-shift falsification gate','',
+        f'**Verdict: {cats["refuted"]}/22 locked rule identities refuted.** Five newly confirmed refutations: base `multi-07` and the expanded unrestricted `any-02`, `any-05`, `any-06`, `any-08`. {cats["finite_survivor"]} previously nonvacuous rules passed this finite budget, {cats["structurally_vacuous_on_scope"]} are structurally vacuous on the tested widths, {cats["originally_vacuous_exact_no_protected_hit"]} originally vacuous rule had an exact non-hit, and {cats["unresolved_exact_emitter"]} remain unresolved. **Delivery status: {status["status"]}.**',
+        '',
+        '**SOURCE:** The clearest new counterexample is expanded `any-02`: it fires on edge `(3,4)` in an eight-city instance where the optimum is unique and requires that edge. Exact forced optimum is 77/2; exact avoiding optimum is 81/2. The score is −3640. Proof and denominator-cleared native score are in the independent gate audit. A fit firing can therefore discard a required edge, not just break ties. Base `multi-07`, the last old base survivor, also fails: an exact Isomap ordering and fitted-wheel support check give scores (3891, 3072) on optional edge (0,3), n=7, with both conditional optima equal to 15.','',
+        '## Locked-rule gate, original T0 panels','',
+        '| Arm | Rule | Result | Valid matrices tested in main gate | Exact protected-edge assessments |',
+        '| --- | --- | --- | ---: | ---: |']
+    for arm,p in rc.items():
+        for name,z in p['rules'].items():
+            r=z['measured']
+            lines.append(f'| {arm} | {name} | {sty[z["status"]]} | {r.get("valid",0):,} | {r.get("protected_edges_exact",0):,} |')
+    lines+=['','**SOURCE:** The 948 tiny + 512 random cases use the original identified costs and exact labels. Counted matrices are valid shifts before the per-rule stop; the exact protected column counts actual finite rule contexts, not inferred labels alone. A zero in the last column is not a pass. The fixed witness and structural proofs are separate evidence. The legacy numerical proposal run reached its time cap (4,502 admissible proposal matrices per rule). Its newly discovered base witness was confirmed with independent exact algebraic bounds, but numerical no-hits do not count as survival. The expanded `multi-04` exact-tree supplement also timed out; its 1,092 written case rows do not resolve that rule.','',
+             '## Keep the unrestricted control beside multi-fit','',
+             '| Fixed original prediction set | Base any-fit / multi-fit | Expanded any-fit / multi-fit |',
+             '| --- | ---: | ---: |']
+    for key,label in [('original','Original locked prefixes'),('old_finite','Original finite survivors'),('still_not_refuted_ceiling','After deleting refuted choices only'),('exact_finite_survivors_replayed','After requiring nonvacuous exact finite gate survival')]:
+        x=rc['base']['covered_old_hard_edges'][key];y=rc['expanded']['covered_old_hard_edges'][key]
+        lines.append(f'| {label} | {x["any"]} / {x["multi"]} | {y["any"]} / {y["multi"]} |')
+    lines+=['','**SOURCE / INFERENCE:** These are unions of old hard-E prediction rows on the unchanged development tape, not positive rules or fresh selected portfolios. The two locked prefixes are distinct; after filtering, the unrestricted prefix need not dominate the multi-fit prefix. No survivor is permitted to prune without a separately checked certificate.','',
+             '## Applicability, permanence and review framing','',
+             f'**SOURCE:** On the unshifted tiny panel, 302 of 948 instances are discrete by weighted colour refinement; on the random panel, 494 of 512. Independent enumeration found actual nontrivial automorphisms for all {adv["tiny"]["actual_nontrivial"]} tiny and {adv["random"]["actual_nontrivial"]} random nondiscrete cases. The 11 landscape-dependent expanded locks abstain there; see the named ID and permutation records. This coincidence on the panel is not a general equivalence between nondiscrete refinement and symmetry. Expanded tropical-only any-03/05 apply to all 1,460 original cases. The old base locks are applicable everywhere in the old numerical replay, but six have a structurally impossible atom at these widths.',
+             '',
+             '**SOURCE / INFERENCE:** Curvature kNN is the complete graph when n≤9: its edge flag and degree-max column are constant. That is why expanded multi-08 does not earn a second varying fit on this corpus and why six base thresholds cannot fire even after an admissible shift. This does not rule out those thresholds at n≥10.','',
+             '**SOURCE:** The five permanent optional-edge controls replayed: the existing n=5 and n=8 counterexamples plus SkeinB2’s multi-06, multi-07 and multi-08. The original random `huntpot` reproduced 3,155 legal shifts, 15,775 evaluations, and one multi-08 hit. The two explicit shifts of the published n=8 common base separately reproduce the other identities. Keep all five as pre-lock fixtures, not optional demonstrations.','',
+             '**SOURCE (0033 review F1/F2):** The earlier 96/100 (92/96 distinct) is the forced-subtour checker’s certificate yield on the fits’ targets, not evidence that those two rules hold; both have refutations. Rejoining the typed R2 evidence with the original labels measured zero O and zero R, including flagged union E/O/R = 65/0/0. This was recorded as measured counts, not inferred from fields absent in the original schema.','',
+             '## Original full re-search: exact input boundary','',
+             status['body'],'',
+             '**PROPOSED:** Keep the gate in front of rule locking, with exact failure receipts and an unresolved state for unsupported emitters. Focus the next search on active cross-family quantities that survive vertex-potential perturbations; never infer a certificate from a no-hit result.']
+    (root/'ship'/'REPORT.md').write_text('\n'.join(lines)+'\n')
+if __name__=='__main__':main()

@@ -1,0 +1,46 @@
+"""In-memory pre-lock hook for the unaltered 0030 finite search.
+
+A caller supplies an independent exact gate(B, rule); the adapter does not
+accept a JSON verdict as proof or certify a transformed legacy fitter.
+"""
+from hashlib import sha256
+from pathlib import Path
+import re
+
+
+PATCH_SPOT = """    # Distinct emitters are necessary but insufficient for a new kind combination.
+    multiple=[(r,h) for r,h in eligible if len(r['fit_families'])>=2 and len(r['fit_kinds'])>=2]
+"""
+OVERLAY = """    # 0036: preserve all earlier loops, queue budgets and exact fingerprints.
+    prior_eligible = eligible
+    all_covered = []
+    gate_rows = []
+    for r,h in prior_eligible:
+        outcome, families, kinds, evidence = gate(B,r)
+        if outcome not in ('checked_counterexample','finite_clear','unresolved'):
+            raise ValueError('gate returned an unknown disposition')
+        if not set(families)<=set(r['fit_families']) or not set(kinds)<=set(r['fit_kinds']):
+            raise ValueError('gate added a fit provenance')
+        if not isinstance(evidence,str) or len(evidence)!=64 or not all(c in '0123456789abcdef' for c in evidence):
+            raise ValueError('gate requires an independent replay hash')
+        gate_rows.append(dict(atoms=r['atoms'], disposition=outcome, receipt_sha256=evidence,
+                              active_fit_families=sorted(set(families)), active_fit_kinds=sorted(set(kinds))))
+        if outcome=='finite_clear':
+            rr=dict(r, active_fit_families=sorted(set(families)), active_fit_kinds=sorted(set(kinds)))
+            all_covered.append((rr,h))
+    eligible = all_covered
+    dump(out/'potential-gate.json', dict(original_candidate_count=len(prior_eligible), transcripts=gate_rows))
+    multiple=[(r,h) for r,h in eligible if len(r['active_fit_families'])>=2 and len(r['active_fit_kinds'])>=2]
+"""
+
+
+def prepare(p: Path, expected_sha256: str) -> str:
+    """Check original pin and generate an isolated, explicit pre-lock entrypoint."""
+    raw=p.read_bytes()
+    if re.fullmatch("[0-9a-f]{64}", expected_sha256) is None or sha256(raw).hexdigest()!=expected_sha256:
+        raise ValueError("wrong unmodified 0030 rules30.py")
+    s=raw.decode("utf-8")
+    signature="def engine(B,cols,out,pilot=False):"
+    if s.count(PATCH_SPOT)!=1 or s.count(signature)!=1:
+        raise ValueError("pinned engine hook mismatch")
+    return s.replace(signature,"def engine(B,cols,out,*,gate,pilot=False):").replace(PATCH_SPOT,OVERLAY)

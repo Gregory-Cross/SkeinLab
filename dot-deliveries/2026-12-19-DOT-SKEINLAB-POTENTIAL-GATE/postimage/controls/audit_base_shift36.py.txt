@@ -1,0 +1,75 @@
+"""Certify two numerically proposed, newly shifted, historical base-rule failures."""
+from collections import Counter
+from fractions import Fraction as Q
+from pathlib import Path
+import json
+import sys
+
+from audit_exact36 import exact_ordinals
+from controls36 import all_tours,atom_at,atom_true,dense,E,exact_tours,id_of,need,pack,record,scores,shift,stamp
+from exact_columns36 import raw_exact
+from tree_cert36 import certify
+
+TREE="c17__additive_tree__nj_nnls_rank_shift_min"
+WEIGHT="c18__spectralgraph__weight"
+
+
+def spectral_order(C):
+    n=len(C)
+    need(n<=9,"all-neighbor graph required")
+    es=E(n)
+    z=sorted(C[u][v] for u,v in es if C[u][v]>0)
+    k=len(z)
+    med=Q(z[k//2]+z[(k-1)//2],2) if k else Q(1)
+    # The positive real exponential is strictly increasing. On the small
+    # complete neighbor graph rank its exact rational argument instead.
+    return tuple(-min(Q(12),(Q(C[u][v])/med)**2) for u,v in es)
+
+
+def run(proposals,src,out):
+    got=Counter()
+    for line in proposals.read_text(encoding="utf8").splitlines():
+        r=json.loads(line)
+        arm,rid=r["key"]
+        if (arm,rid) not in (("base","multi-03"),("base","any-02")) or got[rid]:
+            continue
+        started=stamp(); n=r["n"]; es=E(n); base=tuple(r["costs"]); p=tuple(map(Q,r["potential"]))
+        need(all(q.denominator==1 for q in p),"not the recorded integer shift")
+        P=tuple(int(q) for q in p); new=shift(n,base,P)
+        T=all_tours(n); a=exact_tours(base,T); b=exact_tours(new,T)
+        j=es.index(tuple(r["target"]))
+        need(a[0]+2*sum(P)==b[0] and a[1:]==b[1:] and a[1][j]=="O","tour labels differ")
+        C=dense(n,new)
+        need(id_of(dense(n,base))==r["case"],"base ID mismatch")
+        rule=record(src,"base",rid)["rule"]
+        names=set(rule["columns"])
+        raw=raw_exact(C,names)
+        raw[TREE],cert=certify(C)
+        if WEIGHT in names:
+            raw[WEIGHT]=spectral_order(C)
+        need(set(raw)==names,"raw feature subset missing")
+        z={k:exact_ordinals(v) for k,v in raw.items()}
+        seen=[atom_at(es,new,z,a,j) for a in rule["atoms"]]
+        actual,fired,_=scores(C,rule["atoms"],j)
+        need(fired and all(atom_true(s,a) for a,s in zip(rule["atoms"],seen,strict=True))
+             and actual==seen==r["score"],"exact-vs-numeric rule disagrees")
+        got[rid]+=1
+        out.write(pack(dict(start_utc=started,end_utc=stamp(),rule=rid,case=r["case"],n=n,
+            edge=r["target"],base=list(base),potential=P,shifted=list(new),scores=seen,
+            optimum=b[0],label=b[1][j],optimal_tour_count=len(b[2]),target_occurrences=sum(j in p for p in b[2]),
+            tree_nnls_certificate=cert,spectral_weight_argument_exact=WEIGHT in names)))
+        out.flush()
+    need(set(got)=={"multi-03","any-02"},"missing proposed base witness")
+
+
+if __name__=="__main__":
+    a,b,c=map(Path,sys.argv[1:])
+    with c.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,b,f)
+        except BaseException as error:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="pass")))

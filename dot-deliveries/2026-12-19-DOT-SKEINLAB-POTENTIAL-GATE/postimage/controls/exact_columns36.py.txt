@@ -1,0 +1,150 @@
+"""Exact raw feature subset for the 0030 expanded controls on cost matrices.
+
+The result maps column names to tuples aligned with lexicographic edges.
+Finite values are Fraction; None is structural abstention. This is not an
+exactification of the general numerical legacy catalogue or of the tree fit.
+"""
+from collections import Counter
+from fractions import Fraction as Q
+from itertools import combinations
+
+LAND=("nn_multistart_edge_frequency","two_opt_edge_frequency",
+      "or1_edge_frequency","mixed_edge_frequency","mixed_best_start_frequency",
+      "mixed_best_endpoint_basin_fraction")
+
+
+def colors(C, landscape=False):
+    n=len(C)
+    current=(0,)*n
+    for _ in range(n):
+        sig=[(current[i],tuple(sorted(((C[i][j],current[j]) if landscape else
+                                      (current[j],C[i][j])) for j in range(n) if j!=i)))
+             for i in range(n)]
+        order={s:i for i,s in enumerate(sorted(set(sig)))}
+        nxt=tuple(order[s] for s in sig)
+        if landscape and len(set(nxt))==len(set(current)):
+            return nxt
+        if nxt==current:
+            break
+        current=nxt
+    return current
+
+
+def _canonical(tour):
+    i=tour.index(0)
+    t=tour[i:]+tour[:i]
+    return min(t,t[:1]+t[:0:-1])
+
+
+def _moves(D,start,two,one):
+    n=len(D)
+    t=tuple(start)
+    for _ in range(12):
+        opts=[(0,2,0,0)]
+        for i in range(n):
+            for j in range(n):
+                if two and i+2<=j<n-(i==0):
+                    a,b=t[i],t[(i+1)%n]
+                    u,v=t[j],t[(j+1)%n]
+                    opts.append((D[a][u]+D[b][v]-D[a][b]-D[u][v],0,i,j))
+                if one and i not in (j,(j+1)%n):
+                    w,a,b=t[i],t[i-1],t[(i+1)%n]
+                    u,v=t[j],t[(j+1)%n]
+                    opts.append((D[a][b]+D[u][w]+D[w][v]-D[a][w]-D[w][b]-D[u][v],1,i,j))
+        gain,kind,i,j=min(opts)
+        if gain>=0:
+            break
+        if kind==0:
+            t=t[:i+1]+t[i+1:j+1][::-1]+t[j+1:]
+        else:
+            w,u=t[i],t[j]
+            t=t[:i]+t[i+1:]
+            cut=t.index(u)+1
+            t=t[:cut]+(w,)+t[cut:]
+    return t
+
+
+def landscape(C,E,col):
+    n=len(C)
+    m=len(E)
+    if len(set(col))!=n:
+        return {x:(None,)*m for x in LAND}
+    order=tuple(sorted(range(n),key=col.__getitem__))
+    D=tuple(tuple(C[u][v] for v in order) for u in order)
+    weights=[[0]*m for _ in LAND]
+    idx={e:k for k,e in enumerate(E)}
+    def edge_ids(t):
+        return tuple(idx[tuple(sorted((order[a],order[b])))]
+                     for a,b in zip(t,t[1:]+t[:1],strict=True))
+    def price(t):
+        return sum(D[a][b] for a,b in zip(t,t[1:]+t[:1],strict=True))
+    basins=Counter()
+    for i in range(n):
+        tour=(i,)
+        while len(tour)<n:
+            tour+=(min((j for j in range(n) if j not in tour),
+                      key=lambda j:(D[tour[-1]][j],j)),)
+        tours=(tour,_moves(D,tour,True,False),_moves(D,tour,False,True),_moves(D,tour,True,True))
+        for k,t in enumerate(tours):
+            for e in edge_ids(t):
+                weights[k][e]+=1
+        basins[_canonical(tours[-1])]+=1
+    best=min(map(price,basins))
+    for t,count in basins.items():
+        for e in edge_ids(t):
+            if price(t)==best:
+                weights[4][e]+=count
+            weights[5][e]=max(weights[5][e],count)
+    return {key:tuple(Q(x,n) for x in w) for key,w in zip(LAND,weights,strict=True)}
+
+
+def raw_exact(C,wanted):
+    C=tuple(tuple(r) for r in C)
+    n=len(C)
+    if not 4<=n<=18 or any(len(row)!=n for row in C) or any(
+        type(C[u][v]) not in (int,Q) or C[u][v]<0 or C[u][v]!=C[v][u] or
+        (u==v and C[u][v]!=0) for u in range(n) for v in range(n)
+    ):
+        raise ValueError("need symmetric nonnegative exact costs with zero diagonal")
+    C=tuple(tuple(Q(x) for x in r) for r in C)
+    E=tuple(combinations(range(n),2))
+    col=colors(C)
+    result={}
+    wanted=set(wanted)
+    scale=max(Q(1),max(map(max,C)))
+    groups=[tuple(i for i in range(n) if col[i]==k) for k in sorted(set(col))]
+    for name in sorted(wanted-set(LAND)):
+        if name in ("c17__base__knn_rank_min","c17__base__knn_rank_max"):
+            fn=min if name.endswith("min") else max
+            result[name]=tuple(Q(fn(sum(C[x][j]<C[u][v] for j in range(n) if j!=x) for x in (u,v)),n-2)
+                               for u,v in E)
+        elif name=="c17__base__d":
+            result[name]=tuple(C[u][v] for u,v in E) # shared positive scale is ordinal-inert
+        elif name=="c18__curvature__knn_edge" and n<=9:
+            result[name]=(Q(1),)*len(E)
+        elif name.startswith("b2a_"):
+            key=name[4:]
+            if key in ("rng_margin","gabriel_margin","gabriel_fraction"):
+                vals=[]
+                for u,v in E:
+                    d=C[u][v]
+                    if key=="rng_margin":
+                        w=[d-max(C[u][x],C[v][x]) for x in range(n) if x not in (u,v)]
+                        vals.append(max(w)/scale)
+                    else:
+                        w=[d*d-C[u][x]*C[u][x]-C[v][x]*C[v][x] for x in range(n) if x not in (u,v)]
+                        vals.append(max(w)/(scale*scale) if key.endswith("margin") else Q(sum(x>0 for x in w),n-2))
+                result[name]=tuple(vals)
+            elif key in ("trop_path_r2_signed","trop_path_r4_signed"):
+                k=int(key[len("trop_path_r")])
+                P=[]
+                for G in groups:
+                    if len(P)+len(G)<=k:
+                        P.extend(G)
+                    if len(P)==k:
+                        break
+                result[name]=tuple((min((C[u][p]+C[v][p] for p in P),default=scale)-C[u][v])/scale
+                                   for u,v in E)
+    if wanted&set(LAND):
+        result.update({k:v for k,v in landscape(C,E,colors(C,landscape=True)).items() if k in wanted})
+    return result

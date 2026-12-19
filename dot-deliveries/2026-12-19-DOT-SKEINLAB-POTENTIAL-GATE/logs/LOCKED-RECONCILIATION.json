@@ -1,0 +1,417 @@
+{
+  "start_utc": "2026-12-19T12:12:02.534642+00:00",
+  "end_utc": "2026-12-19T12:12:02.543247+00:00",
+  "profile": {
+    "base": {
+      "rules": {
+        "multi-01": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-02": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-03": {
+          "status": "refuted",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "killed",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-04": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-05": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-06": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-07": {
+          "status": "refuted",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-08": {
+          "status": "structurally_vacuous_on_scope",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "any-02": {
+          "status": "refuted",
+          "modes": [
+            "any"
+          ],
+          "original_status": "killed",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        }
+      },
+      "covered_old_hard_edges": {
+        "original": {
+          "any": 283,
+          "multi": 283
+        },
+        "old_finite": {
+          "any": 31,
+          "multi": 31
+        },
+        "still_not_refuted_ceiling": {
+          "any": 232,
+          "multi": 232
+        },
+        "exact_finite_survivors_replayed": {
+          "any": 0,
+          "multi": 0
+        }
+      },
+      "new_exact_hits": []
+    },
+    "expanded": {
+      "rules": {
+        "multi-01": {
+          "status": "refuted",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "killed",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-02": {
+          "status": "finite_survivor",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 42244,
+            "valid": 37749,
+            "exact_evaluated": 37749,
+            "baseline_exact_graphs": 1460,
+            "protected_edges_exact": 233062,
+            "protected_abstention": 9897,
+            "negative_cost": 4495
+          }
+        },
+        "multi-03": {
+          "status": "originally_vacuous_exact_no_protected_hit",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 42244,
+            "valid": 37966,
+            "exact_evaluated": 37966,
+            "baseline_exact_graphs": 1460,
+            "protected_edges_exact": 236233,
+            "protected_abstention": 9887,
+            "negative_cost": 4278
+          }
+        },
+        "multi-04": {
+          "status": "unresolved_exact_emitter",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-05": {
+          "status": "finite_survivor",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 42244,
+            "valid": 37846,
+            "exact_evaluated": 37846,
+            "baseline_exact_graphs": 1460,
+            "protected_edges_exact": 233850,
+            "protected_abstention": 9893,
+            "negative_cost": 4398
+          }
+        },
+        "multi-06": {
+          "status": "refuted",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1047,
+            "attempted": 27590,
+            "valid": 24557,
+            "exact_evaluated": 24557,
+            "baseline_exact_graphs": 1047,
+            "protected_edges_exact": 107993,
+            "protected_abstention": 9735,
+            "negative_cost": 3033
+          }
+        },
+        "multi-07": {
+          "status": "refuted",
+          "modes": [
+            "multi",
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 7300,
+            "valid": 4920,
+            "unsupported": 4920,
+            "negative_cost": 2380,
+            "adversarial_unsupported_cases": 1460
+          }
+        },
+        "multi-08": {
+          "status": "refuted",
+          "modes": [
+            "multi"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1013,
+            "attempted": 26461,
+            "valid": 23549,
+            "exact_evaluated": 23549,
+            "baseline_exact_graphs": 1013,
+            "protected_edges_exact": 97171,
+            "protected_abstention": 9742,
+            "negative_cost": 2912
+          }
+        },
+        "any-02": {
+          "status": "refuted",
+          "modes": [
+            "any"
+          ],
+          "original_status": "vacuous-fixed-corpora",
+          "measured": {
+            "cases_seen": 1409,
+            "attempted": 40348,
+            "valid": 36329,
+            "exact_evaluated": 36329,
+            "baseline_exact_graphs": 1409,
+            "protected_edges_exact": 221571,
+            "protected_abstention": 9926,
+            "negative_cost": 4019
+          }
+        },
+        "any-03": {
+          "status": "finite_survivor",
+          "modes": [
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1460,
+            "attempted": 42244,
+            "valid": 36999,
+            "exact_evaluated": 36999,
+            "baseline_exact_graphs": 1460,
+            "protected_edges_exact": 316694,
+            "negative_cost": 5245
+          }
+        },
+        "any-05": {
+          "status": "refuted",
+          "modes": [
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1245,
+            "attempted": 34266,
+            "valid": 29794,
+            "exact_evaluated": 29794,
+            "baseline_exact_graphs": 1245,
+            "protected_edges_exact": 244886,
+            "negative_cost": 4472
+          }
+        },
+        "any-06": {
+          "status": "refuted",
+          "modes": [
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1245,
+            "attempted": 34279,
+            "valid": 30944,
+            "exact_evaluated": 30944,
+            "baseline_exact_graphs": 1245,
+            "protected_edges_exact": 165124,
+            "protected_abstention": 9881,
+            "negative_cost": 3335
+          }
+        },
+        "any-08": {
+          "status": "refuted",
+          "modes": [
+            "any"
+          ],
+          "original_status": "finite-survivor",
+          "measured": {
+            "cases_seen": 1017,
+            "attempted": 26586,
+            "valid": 23669,
+            "exact_evaluated": 23669,
+            "baseline_exact_graphs": 1017,
+            "protected_edges_exact": 98388,
+            "protected_abstention": 9722,
+            "negative_cost": 2917
+          }
+        }
+      },
+      "covered_old_hard_edges": {
+        "original": {
+          "any": 317,
+          "multi": 310
+        },
+        "old_finite": {
+          "any": 201,
+          "multi": 190
+        },
+        "still_not_refuted_ceiling": {
+          "any": 106,
+          "multi": 182
+        },
+        "exact_finite_survivors_replayed": {
+          "any": 52,
+          "multi": 74
+        }
+      },
+      "new_exact_hits": [
+        "multi-08",
+        "any-08",
+        "multi-06",
+        "any-05",
+        "any-06",
+        "any-02"
+      ]
+    }
+  }
+}

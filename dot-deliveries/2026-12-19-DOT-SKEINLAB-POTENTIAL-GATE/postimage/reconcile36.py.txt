@@ -1,0 +1,56 @@
+"""Recompute locked predictions, not a search or model-selection rerun."""
+import argparse,csv,json
+from datetime import datetime,timezone
+from pathlib import Path
+from gate36 import load_rules
+
+def clock():return datetime.now(timezone.utc).isoformat()
+def main(a):
+    assert (a.root/'FREEZE_OK').exists()
+    start=clock();out={}
+    historical_fixed={'base':{'multi-03','any-02'},'expanded':{'multi-01','multi-06','multi-07','multi-08'}}
+    b7=a.root/'controls'/'logs'/'BASE-07-EXACT.jsonl'
+    if b7.exists():
+        proof,stamp=map(json.loads,b7.read_text().splitlines())
+        assert stamp['result']=='pass'
+        assert proof['exact_scores']==proof['pinned_scores']==[3891,3072]
+        assert proof['conditional_optima']==[proof['optimum']]*2
+        assert proof['optional_incidence']==[2,14]
+        historical_fixed['base'].add('multi-07')
+    vacuity={'base':{'multi-01','multi-02','multi-04','multi-05','multi-06','multi-08'},'expanded':set()}
+    for arm in ('base','expanded'):
+        p=a.root/'out'/arm
+        g=json.loads((p/'RESULTS.json').read_text())
+        original=json.loads((a.root/'inputs'/arm/'falsification.json').read_text())['records']
+        rules=load_rules(a.root/'inputs',arm)
+        verified=historical_fixed[arm]|set(g['refuted'])
+        supplement=a.root/'out'/'tree-supplement'/'RESULTS.json'
+        if arm=='expanded' and supplement.is_file():
+            extra=json.loads(supplement.read_text())
+            for k,z in extra['totals'].items():
+                if not z.get('unsupported'):g['totals'][k]=z
+            verified|=set(extra['refuted'])
+        profile={}
+        for rid,r in rules.items():
+            z=g['totals'][rid]
+            if rid in verified:what='refuted'
+            elif rid in vacuity[arm]:what='structurally_vacuous_on_scope'
+            elif z.get('unsupported',0):what='unresolved_exact_emitter'
+            elif original[rid]['status']=='finite-survivor':what='finite_survivor'
+            else:what='originally_vacuous_exact_no_protected_hit'
+            profile[rid]={'status':what,'modes':r['arms'],'original_status':original[rid]['status'],'measured':z}
+        D={r:set() for r in rules}
+        with (a.root/'inputs'/arm/'dev-firing.csv').open() as f:
+            for u in csv.DictReader(f):
+                if u['hard_E']=='1':
+                    D[u['rule']].add((u['case_id'],u['u'],u['v']))
+        def cov(accept):
+            return {mode:len(set().union(*(D[r] for r,z in profile.items() if mode in z['modes'] and accept(z)))) for mode in ('any','multi')}
+        cover=dict(original=cov(lambda z:True),
+                   old_finite=cov(lambda z:z['original_status']=='finite-survivor'),
+                   still_not_refuted_ceiling=cov(lambda z:z['status']!='refuted'),
+                   exact_finite_survivors_replayed=cov(lambda z:z['status']=='finite_survivor'))
+        out[arm]=dict(rules=profile,covered_old_hard_edges=cover,new_exact_hits=list(g['refuted']))
+    print(json.dumps(dict(start_utc=start,end_utc=clock(),profile=out),indent=2))
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path('/tmp/d36'));main(p.parse_args())

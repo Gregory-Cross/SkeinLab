@@ -1,0 +1,257 @@
+{
+  "arms": {
+    "base": {
+      "complete_strategy": "serial",
+      "full_gate_complete": true,
+      "new_lock_counts": {
+        "any": 0,
+        "multi": 0
+      },
+      "num_full_candidates": 126,
+      "old_rules": {
+        "any-02": {
+          "fingerprint_sha256": "49a079211f79a8f4e245dc4226a209740105c423097bb1b033f0a43b8b0bdaae",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-001",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_fixed_witness_log": "control-BASE-POTENTIAL-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-01": {
+          "fingerprint_sha256": "3db6dc15761147e94c784932a199edd509c94c3014139a2fd66ef885617a7ed1",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-093",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        },
+        "multi-02": {
+          "fingerprint_sha256": "8d55603b83628d8150fbafd40d279b65163ea5af15c68b5ee9af7b5564bc3401",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-104",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        },
+        "multi-03": {
+          "fingerprint_sha256": "5909f93e5d440219bf920bc30b1f38bc2f88b9d6e24b0bfbd0e59dca3d989cbe",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-076",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_fixed_witness_log": "control-BASE-POTENTIAL-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-04": {
+          "fingerprint_sha256": "024c3d59e204218c3cfb2b21655ea46cd33d1f0421cc6d8387e3e921ad8dd693",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-123",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        },
+        "multi-05": {
+          "fingerprint_sha256": "f7f8a653b9170e732b3acec64a12a7a347ee0ee55c7325eff1ef8357d2a68e3a",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-125",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        },
+        "multi-06": {
+          "fingerprint_sha256": "f7f20f02d07599859afd9ffea26d1b737199771d2995c061915edeb5b851bd04",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-116",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        },
+        "multi-07": {
+          "fingerprint_sha256": "736ea7993b6ff7519ea445de022efad2b20982eb69c79066ad147d642afd2bb2",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-004",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_fixed_witness_log": "control-BASE-07-EXACT.jsonl",
+          "separate_recheck": null
+        },
+        "multi-08": {
+          "fingerprint_sha256": "8cbc344ea2aa32bd4530baf6c0af8c7cdccc57ea36c06482bc8696cf43926ac4",
+          "fixed_22_status": "structurally_vacuous_on_scope",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-102",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null,
+          "structural_vacuity_source": "fixed-22 reconciliation, n<=8 origin/shift domain"
+        }
+      },
+      "postgate_hard_E": {
+        "any": 0,
+        "multi": 0
+      },
+      "prefix_rows_if_incomplete": null,
+      "prefix_witnesses_if_incomplete": null,
+      "raw_full_generic_counts": {
+        "unresolved": 126
+      }
+    },
+    "expanded": {
+      "complete_strategy": "four-worker-case-shards",
+      "full_gate_complete": true,
+      "new_lock_counts": {
+        "any": 3,
+        "multi": 3
+      },
+      "num_full_candidates": 101,
+      "old_rules": {
+        "any-02": {
+          "fingerprint_sha256": "e5334e296328457be637b402e0b3774b38286b05777a9b153fcd53e18770154f",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-003",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "any-03": {
+          "fingerprint_sha256": "95a9d52c655b2a3cd8b2170d7085d1c119445b40e4ac6fe92265ca1d2d01f205",
+          "fixed_22_status": "finite_survivor",
+          "new_locked_modes": [
+            "any"
+          ],
+          "prelock_candidate_id": "candidate-001",
+          "raw_full_generic_gate_status": "finite-clear",
+          "separate_recheck": null
+        },
+        "any-05": {
+          "fingerprint_sha256": "25403571fb1170ad8adfbdcf3ed990026f028dea6c078eee9baedfe96a8de5c7",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-002",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "any-06": {
+          "fingerprint_sha256": "087bbd51b02a0fb9d4ddb5763a68a48445620941b8d4f6e5d80555be8a9c3709",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-080",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "any-08": {
+          "fingerprint_sha256": "0b54c3fddec6668fa803e05d88d7506ea84547a010a75371ab9b4879881f583c",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-089",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-01": {
+          "fingerprint_sha256": "28618c7070d2ca623bc57b815f46f10327305eb734df0ad206fe0237705d5fd9",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-085",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_fixed_witness_log": "control-NUMERIC-01-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-02": {
+          "fingerprint_sha256": "b30cc888b390409392c666a738e4627daa2fe0b1190ea2f9c377a812629fe647",
+          "fixed_22_status": "finite_survivor",
+          "new_locked_modes": [
+            "multi"
+          ],
+          "prelock_candidate_id": "candidate-020",
+          "raw_full_generic_gate_status": "finite-clear",
+          "separate_recheck": null
+        },
+        "multi-03": {
+          "fingerprint_sha256": "640a23c4c9f30daaffa46dfb86f7c9c0078e8d08b5c7285e533121d4d69d271b",
+          "fixed_22_status": "originally_vacuous_exact_no_protected_hit",
+          "new_locked_modes": [
+            "any",
+            "multi"
+          ],
+          "prelock_candidate_id": "candidate-005",
+          "raw_full_generic_gate_status": "finite-clear",
+          "separate_recheck": null
+        },
+        "multi-04": {
+          "fingerprint_sha256": "591009bc56e6734679a8565d5c1a1a6267d4e7600feb3fe3e442856d6c0889f2",
+          "fixed_22_status": "unresolved_exact_emitter",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-037",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_recheck": null
+        },
+        "multi-05": {
+          "fingerprint_sha256": "579b0c85f6a90262d6d274a87ad0f622c60708c65bb893c12573c9e71f5a8928",
+          "fixed_22_status": "finite_survivor",
+          "new_locked_modes": [
+            "any",
+            "multi"
+          ],
+          "prelock_candidate_id": "candidate-021",
+          "raw_full_generic_gate_status": "finite-clear",
+          "separate_recheck": null
+        },
+        "multi-06": {
+          "fingerprint_sha256": "f78447ff27544225bf3697436e449e506a93e49f53b60b40224f501829312554",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-090",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-07": {
+          "fingerprint_sha256": "685b8efa3be4524f109c3b1b00cd61643caa441cec056a78334b637883bfd480",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-038",
+          "raw_full_generic_gate_status": "unresolved",
+          "separate_fixed_witness_log": "control-NUMERIC-07-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        },
+        "multi-08": {
+          "fingerprint_sha256": "2c8fdd5c091b2fc81a24538399ff8abffbede5e59aa6b8e4503198d09ad671fd",
+          "fixed_22_status": "refuted",
+          "new_locked_modes": [],
+          "prelock_candidate_id": "candidate-039",
+          "raw_full_generic_gate_status": "exact-killed",
+          "separate_fixed_witness_log": "control-EXPANDED-GATE-AUDIT.jsonl",
+          "separate_recheck": "exact-killed"
+        }
+      },
+      "postgate_hard_E": {
+        "any": 128,
+        "multi": 128
+      },
+      "prefix_rows_if_incomplete": null,
+      "prefix_witnesses_if_incomplete": null,
+      "raw_full_generic_counts": {
+        "exact-killed": 14,
+        "finite-clear": 41,
+        "unresolved": 46
+      }
+    }
+  },
+  "note": "Raw full generic counts not replaced by supplemental fixed-22 conclusions.",
+  "old_22_counts": {
+    "finite_survivor": 3,
+    "originally_vacuous_exact_no_protected_hit": 1,
+    "refuted": 11,
+    "structurally_vacuous_on_scope": 6,
+    "unresolved_exact_emitter": 1
+  }
+}

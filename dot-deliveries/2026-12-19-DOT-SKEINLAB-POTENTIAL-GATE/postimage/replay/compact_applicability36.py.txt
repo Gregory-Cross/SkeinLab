@@ -1,0 +1,19 @@
+"""Lossless named applicability grouping for the public zero-shift audit."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+if __name__=="__main__":
+    s=json.loads(Path(sys.argv[1]).read_text())
+    groups={}
+    for k,v in s["abstentions"].items():
+        sign=sha256(("\n".join(v)+"\n").encode()).hexdigest()
+        if sign not in groups:
+            groups[sign]={"rules":[],"case_ids":v}
+        if groups[sign]["case_ids"]!=v:
+            raise ValueError("hash collision")
+        groups[sign]["rules"].append(k)
+    print(json.dumps({"scope":"no-shift numerical advisory replay (no kill)",
+        "by_rule":s["rule_stats"],"column_variation":s["baseline_columns"],
+        "named_abstention_sets":groups},sort_keys=True,indent=2))

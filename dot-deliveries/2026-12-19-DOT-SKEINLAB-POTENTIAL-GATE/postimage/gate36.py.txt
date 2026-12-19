@@ -1,0 +1,211 @@
+"""Exact potential transport and frozen finite rank-rule gate. No LP or tour solver."""
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+from fractions import Fraction
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+from random import Random
+import sys
+
+S=4096
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+@lru_cache(maxsize=16)
+def geometry(n):
+    e=tuple(combinations(range(n),2))
+    desc=[]
+    for i,(a,b) in enumerate(e):
+        u=tuple(j for j,x in enumerate(e) if j!=i and a in x)
+        v=tuple(j for j,x in enumerate(e) if j!=i and b in x)
+        d=tuple(j for j,x in enumerate(e) if a not in x and b not in x)
+        desc.append((u,v,d))
+    return e,tuple(desc)
+
+def shift(n,c,p):
+    if len(p)!=n:raise ValueError("POTENTIAL_COUNT")
+    if len(c)!=n*(n-1)//2:raise ValueError("COST_COUNT")
+    C=tuple(Fraction(w)+Fraction(p[u])+Fraction(p[v]) for (u,v),w in zip(geometry(n)[0],c,strict=True))
+    return C if min(C)>=0 else None
+
+def matrix(n,c):
+    m=[[Fraction(0)]*n for _ in range(n)]
+    for (u,v),w in zip(geometry(n)[0],c,strict=True):m[u][v]=m[v][u]=w
+    return m
+
+def ordinals(raw):
+    nums=sorted(x for x in raw if x is not None)
+    rank={}
+    den=max(len(raw)-1,1)
+    for i,q in enumerate(nums):rank.setdefault(q,i*S//den)
+    return tuple(None if w is None else rank[w] for w in raw)
+
+def context(n,c,v,how):
+    if how=='self':return v
+    result=[]
+    for a,b,d in geometry(n)[1]:
+        if how=='cheapest_2_partner_all':
+            if not d: result.append(None);continue
+            w=min(c[j] for j in d)
+            g=[v[j] for j in d if c[j]==w]
+            result.append(None if None in g else min(g))
+        else:
+            x=tuple(v[j] for j in a);y=tuple(v[j] for j in b)
+            if not x or not y or None in x or None in y:result.append(None);continue
+            if how=='all_incident':result.append(min(min(x),min(y)))
+            elif how=='both_end_exists':result.append(min(max(x),max(y)))
+            else:raise ValueError("REDUCER")
+    return tuple(result)
+
+def margins(n,c,rule,columns):
+    m=len(c)
+    memo={}
+    empty=(None,)*m
+    def v(spec):
+        k=tuple(spec)
+        if k not in memo:
+            memo[k]=context(n,c,columns.get(spec[0],empty),spec[1])
+        return memo[k]
+    scores=[];tests=[]
+    for a in rule['atoms']:
+        x=v(a['left']);y=v(a['right']) if a.get('right') is not None else (0,)*m
+        q=tuple(None if l is None or r is None else l-r for l,r in zip(x,y,strict=True))
+        if a['op']=='>=':s=tuple(None if z is None else z-a['cut'] for z in q)
+        elif a['op']=='<=':s=tuple(None if z is None else a['cut']-z for z in q)
+        else:raise ValueError('OP')
+        scores.append(q);tests.append(s)
+    by=tuple(None if None in q else min(q) for q in zip(*tests,strict=True))
+    return by,scores
+
+def load_rules(inp,arm):
+    data=json.loads((inp/arm/'rules-frozen.json').read_text())
+    rules={}
+    seen={}
+    for mode in ('multi','any'):
+        for r in data['locked_'+mode+'_rules']:
+            code=json.dumps(r['atoms'],sort_keys=True)
+            if code in seen:
+                rules[seen[code]]['arms'].append(mode)
+            else:
+                rid=r['id'];seen[code]=rid
+                rules[rid]={**r,'arms':[mode]}
+    return rules
+
+def shift_list(n,key):
+    rnd=Random(int.from_bytes(sha256(('0036|'+key).encode('ascii')).digest()[:8],'big'))
+    yield 'baseline',(0,)*n
+    for i in range(2):yield 'integral',tuple(rnd.randint(-2,4) for _ in range(n))
+    for i in range(2):yield 'half',tuple(Fraction(rnd.randint(-4,8),2) for _ in range(n))
+
+def run(a):
+    sys.path.insert(0,str(a.root/'controls'/'src'))
+    from exact_columns36 import raw_exact
+    out=a.out;out.mkdir(parents=True,exist_ok=True)
+    rules=load_rules(a.root/'inputs',a.arm)
+    wanted=sorted({name for r in rules.values() for name in r['columns']})
+    totals={k:Counter() for k in rules}; mode_counts={k:Counter() for k in rules}
+    kept={};vary=Counter();probe=Counter();abstain={k:[] for k in rules}
+    attempts={}
+    utc=clock()
+    with (out/'ledger.jsonl').open('w') as ledger:
+        for line in a.corpus.open():
+            row=json.loads(line)
+            n=int(row['n']);case=row['id'];data=row['c'];idx=tuple(i for i,l in enumerate(row['labels']) if l in (1,2,'O','R'))
+            if not idx:continue
+            attempt=Counter()
+            @lru_cache(maxsize=100)
+            def columns(p):
+                c=shift(n,data,p)
+                if c is None:return None,None,None
+                raw=raw_exact(matrix(n,c),wanted)
+                return c,raw,{k:ordinals(v) for k,v in raw.items()}
+            def consult(rid,p,kind):
+                z=totals[rid];z['attempted']+=1;mode_counts[rid][kind]+=1
+                c,raw,b=columns(p)
+                if c is None:z['negative_cost']+=1;return None,None,None
+                z['valid']+=1
+                r=rules[rid]
+                if any(k not in b for k in r['columns']):
+                    z['unsupported']+=1;return None,None,None
+                vals,scores=margins(n,c,r,b)
+                z['exact_evaluated']+=1
+                if kind=='baseline':
+                    z['baseline_exact_graphs']+=1
+                    if not any(x is not None for x in vals):abstain[rid].append(case)
+                    for k in r['columns']:
+                        seen={x for x in raw[k] if x is not None}
+                        probe[k]+=int(bool(seen))
+                        vary[k]+=int(len(seen)>1)
+                mm=[(vals[i],i) for i in idx if vals[i] is not None]
+                z['protected_edges_exact']+=len(mm)
+                if not mm:z['protected_abstention']+=1;return None,None,None
+                metric,i=max(mm,key=lambda v:(v[0],-v[1]))
+                return metric,i,scores
+            def record(rid,p,kind,idx0,scores):
+                q=list(p);moves=[]
+                # Keep exact same target and certified label; minimize coordinate support/norm.
+                for _ in range(2):
+                    for u,x in enumerate(q):
+                        if not x:continue
+                        for v in (Fraction(0),Fraction(x,2)):
+                            trial=tuple(q[:u]+[v]+q[u+1:])
+                            c0,raw,b=columns(trial)
+                            if c0 is None:continue
+                            vals,sc=margins(n,c0,rules[rid],b)
+                            if vals[idx0] is not None and vals[idx0]>=0:
+                                q=list(trial);scores=sc;moves.append([u,str(x),str(v)]);break
+                c=shift(n,data,tuple(q))
+                kept[rid]=dict(case=case,pool=row['pool'],n=n,rid=rid,base_costs=data,target=geometry(n)[0][idx0],
+                    target_idx=idx0,label=row['labels'][idx0],potential=list(map(str,q)),
+                    witness_form=kind,original_potential=list(map(str,p)),shifted_costs=list(map(str,c)),
+                    scores=[atom[idx0] for atom in scores],moves=moves,label_transport=str(2*sum(q)))
+            def one(rid,p,kind):
+                metric,i,scores=consult(rid,p,kind)
+                if metric is not None and metric>=0:
+                    record(rid,p,kind,i,scores)
+                return metric
+            ps=list(shift_list(n,case))
+            for rid in rules:
+                if rid in kept:continue
+                totals[rid]['cases_seen']+=1;attempt[rid]+=1
+                baseline=None
+                for kind,p in ps:
+                    if rid in kept:break
+                    m=one(rid,p,kind)
+                    if kind=='baseline':baseline=m
+                if rid in kept:continue
+                if totals[rid]['unsupported'] and not totals[rid]['exact_evaluated']:
+                    totals[rid]['adversarial_unsupported_cases']+=1;continue
+                cur=ps[0][1]
+                for step in range(2):
+                    best=cur;value=baseline
+                    # At most 2n candidate evaluations per pass; rank by score then lex p.
+                    for u in range(n):
+                        for d in (-1,1):
+                            p=cur[:u]+(cur[u]+d,)+cur[u+1:]
+                            m=one(rid,p,'coordinate')
+                            if rid in kept:break
+                            if m is not None and (value is None or m>value or (m==value and p<best)):
+                                best,value=p,m
+                        if rid in kept:break
+                    if rid in kept:break
+                    cur,baseline=best,value
+            ledger.write(json.dumps(dict(case=case,pool=row['pool'],n=n,open_rule_attempts=sorted(attempt),
+                known_stopped=sorted(kept)))+'\n')
+    result=dict(arm=a.arm,start_utc=utc,end_utc=clock(),totals=totals,modes=mode_counts,refuted=kept,baseline_varies=vary,
+                baseline_has_data=probe,exact_baseline_abstentions=abstain,classification='unsupported is unresolved; a finite non-hit is not proof')
+    (out/'RESULTS.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps(dict(arm=a.arm,start_utc=utc,end_utc=result['end_utc'],refuted=list(kept),assessed=list(totals)),sort_keys=True))
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('arm',choices=('base','expanded'))
+    p.add_argument('corpus',type=Path)
+    p.add_argument('out',type=Path)
+    p.add_argument('--root',type=Path,default=Path('/tmp/d36'))
+    a=p.parse_args()
+    if not (a.root/'FREEZE_OK').exists():raise SystemExit('Freeze required')
+    run(a)

@@ -1,0 +1,61 @@
+"""Check the exact cheap-column ports on the frozen fixed witnesses and rational halves."""
+from fractions import Fraction
+from pathlib import Path
+import json
+import sys
+
+from controls36 import all_tours,dense,E,exact_tours,need,ordinals,pack,raw_columns,record,stamp
+from exact_columns36 import raw_exact
+
+CHEAP = (
+    "nn_multistart_edge_frequency","two_opt_edge_frequency","or1_edge_frequency",
+    "mixed_edge_frequency","mixed_best_start_frequency","mixed_best_endpoint_basin_fraction",
+    "c17__base__d","c17__base__knn_rank_min","c17__base__knn_rank_max",
+    "c18__curvature__knn_edge","b2a_gabriel_margin","b2a_gabriel_fraction",
+    "b2a_rng_margin","b2a_trop_path_r2_signed","b2a_trop_path_r4_signed",
+)
+
+
+def exact_ordinals(raw):
+    return tuple(-32768 if v is None else
+                4096*sum(x is not None and x<v for x in raw)//max(len(raw)-1,1)
+                for v in raw)
+
+
+def run(inputs, logfile):
+    seen=set()
+    for line in inputs.read_text(encoding="utf8").splitlines():
+        r=json.loads(line)
+        if "tested_cost_id" not in r or r["tested_cost_id"] in seen:
+            continue
+        begin=stamp()
+        seen.add(r["tested_cost_id"])
+        w=tuple(r["costs"]); n=r["n"]; C=dense(n,w)
+        R=raw_columns(C,CHEAP)
+        exact=raw_exact(C,CHEAP)
+        half=tuple(tuple(Fraction(x,2) for x in row) for row in C)
+        H=raw_exact(half,CHEAP)
+        need(set(R)==set(exact)==set(H)==set(CHEAP),"port name mismatch")
+        for k in CHEAP:
+            need(exact_ordinals(exact[k])==ordinals(R[k])==exact_ordinals(H[k]),"port differs: "+k)
+        ts=all_tours(n)
+        first=exact_tours(w,ts)
+        second=exact_tours(tuple(Fraction(x,2) for x in w),ts)
+        need(first[1:]==second[1:] and first[0]==2*second[0],"rational orbit labels disagree")
+        logfile.write(pack(dict(case=r["tested_cost_id"],columns_matching=len(CHEAP),n=n,
+                 all_exact_half_scale_ordinals_match=True, all_tour_labels_match=True,
+                 start_utc=begin,end_utc=stamp())))
+        logfile.flush()
+
+
+if __name__=="__main__":
+    a,b=(Path(z) for z in sys.argv[1:])
+    with b.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,f)
+        except BaseException as error:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="pass")))

@@ -1,0 +1,61 @@
+"""Replay gate witnesses using an independent tour oracle and actual pinned emitters."""
+from fractions import Fraction
+from math import lcm
+from pathlib import Path
+import json
+import sys
+
+from controls36 import all_tours,dense,E,exact_tours,need,pack,record,scores,shift,stamp
+
+
+def check(r,arm,src):
+    start=stamp()
+    n=r["n"]; rule=r["rid"]; index=r["target_idx"]; base=tuple(r["base_costs"])
+    potential=tuple(map(Fraction,r["potential"]))
+    shifted=tuple(map(Fraction,r["shifted_costs"]))
+    need(len(base)==len(E(n)) and len(potential)==n and E(n)[index]==tuple(r["target"]),
+         "witness domain")
+    need(shift(n,base,potential)==shifted and min(shifted)>=0,"potential identity or domain")
+    ts=all_tours(n)
+    x=exact_tours(base,ts); y=exact_tours(shifted,ts)
+    need(x[1:]==y[1:] and y[0]==x[0]+2*sum(potential),"untransportable optimum")
+    claimed=r["label"]
+    if type(claimed) is int:
+        need(0<=claimed<=2,"invalid numeric label")
+        claimed="EOR"[claimed]
+    need(y[1][index]==claimed and claimed in ("O","R"),"unprotected edge")
+    need("label_transport" not in r or Fraction(r["label_transport"])==2*sum(potential),
+         "claimed transport offset does not equal exact shift")
+    scale=lcm(*(v.denominator for v in shifted))
+    W=tuple(int(scale*v) for v in shifted)
+    need(tuple(Fraction(z,scale) for z in W)==shifted,"integerization error")
+    clauses=record(src,arm,rule)["rule"]["atoms"]
+    z,fire,spread=scores(dense(n,W),clauses,index)
+    fi=min(sum(shifted[j] for j in path) for path in ts if index in path)
+    av=min(sum(shifted[j] for j in path) for path in ts if index not in path)
+    need(fi==y[0] and (av==y[0] if claimed=="O" else av>y[0]),"conditional labels disagree")
+    need(fire and z==r["scores"],"pinned original emitter disagrees with exact firing scores")
+    return dict(start_utc=start,end_utc=stamp(),rule=rule,arm=arm,case=r["case"],n=n,edge=r["target"],
+        exact_label=y[1][index],optimum=str(y[0]),forced_optimum=str(fi),avoiding_optimum=str(av),
+        optimal_tour_count=len(y[2]),tours_with_edge=sum(index in p for p in y[2]),
+        exact_scores=r["scores"],pinned_emitter_scores=z,score_concordance=(z==r["scores"]),
+        pinned_emitter_firing=fire,integerization_factor=scale,port_domain_preserved=True,
+        witness_form=r["witness_form"],column_ordinal_distinct_count=spread)
+
+
+if __name__=="__main__":
+    arm=sys.argv[1]
+    table,src,outfile=map(Path,sys.argv[2:])
+    obj=json.loads(table.read_text(encoding="utf8"))
+    with outfile.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            for rid,row in obj["refuted"].items():
+                need(rid==row["rid"],"misbound rule")
+                f.write(pack(check(row,arm,src)))
+                f.flush()
+        except BaseException as error:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="pass")))

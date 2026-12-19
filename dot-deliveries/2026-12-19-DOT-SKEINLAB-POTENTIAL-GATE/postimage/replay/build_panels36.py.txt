@@ -1,0 +1,120 @@
+"""Reconstruct only the frozen 0030 tiny/random cases. Finite exact replay."""
+import csv
+from collections import Counter
+from datetime import datetime, timezone
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations, permutations
+from pathlib import Path
+from random import Random
+from struct import pack
+import json
+import sys
+
+@lru_cache(None)
+def undirected(n):
+    return tuple(combinations(range(n),2))
+
+@lru_cache(None)
+def cycles(n):
+    if n not in (5,6,7,8):
+        raise ValueError("outside frozen finite panel")
+    ix={e:j for j,e in enumerate(undirected(n))}
+    out=[]
+    for p in permutations(range(1,n)):
+        if p[0] < p[-1]:
+            t=(0,)+p+(0,)
+            out.append(tuple(ix[min(a,b),max(a,b)] for a,b in zip(t,t[1:])))
+    return out
+
+def require(yes, message):
+    if not yes:
+        raise ValueError(message)
+
+def original_id(n, c):
+    d=[0]*(n*n)
+    for (u,v),x in zip(undirected(n),c,strict=True):
+        d[n*u+v]=d[n*v+u]=x
+    return sha256(b"\x02"+pack("<I",n)+pack("<"+"q"*(n*n),*d)).hexdigest()
+
+def label(n,c):
+    best=min(sum(c[j] for j in route) for route in cycles(n))
+    o=0
+    totals=[0]*len(c)
+    for route in cycles(n):
+        score=sum(c[j] for j in route)
+        if score==best:
+            o+=1
+            for j in route:
+                totals[j]+=1
+    require(o and sum(totals)==n*o,"bad conditioned tour mass")
+    return best,o,totals,[2 if t==o else 1 if t else 0 for t in totals]
+
+def random_data():
+    for n in (7,8):
+        r=Random(30000+n)
+        for q in (3,20):
+            for j in range(128):
+                yield n,q,j,[r.randint(1,q) for _ in undirected(n)]
+
+def build(src):
+    expected={"tiny":948,"random":512}
+    files={}
+    masses={}
+    for pool in ("tiny","random"):
+        files[pool]=[]
+        seen=Counter()
+        stream=iter(random_data())
+        at=0
+        cost_draws={}
+        labels_count=Counter()
+        for path in sorted(src.glob(pool.upper()+"-CENSUS-*.csv")):
+            files[pool].append((path.name,sha256(path.read_bytes()).hexdigest()))
+            with path.open(encoding="utf-8",newline="") as f:
+                for row in csv.DictReader(f):
+                    n,index=int(row["n"]),int(row["draw"])
+                    group=row["family"]
+                    q=int(group.split("-q")[-1])
+                    require(group==pool+"-q"+str(q),"bad family")
+                    if pool=="tiny":
+                        require((n,q) in ((5,3),(6,2)),"bad tiny grid")
+                        c=[1+(index//(q**j))%q for j in range(len(undirected(n)))]
+                    else:
+                        sn,sq,sj,c=next(stream)
+                        require((n,q,index)==(sn,sq,sj),"random draw identity mismatch")
+                    k=(n,q)
+                    last=cost_draws.get(k,-1)
+                    require(index>last,"draw order or duplicate")
+                    cost_draws[k]=index
+                    k_id=original_id(n,c)
+                    require(k_id==row["case_id"],"cost hash mismatch")
+                    require(int(row["start"])==at and int(row["end"])==at+len(c),"edge offsets")
+                    at+=len(c)
+                    best,o,counts,L=label(n,c)
+                    m=Counter(L)
+                    require((best,o,m[0],m[1],m[2])==tuple(int(row[t]) for t in ("opt","opt_count","E","O","R")),
+                            "exact enumerator disagrees with public census")
+                    seen[k]+=1
+                    labels_count.update(m)
+                    print(json.dumps({"pool":pool,"id":k_id,"n":n,"family":group,
+                                      "draw":index,"c":c,"labels":L,"opt":best,
+                                      "opt_count":o,"counts":counts},separators=(",",":")))
+        require(sum(seen.values())==expected[pool],"corpus size")
+        if pool=="tiny":
+            require(seen=={(5,3):792,(6,2):156},"wrong fixed tiny census quotient")
+        else:
+            require(next(stream,None) is None and all(a==128 for a in seen.values()),"random truncation")
+        masses[pool]={"cases":sum(seen.values()),"edges":at,"E":labels_count[0],
+                      "O":labels_count[1],"R":labels_count[2]}
+    return files,masses
+
+if __name__=="__main__":
+    require(Path(__file__).resolve().parents[1].joinpath("FREEZE_OK").is_file(),"freeze not verified")
+    def stamp(tag):
+        print(json.dumps({tag:datetime.now(timezone.utc).isoformat()}),file=sys.stderr)
+    stamp("start_utc")
+    try:
+        source,out=build(Path(sys.argv[1]))
+        print(json.dumps({"census_sha256":source,"verified":out},sort_keys=True),file=sys.stderr)
+    finally:
+        stamp("end_utc")

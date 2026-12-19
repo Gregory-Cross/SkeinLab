@@ -1,0 +1,28 @@
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+def digest(p):
+    r=sha256()
+    with p.open("rb") as f:
+        while b:=f.read(1<<20):
+            r.update(b)
+    return r.hexdigest()
+
+root=Path(__file__).resolve().parent
+targets={
+    "bench/dev/X.npy":"41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "bench/dev/bench.npz":"6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+    "bench/dev/context.npz":"b5a5ecf49b1480427ead814b227f8badbad765616ba0fde58fc4ec57702f6347",
+    "t5a/private/dev_features.npy":"31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+    "t5b/features5b.npy":"2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1"
+}
+records={}
+for name,want in targets.items():
+    p=root/name
+    d=digest(p) if p.is_file() and not p.is_symlink() else None
+    records[name]={"expected":want,"actual":d,"match":d==want,"bytes":p.stat().st_size if d is not None else None}
+print(json.dumps(records,sort_keys=True,indent=2))
+if not all(z["match"] for z in records.values()):
+    sys.exit(2)

@@ -1,0 +1,362 @@
+{
+  "coverage_any_edges": 128,
+  "coverage_multi_edges": 128,
+  "hard": 26506,
+  "locked_any_rules": [
+    {
+      "active_fit_families": [
+        "tropical_pivot"
+      ],
+      "active_fit_kinds": [
+        "tropical"
+      ],
+      "atoms": [
+        {
+          "cut": 1386,
+          "left": [
+            "b2a_trop_path_r2_signed",
+            "all_incident"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "b2a_trop_path_r2_signed"
+      ],
+      "description_length": 3,
+      "families": [
+        "tropical_pivot"
+      ],
+      "fit_families": [
+        "tropical_pivot"
+      ],
+      "fit_kinds": [
+        "tropical"
+      ],
+      "hard": 52,
+      "id": "any-01",
+      "incremental_hard": 52,
+      "kinds": [
+        "tropical"
+      ],
+      "potential_gate_id": "candidate-001",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    },
+    {
+      "active_fit_families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "active_fit_kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "atoms": [
+        {
+          "cut": 0,
+          "left": [
+            "b2a_gabriel_fraction",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "mixed_best_start_frequency",
+            "self"
+          ]
+        },
+        {
+          "cut": -3610,
+          "left": [
+            "mixed_best_endpoint_basin_fraction",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "two_opt_edge_frequency",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "b2a_gabriel_fraction",
+        "mixed_best_endpoint_basin_fraction",
+        "mixed_best_start_frequency",
+        "two_opt_edge_frequency"
+      ],
+      "description_length": 5,
+      "families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "fit_families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "fit_kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "hard": 54,
+      "id": "any-02",
+      "incremental_hard": 54,
+      "kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "potential_gate_id": "candidate-005",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    },
+    {
+      "active_fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "active_fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "atoms": [
+        {
+          "cut": 0,
+          "left": [
+            "mixed_best_start_frequency",
+            "self"
+          ],
+          "op": "<="
+        },
+        {
+          "cut": 1323,
+          "left": [
+            "b2a_trop_path_r4_signed",
+            "all_incident"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "b2a_trop_path_r4_signed",
+        "mixed_best_start_frequency"
+      ],
+      "description_length": 4,
+      "families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "hard": 43,
+      "id": "any-03",
+      "incremental_hard": 22,
+      "kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "potential_gate_id": "candidate-021",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    }
+  ],
+  "locked_multi_rules": [
+    {
+      "active_fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "active_fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "atoms": [
+        {
+          "cut": 0,
+          "left": [
+            "mixed_best_start_frequency",
+            "self"
+          ],
+          "op": "<="
+        },
+        {
+          "cut": 1386,
+          "left": [
+            "b2a_trop_path_r2_signed",
+            "all_incident"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "b2a_trop_path_r2_signed",
+        "mixed_best_start_frequency"
+      ],
+      "description_length": 4,
+      "families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "hard": 52,
+      "id": "multi-01",
+      "incremental_hard": 52,
+      "kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "potential_gate_id": "candidate-020",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    },
+    {
+      "active_fit_families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "active_fit_kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "atoms": [
+        {
+          "cut": 0,
+          "left": [
+            "b2a_gabriel_fraction",
+            "self"
+          ],
+          "op": ">=",
+          "right": [
+            "mixed_best_start_frequency",
+            "self"
+          ]
+        },
+        {
+          "cut": -3610,
+          "left": [
+            "mixed_best_endpoint_basin_fraction",
+            "self"
+          ],
+          "op": "<=",
+          "right": [
+            "two_opt_edge_frequency",
+            "self"
+          ]
+        }
+      ],
+      "columns": [
+        "b2a_gabriel_fraction",
+        "mixed_best_endpoint_basin_fraction",
+        "mixed_best_start_frequency",
+        "two_opt_edge_frequency"
+      ],
+      "description_length": 5,
+      "families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "fit_families": [
+        "allstart_2opt",
+        "allstart_mixed",
+        "lune_proximity"
+      ],
+      "fit_kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "hard": 54,
+      "id": "multi-02",
+      "incremental_hard": 54,
+      "kinds": [
+        "landscape",
+        "metric_proximity"
+      ],
+      "potential_gate_id": "candidate-005",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    },
+    {
+      "active_fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "active_fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "atoms": [
+        {
+          "cut": 0,
+          "left": [
+            "mixed_best_start_frequency",
+            "self"
+          ],
+          "op": "<="
+        },
+        {
+          "cut": 1323,
+          "left": [
+            "b2a_trop_path_r4_signed",
+            "all_incident"
+          ],
+          "op": ">="
+        }
+      ],
+      "columns": [
+        "b2a_trop_path_r4_signed",
+        "mixed_best_start_frequency"
+      ],
+      "description_length": 4,
+      "families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_families": [
+        "allstart_mixed",
+        "tropical_pivot"
+      ],
+      "fit_kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "hard": 43,
+      "id": "multi-03",
+      "incremental_hard": 22,
+      "kinds": [
+        "landscape",
+        "tropical"
+      ],
+      "potential_gate_id": "candidate-021",
+      "protected": 0,
+      "provenance": [
+        "NEW"
+      ]
+    }
+  ]
+}

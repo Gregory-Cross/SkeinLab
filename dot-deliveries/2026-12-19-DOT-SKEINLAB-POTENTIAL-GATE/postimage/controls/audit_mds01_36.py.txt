@@ -1,0 +1,140 @@
+"""Rational interval replay of one small, numerically proposed MDS refutation."""
+from fractions import Fraction as Q
+from itertools import combinations
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+
+from audit_exact36 import exact_ordinals
+from controls36 import all_tours,atom_at,atom_true,dense,E,exact_tours,id_of,need,pack,record,scores,shift,stamp
+from exact_columns36 import raw_exact
+
+MDS="c17__mds__d3_rank_min"
+
+
+def dprod(A):
+    B=[list(row) for row in A]
+    result=Q(1)
+    for u in range(len(B)):
+        v=next((p for p in range(u,len(B)) if B[p][u]),None)
+        if v is None:
+            return Q(0)
+        if v!=u:
+            B[u],B[v]=B[v],B[u];result=-result
+        k=B[u][u];result*=k
+        for j in range(u+1,len(B)):
+            z=B[j][u]/k
+            for a in range(u+1,len(B)):
+                B[j][a]-=z*B[u][a]
+    return result
+
+
+class I:
+    def __init__(self,lo,hi=None):
+        self.lo=Q(lo);self.hi=Q(hi) if hi is not None else self.lo
+        need(self.lo<=self.hi,"invalid interval")
+    def __add__(self,o):
+        return I(self.lo+o.lo,self.hi+o.hi)
+    def __sub__(self,o):
+        return I(self.lo-o.hi,self.hi-o.lo)
+    def __mul__(self,o):
+        S=(self.lo*o.lo,self.lo*o.hi,self.hi*o.lo,self.hi*o.hi)
+        return I(min(S),max(S))
+    def __truediv__(self,o):
+        need(not o.lo<=0<=o.hi,"uncertified interval denominator")
+        return self*I(1/o.hi,1/o.lo)
+    def show(self):
+        return [str(self.lo),str(self.hi)]
+
+
+def certify(C):
+    """NumPy only proposes isolating brackets; rational signs check all roots."""
+    n=len(C)
+    mean=[Q(sum(x*x for x in row),n) for row in C]; common=sum(mean)/n
+    B=[[(-C[i][j]**2+mean[i]+mean[j]-common)/2 for j in range(n)] for i in range(n)]
+    p=np.linalg.eigvalsh(np.asarray(B,dtype=float))
+    scale=10**10
+    J=[I(Q(round(v*scale)-16,scale),Q(round(v*scale)+16,scale)) for v in p]
+    need(all(x.hi<y.lo for x,y in zip(J,J[1:])),"eigenvalue brackets overlap")
+    for q in J:
+        def at(z):
+            return dprod([[B[i][j]-z*(i==j) for j in range(n)] for i in range(n)])
+        need(at(q.lo)*at(q.hi)<0,"bracket does not prove a simple eigenvalue")
+    # Degree n plus n disjoint sign-changing intervals certifies all roots.
+    zero=[i for i,q in enumerate(J) if q.lo<0<q.hi]
+    if zero:
+        need(len(zero)==1 and all(sum(row)==0 for row in B),"sign ambiguous")
+        J[zero[0]]=I(0)
+    R={}
+    for i,j in E(n):
+        e=[I(int(x==i)-int(x==j)) for x in range(n)]
+        dist=I(0)
+        for q in J[-3:]:
+            if q.hi<=0:
+                continue
+            need(q.lo>0,"top coordinate sign unknown")
+            v=e[:]
+            for h in J:
+                if h is q:
+                    continue
+                v=[(sumv-h*v[r])/(q-h) for r,sumv in enumerate(
+                    isum(I(B[r][c])*v[c] for c in range(n)) for r in range(n))]
+            dist=dist+q*(v[i]-v[j])
+        R[i,j]=dist
+    def value(a,b):
+        return R[min(a,b),max(a,b)]
+    def rank_at(a,b):
+        p=value(a,b)
+        count=0
+        for c in range(n):
+            if c in (a,b):continue
+            q=value(a,c)
+            need(p.hi<q.lo or q.hi<p.lo,"distance ordering not separated")
+            count+=q.hi<p.lo
+        return count
+    vals=tuple(Q(min(rank_at(i,j),rank_at(j,i)),n-2) for i,j in E(n))
+    return vals,[x.show() for x in J]
+
+
+def isum(seq):
+    ans=I(0)
+    for x in seq:ans=ans+x
+    return ans
+
+
+def run(input,src,out):
+    data=[r for t in input.read_text(encoding="utf8").splitlines() if (r:=json.loads(t)).get("key")==["expanded","multi-01"]]
+    need(len(data)==1,"missing proposed specific mds witness")
+    r=data[0]; n=r["n"]; es=E(n); base=tuple(r["costs"]); p=tuple(map(int,r["potential"])); j=es.index(tuple(r["target"]))
+    w=shift(n,base,p);C=dense(n,w); ts=all_tours(n)
+    a=exact_tours(base,ts);b=exact_tours(w,ts)
+    need(id_of(dense(n,base))==r["case"] and b[0]==a[0]+2*sum(p) and b[1:]==a[1:] and b[1][j]=="O",
+         "invalid oracle label")
+    R=record(src,"expanded","multi-01")["rule"]
+    cols=raw_exact(C,R["columns"])
+    cols[MDS],brackets=certify(C)
+    ords={k:exact_ordinals(v) for k,v in cols.items()}
+    scores_r=[atom_at(es,w,ords,at,j) for at in R["atoms"]]
+    native,fire,_=scores(C,R["atoms"],j)
+    need(fire and scores_r==native==r["score"] and
+         all(atom_true(v,at) for v,at in zip(scores_r,R["atoms"],strict=True)),
+         "native or exact predicate mismatch")
+    out.write(pack(dict(case=r["case"],n=n,edge=es[j],potential=p,base=base,shifted=w,
+                        optimum=b[0],optional_incidence=[sum(j in t for t in b[2]),len(b[2])],
+                        rational_eigenvalue_brackets=brackets,mds_ordinals=ords[MDS],
+                        scores=scores_r,verdict="exact new orbit witness")))
+
+
+if __name__=="__main__":
+    a,b,c=map(Path,sys.argv[1:])
+    with c.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,b,f)
+        except BaseException as e:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="failed",error=repr(e))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",start_utc=s,end_utc=stamp(),result="pass")))

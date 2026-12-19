@@ -1,0 +1,140 @@
+{
+  "base": {
+    "ids": {
+      "any": [
+        "any-02",
+        "multi-01",
+        "multi-02",
+        "multi-04",
+        "multi-05",
+        "multi-06",
+        "multi-07",
+        "multi-08"
+      ],
+      "multi": [
+        "multi-01",
+        "multi-02",
+        "multi-03",
+        "multi-04",
+        "multi-05",
+        "multi-06",
+        "multi-07",
+        "multi-08"
+      ]
+    },
+    "per_rule_development_incidences": {
+      "any-02": 38,
+      "multi-01": 55,
+      "multi-02": 97,
+      "multi-03": 38,
+      "multi-04": 45,
+      "multi-05": 32,
+      "multi-06": 46,
+      "multi-07": 31,
+      "multi-08": 32
+    },
+    "prior_development_coverage": {
+      "any": 283,
+      "multi": 283
+    },
+    "prior_dispositions": {
+      "any-02": "killed",
+      "multi-01": "vacuous-fixed-corpora",
+      "multi-02": "vacuous-fixed-corpora",
+      "multi-03": "killed",
+      "multi-04": "vacuous-fixed-corpora",
+      "multi-05": "vacuous-fixed-corpora",
+      "multi-06": "vacuous-fixed-corpora",
+      "multi-07": "finite-survivor",
+      "multi-08": "vacuous-fixed-corpora"
+    },
+    "prior_surviving_development_coverage": {
+      "any": 31,
+      "multi": 31
+    },
+    "rules_counts": {
+      "any": 8,
+      "multi": 8,
+      "union": 9
+    },
+    "signed_sources": {
+      "B2-T2-base-rules-frozen.json": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472",
+      "base-RULES-LOCK.sha256": "af61d8e15f6a965ee43877a4fc90c23bc0e224e61d327c2d46ec3765720a9c12",
+      "base-dev-firing.csv": "afd45da1a69ded77713246eecfcd9a5870ce5591539394fedb0554345ea4749c",
+      "base-falsification.json": "7872a385e4f8190d88642f952295a8c827277a22876470f972d601c80ed203b9"
+    }
+  },
+  "expanded": {
+    "ids": {
+      "any": [
+        "any-02",
+        "any-03",
+        "any-05",
+        "any-06",
+        "any-08",
+        "multi-01",
+        "multi-04",
+        "multi-07"
+      ],
+      "multi": [
+        "multi-01",
+        "multi-02",
+        "multi-03",
+        "multi-04",
+        "multi-05",
+        "multi-06",
+        "multi-07",
+        "multi-08"
+      ]
+    },
+    "per_rule_development_incidences": {
+      "any-02": 54,
+      "any-03": 52,
+      "any-05": 44,
+      "any-06": 52,
+      "any-08": 37,
+      "multi-01": 74,
+      "multi-02": 52,
+      "multi-03": 54,
+      "multi-04": 54,
+      "multi-05": 43,
+      "multi-06": 39,
+      "multi-07": 61,
+      "multi-08": 43
+    },
+    "prior_development_coverage": {
+      "any": 317,
+      "multi": 310
+    },
+    "prior_dispositions": {
+      "any-02": "vacuous-fixed-corpora",
+      "any-03": "finite-survivor",
+      "any-05": "finite-survivor",
+      "any-06": "finite-survivor",
+      "any-08": "finite-survivor",
+      "multi-01": "killed",
+      "multi-02": "finite-survivor",
+      "multi-03": "vacuous-fixed-corpora",
+      "multi-04": "vacuous-fixed-corpora",
+      "multi-05": "finite-survivor",
+      "multi-06": "finite-survivor",
+      "multi-07": "finite-survivor",
+      "multi-08": "finite-survivor"
+    },
+    "prior_surviving_development_coverage": {
+      "any": 201,
+      "multi": 190
+    },
+    "rules_counts": {
+      "any": 8,
+      "multi": 8,
+      "union": 13
+    },
+    "signed_sources": {
+      "B2-T2-expanded-rules-frozen.json": "2b0eef8759b4522b1773db62fd30e4900662e20a9fa39618156f5ffd5763bf27",
+      "expanded-RULES-LOCK.sha256": "ba566c85c7f7c7120acf5b7a9285ab3c75011a964ad7b8f8b4d9a633f3fb7086",
+      "expanded-dev-firing.csv": "9e162585c0b29a14fbc421f625959fea6e86c74f560e6afcee13771c587780bd",
+      "expanded-falsification.json": "0d6c380495ef10e313a71413d4dcb6e35d1d78fd5e10a42c43f4d1ba0ca40e5a"
+    }
+  }
+}

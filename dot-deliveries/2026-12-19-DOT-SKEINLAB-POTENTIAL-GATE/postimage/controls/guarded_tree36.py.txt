@@ -1,0 +1,32 @@
+"""Optional bounded adapter for exact old tree ordinals, refusing disagreements."""
+from fractions import Fraction as Q
+from math import lcm
+
+from audit_exact36 import exact_ordinals
+from controls36 import ordinals,raw_columns
+from tree_cert36 import certify
+
+TREE="c17__additive_tree__nj_nnls_rank_shift_min"
+
+
+def rank_shift_or_none(C):
+    """Return raw rational rank shifts, or None when exact/native binding fails."""
+    n=len(C)
+    if not 5<=n<=8 or any(len(row)!=n for row in C):
+        return None
+    if any(type(C[i][j]) not in (int,Q) or C[i][j]<0 or (i==j and C[i][j]!=0) or
+           C[i][j]!=C[j][i] for i in range(n) for j in range(n)):
+        return None
+    try:
+        values,_=certify(C)
+    except ValueError:
+        return None
+    m=lcm(*(Q(v).denominator for row in C for v in row))
+    D=[[int(Q(v)*m) for v in row] for row in C]
+    if any(v>=2**60 for row in D for v in row):
+        return None
+    try:
+        pinned=ordinals(raw_columns(D,[TREE])[TREE])
+    except (ValueError,RuntimeError,ArithmeticError):
+        return None
+    return values if exact_ordinals(values)==pinned else None

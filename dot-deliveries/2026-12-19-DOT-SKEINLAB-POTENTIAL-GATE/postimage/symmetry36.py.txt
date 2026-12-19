@@ -1,0 +1,42 @@
+"""Exact tiny/random domain audit. Nondiscrete refinement does not itself prove symmetry."""
+from collections import defaultdict,Counter
+from datetime import datetime,timezone
+from itertools import permutations,product
+import json
+from pathlib import Path
+from gate36 import matrix
+def clock():return datetime.now(timezone.utc).isoformat()
+def colors(c):
+    n=len(c);part=(0,)*n
+    for _ in range(n+1):
+        sig=[(part[u],tuple(sorted((part[v],c[u][v]) for v in range(n) if u!=v))) for u in range(n)]
+        ids={q:i for i,q in enumerate(sorted(set(sig)))}
+        out=tuple(ids[q] for q in sig)
+        if len(set(out))==len(set(part)):return out
+        part=out
+    raise AssertionError('must stabilize')
+def witness(c,col):
+    g=defaultdict(list)
+    for i,z in enumerate(col):g[z].append(i)
+    n=len(c);identity=list(range(n))
+    gs=list(g.values())
+    for ps in product(*(permutations(g0) for g0 in gs)):
+        p=identity[:]
+        for old,new in zip(gs,ps,strict=True):
+            for x,y in zip(old,new,strict=True):p[x]=y
+        if p!=identity and all(c[i][j]==c[p[i]][p[j]] for i in range(n) for j in range(i)):
+            return p
+    return None
+def run():
+    root=Path('/tmp/d36');assert (root/'FREEZE_OK').exists()
+    s=clock();stats=defaultdict(Counter);fail=[]
+    for line in (root/'replay'/'panels.jsonl').open():
+        z=json.loads(line);n=z['n'];pool=z['pool'];c=matrix(n,z['c']);col=colors(c);ct=stats[pool]
+        ct['total']+=1
+        if len(set(col))==n:ct['discrete']+=1;continue
+        p=witness(c,col)
+        ct['nondiscrete']+=1
+        ct['actual_nontrivial']+=int(p is not None)
+        fail.append(dict(id=z['id'],n=n,pool=pool,nontrivial_automorphism=p))
+    print(json.dumps(dict(start_utc=s,end_utc=clock(),counts=stats,nondiscrete_cases=fail),separators=(',',':')))
+if __name__=='__main__':run()

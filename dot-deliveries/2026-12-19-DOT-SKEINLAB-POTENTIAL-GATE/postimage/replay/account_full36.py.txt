@@ -1,0 +1,68 @@
+"""Independent budget/accounting replay for both complete pre-lock gate runs."""
+from collections import Counter
+from datetime import datetime,timezone
+from pathlib import Path
+import json
+import sys
+
+def require(ok,x):
+    if not ok:raise ValueError(x)
+
+def take(p):
+    arm=p.name.split("lock-",1)[-1].removesuffix("-shards")
+    o=p/"orbit"
+    final=json.loads((o/"RESULTS.json").read_text())
+    ledger=[json.loads(v) for v in (o/"ledger.jsonl").open()]
+    require(len(ledger)==1465,"incomplete orbit ledger")
+    subset=Counter()
+    source=Counter()
+    last=set()
+    valid_total=Counter()
+    for x in ledger:
+        prefix=x["pool"]
+        if prefix.startswith("permanent-control/"):
+            prefix="permanent-control"
+        subset[prefix]+=1
+        attempted=x["open_rule_attempts"]
+        require(len(set(attempted))==len(attempted) and not (set(attempted)&last),"case/rule duplicate or stale stop")
+        stopped=set(x["known_stopped"])
+        require(last<=stopped and stopped-last<=set(attempted),"non-monotone refutation stopping")
+        last=stopped
+        source.update(attempted)
+        for rid in attempted:
+            valid_total[rid]+=5+4*x["n"]
+    require(subset=={"tiny":948,"random":512,"permanent-control":5},"corpus pool mismatch")
+    require(last==set(final["refuted"]),"tail stopped identities mismatch")
+    widthsum=sum(5+4*x["n"] for x in ledger)
+    require(widthsum==42417,"budget arithmetic mismatch")
+    observed=[]
+    for rid,r in final["totals"].items():
+        count=lambda k:r.get(k,0)
+        require(source[rid]==count("cases_seen"),"case count disagrees")
+        require(count("attempted")==sum(final["modes"][rid].values()),
+                "potential kind counts do not cover attempts")
+        require(count("attempted")<=valid_total[rid],"per-case shift cap exceeded")
+        require(count("attempted")==count("negative_cost")+count("valid"),"query status sum")
+        require(count("valid")==count("unsupported")+count("exact_evaluated"),"valid query status sum")
+        if rid not in last:
+            require(count("cases_seen")==len(ledger),"unkilled rule missed a named case")
+            if not count("unsupported"):
+                require(count("attempted")==widthsum,"finite-clear budget not exhausted")
+                observed.append(count("exact_evaluated"))
+    return {"arm":arm,"rows":len(ledger),"source":subset,"candidate_count":len(final["totals"]),
+            "generic_hit_count":len(last),"max_attempts":widthsum,
+            "exact_completed_valid_range":[min(observed),max(observed)] if observed else None,
+            "start_utc":final["start_utc"],"end_utc":final["end_utc"]}
+
+if __name__=="__main__":
+    f=Path(sys.argv[1])
+    stamp=lambda:datetime.now(timezone.utc).isoformat()
+    print(json.dumps({"start_utc":stamp()}),file=sys.stderr)
+    try:
+        for k in ("base","expanded"):
+            p=f/("lock-"+k)
+            if k=="expanded" and (f/"lock-expanded-shards"/"orbit"/"RESULTS.json").exists():
+                p=f/"lock-expanded-shards"
+            print(json.dumps(take(p),sort_keys=True))
+    finally:
+        print(json.dumps({"end_utc":stamp()}),file=sys.stderr)

@@ -1,0 +1,70 @@
+"""Verify exactly which fixed abstentions really have a cost automorphism."""
+from itertools import combinations, permutations, product
+from pathlib import Path
+from collections import Counter
+from datetime import datetime, timezone
+import json
+import sys
+
+def matrix(n,c):
+    a=[[0]*n for _ in range(n)]
+    for (u,v),x in zip(combinations(range(n),2),c,strict=True):
+        a[u][v]=a[v][u]=x
+    return a
+
+def refine(a):
+    n=len(a)
+    lab=[0]*n
+    while len(set(lab)) < n:
+        sig=[(lab[u],tuple(sorted((lab[v],a[u][v]) for v in range(n) if u!=v))) for u in range(n)]
+        look={s:j for j,s in enumerate(sorted(set(sig)))}
+        nxt=[look[s] for s in sig]
+        if nxt==lab:break
+        lab=nxt
+    return [tuple(u for u in range(n) if lab[u]==j) for j in sorted(set(lab))]
+
+def witness(a,cells):
+    n=len(a)
+    if len(cells)==n:
+        return None
+    order=[u for g in cells for u in g]
+    for p in product(*(permutations(g) for g in cells)):
+        dest=[v for g in p for v in g]
+        if dest==order:continue
+        ren=dict(zip(order,dest,strict=True))
+        if all(a[u][v]==a[ren[u]][ren[v]] for u,v in combinations(range(n),2)):
+            return tuple(ren[u] for u in range(n))
+    return None
+
+if __name__=="__main__":
+    if not Path(__file__).resolve().parents[1].joinpath("FREEZE_OK").is_file():
+        raise ValueError("freeze not verified")
+    now=lambda:datetime.now(timezone.utc).isoformat()
+    print(json.dumps({"start_utc":now()}),file=sys.stderr)
+    s=json.load(open(sys.argv[2]))
+    abstain={q for v in s["named_abstention_sets"].values() for q in v["case_ids"]}
+    out=Counter()
+    ws={}
+    nondiscrete_not_automorphic=[]
+    try:
+        for line in open(sys.argv[1]):
+            q=json.loads(line)
+            a=matrix(q["n"],q["c"])
+            cells=refine(a)
+            non=len(cells)<q["n"]
+            if non != (q["id"] in abstain):
+                raise ValueError("refinement mismatch")
+            ps=witness(a,cells) if non else None
+            out[(q["pool"],"tested")]+=1
+            if non:
+                out[(q["pool"],"nondiscrete")]+=1
+            if ps is None:
+                if non:nondiscrete_not_automorphic.append(q["id"])
+            else:
+                out[(q["pool"],"automorphic")]+=1
+                ws[q["id"]]=ps
+        print(json.dumps({"counts":{"/".join(k):v for k,v in out.items()},
+                           "nontrivial_cost_automorphisms":ws,
+                           "nondiscrete_not_automorphic":nondiscrete_not_automorphic},sort_keys=True))
+    finally:
+        print(json.dumps({"end_utc":now()}),file=sys.stderr)

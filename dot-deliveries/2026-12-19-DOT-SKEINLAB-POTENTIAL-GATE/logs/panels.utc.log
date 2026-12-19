@@ -1,0 +1,3 @@
+{"start_utc": "2026-12-19T12:03:59.609723+00:00"}
+{"census_sha256": {"random": [["RANDOM-CENSUS-001.csv", "70754e800ef78097510695dd78c4fee7817b031121beaca5c7355f308e508e82"]], "tiny": [["TINY-CENSUS-001.csv", "9195a3fea3937bfa5aba9d8641c90afdb293a8c5edad4a08dd1f3ad0f54f80fe"], ["TINY-CENSUS-002.csv", "9aefe1bf141fff19d87bc773d961f7f41e9bf5c35a8a34fc8d76108511fb4816"]]}, "verified": {"random": {"E": 7492, "O": 2225, "R": 2827, "cases": 512, "edges": 12544}, "tiny": {"E": 3103, "O": 4386, "R": 2771, "cases": 948, "edges": 10260}}}
+{"end_utc": "2026-12-19T12:04:00.208289+00:00"}

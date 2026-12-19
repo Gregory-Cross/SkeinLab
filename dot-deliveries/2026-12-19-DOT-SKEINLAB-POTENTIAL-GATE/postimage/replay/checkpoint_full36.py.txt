@@ -1,0 +1,70 @@
+"""Non-intrusive replay of first hits observed in the existing full gate ledger."""
+from datetime import datetime,timezone
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
+import json
+import sys
+
+from reconcile_full36 import check,load_panel,LockedProposal
+
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parent
+
+def require(r,e):
+    if not r:raise ValueError(e)
+
+if __name__=="__main__":
+    gate,out=map(Path,sys.argv[1:])
+    require((ROOT/"FREEZE_OK").exists(),"freeze required")
+    out.mkdir(parents=True,exist_ok=True)
+    times=lambda:datetime.now(timezone.utc).isoformat()
+    print(json.dumps({"start_utc":times()}),file=sys.stderr,flush=True)
+    bytes0=(gate/"orbit"/"ledger.jsonl").read_bytes()
+    # The reader may catch an appending process mid-record. Use only newline-closed rows.
+    at=bytes0.rfind(b"\n")+1
+    snapshot=bytes0[:at]
+    (out/"snapshot.jsonl").write_bytes(snapshot)
+    cases=[json.loads(z) for z in (gate/"orbit-corpus.jsonl").read_text().splitlines()]
+    bank=json.loads((gate/"prelock-candidates.json").read_text())
+    gate_source=ROOT/"gate36.py"
+    runtime={"__name__":"_prelock_orbit_checkpoint"}
+    exec(compile(gate_source.read_bytes(),str(gate_source),"exec"),runtime)
+    old=set()
+    count=0
+    P=LockedProposal()
+    M=load_panel()
+    results={}
+    try:
+        for row in snapshot.splitlines():
+            t=json.loads(row)
+            case=cases[count]
+            require((t["case"],t["pool"],t["n"])==(case["id"],case["pool"],case["n"]),
+                    "checkpoint orbit row changed identity/ordering")
+            count+=1
+            stopped=set(t["known_stopped"])
+            require(old<=stopped,"non-monotone gate stop")
+            new=sorted(stopped-old)
+            old=stopped
+            if not new:continue
+            require(set(new)<=set(t["open_rule_attempts"]),"non-active case hit")
+            branch=out/("first-stop-"+str(count))
+            branch.mkdir(exist_ok=True)
+            input0=branch/"original-case.jsonl"
+            input0.write_text(json.dumps(case)+"\n")
+            runtime["load_rules"]=lambda _root,_arm:{k:bank[k] for k in new}
+            runtime["run"](SimpleNamespace(root=ROOT,out=branch,arm="expanded",corpus=input0))
+            actual=json.loads((branch/"RESULTS.json").read_text())
+            require(set(actual["refuted"])==set(new),"first stop did not exactly replay")
+            for cid,w in actual["refuted"].items():
+                key=("expanded",cid);P.pools[key]=bank[cid]
+                replay=check(M,P,bank[cid],key,w)
+                results[cid]={"first_hit_corpus_row_1based":count, "generic_witness":w,
+                    "independently_rechecked":replay,
+                    "exact_and_original_agree":replay["score_concordance"] and replay["pinned_fire"]}
+        (out/"CHECKPOINT.json").write_text(json.dumps({
+            "completed_row_snapshot":count, "snapshot_sha256":sha256(snapshot).hexdigest(),
+            "closed_hits":len(results),"rules":results},sort_keys=True,indent=2)+"\n")
+        require(len(results)==len(old),"checkpoint did not cover every logged hit")
+    finally:
+        print(json.dumps({"end_utc":times(),"rows":count,"hits":len(results)}),file=sys.stderr,flush=True)

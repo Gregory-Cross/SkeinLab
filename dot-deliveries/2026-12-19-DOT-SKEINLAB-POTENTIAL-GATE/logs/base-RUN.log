@@ -1,0 +1,4 @@
+2026-12-19T12:04:31Z
+{"arm": "base", "assessed": ["multi-01", "multi-02", "multi-03", "multi-04", "multi-05", "multi-06", "multi-07", "multi-08", "any-02"], "end_utc": "2026-12-19T12:04:33.507321+00:00", "refuted": [], "start_utc": "2026-12-19T12:04:31.208243+00:00"}
+2026-12-19T12:04:33Z
+exit_code=0

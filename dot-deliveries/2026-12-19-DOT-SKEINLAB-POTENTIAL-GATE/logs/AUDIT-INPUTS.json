@@ -1,0 +1,466 @@
+[
+  {
+    "bytes": 84,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-RULES-LOCK.sha256",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/RULES-LOCK.sha256",
+    "sha256": "af61d8e15f6a965ee43877a4fc90c23bc0e224e61d327c2d46ec3765720a9c12"
+  },
+  {
+    "bytes": 101102,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-CASE-IDS.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/CASE-IDS.csv",
+    "sha256": "e2611329b1523a76e30e818e2e5c9789f3895651a950ce1659945b94b5655a0c"
+  },
+  {
+    "bytes": 38240,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-dev-firing.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/dev-firing.csv",
+    "sha256": "afd45da1a69ded77713246eecfcd9a5870ce5591539394fedb0554345ea4749c"
+  },
+  {
+    "bytes": 3450,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-any-02.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-any-02.csv",
+    "sha256": "b53411e23242fecaeb7f5df121eb713be41def287f533b86a4cd15daeeb15220"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-01.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-01.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-02.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-02.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 3450,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-03.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-03.csv",
+    "sha256": "915cb19c5fef2eafa9d65f50445b781bc97c9385dfdd6b49fd47c09a602cdc41"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-04.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-04.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-05.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-05.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-06.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-06.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-07.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-07.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-tiny-multi-08.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/tiny-multi-08.csv",
+    "sha256": "963f31e893f025b84c6726a09399134e06f2f9b44aa3414c14cbc1acacc5ed15"
+  },
+  {
+    "bytes": 84,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-RULES-LOCK.sha256",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/RULES-LOCK.sha256",
+    "sha256": "ba566c85c7f7c7120acf5b7a9285ab3c75011a964ad7b8f8b4d9a633f3fb7086"
+  },
+  {
+    "bytes": 101102,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-CASE-IDS.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/CASE-IDS.csv",
+    "sha256": "e2611329b1523a76e30e818e2e5c9789f3895651a950ce1659945b94b5655a0c"
+  },
+  {
+    "bytes": 60263,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-dev-firing.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/dev-firing.csv",
+    "sha256": "9e162585c0b29a14fbc421f625959fea6e86c74f560e6afcee13771c587780bd"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-any-02.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-any-02.csv",
+    "sha256": "3847b49f1934f94d1db6b9fe39bc4ca9f2e0ccff5d6a429938578aff975df724"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-any-03.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-any-03.csv",
+    "sha256": "25916a4221c49767c468143e1d1aede42472e9d48af97fc012d0c13c94068cc2"
+  },
+  {
+    "bytes": 17572,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-any-05.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-any-05.csv",
+    "sha256": "91c29020495a4c6a8723b800a4ff7febf950b63a0e5f1c351f8300f2bdd7d4d1"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-any-06.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-any-06.csv",
+    "sha256": "3847b49f1934f94d1db6b9fe39bc4ca9f2e0ccff5d6a429938578aff975df724"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-any-08.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-any-08.csv",
+    "sha256": "d542f8004341be04e1952f55921793447b7cd459cae7fe98ec3d0a7b4b7bb9a2"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-01.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-01.csv",
+    "sha256": "9aae9f7b9bbc06d6fd3a6814e636f44e2005bbdb84154a9f350c214020ebb300"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-02.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-02.csv",
+    "sha256": "0b2c0f60e4108c779d7a67c2a16070212070943c67a65e908afb48f02eaae60e"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-03.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-03.csv",
+    "sha256": "3847b49f1934f94d1db6b9fe39bc4ca9f2e0ccff5d6a429938578aff975df724"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-04.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-04.csv",
+    "sha256": "3847b49f1934f94d1db6b9fe39bc4ca9f2e0ccff5d6a429938578aff975df724"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-05.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-05.csv",
+    "sha256": "da5973d383a5e0a67c23b22c2451239e034906c6735d33660c821492e04e0422"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-06.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-06.csv",
+    "sha256": "d542f8004341be04e1952f55921793447b7cd459cae7fe98ec3d0a7b4b7bb9a2"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-07.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-07.csv",
+    "sha256": "eb52730aa4154b1e2050b3c5eb68390be6a2298ab6336a50d247c2060578b408"
+  },
+  {
+    "bytes": 16926,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "expanded-tiny-multi-08.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/trial-ledgers/tiny-multi-08.csv",
+    "sha256": "3847b49f1934f94d1db6b9fe39bc4ca9f2e0ccff5d6a429938578aff975df724"
+  },
+  {
+    "bytes": 5217,
+    "git_commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "layer": "src",
+    "name": "0033-R1-REPORT.md",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R1/REPORT.md",
+    "sha256": "b658e9027e1a5474fa4ecf5cdb8c7668341e766177a0d58a70b7acdf2a9c6127"
+  },
+  {
+    "bytes": 8229,
+    "git_commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "layer": "src",
+    "name": "0033-R2-REPORT.md",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R2/REPORT.md",
+    "sha256": "ed74b1fab859e41079f9cc5681862788f8696ce288bfaecaee177b1deee8215c"
+  },
+  {
+    "bytes": 33251,
+    "git_commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "layer": "src",
+    "name": "0033-R2-logs-typed-replay.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R2/logs/typed-replay.json",
+    "sha256": "133435b154100aa18805baef8ced40747f196a2388fe9359492393d997d8e413"
+  },
+  {
+    "bytes": 14935,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-BASE-00.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-BASE-00.jsonl",
+    "sha256": "d7c7ffcf3cfd30a50928f65dd4a727a607922b80c0c6dbd6b13d994b252c2c21"
+  },
+  {
+    "bytes": 81859,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-00.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-00.jsonl",
+    "sha256": "17e4fd3435013f5bb05687e57660d53bbe53a74f58e9d2b1d8b58762ff77c8cb"
+  },
+  {
+    "bytes": 81845,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-01.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-01.jsonl",
+    "sha256": "c3c655bbf0466b28d19af7e4f07a4c5785612f8c35c0ecc86b1c56e62d219d89"
+  },
+  {
+    "bytes": 81765,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-02.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-02.jsonl",
+    "sha256": "7c6f5b7808a678fec97387cef959d75b2ec6b64e7be243237bf5978568df2011"
+  },
+  {
+    "bytes": 81645,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-03.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-03.jsonl",
+    "sha256": "bf69cc5e8ac75d41f5d5b75ed2f993bb799d30816d64d9a844026b05ef7fd12a"
+  },
+  {
+    "bytes": 81720,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-04.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-04.jsonl",
+    "sha256": "853e56cb243176e58a987af2df67463596e0d07288dc26c41f105e097c706c40"
+  },
+  {
+    "bytes": 56578,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "SHOTS-EXPANDED-05.jsonl",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/logs/SHOTS-EXPANDED-05.jsonl",
+    "sha256": "ccf6ce5b09af1163b69ef88e9973755764518bdc037c33b259f0358234687adf"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-01.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-01.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-02.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-02.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-04.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-04.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-05.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-05.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-06.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-06.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 9154,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "src",
+    "name": "base-random-multi-08.csv",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/trial-ledgers/random-multi-08.csv",
+    "sha256": "2303e0a99c064418bb9b8c6cb9365930675ddf4acb5d3eaa04cdb163b86a0114"
+  },
+  {
+    "bytes": 39826,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "rules30.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/postimage/rules30.py.txt",
+    "sha256": "9b9b3be20a491d04b8bc0b8c8510f76744ce1b697edfc624571adc2e9b32df58"
+  },
+  {
+    "bytes": 42971,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "expanded-rules-frozen.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/rules-frozen.json",
+    "sha256": "2b0eef8759b4522b1773db62fd30e4900662e20a9fa39618156f5ffd5763bf27"
+  },
+  {
+    "bytes": 124537,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "expanded-falsification.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/expanded/falsification.json",
+    "sha256": "0d6c380495ef10e313a71413d4dcb6e35d1d78fd5e10a42c43f4d1ba0ca40e5a"
+  },
+  {
+    "bytes": 51259,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "base-rules-frozen.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/rules-frozen.json",
+    "sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472"
+  },
+  {
+    "bytes": 122493,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "base-falsification.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/falsification.json",
+    "sha256": "7872a385e4f8190d88642f952295a8c827277a22876470f972d601c80ed203b9"
+  },
+  {
+    "bytes": 16211,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "fits17.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/author/fits.py.txt",
+    "sha256": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6"
+  },
+  {
+    "bytes": 16151,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "graph18.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/graph18.py.txt",
+    "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7"
+  },
+  {
+    "bytes": 15148,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "struct18.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/struct18.py.txt",
+    "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06"
+  },
+  {
+    "bytes": 12809,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "geom18.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/geom18.py.txt",
+    "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2"
+  },
+  {
+    "bytes": 27767,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "fit19.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/fit19.py.txt",
+    "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe"
+  },
+  {
+    "bytes": 16694,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "emitter.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T5A/postimage/author/emitter.py.txt",
+    "sha256": "48b15c36002ed9745bd826945985453e26cce45027d8703bb17be826269b935c"
+  },
+  {
+    "bytes": 9358,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "emitter-metadata.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T5A/feature_metadata.json",
+    "sha256": "d2569e66b84da5de01d6e3875ec1c1d08e0ca142bad1e84cae1a43e8e8d33e64"
+  },
+  {
+    "bytes": 10378,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "emit5b.py",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T5B/postimage/author/emit5b.py.txt",
+    "sha256": "67c45ab011bd9be16c011838d6966d98507705688164c79d00ec0b760ce005fa"
+  },
+  {
+    "bytes": 8070,
+    "git_commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+    "layer": "controls",
+    "name": "features5b-metadata.json",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T5B/logs/features5b-metadata.json",
+    "sha256": "da4e95640ef59bb541526be727ff42ad6277ec3fb46d9b5ac77b534eccd0796d"
+  }
+]

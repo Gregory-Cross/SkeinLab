@@ -1,0 +1,66 @@
+"""Separate lint/recount of the restored pre-lock result, no optimizer search."""
+from datetime import datetime,timezone
+from pathlib import Path
+from collections import Counter
+from hashlib import sha256
+import argparse
+import json
+import sys
+
+def clock():return datetime.now(timezone.utc).isoformat()
+def read(p):return json.loads(p.read_text())
+def main(a):
+    import numpy as np
+    root=a.root
+    assert (root/'FREEZE_OK').exists()
+    d=root/'replay';f=d/'full';leg=d/'legacy'
+    sys.path.insert(0,str(leg))
+    import rules30 as R
+    results={}
+    for arm in ('base','expanded'):
+        orig=f/('lock-'+arm)
+        p=a.expanded_lock if arm=='expanded' and a.expanded_lock else orig
+        prior=read(leg/(arm+'-rules-frozen.json'))
+        baseline=read(orig/'baseline-restore.json')
+        assert baseline['search_counts']==prior['stats']
+        for family in ('any','multi'):
+            assert baseline[family]['coverage']==prior['coverage_'+family+'_edges']
+        bank=read(p/'prelock-candidates.json')
+        dec=read(p/'prelock-dispositions.json')
+        re=read(p/'rules-frozen.json')
+        assert set(bank)==set(dec)
+        extra=[]
+        if arm=='expanded':
+            extra=[(f/'t5a'/'emitter.py',f/'t5a'/'feature_metadata.json',f/'t5a'/'private'/'dev_features.npy'),
+                   (f/'t5b'/'emit5b.py',f/'t5b'/'features5b-metadata.json',f/'t5b'/'features5b.npy')]
+        B,_=R.read_dev(f/'bench',leg/'COLUMN-BLOCKS.tsv',extra)
+        counts=Counter(x['outcome'] for x in dec.values())
+        audited={}
+        for family in ('any','multi'):
+            union=np.zeros(len(B.costs),dtype=bool)
+            ids=[]
+            for rule in re['locked_'+family+'_rules']:
+                ident=rule['potential_gate_id']
+                assert ident not in ids
+                ids.append(ident)
+                assert ident in bank and bank[ident]['atoms']==rule['atoms']
+                assert dec[ident]['outcome']=='finite-clear'
+                assert dec[ident]['budget']['cases_seen']==1465
+                if family=='multi':
+                    assert len(dec[ident]['active_families'])>=2 and len(dec[ident]['active_kinds'])>=2
+                hits=R.evaluate(B,rule,cache={})
+                assert not (hits&B.protected).any()
+                union|=hits
+            coverage=int((union&B.hard).sum())
+            assert coverage==re['coverage_'+family+'_edges']
+            audited[family]=dict(coverage=coverage,rules=len(ids),ids=ids)
+        results[arm]=dict(candidate_population=len(bank),counts=counts,selected=audited,
+            exact_gated_sha256=sha256((p/'rules-frozen.json').read_bytes()).hexdigest())
+    return results
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path('/tmp/d36'));p.add_argument('--expanded-lock',type=Path);a=p.parse_args()
+    started=clock();status='fatal';v=None
+    try:
+        v=main(a);status='pass'
+    finally:
+        print(json.dumps(dict(start_utc=started,end_utc=clock(),status=status,replayed=v),indent=2))

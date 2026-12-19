@@ -1,0 +1,5 @@
+{"all_exact_half_scale_ordinals_match":true,"all_tour_labels_match":true,"case":"3483df0cd9f209375dfcfd5a83e04030759bc44aeebcaf9203b60c0ea1016e6f","columns_matching":15,"end_utc":"2026-12-19T12:04:33.497496Z","n":5,"start_utc":"2026-12-19T12:04:32.975390Z"}
+{"all_exact_half_scale_ordinals_match":true,"all_tour_labels_match":true,"case":"e69b5cbf63311fcc521a79e3d668bd74f13c2c51d27147bfcc73535a2254253e","columns_matching":15,"end_utc":"2026-12-19T12:04:33.579902Z","n":8,"start_utc":"2026-12-19T12:04:33.497637Z"}
+{"all_exact_half_scale_ordinals_match":true,"all_tour_labels_match":true,"case":"276d6a23ab4cf9177e4687a02b599de6280f7b94c5ad1ecc8c2c6c2853fcaa71","columns_matching":15,"end_utc":"2026-12-19T12:04:33.639381Z","n":8,"start_utc":"2026-12-19T12:04:33.579991Z"}
+{"all_exact_half_scale_ordinals_match":true,"all_tour_labels_match":true,"case":"e718ed413b2de14aac7b20eda6b1801426a71e71ddf257f95ea804f6a2a1112a","columns_matching":15,"end_utc":"2026-12-19T12:04:33.699482Z","n":8,"start_utc":"2026-12-19T12:04:33.639461Z"}
+{"end_utc":"2026-12-19T12:04:33.699669Z","kind":"run","result":"pass","start_utc":"2026-12-19T12:04:32.975256Z"}

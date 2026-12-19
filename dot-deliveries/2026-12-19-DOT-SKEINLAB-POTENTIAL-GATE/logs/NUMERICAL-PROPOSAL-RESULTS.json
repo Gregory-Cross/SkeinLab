@@ -1,0 +1,210 @@
+{
+  "start_utc": "2026-12-19T12:05:33.513632+00:00",
+  "end_utc": "2026-12-19T12:09:32.248545+00:00",
+  "status": "timeout",
+  "rule_counts": {
+    "base/multi-01": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/multi-02": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/multi-03": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 72,
+      "invalid_cost": 2302
+    },
+    "base/multi-04": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/multi-05": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/multi-06": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/multi-07": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 2,
+      "invalid_cost": 2302
+    },
+    "base/multi-08": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "base/any-02": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 74,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-01": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 7,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-02": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-03": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-04": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-05": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-06": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-07": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 11,
+      "invalid_cost": 2302
+    },
+    "expanded/multi-08": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 2,
+      "invalid_cost": 2302
+    },
+    "expanded/any-02": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/any-03": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/any-05": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 36650,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    },
+    "expanded/any-06": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 1,
+      "invalid_cost": 2302
+    },
+    "expanded/any-08": {
+      "proposal_matrices": 4502,
+      "proposal_protected_edges": 28021,
+      "proposal_abstentions": 981,
+      "proposal_firings": 0,
+      "invalid_cost": 2302
+    }
+  },
+  "vary": {
+    "b2a_gabriel_fraction": 4395,
+    "b2a_gabriel_margin": 4492,
+    "b2a_rng_margin": 4486,
+    "b2a_trop_path_r2_signed": 4442,
+    "b2a_trop_path_r4_signed": 3564,
+    "c17__additive_tree__nj_nnls_rank_shift_max": 4177,
+    "c17__additive_tree__nj_nnls_rank_shift_min": 3522,
+    "c17__base__d": 4497,
+    "c17__base__knn_rank_max": 4497,
+    "c17__base__knn_rank_min": 4481,
+    "c17__hyperbolic__geodesic_rank_min": 4502,
+    "c17__mds__d3_rank_min": 4502,
+    "c17__spectral__affinity": 4497,
+    "c17__spectral__resistance_absres": 4502,
+    "c17__spectral__resistance_rank_shift_min": 3435,
+    "c17__spectral__resistance_res": 4502,
+    "c17__ultrametric__single_link_absres": 4463,
+    "c18__additive_tree__hops": 4502,
+    "c18__curvature__degree_max": 0,
+    "c18__curvature__knn_edge": 0,
+    "c18__isomap__d1_rank_shift_min": 4402,
+    "c18__spectralgraph__weight": 4497,
+    "c18__ultrametric__single_link_absres": 4463,
+    "c19__halin19__wheel_graph_opt_tour": 4502,
+    "mixed_best_endpoint_basin_fraction": 3521,
+    "mixed_best_start_frequency": 3521,
+    "nn_multistart_edge_frequency": 3521,
+    "two_opt_edge_frequency": 3521
+  },
+  "finite": {
+    "b2a_gabriel_fraction": 4502,
+    "b2a_gabriel_margin": 4502,
+    "b2a_rng_margin": 4502,
+    "b2a_trop_path_r2_signed": 4502,
+    "b2a_trop_path_r4_signed": 4502,
+    "c17__additive_tree__nj_nnls_rank_shift_max": 4502,
+    "c17__additive_tree__nj_nnls_rank_shift_min": 4502,
+    "c17__base__d": 4502,
+    "c17__base__knn_rank_max": 4502,
+    "c17__base__knn_rank_min": 4502,
+    "c17__hyperbolic__geodesic_rank_min": 4502,
+    "c17__mds__d3_rank_min": 4502,
+    "c17__spectral__affinity": 4502,
+    "c17__spectral__resistance_absres": 4502,
+    "c17__spectral__resistance_rank_shift_min": 4502,
+    "c17__spectral__resistance_res": 4502,
+    "c17__ultrametric__single_link_absres": 4502,
+    "c18__additive_tree__hops": 4502,
+    "c18__curvature__degree_max": 4502,
+    "c18__curvature__knn_edge": 4502,
+    "c18__isomap__d1_rank_shift_min": 4502,
+    "c18__spectralgraph__weight": 4502,
+    "c18__ultrametric__single_link_absres": 4502,
+    "c19__halin19__wheel_graph_opt_tour": 4502,
+    "mixed_best_endpoint_basin_fraction": 3521,
+    "mixed_best_start_frequency": 3521,
+    "nn_multistart_edge_frequency": 3521,
+    "two_opt_edge_frequency": 3521
+  }
+}

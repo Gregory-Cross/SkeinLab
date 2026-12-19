@@ -1,0 +1,66 @@
+"""Bounded two-pass norm reduction of the certified base multi-07 witness."""
+from fractions import Fraction as Q
+from math import lcm
+from pathlib import Path
+import json,sys
+
+from audit_base07_36 import ISO,WHEEL,iso_raw,wheel
+from audit_exact36 import exact_ordinals
+from controls36 import all_tours,atom_at,atom_true,dense,E,exact_tours,need,pack,record,scores,shift,stamp
+from exact_columns36 import raw_exact
+
+
+def run(checked,src,out):
+    r=json.loads(checked.read_text().splitlines()[0])
+    n=r["n"]; es=E(n); orig=tuple(r["base"]); target=tuple(r["target"]); j=es.index(target)
+    W=record(src,"base","multi-07")["rule"]["atoms"]
+    initial=tuple(map(Q,r["potential"])); P=initial
+    def verify(p):
+        wn=shift(n,orig,p)
+        if min(wn)<0:return None,"negative"
+        den=lcm(*(Q(w).denominator for w in wn))
+        C=dense(n,tuple(int(den*w) for w in wn))
+        actual,fired,_=scores(C,W,j)
+        if not fired:return None,"nonfiring"
+        try:
+            t,u=iso_raw(C);wa,wh=wheel(C,target)
+            k=raw_exact(C,["c17__base__knn_rank_min"])["c17__base__knn_rank_min"]
+            z={ISO:exact_ordinals(t),WHEEL:(0,)*len(es),"c17__base__knn_rank_min":exact_ordinals(k)}
+            s=[atom_at(es,wn,z,x,j) for x in W]
+            need(s==actual and all(atom_true(v,x) for v,x in zip(s,W,strict=True)),"score disagreement")
+            return dict(costs=list(map(str,wn)),scores=s,isomap=u,wheel_hubs=wa,wheel_eigenvalues=wh,
+                        integerization_factor=den),None
+        except ValueError as a:
+            return None,"exact-refusal:"+str(a)
+    final,fail=verify(P)
+    need(final is not None,"original witness lost")
+    ledger=[]
+    for turn in range(2):
+        for i,x in enumerate(P):
+            if x==0:continue
+            for y in (Q(0),x/2):
+                q=P[:i]+(y,)+P[i+1:]
+                t=stamp()
+                yes,fail=verify(q)
+                ledger.append(dict(start_utc=t,end_utc=stamp(),pass_index=turn,vertex=i,before=str(x),
+                                   after=str(y),accepted=yes is not None,why=fail))
+                if yes:
+                    P=q;final=yes;break
+    ts=all_tours(n);a=exact_tours(orig,ts);b=exact_tours(shift(n,orig,P),ts)
+    need(a[1:]==b[1:] and a[0]+2*sum(P)==b[0] and b[1][j]=="O","exact orbit failed")
+    out.write(pack(dict(case=r["case"],target=target,original_potential=list(map(str,initial)),
+                        potential=list(map(str,P)),optional_incidence=[sum(j in T for T in b[2]),len(b[2])],
+                        conditional_optima=[str(b[0]),str(b[0])],trials=ledger,
+                        bounded_not_global_minimum=True,**final)))
+
+
+if __name__=="__main__":
+    a,b,c=map(Path,sys.argv[1:])
+    with c.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,b,f)
+        except BaseException as error:
+            f.write(pack(dict(start_utc=s,end_utc=stamp(),result="failed",error=repr(error))))
+            raise
+        else:f.write(pack(dict(start_utc=s,end_utc=stamp(),result="pass")))

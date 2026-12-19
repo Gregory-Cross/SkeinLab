@@ -1,0 +1,835 @@
+{
+  "arm": "expanded",
+  "start_utc": "2026-12-19T12:04:31.200597+00:00",
+  "end_utc": "2026-12-19T12:09:05.191719+00:00",
+  "totals": {
+    "multi-01": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-02": {
+      "cases_seen": 1460,
+      "attempted": 42244,
+      "valid": 37749,
+      "exact_evaluated": 37749,
+      "baseline_exact_graphs": 1460,
+      "protected_edges_exact": 233062,
+      "protected_abstention": 9897,
+      "negative_cost": 4495
+    },
+    "multi-03": {
+      "cases_seen": 1460,
+      "attempted": 42244,
+      "valid": 37966,
+      "exact_evaluated": 37966,
+      "baseline_exact_graphs": 1460,
+      "protected_edges_exact": 236233,
+      "protected_abstention": 9887,
+      "negative_cost": 4278
+    },
+    "multi-04": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-05": {
+      "cases_seen": 1460,
+      "attempted": 42244,
+      "valid": 37846,
+      "exact_evaluated": 37846,
+      "baseline_exact_graphs": 1460,
+      "protected_edges_exact": 233850,
+      "protected_abstention": 9893,
+      "negative_cost": 4398
+    },
+    "multi-06": {
+      "cases_seen": 1047,
+      "attempted": 27590,
+      "valid": 24557,
+      "exact_evaluated": 24557,
+      "baseline_exact_graphs": 1047,
+      "protected_edges_exact": 107993,
+      "protected_abstention": 9735,
+      "negative_cost": 3033
+    },
+    "multi-07": {
+      "cases_seen": 1460,
+      "attempted": 7300,
+      "valid": 4920,
+      "unsupported": 4920,
+      "negative_cost": 2380,
+      "adversarial_unsupported_cases": 1460
+    },
+    "multi-08": {
+      "cases_seen": 1013,
+      "attempted": 26461,
+      "valid": 23549,
+      "exact_evaluated": 23549,
+      "baseline_exact_graphs": 1013,
+      "protected_edges_exact": 97171,
+      "protected_abstention": 9742,
+      "negative_cost": 2912
+    },
+    "any-02": {
+      "cases_seen": 1409,
+      "attempted": 40348,
+      "valid": 36329,
+      "exact_evaluated": 36329,
+      "baseline_exact_graphs": 1409,
+      "protected_edges_exact": 221571,
+      "protected_abstention": 9926,
+      "negative_cost": 4019
+    },
+    "any-03": {
+      "cases_seen": 1460,
+      "attempted": 42244,
+      "valid": 36999,
+      "exact_evaluated": 36999,
+      "baseline_exact_graphs": 1460,
+      "protected_edges_exact": 316694,
+      "negative_cost": 5245
+    },
+    "any-05": {
+      "cases_seen": 1245,
+      "attempted": 34266,
+      "valid": 29794,
+      "exact_evaluated": 29794,
+      "baseline_exact_graphs": 1245,
+      "protected_edges_exact": 244886,
+      "negative_cost": 4472
+    },
+    "any-06": {
+      "cases_seen": 1245,
+      "attempted": 34279,
+      "valid": 30944,
+      "exact_evaluated": 30944,
+      "baseline_exact_graphs": 1245,
+      "protected_edges_exact": 165124,
+      "protected_abstention": 9881,
+      "negative_cost": 3335
+    },
+    "any-08": {
+      "cases_seen": 1017,
+      "attempted": 26586,
+      "valid": 23669,
+      "exact_evaluated": 23669,
+      "baseline_exact_graphs": 1017,
+      "protected_edges_exact": 98388,
+      "protected_abstention": 9722,
+      "negative_cost": 2917
+    }
+  },
+  "modes": {
+    "multi-01": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-02": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920,
+      "coordinate": 34944
+    },
+    "multi-03": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920,
+      "coordinate": 34944
+    },
+    "multi-04": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-05": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920,
+      "coordinate": 34944
+    },
+    "multi-06": {
+      "baseline": 1047,
+      "integral": 2094,
+      "half": 2094,
+      "coordinate": 22355
+    },
+    "multi-07": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920
+    },
+    "multi-08": {
+      "baseline": 1013,
+      "integral": 2026,
+      "half": 2026,
+      "coordinate": 21396
+    },
+    "any-02": {
+      "baseline": 1409,
+      "integral": 2818,
+      "half": 2818,
+      "coordinate": 33303
+    },
+    "any-03": {
+      "baseline": 1460,
+      "integral": 2920,
+      "half": 2920,
+      "coordinate": 34944
+    },
+    "any-05": {
+      "baseline": 1245,
+      "integral": 2490,
+      "half": 2490,
+      "coordinate": 28041
+    },
+    "any-06": {
+      "baseline": 1245,
+      "integral": 2490,
+      "half": 2490,
+      "coordinate": 28054
+    },
+    "any-08": {
+      "baseline": 1017,
+      "integral": 2034,
+      "half": 2034,
+      "coordinate": 21501
+    }
+  },
+  "refuted": {
+    "multi-08": {
+      "case": "d4c4893b62699037cd53efeea7b20c053194f7feeb78fa6c8aff789bde270509",
+      "pool": "random",
+      "n": 7,
+      "rid": "multi-08",
+      "base_costs": [
+        1,
+        3,
+        3,
+        1,
+        2,
+        2,
+        3,
+        3,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        3,
+        1,
+        3,
+        2,
+        3,
+        1,
+        1
+      ],
+      "target": [
+        1,
+        6
+      ],
+      "target_idx": 10,
+      "label": 1,
+      "potential": [
+        "0",
+        "0",
+        "1",
+        "-1/4",
+        "0",
+        "0",
+        "0"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "0",
+        "0",
+        "1",
+        "-1",
+        "0",
+        "0",
+        "0"
+      ],
+      "shifted_costs": [
+        "1",
+        "4",
+        "11/4",
+        "1",
+        "2",
+        "2",
+        "4",
+        "11/4",
+        "2",
+        "2",
+        "3",
+        "11/4",
+        "3",
+        "3",
+        "4",
+        "3/4",
+        "11/4",
+        "7/4",
+        "3",
+        "1",
+        "1"
+      ],
+      "scores": [
+        3891,
+        3686
+      ],
+      "moves": [
+        [
+          3,
+          "-1",
+          "-1/2"
+        ],
+        [
+          3,
+          "-1/2",
+          "-1/4"
+        ]
+      ],
+      "label_transport": "3/2"
+    },
+    "any-08": {
+      "case": "206ee97283a18afa8c4f73a9dc563f5374515875e6e04f594b5027e0f71da8dd",
+      "pool": "random",
+      "n": 7,
+      "rid": "any-08",
+      "base_costs": [
+        2,
+        2,
+        2,
+        2,
+        3,
+        1,
+        2,
+        2,
+        3,
+        1,
+        1,
+        3,
+        2,
+        3,
+        1,
+        2,
+        2,
+        3,
+        2,
+        3,
+        3
+      ],
+      "target": [
+        0,
+        1
+      ],
+      "target_idx": 0,
+      "label": 1,
+      "potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1"
+      ],
+      "shifted_costs": [
+        "2",
+        "2",
+        "2",
+        "2",
+        "3",
+        "0",
+        "2",
+        "2",
+        "3",
+        "1",
+        "0",
+        "3",
+        "2",
+        "3",
+        "0",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2",
+        "2"
+      ],
+      "scores": [
+        3686,
+        3686
+      ],
+      "moves": [],
+      "label_transport": "-2"
+    },
+    "multi-06": {
+      "case": "56ca149d71e79028f22dee5eb38b63ccd2fa73523882a107c8bcb5e8596b9818",
+      "pool": "random",
+      "n": 7,
+      "rid": "multi-06",
+      "base_costs": [
+        1,
+        3,
+        3,
+        1,
+        2,
+        1,
+        3,
+        1,
+        1,
+        3,
+        1,
+        2,
+        3,
+        1,
+        3,
+        1,
+        1,
+        3,
+        3,
+        2,
+        3
+      ],
+      "target": [
+        0,
+        2
+      ],
+      "target_idx": 1,
+      "label": 1,
+      "potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1/2",
+        "-1/4"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "-1"
+      ],
+      "shifted_costs": [
+        "1",
+        "3",
+        "3",
+        "1",
+        "3/2",
+        "3/4",
+        "3",
+        "1",
+        "1",
+        "5/2",
+        "3/4",
+        "2",
+        "3",
+        "1/2",
+        "11/4",
+        "1",
+        "1/2",
+        "11/4",
+        "5/2",
+        "7/4",
+        "9/4"
+      ],
+      "scores": [
+        3686,
+        3891
+      ],
+      "moves": [
+        [
+          5,
+          "-1",
+          "-1/2"
+        ],
+        [
+          6,
+          "-1",
+          "-1/2"
+        ],
+        [
+          6,
+          "-1/2",
+          "-1/4"
+        ]
+      ],
+      "label_transport": "-3/2"
+    },
+    "any-05": {
+      "case": "cd46118d436e19bc9d25c1a23671bc63e2ab7832d773528703b587d8f55fd729",
+      "pool": "random",
+      "n": 8,
+      "rid": "any-05",
+      "base_costs": [
+        1,
+        3,
+        3,
+        1,
+        3,
+        3,
+        2,
+        3,
+        2,
+        3,
+        2,
+        1,
+        1,
+        3,
+        1,
+        2,
+        3,
+        3,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        3,
+        2,
+        1,
+        3
+      ],
+      "target": [
+        1,
+        7
+      ],
+      "target_idx": 12,
+      "label": 1,
+      "potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "0",
+        "0",
+        "0"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "-1",
+        "0",
+        "0",
+        "0"
+      ],
+      "shifted_costs": [
+        "1",
+        "3",
+        "3",
+        "0",
+        "3",
+        "3",
+        "2",
+        "3",
+        "2",
+        "2",
+        "2",
+        "1",
+        "1",
+        "3",
+        "0",
+        "2",
+        "3",
+        "3",
+        "0",
+        "1",
+        "2",
+        "2",
+        "0",
+        "0",
+        "2",
+        "2",
+        "1",
+        "3"
+      ],
+      "scores": [
+        1365
+      ],
+      "moves": [],
+      "label_transport": "-2"
+    },
+    "any-06": {
+      "case": "cd46118d436e19bc9d25c1a23671bc63e2ab7832d773528703b587d8f55fd729",
+      "pool": "random",
+      "n": 8,
+      "rid": "any-06",
+      "base_costs": [
+        1,
+        3,
+        3,
+        1,
+        3,
+        3,
+        2,
+        3,
+        2,
+        3,
+        2,
+        1,
+        1,
+        3,
+        1,
+        2,
+        3,
+        3,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        3,
+        2,
+        1,
+        3
+      ],
+      "target": [
+        0,
+        2
+      ],
+      "target_idx": 1,
+      "label": 1,
+      "potential": [
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "1",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "shifted_costs": [
+        "2",
+        "5",
+        "4",
+        "2",
+        "4",
+        "4",
+        "3",
+        "4",
+        "2",
+        "3",
+        "2",
+        "1",
+        "1",
+        "4",
+        "2",
+        "3",
+        "4",
+        "4",
+        "1",
+        "1",
+        "2",
+        "2",
+        "1",
+        "1",
+        "3",
+        "2",
+        "1",
+        "3"
+      ],
+      "scores": [
+        3640,
+        4096
+      ],
+      "moves": [],
+      "label_transport": "4"
+    },
+    "any-02": {
+      "case": "1194af615cf53e25db784005b9da0ddad01582c3b1f1166d5346c0284d1d328a",
+      "pool": "random",
+      "n": 8,
+      "rid": "any-02",
+      "base_costs": [
+        18,
+        15,
+        6,
+        20,
+        19,
+        3,
+        4,
+        12,
+        15,
+        8,
+        7,
+        1,
+        1,
+        7,
+        10,
+        20,
+        18,
+        4,
+        7,
+        18,
+        12,
+        7,
+        4,
+        7,
+        7,
+        17,
+        17,
+        1
+      ],
+      "target": [
+        3,
+        4
+      ],
+      "target_idx": 18,
+      "label": 2,
+      "potential": [
+        "0",
+        "0",
+        "0",
+        "-1/4",
+        "0",
+        "0",
+        "1",
+        "0"
+      ],
+      "witness_form": "coordinate",
+      "original_potential": [
+        "0",
+        "0",
+        "0",
+        "-1",
+        "0",
+        "0",
+        "1",
+        "0"
+      ],
+      "shifted_costs": [
+        "18",
+        "15",
+        "23/4",
+        "20",
+        "19",
+        "4",
+        "4",
+        "12",
+        "59/4",
+        "8",
+        "7",
+        "2",
+        "1",
+        "27/4",
+        "10",
+        "20",
+        "19",
+        "4",
+        "27/4",
+        "71/4",
+        "51/4",
+        "27/4",
+        "4",
+        "8",
+        "7",
+        "18",
+        "17",
+        "2"
+      ],
+      "scores": [
+        -3640
+      ],
+      "moves": [
+        [
+          3,
+          "-1",
+          "-1/2"
+        ],
+        [
+          3,
+          "-1/2",
+          "-1/4"
+        ]
+      ],
+      "label_transport": "3/2"
+    }
+  },
+  "baseline_varies": {
+    "b2a_trop_path_r2_signed": 2826,
+    "mixed_best_start_frequency": 4086,
+    "b2a_gabriel_fraction": 1422,
+    "mixed_best_endpoint_basin_fraction": 1541,
+    "two_opt_edge_frequency": 1541,
+    "b2a_trop_path_r4_signed": 2049,
+    "b2a_gabriel_margin": 1037,
+    "c17__base__knn_rank_max": 4302,
+    "c17__base__knn_rank_min": 992,
+    "c18__curvature__knn_edge": 0,
+    "c17__base__d": 1240,
+    "b2a_rng_margin": 1001
+  },
+  "baseline_has_data": {
+    "b2a_trop_path_r2_signed": 2920,
+    "mixed_best_start_frequency": 4086,
+    "b2a_gabriel_fraction": 1460,
+    "mixed_best_endpoint_basin_fraction": 1541,
+    "two_opt_edge_frequency": 1541,
+    "b2a_trop_path_r4_signed": 2705,
+    "b2a_gabriel_margin": 1047,
+    "c17__base__knn_rank_max": 4322,
+    "c17__base__knn_rank_min": 1013,
+    "c18__curvature__knn_edge": 1013,
+    "c17__base__d": 1245,
+    "b2a_rng_margin": 1017
+  },
+  "classification": "unsupported is unresolved; a finite non-hit is not proof",
+  "exact_baseline_abstention_counts": {
+    "multi-01": 0,
+    "multi-02": 664,
+    "multi-03": 664,
+    "multi-04": 0,
+    "multi-05": 664,
+    "multi-06": 654,
+    "multi-07": 0,
+    "multi-08": 654,
+    "any-02": 664,
+    "any-03": 0,
+    "any-05": 0,
+    "any-06": 662,
+    "any-08": 654
+  },
+  "full_named_data_archive_path": "out/expanded/RESULTS.json"
+}

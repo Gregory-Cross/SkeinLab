@@ -1,0 +1,166 @@
+"""Inside the verified freeze only: exact sealed 0030 tapes and pre-lock orbit gate."""
+from argparse import ArgumentParser
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
+import json
+import subprocess
+import sys
+
+
+AREA=Path(__file__).resolve().parent
+PARENT=AREA.parent
+FULL=AREA/"full"
+RAW=AREA/"legacy"/"rules30.py"
+RAW_SHA="9b9b3be20a491d04b8bc0b8c8510f76744ce1b697edfc624571adc2e9b32df58"
+INSERT="    shortlist_m,cover_m=shortlist(multiple,8)\n"
+OVERLAY="""    baseline_m, baseline_mc = shortlist(multiple,8)
+    baseline_a, baseline_ac = shortlist(eligible,8)
+    baseline_check(baseline_m,baseline_mc,baseline_a,baseline_ac,stats)
+    eligible, multiple = orbit_gate(eligible)
+"""
+
+
+def require(yes, msg):
+    if not yes:
+        raise ValueError(msg)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def module(src,ns):
+    data=src.read_bytes()
+    exec(compile(data,str(src),"exec"),ns)
+
+
+def baseline(left,nleft,right,nright,stats):
+    checks={}
+    for key,rr,cv in (("multi",left,nleft),("any",right,nright)):
+        prior=OLD["locked_"+key+"_rules"]
+        require([a["atoms"] for a in prior]==[a["atoms"] for a in rr],
+                "restored 0030 "+key+" arm differs in atom sequence")
+        require(OLD["coverage_"+key+"_edges"]==cv,"restored 0030 hard-E coverage differs")
+        checks[key]={"rules":len(rr),"coverage":cv}
+    checks["search_counts"]={k:stats[k] for k in OLD["stats"]}
+    require(dict(stats)==OLD["stats"],"restored 0030 search budget trace differs")
+    (OUT/"baseline-restore.json").write_text(json.dumps(checks,sort_keys=True,indent=2)+"\n")
+
+
+def panel_with_permanent_controls():
+    # These are the five named witness obligations. Two intentionally share one
+    # shifted matrix. Preserve original case IDs for orbit seeding.
+    from importlib.machinery import SourceFileLoader
+    from importlib.util import spec_from_loader,module_from_spec
+    loader=SourceFileLoader("_panel36",str(AREA/"build_panels36.py.txt"))
+    spec=spec_from_loader("_panel36",loader)
+    m=module_from_spec(spec)
+    loader.exec_module(m)
+    source=PARENT/"out"/"PERMANENT-NEGATIVES.jsonl"
+    end=OUT/"orbit-corpus.jsonl"
+    control_names=[]
+    with end.open("w",encoding="utf-8") as f:
+        f.write((AREA/"panels.jsonl").read_text(encoding="utf-8"))
+        for line in source.open(encoding="utf-8"):
+            x=json.loads(line)
+            c,n=x["c"],x["n"]
+            id0=m.original_id(n,c)
+            opt,count,cnt,L=m.label(n,c)
+            target=m.undirected(n).index(tuple(x["target"]))
+            require(opt==x["opt"] and id0==x["id"] and L==x["labels"] and L[target]==1,
+                    "permanent control label/identity did not replay")
+            name=x["rejected_rule"]
+            data={"pool":"permanent-control/"+name, "id":id0, "n":n, "c":c, "labels":L}
+            f.write(json.dumps(data,separators=(",",":"))+"\n")
+            control_names.append(name)
+    require(len(control_names)==5 and len(set(control_names))==5,"missing controls")
+    return end, len(control_names)
+
+
+def orbit_gate(eligible):
+    # Assign IDs to this candidate tape without reusing any of the 22 old slot IDs.
+    bank={f"candidate-{i+1:03d}":dict(rule,id=f"candidate-{i+1:03d}")
+          for i,(rule,bits) in enumerate(eligible)}
+    gate_ns={"__name__":"_card0036_gate"}
+    module(PARENT/"gate36.py",gate_ns)
+    gate_ns["load_rules"]=lambda _inp,_arm:bank
+    (OUT/"prelock-candidates.json").write_text(json.dumps(bank,sort_keys=True,indent=2)+"\n")
+    pool, named = panel_with_permanent_controls()
+    gate_ns["run"](SimpleNamespace(root=PARENT,arm=ARM,out=OUT/"orbit",corpus=pool))
+    receipt=json.loads((OUT/"orbit"/"RESULTS.json").read_text())
+    checked=receipt["totals"]
+    killed=receipt["refuted"]
+    variation=receipt["baseline_varies"]
+    gate_rows={}
+    extra_any=[]
+    extra_multi=[]
+    for i,(r,h) in enumerate(eligible):
+        q=f"candidate-{i+1:03d}"
+        m=checked[q]
+        complete=m.get("cases_seen",0)==1460+named and not (m.get("unsupported") or m.get("adversarial_unsupported_cases"))
+        # Valid applicable tests can abstain by the legacy rule's defined domain.
+        all_valid=m.get("valid",0)==m.get("exact_evaluated",0)
+        fcols=[META[c] for c in r["columns"] if variation.get(c,0)>0 and
+               META[c]["fit_family_id"] in r["fit_families"] and
+               META[c]["kind"] in r["fit_kinds"]]
+        fitf=sorted({q0["fit_family_id"] for q0 in fcols})
+        fitk=sorted({q0["kind"] for q0 in fcols})
+        if q in killed:
+            outcome="exact-killed"
+        elif complete and all_valid and m.get("protected_edges_exact",0)>0:
+            outcome="finite-clear"
+            a=dict(r,potential_gate_id=q,active_fit_families=fitf,active_fit_kinds=fitk)
+            extra_any.append((a,h))
+            if len(fitf)>=2 and len(fitk)>=2:
+                extra_multi.append((a,h))
+        else:
+            outcome="unresolved"
+        gate_rows[q]={"outcome":outcome,"budget":m,"active_families":fitf,"active_kinds":fitk}
+    (OUT/"prelock-dispositions.json").write_text(json.dumps(gate_rows,sort_keys=True,indent=2)+"\n")
+    return extra_any,extra_multi
+
+
+if __name__=="__main__":
+    p=ArgumentParser()
+    p.add_argument("arm",choices=("base","expanded"))
+    p.add_argument("out",type=Path)
+    w=p.parse_args()
+    ARM=w.arm
+    OUT=w.out.resolve()
+    OUT.mkdir(parents=True,exist_ok=True)
+    require((PARENT/"FREEZE_OK").is_file(),"no verified freeze")
+    print(json.dumps({"start_utc":utc(),"arm":ARM}),flush=True)
+    try:
+        # A mismatch anywhere stops, with no candidate generation on the substitute tapes.
+        proof=subprocess.check_output([sys.executable,"-B",str(FULL/"verify_dev_tapes.py")])
+        (OUT/"full-input-byte-replay.json").write_bytes(proof)
+        oldbytes=(AREA/"legacy"/(ARM+"-rules-frozen.json")).read_bytes()
+        OLD=json.loads(oldbytes)
+        require(sha256(oldbytes).hexdigest()==(AREA/"src"/(ARM+"-RULES-LOCK.sha256")).read_text().split()[0],
+                "0030 shortlist identity differs")
+        raw=RAW.read_bytes()
+        require(sha256(raw).hexdigest()==RAW_SHA,"unmodified 0030 source digest mismatch")
+        source=raw.decode()
+        require(source.count(INSERT)==1,"gate hook drift")
+        E={"__name__":"_frozen_0030","baseline_check":baseline,"orbit_gate":orbit_gate}
+        exec(compile(source.replace(INSERT,OVERLAY+INSERT),str(RAW),"exec"),E)
+        (FULL/"REMOTE_FREEZE").write_bytes((PARENT/"FREEZE_OK").read_bytes())
+        extras=[]
+        if ARM=="expanded":
+            extras=[(FULL/"t5a"/"emitter.py",FULL/"t5a"/"feature_metadata.json",FULL/"t5a"/"private"/"dev_features.npy"),
+                    (FULL/"t5b"/"emit5b.py",FULL/"t5b"/"features5b-metadata.json",FULL/"t5b"/"features5b.npy")]
+        B,_=E["read_dev"](FULL/"bench",AREA/"legacy"/"COLUMN-BLOCKS.tsv",extras)
+        META={col["name"]:col for col in B.meta}
+        alphabet=json.loads((AREA/"src"/(ARM+"-alphabet.json")).read_text())
+        cols=[j for j,col in enumerate(alphabet["columns"]) if col["state"]=="admitted"]
+        require([q["name"] for q in alphabet["columns"]]==[q["name"] for q in B.meta],"alphabet order differs")
+        require(len(cols)==alphabet["kept"],"alphabet count differs")
+        require(sum(B.hard)==26506 and len(B.costs)==375180,"original corpus denominator changed")
+        res=E["engine"](B,cols,OUT)
+        print(json.dumps({"arm":ARM,"hard":res["hard"],"any":res["coverage_any_edges"],
+                          "multi":res["coverage_multi_edges"],"any_count":len(res["locked_any_rules"]),
+                          "multi_count":len(res["locked_multi_rules"])}),flush=True)
+    finally:
+        print(json.dumps({"end_utc":utc(),"arm":ARM}),flush=True)

@@ -1,0 +1,63 @@
+"""Legacy numerical proposal arm only; never licenses rejection or survival."""
+from collections import Counter
+from pathlib import Path
+from fractions import Fraction
+from math import lcm
+import json
+import sys
+from gate36 import clock,shift,shift_list,geometry
+
+def runner():
+    root=Path('/tmp/d36')
+    assert (root/'FREEZE_OK').is_file()
+    sys.path.insert(0,str(root/'replay'))
+    from emit_locked36 import LockedProposal
+    E=LockedProposal()
+    output=root/'out'/'numeric'
+    output.mkdir(parents=True,exist_ok=True)
+    states={k:Counter() for k in E.pools}
+    variation=Counter()
+    truth=Counter()
+    start=clock()
+    stop='complete_baseline_random_proposals_only'
+    print(json.dumps(dict(start_utc=start)),flush=True)
+    try:
+        with (output/'CANDIDATES.jsonl').open('w') as f:
+            for line in (root/'replay'/'panels.jsonl').open():
+                row=json.loads(line);n=row['n'];c=row['c']; key=row['id']
+                prot=[i for i,l in enumerate(row['labels']) if l in (1,2,'O','R')]
+                if not prot:continue
+                for mode,p in shift_list(n,key):
+                    cc=shift(n,c,p)
+                    if cc is None:
+                        for a in states.values():a['invalid_cost']+=1
+                        continue
+                    D=lcm(*(x.denominator for x in cc))
+                    s,meta=E.proposal(n,[int(x*D) for x in cc])
+                    for name,z in meta.items():
+                        truth[name]+=int(z['with_values']>0)
+                        variation[name]+=int(z['varying'])
+                    for a,vals in s.items():
+                        cnt=states[a];cnt['proposal_matrices']+=1
+                        rule=E.pools[a]; ok=[(i,[z[i] for z in vals]) for i in prot if all(z[i]!=-32768 for z in vals)]
+                        cnt['proposal_protected_edges']+=len(ok)
+                        if not ok:cnt['proposal_abstentions']+=1
+                        hits=[(i,q) for i,q in ok if all((x>=at['cut'] if at['op']=='>=' else x<=at['cut']) for x,at in zip(q,rule['atoms'],strict=True))]
+                        cnt['proposal_firings']+=len(hits)
+                        if hits and cnt['proposal_firings']==len(hits):
+                            i,q=hits[0]
+                            f.write(json.dumps(dict(key=list(a),case=key,pool=row['pool'],n=n,label=row['labels'][i],costs=c,target=geometry(n)[0][i],potential=list(map(str,p)),score=q,search=mode,tag='NUMERICAL_PROPOSAL_ONLY'))+'\n');f.flush()
+    except TimeoutError:
+        stop='timeout'
+    except BaseException:
+        stop='fatal';raise
+    finally:
+        result=dict(start_utc=start,end_utc=clock(),status=stop,rule_counts={'/'.join(k):z for k,z in states.items()},vary=variation,finite=truth)
+        (output/'RESULTS.json').write_text(json.dumps(result,indent=2)+'\n')
+        print(json.dumps(dict(status=stop,end_utc=result['end_utc'])),flush=True)
+if __name__=='__main__':
+    import signal
+    def deadline(*a):raise TimeoutError
+    signal.signal(signal.SIGALRM,deadline)
+    signal.alarm(240)
+    runner()

@@ -1,0 +1,32 @@
+{
+  "bench/dev/X.npy": {
+    "actual": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "bytes": 1500720128,
+    "expected": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+    "match": true
+  },
+  "bench/dev/bench.npz": {
+    "actual": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+    "bytes": 1145628,
+    "expected": "6a372ed2f98f84122e224ca1e4f285442ee574cf3c7c1a5e4f6dbe6caa51c819",
+    "match": true
+  },
+  "bench/dev/context.npz": {
+    "actual": "b5a5ecf49b1480427ead814b227f8badbad765616ba0fde58fc4ec57702f6347",
+    "bytes": 4985612,
+    "expected": "b5a5ecf49b1480427ead814b227f8badbad765616ba0fde58fc4ec57702f6347",
+    "match": true
+  },
+  "t5a/private/dev_features.npy": {
+    "actual": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+    "bytes": 120057728,
+    "expected": "31996cbfd88ca02b992758877dfac3d85a63ad6bc748d2b5ea27a1a6896e7662",
+    "match": true
+  },
+  "t5b/features5b.npy": {
+    "actual": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1",
+    "bytes": 48023168,
+    "expected": "2c5edb285d6efc4039fc6c3046efd4ff6a115f036a068d1346ccdaecf2144ee1",
+    "match": true
+  }
+}

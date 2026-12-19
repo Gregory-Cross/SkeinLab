@@ -1,0 +1,156 @@
+"""Read public 0030/0033 logs; no solvers, emitters, new feature search or private data."""
+import csv
+from collections import Counter, defaultdict
+from itertools import combinations
+import json
+from pathlib import Path
+import sys
+
+
+RATIONAL={
+ "b2a_gabriel_fraction","b2a_gabriel_margin","b2a_rng_margin",
+ "b2a_trop_path_r2_signed","b2a_trop_path_r4_signed",
+ "c17__base__d","c17__base__knn_rank_max","c17__base__knn_rank_min",
+ "c17__ultrametric__single_link_absres","c18__ultrametric__single_link_absres",
+ "mixed_best_endpoint_basin_fraction","mixed_best_start_frequency",
+ "nn_multistart_edge_frequency","two_opt_edge_frequency",
+}
+DIRECT_BOOL={"c18__curvature__knn_edge","c18__curvature__degree_max"}
+NUMERICAL={
+ "c17__additive_tree__nj_nnls_rank_shift_max","c17__additive_tree__nj_nnls_rank_shift_min",
+ "c17__hyperbolic__geodesic_rank_min","c17__mds__d3_rank_min",
+ "c17__spectral__affinity","c17__spectral__resistance_absres",
+ "c17__spectral__resistance_rank_shift_min","c17__spectral__resistance_res",
+ "c18__additive_tree__hops","c18__isomap__d1_rank_shift_min","c18__spectralgraph__weight",
+ "c19__halin19__wheel_graph_opt_tour",
+}
+GEOM_SMALL_CONSTANT=sorted(DIRECT_BOOL)
+IDS={"base":9,"expanded":13}
+GROUPS=("any","multi")
+
+
+def read(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def csvs(p):
+    with p.open(newline="",encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def put(p,x):
+    p.write_text(json.dumps(x,sort_keys=True,indent=2)+"\n", encoding="utf-8")
+
+
+def sig(q):
+    return json.dumps(q["atoms"],sort_keys=True,separators=(",",":"))
+
+
+def labelcounts(rows):
+    d=Counter(rows.values())
+    return {"E":d["0"],"O":d["1"],"R":d["2"]}
+
+
+def typed_count(a, selected, groups, fires, src):
+    flag={"multi-02","any-03","multi-05","any-05"} if a=="expanded" else set()
+    old=read(src/"0033-R2-logs-typed-replay.json")["arms"][a.upper()]
+    uv={n:tuple(combinations(range(n),2)) for n in range(4,19)}
+    scopes=dict(all_rules=set(selected),flagged_rules=flag,**groups)
+    u={g:{} for g in scopes}
+    unsafe={g:[set(),set(),set()] for g in scopes}
+    for p in sorted(src.glob(f"SHOTS-{a.upper()}-*")):
+        for l in p.read_bytes().splitlines():
+            case,n,rows=json.loads(l)
+            for name, typed, ee,oo,rr in rows:
+                for g in scopes:
+                    if name not in scopes[g]:
+                        continue
+                    for j,e in enumerate(uv[n]):
+                        k=(case,*e)
+                        if (int(typed,16)>>j)&1:
+                            lab=fires[name][k]["edge_label"]
+                            assert u[g].setdefault(k,lab)==lab
+                        for w,mask in enumerate((ee,oo,rr)):
+                            if int(mask,16)>>j&1:
+                                unsafe[g][w].add(k)
+    for g in u:
+        assert not unsafe[g][0]&unsafe[g][1] and not unsafe[g][0]&unsafe[g][2] and not unsafe[g][1]&unsafe[g][2]
+    tally={g:{"typed":labelcounts(u[g]),"unsafe":dict(zip("EOR",map(len,unsafe[g]),strict=True))} for g in u}
+    for g,z in tally.items():
+        if g in GROUPS:
+            expected=old["any_fit_and_multi_fit_arm_original_unsafe"]["locked_"+g+"_rules"]
+        elif g=="flagged_rules" and not flag:
+            continue
+        else:
+            expected=old[g]["union_typed_E_unsafe_EOR"]
+        assert (z["typed"]["E"],*z["unsafe"].values())==tuple(expected)
+    return tally
+
+
+def main(src, originals, logs):
+    result={}
+    typed={}
+    abstain=[]
+    for a in IDS:
+        b=read(originals/f"{a}-rules-frozen.json")
+        f=read(originals/f"{a}-falsification.json")["records"]
+        canonical={}
+        groups={}
+        for g in ("multi","any"):
+            picked=b[f"locked_{g}_rules"]
+            for item in picked:
+                canonical.setdefault(sig(item),item)
+            groups[g]={canonical[sig(item)]["id"] for item in picked}
+        selected={q["id"]:q for q in canonical.values()}
+        assert len(selected)==IDS[a] and set(selected)==set(f)
+        fires=defaultdict(dict)
+        for row in csvs(src/f"{a}-dev-firing.csv"):
+            k=(row["case_id"],int(row["u"]),int(row["v"]))
+            assert k not in fires[row["rule"]]
+            fires[row["rule"]][k]=row
+        sizes={};prior_sizes={}
+        for g,names in groups.items():
+            sizes[g]=len({k for r in names for k,v in fires[r].items() if v["hard_E"]=="1"})
+            prior_sizes[g]=len({k for r in names if f[r]["status"]=="finite-survivor"
+                               for k,v in fires[r].items() if v["hard_E"]=="1"})
+            assert sizes[g]==b["coverage_"+g+"_edges"]
+        tinyids={r["case_idx"]:r["id"] for r in csvs(src/f"{a}-CASE-IDS.csv")}
+        specs={}
+        for rid,q in selected.items():
+            cols=set(q["columns"])
+            assert cols<=(RATIONAL|DIRECT_BOOL|NUMERICAL)
+            tiny=csvs(src/f"{a}-tiny-{rid}.csv")
+            nsmall=Counter((r["n"],r["status"]) for r in tiny)
+            app=sum(int(r["eligible_rows"])>0 for r in tiny)
+            not_app=len(tiny)-app
+            for r in tiny:
+                if not int(r["eligible_rows"]):
+                    abstain.append([a,rid,tinyids[r["case_idx"]],int(r["n"]),r["status"]])
+            g=[g for g in GROUPS if rid in groups[g]]
+            specs[rid]={"shortlist_membership":g,"status_0030":f[rid]["status"],
+                      "atoms":q["atoms"],"families":q["fit_families"],
+                      "hard_E":int(q["hard"]),"rational_formula_columns":sorted(cols & RATIONAL),
+                      "exact_discrete_legacy_with_boundary_ties":sorted(cols & DIRECT_BOOL),
+                      "numerical_upstream_columns":sorted(cols & NUMERICAL),
+                      "n_le_9_theoretical_constant_columns":sorted(cols.intersection(GEOM_SMALL_CONSTANT)),
+                      "tiny_0030":{"attempted":len(tiny),"applicable":app,"abstained":not_app,
+                      "unvisited":948-len(tiny),"by_size_status":[[*k,v] for k,v in sorted(nsmall.items())]}}
+            assert specs[rid]["hard_E"]==sum(r["hard_E"]=="1" for r in fires[rid].values())
+        typed[a]=typed_count(a,selected,groups,fires,src)
+        result[a]={"n_rules":len(selected),"old_unshifted_coverage_before_gate":sizes,
+                   "old_unshifted_coverage_finite_survivors_only":prior_sizes,
+                   "old_0030_status_counts":dict(Counter(r["status_0030"] for r in specs.values())),
+                   "rule_table":specs,"raw_firing_rows":sum(map(len,fires.values()))}
+    put(logs/"T2-22.json",result)
+    put(logs/"R2-MEASURED-EOR.json",typed)
+    with (logs/"TINY-ABSTENTIONS.csv").open("w",encoding="utf-8",newline="") as f:
+        w=csv.writer(f,lineterminator="\n")
+        w.writerow(("arm","canonical_rule","case_id","n","original_trial_file_status"))
+        w.writerows(abstain)
+    print(json.dumps({a:{k:v for k,v in z.items() if k!="rule_table"} for a,z in result.items()},sort_keys=True))
+    print("typed counts",json.dumps(typed,sort_keys=True))
+    print("historical explicit zero-eligible rows",len(abstain))
+
+
+if __name__=="__main__":
+    main(*map(Path,sys.argv[1:]))

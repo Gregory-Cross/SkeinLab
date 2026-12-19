@@ -1,0 +1,31 @@
+{
+  "any": {
+    "coverage": 317,
+    "rules": 8
+  },
+  "multi": {
+    "coverage": 310,
+    "rules": 8
+  },
+  "search_counts": {
+    "atom_thresholds_below_minimum": 32,
+    "atom_thresholds_generated": 5737,
+    "atoms_in_conjunction_queue": 240,
+    "columns_considered": 204,
+    "columns_in_search": 96,
+    "duplicate_proposals": 222,
+    "guided_prefix_atoms": 36,
+    "joined_safe": 101,
+    "pair_anti_monotone_pruned": 772,
+    "pair_intersections": 28680,
+    "pair_seeds": 24,
+    "pairs_entering_beam": 48,
+    "pairs_passing_coverage": 27908,
+    "safe_multi_family_one_kind": 11,
+    "safe_multi_fit_and_kind": 85,
+    "score_specs": 426,
+    "singleton_safe_thresholds": 3,
+    "structured_queue_population": 2251,
+    "triple_intersections": 11132
+  }
+}

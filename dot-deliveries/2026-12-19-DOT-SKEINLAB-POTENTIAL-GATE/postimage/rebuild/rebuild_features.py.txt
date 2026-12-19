@@ -1,0 +1,66 @@
+"""Reproduce only public-pinned dev emission, after byte-identical T0 proof."""
+from datetime import datetime,timezone
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parent
+EXPECTED=json.loads((ROOT/"EXPECTED.json").read_text())
+FREEZE_MARKER=Path("/tmp/d36/FREEZE_OK")
+SEAL="bc0c4eeb2537185dedb59efc1f28d80982e6b196"
+
+def audit(root,binding,title):
+    for name,want in sorted(binding.items()):
+        p=root/name
+        if not p.is_file():
+            raise FileNotFoundError(f"{title} missing: {p}")
+        digest=sha256()
+        with p.open("rb") as f:
+            for chunk in iter(lambda:f.read(1<<20),b""):
+                digest.update(chunk)
+        got=digest.hexdigest()
+        print(json.dumps({"stage":title,"member":name,"sha256":got,"bytes":p.stat().st_size,"match":got==want}),flush=True)
+        if got!=want:
+            raise ValueError(f"{title} mismatch: {name}. Do not substitute a reduced alphabet.")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("dev",type=Path)
+    p.add_argument("mode",choices=("check","t5a","t5b"))
+    p.add_argument("--out",type=Path,required=True)
+    a=p.parse_args()
+    assert FREEZE_MARKER.read_text().strip()==SEAL
+    if not (a.dev/"READY.json").is_file():
+        raise FileNotFoundError("T0 dev READY.json does not exist; no emit attempted")
+    audit(a.dev,EXPECTED["T0_complete_tapes"],"T0 prerequisite")
+    audit(ROOT,EXPECTED["postimage_sha256"],"pinned source")
+    if a.mode=="check":
+        return
+    group=a.out/a.mode
+    group.mkdir(parents=True,exist_ok=False)
+    env=os.environ.copy()
+    env.update(OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",PYTHONHASHSEED="0")
+    if a.mode=="t5a":
+        argv=[sys.executable,"-B",str(ROOT/"t5a/run.py"),"emit","--bench",str(a.dev.resolve()),
+              "--out",str(group.resolve()),"--freeze",SEAL,"--jobs","2"]
+    else:
+        argv=[sys.executable,"-B",str(ROOT/"t5b/emission_only.py"),
+              str(a.dev.resolve()),str((group/"features5b.npy").resolve())]
+    try:
+        subprocess.run(argv,env=env,check=True,timeout=300)
+    except subprocess.TimeoutExpired:
+        print("EMITTER TIMEOUT 300 s",flush=True)
+        raise
+    audit(a.out,{k:v for k,v in EXPECTED["feature_tapes"].items() if k.startswith(a.mode+"/")},"historical feature tape")
+    print("MATCHED",a.mode,flush=True)
+
+if __name__=="__main__":
+    print("START UTC",datetime.now(timezone.utc).isoformat(),flush=True)
+    try:
+        main()
+    finally:
+        print("END UTC",datetime.now(timezone.utc).isoformat(),flush=True)

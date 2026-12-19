@@ -1,0 +1,34 @@
+"""Build whole-label permanent controls independently from the five witnessed cases."""
+import json
+from pathlib import Path
+from datetime import datetime,timezone
+from itertools import permutations
+from gate36 import geometry
+
+def run():
+    root=Path('/tmp/d36');assert (root/'FREEZE_OK').is_file()
+    rows=[]
+    for s in (root/'controls'/'logs'/'FIXED.jsonl').read_text().splitlines():
+        z=json.loads(s)
+        if 'rule' not in z:continue
+        n=z['n'];c=z['costs'];E=geometry(n)[0];lookup={p:i for i,p in enumerate(E)}
+        opt=None;union=set();inter=set();count=0
+        for t in permutations(range(1,n)):
+            if t[0]>t[-1]:continue
+            t=(0,)+t+(0,)
+            ix={lookup[tuple(sorted(e))] for e in zip(t,t[1:])}
+            val=sum(c[k] for k in ix)
+            if opt is None or val<opt:
+                opt=val;union=set(ix);inter=set(ix);count=1
+            elif val==opt:
+                count+=1;union|=ix;inter&=ix
+        label=[2 if i in inter else 1 if i in union else 0 for i in range(len(E))]
+        assert label[lookup[tuple(z['edge'])]]==1 and opt==z['optimum'] and count==z['optimal_tour_count']
+        rows.append(dict(id=z['tested_cost_id'],pool='permanent-negative',n=n,c=c,labels=label,opt=opt,
+                         target=z['edge'],rejected_rule=z['arm']+'/'+z['rule']))
+    assert len(rows)==5
+    (root/'out'/'PERMANENT-NEGATIVES.jsonl').write_text(''.join(json.dumps(z,separators=(',',':'))+'\n' for z in rows))
+if __name__=='__main__':
+    start=datetime.now(timezone.utc).isoformat()
+    try:run()
+    finally:print(json.dumps(dict(start_utc=start,end_utc=datetime.now(timezone.utc).isoformat())))

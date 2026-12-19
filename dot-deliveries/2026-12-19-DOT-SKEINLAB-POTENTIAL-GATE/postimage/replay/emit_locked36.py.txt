@@ -1,0 +1,78 @@
+"""Public pinned 0030 original-instance proposals, not exact kill witnesses."""
+from pathlib import Path
+import json
+
+HERE = Path(__file__).resolve().parent
+LEGACY = HERE/"legacy"
+
+
+class LockedProposal:
+    def __init__(self):
+        import sys
+        sys.path.insert(0, str(LEGACY))
+        import rules30
+        import numpy as np
+        self.r30 = rules30
+        self.np = np
+        extras = [(LEGACY/(fam+".py"),LEGACY/(fam+"_metadata.json")) for fam in ("t5a","t5b")]
+        self.meta = rules30.make_meta(LEGACY/"COLUMN-BLOCKS.tsv")
+        for _,p in extras:
+            self.meta.extend(rules30.extra_meta(p))
+        self.lookup = {row["name"]:row for row in self.meta}
+        self.arm_ids = {}
+        self.pools = {}
+        for arm in ("base","expanded"):
+            p = LEGACY/(arm+"-rules-frozen.json")
+            old = json.loads(p.read_text())
+            rules = rules30.selected(old)
+            self.arm_ids[arm] = {
+                "O_"+k: [next(r["id"] for r in rules if r["atoms"]==q["atoms"])
+                         for q in old["locked_"+k+"_rules"]]
+                for k in ("any","multi")
+            }
+            self.pools.update({(arm,r["id"]):r for r in rules})
+        self.emit = rules30.Emitters(LEGACY, extras, self.meta)
+        self.emit.register()
+
+    def all_names(self, keys):
+        return sorted({name for key in keys for name in self.pools[key]["columns"]})
+
+    def proposal(self, n, c, rules=None):
+        Z = self.r30
+        np = self.np
+        ks = tuple(self.pools) if rules is None else tuple(rules)
+        names = self.all_names(ks)
+        ndata = len(c)
+        if not names:
+            return {}, {}
+        D = Z.dense(c,n)
+        A = self.emit.get(D, names)
+        B = Z.Bench({"costs":np.array(c,dtype=np.int64), "offsets":[0,ndata],
+                     "n":[n],"labels":np.zeros(ndata,np.uint8), "hard":np.zeros(ndata,bool)},
+                    [A], [self.lookup[x] for x in names])
+        cache = {}
+        values = {key:[Z.score(B,s,cache).tolist() for s in self.pools[key]["atoms"]] for key in ks}
+        # A family can only earn a second-fit tag from a column with at least
+        # two finite unequal within-instance ordinals in this fixed panel.
+        coverage = {}
+        for j, x in enumerate(names):
+            name = self.lookup[x]
+            finite = A[np.isfinite(A[:,j]),j]
+            if len(finite) > 0:
+                coverage[x] = {"family":name["fit_family_id"],"varying":bool(finite.min()!=finite.max()),
+                               "with_values":int(len(finite))}
+            else:
+                coverage[x] = {"family":name["fit_family_id"],"varying":False,"with_values":0}
+        return values,coverage
+
+
+if __name__ == "__main__":
+    import sys
+    if not (HERE.parent/"FREEZE_OK").is_file():
+        raise ValueError("requires verified freeze")
+    proc = LockedProposal()
+    for line in sys.stdin:
+        case=json.loads(line)
+        values,meta=proc.proposal(case["n"],case["c"])
+        print(json.dumps({"id":case.get("id"),"scores":{a+"/"+r:v for (a,r),v in values.items()},
+                          "variation":meta},sort_keys=True))

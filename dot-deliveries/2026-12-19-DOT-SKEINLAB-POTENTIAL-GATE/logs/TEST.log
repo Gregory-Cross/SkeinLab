@@ -1,0 +1,14 @@
+2026-12-19T12:04:56.084956+00:00
+test_contexts (__main__.T.test_contexts) ... ok
+test_exact_ordinals (__main__.T.test_exact_ordinals) ... ok
+test_frozen_shift_stream (__main__.T.test_frozen_shift_stream) ... ok
+test_invalid_shift_refuses (__main__.T.test_invalid_shift_refuses) ... ok
+test_transport_all_tours (__main__.T.test_transport_all_tours) ... ok
+test_unavailable_never_fires (__main__.T.test_unavailable_never_fires) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+2026-12-19T12:04:56.088449+00:00
+exit_code=0

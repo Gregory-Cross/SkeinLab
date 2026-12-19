@@ -1,0 +1,110 @@
+"""Finite proof of six base rule refusals on n<=9; no oracle and no feature emitter."""
+from collections import Counter
+from pathlib import Path
+from hashlib import sha256
+import csv
+import json
+import sys
+
+
+RULES={
+ "multi-01": ("c18__curvature__degree_max","self", "c19__halin19__wheel_graph_opt_tour",2503),
+ "multi-02": ("c18__curvature__knn_edge","cheapest_2_partner_all",None,1319),
+ "multi-04": ("c18__curvature__degree_max","self","c19__halin19__wheel_graph_opt_tour",2503),
+ "multi-05": ("c18__curvature__degree_max","both_end_exists","c19__halin19__wheel_graph_opt_tour",3549),
+ "multi-06": ("c18__curvature__knn_edge","cheapest_2_partner_all",None,1319),
+ "multi-08": ("c18__curvature__knn_edge","cheapest_2_partner_all",None,1319),
+}
+COUNTS={5:792,6:156,7:256,8:256}
+
+
+def verify(atom,n):
+    # For n<=9, k=min(8,n-1) takes the full other-vertex list. Regardless of
+    # costs or tie breaking, its symmetrization is complete. Both named
+    # columns therefore have a constant value and ordinal zero.
+    if type(n) is not int or not 4<=n<=9:
+        raise ValueError("CAP")
+    a,ctx=atom["left"]
+    if a not in ("c18__curvature__degree_max","c18__curvature__knn_edge"):
+        raise ValueError("SOURCE")
+    if ctx not in ("self","both_end_exists","cheapest_2_partner_all"):
+        raise ValueError("CONTEXT")
+    # A nonempty finite selector over zeros gives zero; a missing score does
+    # not fire. Any finite historical ordinal is nonnegative (strict-count
+    # construction), independent of wheel numeric behavior.
+    b=atom.get("right")
+    if b is not None and (not isinstance(b,list) or len(b)!=2 or b[1] not in
+                            ("self","all_incident","both_end_exists","cheapest_2_partner_all")):
+        raise ValueError("RIGHT")
+    if atom["op"]!=">=" or type(atom["cut"]) is not int or atom["cut"]<=0:
+        raise ValueError("BAR")
+    return {"left_if_finite":0,"right_lower_if_finite":0,"score_upper_if_finite":0,
+            "nonfinite_disposition":"no fire","required_lower":atom["cut"]}
+
+
+def load(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def csvs(p):
+    with p.open(encoding="utf-8",newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def negate(fn,label):
+    try:
+        fn()
+    except ValueError as exc:
+        assert str(exc)==label
+    else:
+        raise AssertionError("negative control accepted:"+label)
+
+
+def main(src,lg,output):
+    graph=lg/"graph18.py"
+    blob=graph.read_text(encoding="utf-8")
+    # These anchors bind the manual geometry implication to the pinned emitter.
+    for a in ("k=min(8,n-1)","closest=directed_order[:,:k]",
+              "adj[ids[:,None],closest]=True","adj |= adj.T","live=adj[a,b]",
+              "degree=adj.sum(axis=1)","put('curvature__knn_edge',live)",
+              "put('curvature__degree_max',np.maximum(degree[a],degree[b])/(n-1))"):
+        assert a in blob,a
+    assert "ids != v" in blob and "orders[v] = js" in blob
+    old=load(lg/"base-rules-frozen.json")
+    table={r["id"]:r for r in old["locked_multi_rules"]}
+    roster={r["case_idx"]:r["id"] for r in csvs(src/"base-CASE-IDS.csv")}
+    out={}
+    for rid,(col,ctx,right,cut) in RULES.items():
+        b=None if right is None else [right,"self"]
+        atom,=[o for o in table[rid]["atoms"]
+               if o["left"]==[col,ctx] and o.get("right")==b and o["cut"]==cut and o["op"]==">="]
+        proof=verify(atom,9)
+        occurrences=[]
+        for pool in ("random","tiny"):
+            p=src/f"base-{pool}-{rid}.csv"
+            occurrences.extend((roster[z["case_idx"]],int(z["n"])) for z in csvs(p))
+            assert all(r["status"]=="tested" and int(r["eligible_rows"])>0 and int(r["triggered_edges"])==0
+                       for r in csvs(p))
+        counts=Counter(n for _,n in occurrences)
+        assert dict(counts)==COUNTS
+        assert len({s for s,n in occurrences})==len(occurrences)==1460
+        for n in counts:
+            assert verify(atom,n)==proof
+        out[rid]={"atom":atom,"proof":proof,
+                  "tiny_and_random_original_case_rows":len(occurrences),"rows_by_n":dict(counts),
+                  "old_triggers":0,"structural_scope":"all valid shifts on 4 <= n <= 9"}
+    atom=out["multi-02"]["atom"]
+    negate(lambda:verify(atom,10),"CAP")
+    negate(lambda:verify(dict(atom,cut=0),8),"BAR")
+    negate(lambda:verify(dict(atom,left=["unbound-column","self"]),8),"SOURCE")
+    data={"source_emitter_sha256":sha256(graph.read_bytes()).hexdigest(),
+          "rules_lock_sha256":sha256((lg/"base-rules-frozen.json").read_bytes()).hexdigest(),
+          "negative_controls":["CAP","BAR","SOURCE"], "rules":out}
+    output.write_text(json.dumps(data,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+    print("PASS: 6 structural refusals, each on 1,460 original cases (8,760 rule-case rows); all valid shifts within n<=9; 3 proof-check refusal controls")
+    for k,v in out.items():
+        print(k,v["atom"],v["proof"]["score_upper_if_finite"],v["tiny_and_random_original_case_rows"])
+
+
+if __name__=="__main__":
+    main(*(Path(p) for p in sys.argv[1:]))

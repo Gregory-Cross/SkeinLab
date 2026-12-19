@@ -1,0 +1,22 @@
+"""Same frozen shift order for one previously unsupported NJ column."""
+import argparse
+from pathlib import Path
+import sys
+import gate36
+sys.path.insert(0,'/tmp/d36/controls/src')
+import exact_columns36
+from guarded_tree36 import rank_shift_or_none
+prefix='c17__additive_tree__nj_nnls_rank_shift_min'
+old=exact_columns36.raw_exact
+def attach(C,wanted):
+    m=old(C,wanted)
+    if prefix in wanted:
+        r=rank_shift_or_none(C)
+        if r is not None:m[prefix]=r
+    return m
+exact_columns36.raw_exact=attach
+r0=gate36.load_rules
+gate36.load_rules=lambda inp,arm:{k:v for k,v in r0(inp,arm).items() if k=='multi-04'}
+r=Path('/tmp/d36')
+assert (r/'FREEZE_OK').is_file()
+gate36.run(argparse.Namespace(arm='expanded',corpus=r/'replay/panels.jsonl',out=r/'out/tree-supplement',root=r))

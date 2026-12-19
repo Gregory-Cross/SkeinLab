@@ -1,0 +1,297 @@
+"""Fixed known negative controls and the reviewer's finite random shift schedule.
+
+The integer orbit and optimal-tour labels use exact arithmetic. Fit values use
+their pinned numerical emitters; an independent literal ordinal/context replay
+checks the published integer predicates on those values.
+"""
+from argparse import ArgumentParser
+from collections import Counter
+from datetime import datetime,timezone
+from hashlib import sha256
+from itertools import combinations,permutations
+from math import isfinite
+from pathlib import Path
+from random import Random
+import json
+import struct
+import sys
+
+import numpy as np
+
+MISSING=-32768
+S=4096
+COMMON=(3,2,3,3,2,0,2,3)
+TREE=(2,-1,3,2,2,0,1,3)
+SKEIN5=("multi-02","multi-05","multi-06","multi-07","multi-08")
+
+
+def need(x,m):
+    if not x:
+        raise ValueError(m)
+
+
+def stamp():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00","Z")
+
+
+def pack(q):
+    return json.dumps(q,separators=(",",":"),sort_keys=True)+"\n"
+
+
+def E(n):
+    return tuple(combinations(range(n),2))
+
+
+def dense(n,values):
+    costs=[[0]*n for _ in range(n)]
+    for (u,v),x in zip(E(n),values,strict=True):
+        need(type(x) is int and x>=0,"nonnegative integer subject domain")
+        costs[u][v]=costs[v][u]=x
+    return costs
+
+
+def id_of(C):
+    return sha256(b"\x02"+struct.pack("<I",len(C))+
+                  b"".join(struct.pack("<q",v) for r in C for v in r)).hexdigest()
+
+
+def all_tours(n):
+    index={p:j for j,p in enumerate(E(n))}
+    result=[]
+    for run in permutations(range(1,n)):
+        if run[0]>run[-1]:
+            continue
+        v=(0,)+run
+        result.append(tuple(sorted(index[min(a,b),max(a,b)] for a,b in zip(v,v[1:]+v[:1],strict=True))))
+    return tuple(result)
+
+
+def exact_tours(w,tours):
+    minimum=None
+    best=[]
+    for T in tours:
+        p=sum(w[e] for e in T)
+        if minimum is None or p<minimum:
+            minimum=p
+            best=[]
+        if p==minimum:
+            best.append(T)
+    count=Counter(j for T in best for j in T)
+    labels=tuple("E" if not count[j] else "R" if count[j]==len(best) else "O" for j in range(len(w)))
+    return minimum,labels,tuple(best)
+
+
+def shift(n,w,p):
+    return tuple(x+p[u]+p[v] for (u,v),x in zip(E(n),w,strict=True))
+
+
+def exact_shift(n,w,p,original,ts):
+    changed=shift(n,w,p)
+    opt,labels,opts=exact_tours(changed,ts)
+    need(opt==original[0]+2*sum(p) and (labels,opts)==original[1:],
+         "potential failed exact optimum orbit")
+    return changed,(opt,labels,opts)
+
+
+def raw_columns(C,names):
+    import fits17, fit19, geom18, graph18, struct18, emitter, emit5b
+    D=np.asarray(C,dtype=np.int64)
+    raw={}
+    for s,mods in (("c17",(fits17,)),("c18",(geom18,graph18,struct18)),("c19",(fit19,))):
+        ask=[x for x in names if x.startswith(s+"__")]
+        for mod in mods:
+            if ask:
+                data=mod.features(D)
+                for k in tuple(ask):
+                    if k[5:] in data:
+                        raw[k]=np.asarray(data[k[5:]],dtype=np.float32)
+                        ask.remove(k)
+        need(not ask,"missing historical feature emitter: "+str(ask))
+    if any(name.startswith("b2a_") for name in names):
+        X=emitter.emit(D,rule_only=True)
+        for k in names:
+            if k.startswith("b2a_"):
+                raw[k]=X[:,emitter._INDEX[k]]
+    if unknown:=set(names)-set(raw):
+        X,_=emit5b.emit(D)
+        for k in unknown:
+            raw[k]=X[:,emit5b.NAMES.index(k)]
+    return raw
+
+
+def ordinals(vals):
+    ordered=[float(x) for x in vals]
+    d=max(1,len(ordered)-1)
+    return tuple(sum(isfinite(y) and y<x for y in ordered)*S//d
+                 if isfinite(x) else MISSING for x in ordered)
+
+
+def reduce_at(edges,cost,z,selector,j):
+    if selector=="self":
+        return z[j]
+    a,b=edges[j]
+    if selector in ("both_end_exists","all_incident"):
+        groups=[[z[k] for k,e in enumerate(edges) if k!=j and v in e] for v in (a,b)]
+        if any(not g or MISSING in g for g in groups):
+            return MISSING
+        return min(map(max if selector=="both_end_exists" else min,groups))
+    need(selector=="cheapest_2_partner_all","unknown context")
+    options=[k for k,e in enumerate(edges) if a not in e and b not in e]
+    if not options:
+        return MISSING
+    cheapest=min(cost[k] for k in options)
+    out=[z[k] for k in options if cost[k]==cheapest]
+    return MISSING if MISSING in out else min(out)
+
+
+def atom_at(edges,cost,z,atom,j):
+    def select(v):
+        return reduce_at(edges,cost,z[v[0]],v[1],j)
+    a=select(atom["left"])
+    b=select(atom["right"]) if atom.get("right") is not None else 0
+    return a-b if a!=MISSING and b!=MISSING else MISSING
+
+
+def atom_true(val,atom):
+    need(atom["op"] in (">=","<="),"unknown comparison")
+    return val!=MISSING and (val>=atom["cut"] if atom["op"]==">=" else val<=atom["cut"])
+
+
+def scores(C,atoms,j,check_pinned=True):
+    D=np.asarray(C,dtype=np.int64)
+    n=len(D); edges=E(n); w=tuple(C[a][b] for a,b in edges)
+    names=sorted({p[0] for atom in atoms for p in (atom["left"],atom.get("right")) if p})
+    raw=raw_columns(C,names)
+    z={k:ordinals(raw[k]) for k in names}
+    per_atom=[[atom_at(edges,w,z,a,k) for k in range(len(edges))] for a in atoms]
+    fired=[all(atom_true(row[k],a) for a,row in zip(atoms,per_atom,strict=True))
+           for k in range(len(edges))]
+    if check_pinned:
+        import rules30
+        bench=rules30.Bench(dict(costs=w,offsets=[0,len(edges)],n=[n],
+                   labels=np.zeros(len(edges)),hard=np.zeros(len(edges),bool)),
+                   [np.column_stack([raw[k] for k in names])],[{"name":k} for k in names])
+        need(all(np.array_equal(rules30.score(bench,a),band) for a,band in zip(atoms,per_atom,strict=True))
+             and np.array_equal(rules30.evaluate(bench,{"atoms":atoms}),fired),
+             "independent ordinal or context replay disagrees")
+    support={k:len(set(z[k])-{MISSING}) for k in names}
+    return [row[j] for row in per_atom],fired[j],support
+
+
+def record(src,arm,rid):
+    data=json.loads((src/(arm+"-falsification.json")).read_text(encoding="utf8"))["records"][rid]
+    frozen=json.loads((src/(arm+"-rules-frozen.json")).read_text(encoding="utf8"))
+    need(any(rule["id"]==rid and rule["atoms"]==data["rule"]["atoms"]
+             for k in ("locked_multi_rules","locked_any_rules") for rule in frozen[k]),
+         "rule not bound in pre-testing lock")
+    return data
+
+
+def run_controls(src, report):
+    from emit5b import color_refine
+    n5=record(src,"base","multi-03")
+    n8=record(src,"expanded","multi-01")
+    rules=[]
+    for family, rid, p, pcase, op, inc, expect in [
+        ("base","multi-03",None,n5,9,6,[-4096,0]),
+        ("expanded","multi-01",None,n8,10,1,[3337,3944]),
+        ("expanded","multi-07",TREE,n8,34,1,[-3641,3034]),
+        ("expanded","multi-06",COMMON,n8,46,1,[3640,4096]),
+        ("expanded","multi-08",COMMON,n8,46,1,[4096,3640]),
+    ]:
+        started=stamp()
+        q=pcase["counterexample"]; n=q["n"]; j=q["edge_index"]; w=q["costs"]
+        need(q["case"]==id_of(dense(n,w)),"published input identity differs")
+        ts=all_tours(n); original=exact_tours(w,ts)
+        if p is not None:
+            w,truth=exact_shift(n,w,p,original,ts)
+        else:
+            truth=original
+        C=dense(n,w); alpha=record(src,family,rid)["rule"]; vals,fire,spread=scores(C,alpha["atoms"],j)
+        v=truth[0]; ty=truth[1][j]; count=sum(j in T for T in truth[2])
+        need(v==op and ty=="O" and count==inc,"exact label or optimum differs on optional control")
+        need(fire and vals==expect,"published firing differs: "+rid+" "+str(vals))
+        cols=color_refine(np.asarray(C,dtype=np.int64))
+        optimum_if_in=min(sum(w[i] for i in Z) for Z in ts if j in Z)
+        optimum_if_out=min(sum(w[i] for i in Z) for Z in ts if j not in Z)
+        need(optimum_if_in==v==optimum_if_out,"conditional optima contradict optional label")
+        row=dict(start_utc=started,end_utc=stamp(),arm=family,rule=rid,atom_scores=vals,
+            case=q["case"],tested_cost_id=id_of(C),n=n,edge=E(n)[j],costs=w,potential=p,
+            label=ty,optimum=v,forced_optimum=optimum_if_in,avoiding_optimum=optimum_if_out,
+            tours_with_edge=count,optimal_tour_count=len(truth[2]),constant_shift=2*sum(p) if p else 0,
+            column_ordinal_distinct_counts=spread,nominal_fit_families=alpha["fit_families"],
+            discrete_color_refinement=len(set(cols))==n,
+            color_classes=tuple(map(int,cols)),fires=fire,decision="reject-rule")
+        rules.append(row)
+        report.write(pack(row))
+        report.flush()
+    return rules
+
+
+def run_hunt(src,out):
+    """Reconstruct the reviewer random schedule; fixed controls above are separate."""
+    rng=Random(0xB0A7)
+    rules={rid:record(src,"expanded",rid)["rule"] for rid in SKEIN5}
+    atoms=[a for rid in SKEIN5 for a in rules[rid]["atoms"]]
+    starts=stamp()
+    walked=0
+    matches={}
+    total=Counter()
+    # Cache only tour tables. Distinct instances are actual RNG draws.
+    for n in (6,7):
+        eu=E(n); ts=all_tours(n); sub=0
+        for m in range(400):
+            w=tuple(rng.randint(0,4) for _ in eu)
+            src_truth=exact_tours(w,ts)
+            target=rng.choice([j for j,x in enumerate(src_truth[1]) if x!="E"])
+            for g in range(10):
+                p=tuple(rng.randint(-2,4) for _ in range(n))
+                w2=shift(n,w,p)
+                if min(w2)<0:
+                    continue
+                w2,truth=exact_shift(n,w,p,src_truth,ts)
+                walked+=1;sub+=1
+                C=dense(n,w2)
+                # Emit all columns only once, share the frozen reducers across
+                # rules; do not filter the circuit based on its label.
+                vals,_unused,_spread=scores(C,atoms,target,False)
+                for i,rid in enumerate(SKEIN5):
+                    L=vals[i*2:i*2+2]
+                    if all(atom_true(x,r) for x,r in zip(L,rules[rid]["atoms"],strict=True)):
+                        total[rid]+=1
+                        if rid not in matches:
+                            matches[rid]=dict(n=n,base_index=m,potential_index=g,edge=eu[target],costs=w2,
+                                base_costs=w,potential=p,optimum=truth[0],label=truth[1][target],
+                                atom_scores=L,comparison_incidence=[sum(target in t for t in truth[2]),len(truth[2])])
+        out.write(pack(dict(kind="size-checkpoint",n=n,legal_shifts=sub,walked_total=walked,utc=stamp())))
+        out.flush()
+    need(walked==3155,"reconstructed hunt schedule changed")
+    out.write(pack(dict(kind="huntpot",start_utc=starts,end_utc=stamp(),legal_shifts=walked,
+                        exact_label_preservation=True,rule_evaluations=walked*len(SKEIN5),
+                        refutations={rid:total[rid] for rid in SKEIN5},first_hits=matches)))
+    out.flush()
+
+
+def main():
+    a=ArgumentParser()
+    a.add_argument("mode",choices=("fixed","hunt"))
+    a.add_argument("freeze",type=Path)
+    a.add_argument("source",type=Path)
+    a.add_argument("output",type=Path)
+    p=a.parse_args()
+    h=p.freeze.read_text().strip()
+    need(len(h)==40 and set(h)<=set("0123456789abcdef"),"unverified remote freeze")
+    with p.output.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            (run_controls if p.mode=="fixed" else run_hunt)(p.source,f)
+        except BaseException as error:
+            f.write(pack(dict(kind="run",mode=p.mode,freeze=h,start_utc=s,end_utc=stamp(),
+                              result="failed",error=repr(error))))
+            raise
+        else:
+            f.write(pack(dict(kind="run",mode=p.mode,freeze=h,start_utc=s,end_utc=stamp(),result="pass")))
+
+
+if __name__=="__main__":
+    main()

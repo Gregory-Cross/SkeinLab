@@ -1,0 +1,47 @@
+import unittest
+from datetime import datetime,timezone
+from fractions import Fraction
+from itertools import permutations
+from pathlib import Path
+from gate36 import context,margins,ordinals,shift,shift_list,geometry
+
+def tours(n):
+    return [(0,)+x+(0,) for x in permutations(range(1,n)) if x[0]<x[-1]]
+def totals(n,c):
+    k={x:i for i,x in enumerate(geometry(n)[0])}
+    return [sum(c[k[tuple(sorted(edge))]] for edge in zip(t,t[1:])) for t in tours(n)]
+class T(unittest.TestCase):
+    def test_transport_all_tours(self):
+        c=(3,2,4,1,2,3); p=(Fraction(1,2),-1,2,1)
+        b=shift(4,c,p)
+        old=totals(4,c);new=totals(4,b)
+        self.assertEqual([2*sum(p)]*len(old),[a-z for a,z in zip(new,old,strict=True)])
+    def test_invalid_shift_refuses(self):
+        self.assertIsNone(shift(4,(0,)*6,(-1,0,0,0)))
+        with self.assertRaises(ValueError):shift(4,(0,)*6,(0,))
+    def test_exact_ordinals(self):
+        f=Fraction
+        self.assertEqual(ordinals((f(1,7),f(1,7),f(3,10),None)),(0,0,2730,None))
+    def test_contexts(self):
+        n=5;c=tuple(range(10));v=tuple(range(0,100,10))
+        self.assertEqual(context(n,c,v,'cheapest_2_partner_all')[0],70)
+        self.assertEqual(context(n,c,v,'both_end_exists')[0],30)
+        self.assertEqual(context(n,c,v,'all_incident')[0],10)
+        w=(0,None,*v[2:])
+        self.assertIsNone(context(n,c,w,'both_end_exists')[0])
+    def test_unavailable_never_fires(self):
+        n=4;c=(0,)*6
+        q={'atoms':[{'left':['a','self'],'right':['b','self'],'op':'>=','cut':0}]}
+        v,_=margins(n,c,q,{'a':(4,)*6})
+        self.assertEqual(v,(None,)*6)
+        v,_=margins(n,c,q,{'a':(4,)*6,'b':(4,)*6})
+        self.assertEqual(v,(0,)*6)
+    def test_frozen_shift_stream(self):
+        x=list(shift_list(4,'abc'))
+        self.assertEqual([k for k,p in x],['baseline','integral','integral','half','half'])
+        self.assertEqual(x,list(shift_list(4,'abc')))
+if __name__=='__main__':
+    if not Path('/tmp/d36/FREEZE_OK').is_file():raise SystemExit('Freeze required')
+    print(datetime.now(timezone.utc).isoformat(),flush=True)
+    try:unittest.main(verbosity=2)
+    finally:print(datetime.now(timezone.utc).isoformat(),flush=True)

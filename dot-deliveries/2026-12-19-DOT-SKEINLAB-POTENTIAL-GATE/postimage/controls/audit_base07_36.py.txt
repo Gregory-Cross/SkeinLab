@@ -1,0 +1,174 @@
+"""Exact finite audit for one old base multi-07 numeric candidate."""
+from fractions import Fraction as Q
+from functools import cmp_to_key
+from itertools import combinations
+from pathlib import Path
+import json,sys
+import numpy as np
+
+from audit_mds01_36 import I,isum
+from audit_exact36 import exact_ordinals
+from controls36 import all_tours,atom_at,atom_true,dense,E,exact_tours,id_of,need,pack,record,scores,shift,stamp
+from exact_columns36 import raw_exact
+
+ISO="c18__isomap__d1_rank_shift_min"
+WHEEL="c19__halin19__wheel_graph_opt_tour"
+
+
+def gram(D):
+    n=len(D)
+    avg=[Q(sum(v*v for v in r),n) for r in D]; avg0=sum(avg)/n
+    return [[(-D[i][j]**2+avg[i]+avg[j]-avg0)/2 for j in range(n)] for i in range(n)]
+
+
+def inertia_positive(B,x):
+    R=[[v-x*(i==j) for j,v in enumerate(r)] for i,r in enumerate(B)]
+    count=0
+    for c in range(len(R)):
+        y=R[c][c]
+        need(y!=0,"LDL zero pivot")
+        count+=y>0
+        for j in range(c+1,len(R)):
+            z=R[j][c]/y
+            for k in range(c+1,len(R)):R[j][k]-=z*R[c][k]
+    return count
+
+
+def eigenvectors(D,num):
+    B=gram(D);n=len(D)
+    _,approx=np.linalg.eigh(np.asarray(B,dtype=float))
+    eig=np.linalg.eigvalsh(np.asarray(B,dtype=float))
+    result=[]; evidence=[]
+    for k in range(num):
+        z=round(float(eig[-1-k])*10**10)
+        J=I(Q(z-16,10**10),Q(z+16,10**10))
+        need(J.lo>0 and inertia_positive(B,J.lo)==k+1 and inertia_positive(B,J.hi)==k,
+             "uncertified positive eigenvalue")
+        a=int(np.argmax(np.abs(approx[:,-1-k])))
+        rr=[i for i in range(n) if i!=a]
+        W=[[I(B[i][j])-J*I(int(i==j)) for j in rr]+[I(-B[i][a])] for i in rr]
+        for u in range(n-1):
+            v=next((v for v in range(u,n-1) if not W[v][u].lo<=0<=W[v][u].hi),None)
+            need(v is not None,"eigenvector treatment lacks nonzero pivot")
+            W[u],W[v]=W[v],W[u]
+            t=W[u][u];W[u]=[w/t for w in W[u]]
+            for v in range(n-1):
+                if v!=u:
+                    p=W[v][u]; W[v]=[x-p*y for x,y in zip(W[v],W[u],strict=True)]
+        V=[I(1) for _ in range(n)]
+        for i,r in enumerate(rr):V[r]=W[i][-1]
+        result.append(V)
+        evidence.append(dict(bracket=J.show(),anchor=a))
+    return result,evidence
+
+
+def abs_i(P):
+    if P.lo>=0:return P
+    if P.hi<=0:return I(-P.hi,-P.lo)
+    return I(0,max(-P.lo,P.hi))
+
+
+def iso_raw(C):
+    n=len(C); es=E(n); G=[r[:] for r in C]
+    # k=8 on K7 includes every edge before shortest paths.
+    for k in range(n):
+        for a in range(n):
+            for b in range(n):
+                G[a][b]=min(G[a][b],G[a][k]+G[k][b])
+    (V,),cert=eigenvectors(G,1)
+    D={(a,b):abs_i(V[a]-V[b]) if G[a]!=G[b] else I(0) for a,b in es}
+    w=sorted(c for a,b in es if (c:=C[a][b])>0)
+    unit=Q(w[len(w)//2]+w[(len(w)-1)//2],2) if w else Q(1)
+    scale=isum(X*I(Q(C[a][b])/unit) for (a,b),X in D.items())/isum(X*X for X in D.values())
+    need(scale.lo>0,"nonpositive fit scale")
+    M=max(Q(1),max((v*scale).hi for v in D.values()))
+    tol=M*Q(1,10**12)
+    gaps=[]
+    out=[]
+    for u,v in es:
+        rr=[]
+        for a,b in ((u,v),(v,u)):
+            d=D[min(a,b),max(a,b)]*scale; lower=0
+            for c in range(n):
+                if c in (a,b) or G[b]==G[c]:continue
+                g=D[min(a,c),max(a,c)]*scale
+                if g.hi+tol<d.lo:
+                    gaps.append(d.lo-g.hi);lower+=1
+                elif d.hi+tol<g.lo:
+                    gaps.append(g.lo-d.hi)
+                else:raise ValueError(("unseparated Isomap distances",a,b,c))
+            original=sum(C[a][c]<C[a][b] for c in range(n) if c!=a)
+            rr.append(lower-original)
+        out.append(Q(min(rr),n-2))
+    cert[0].update(exact_geodesic_ties=[(u,v) for u,v in es if G[u]==G[v]],
+                   fitted_order_separation_exceeds_1e_5=min(gaps)>Q(1,10**5))
+    return tuple(out),cert
+
+
+def wheel(C,target):
+    n=len(C)
+    (X,Y),cert=eigenvectors(C,2)
+    hubs=[i for i in range(n) if sum(C[i])==min(map(sum,C))]
+    answers={}
+    for h in hubs:
+        nodes=[i for i in range(n) if i!=h]
+        for a in (0,1,-1,2,-2,3,-3):
+            vec={i:(X[i]-X[h],Y[i]-Y[h]+I(a)*(X[i]-X[h])) for i in nodes}
+            if all(p[1].lo>0 or p[1].hi<0 for p in vec.values()):break
+        else:raise ValueError("no separating half-plane")
+        def cmp(i,j):
+            x,y=vec[i];u,v=vec[j]
+            a,b=y.lo>0,v.lo>0
+            if a!=b:return -1 if a else 1
+            cross=x*v-y*u
+            need(cross.lo>0 or cross.hi<0,"uncertified angular order")
+            return -1 if cross.lo>0 else 1
+        order=sorted(nodes,key=cmp_to_key(cmp))
+        # Verify all comparisons within each half, not just sort's comparisons.
+        need(all(cmp(i,j)<0 for i,j in combinations(order,2)),"bad cyclic order")
+        rim={tuple(sorted((i,j))) for i,j in zip(order,order[1:]+order[:1],strict=True)}
+        answers[h]=dict(order=order,target_in_support=h in target or target in rim)
+    actual=answers[min(hubs)]
+    need(not actual["target_in_support"],"target is in the pinned cost-only wheel")
+    return answers,cert
+
+
+def run(cases,src,log):
+    r=next(q for line in cases.read_text().splitlines() if (q:=json.loads(line)).get("key")==["base","multi-07"])
+    n=r["n"]; es=E(n); orig=tuple(r["costs"]);tv=tuple(r["target"]);j=es.index(tv)
+    p=tuple(map(int,r["potential"])); w=shift(n,orig,p);C=dense(n,w)
+    ts=all_tours(n);u=exact_tours(orig,ts);v=exact_tours(w,ts)
+    need(id_of(dense(n,orig))==r["case"] and u[1:]==v[1:] and v[0]==u[0]+2*sum(p)
+         and v[1][j]=="O","exact assigned domain and label")
+    Z,ev=iso_raw(C); support,angles=wheel(C,tv)
+    atoms=record(src,"base","multi-07")["rule"]["atoms"]
+    knn=raw_exact(C,["c17__base__knn_rank_min"])["c17__base__knn_rank_min"]
+    zz={ISO:exact_ordinals(Z),WHEEL:(0,)*len(es),
+        "c17__base__knn_rank_min":exact_ordinals(knn)}
+    # Only WHEEL/self on the target is used; wheel support absence gives exact ordinal 0.
+    got=[atom_at(es,w,zz,a,j) for a in atoms]
+    native,fire,_=scores(C,atoms,j)
+    need(got==native==r["score"] and fire and all(atom_true(z,a) for z,a in zip(got,atoms,strict=True)),
+         "exact certificate does not reproduce native firing")
+    inside=min(sum(w[i] for i in T) for T in ts if j in T)
+    outside=min(sum(w[i] for i in T) for T in ts if j not in T)
+    need(inside==outside==v[0],"optional conditional mismatch")
+    log.write(pack(dict(case=r["case"],n=n,target=tv,base=orig,potential=p,shifted=w,
+                       optimum=v[0],conditional_optima=[inside,outside],
+                       optional_incidence=[sum(j in T for T in v[2]),len(v[2])],
+                       pinned_scores=native,exact_scores=got,isomap_proof=ev,wheel_eigenvalues=angles,
+                       wheel_hubs=support,exact_isomap_ordinals=zz[ISO],
+                       domain="cost-only Halin wheel; not the optional native-coordinate variant")))
+
+
+if __name__=="__main__":
+    a,b,c=map(Path,sys.argv[1:])
+    with c.open("x",encoding="utf8") as f:
+        s=stamp()
+        try:
+            run(a,b,f)
+        except BaseException as e:
+            f.write(pack(dict(start_utc=s,end_utc=stamp(),result="failed",error=repr(e))))
+            raise
+        else:
+            f.write(pack(dict(start_utc=s,end_utc=stamp(),result="pass")))
