@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0047-adjacent-share-two",
+  "head": "a30300099eaa6fc35085ea7b18cef2536757e315",
+  "status": "SEALED",
+  "summary": "Verified the all-size component-sensitive locality bound and three exact LP counterexamples; the weaker overlap theorem was already known.",
+  "done_at": "2026-12-19T19:49:37.049016402Z"
+}

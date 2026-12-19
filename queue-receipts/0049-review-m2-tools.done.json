@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0049-review-m2-tools",
+  "head": "390415acc2841a13a9848fcb2e5835b2da82c46e",
+  "status": "SEALED",
+  "summary": "Confirmed duplicate frame measurements silently overwrite and a harness can count an unrelated refusal.",
+  "done_at": "2026-12-19T19:49:37.049016402Z"
+}

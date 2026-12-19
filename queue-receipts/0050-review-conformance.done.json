@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0050-review-conformance",
+  "head": "786ff642521f1f510bfa7d6f0332b89b25e86e3d",
+  "status": "SEALED",
+  "summary": "Reported five bounded conformance coverage issues, including equal-price operand order and named detector evidence.",
+  "done_at": "2026-12-19T19:49:37.049016402Z"
+}
