@@ -1,0 +1,12 @@
+test_continuation_min_not_max_f1 (test_label19.LabelTest.test_continuation_min_not_max_f1) ... ok
+test_exact_gadget_threshold_and_labels (test_label19.LabelTest.test_exact_gadget_threshold_and_labels) ... ok
+test_extended_domain_exact_original_cost_tree (test_label19.LabelTest.test_extended_domain_exact_original_cost_tree) ... ok
+test_independent_bnb_matches_threshold_oracle (test_label19.LabelTest.test_independent_bnb_matches_threshold_oracle) ... ok
+test_query_timeout_is_unknown (test_label19.LabelTest.test_query_timeout_is_unknown) ... ok
+test_repeated_city_f1 (test_label19.LabelTest.test_repeated_city_f1) ... ok
+test_signed_box_forbid_required (test_label19.LabelTest.test_signed_box_forbid_required) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.509s
+
+OK

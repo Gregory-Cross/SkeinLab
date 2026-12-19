@@ -1,0 +1,64 @@
+"""Predeclared descriptive ridge sweeps; no model selection on concealed data."""
+import json
+from pathlib import Path
+import pickle
+import re
+import sys
+import numpy as np
+from threadpoolctl import threadpool_limits
+import stats19 as st
+
+def specs(names):
+    names=np.asarray(names)
+    grp=np.array([k.split('__')[0] for k in names])
+    ctr=grp=='control'
+    out={'controls':np.flatnonzero(ctr)}
+    for g in sorted(set(grp)-{'control'}):
+        out['family/'+g]=np.flatnonzero(ctr|(grp==g))
+    dm=np.array([int(re.search(r'__d(\d\d)',k).group(1)) if re.search(r'__d(\d\d)',k) else 1000 for k in names])
+    for n in range(1,17):
+        out['dimension/'+str(n)]=np.flatnonzero(ctr|(dm<=n))
+    return out
+
+def build(path,model_path,out):
+    m=st.load_model(model_path)
+    fit={}
+    with st.dataset(path) as d:
+        for t in st.TARGETS:
+            e,y=st._elig(d,t)
+            i,w=st._sample(d,range(len(d['gids'])),e,y,'rd19-sweep')
+            mr=m['targets'][t]
+            A=st._scaled(d['X'][i],mr['center'],mr['scale'])
+            fit[t]={label:dict(cols=k,**st._ridge(A[:,k],y[i],w)) for label,k in specs(m['names']).items()}
+            print(t,len(i),len(fit[t]),flush=True)
+    out.write_bytes(pickle.dumps(fit,protocol=5))
+
+def score(path,model_path,sweep,out):
+    m=st.load_model(model_path)
+    arms=pickle.loads(sweep.read_bytes())
+    records={}
+    with st.dataset(path) as d:
+        assert tuple(d['names'])==tuple(m['names'])
+        for t in st.TARGETS:
+            e,y=st._elig(d,t)
+            i,w=st._sample(d,range(len(d['gids'])),e,y,'rd19-sweep-eval',capped=False)
+            g=d['gix'][i];v=m['targets'][t]
+            res={}
+            for label,arm in arms[t].items():
+                pred=[]
+                for k in range(0,len(i),4096):
+                    aa=st._scaled(d['X'][i[k:k+4096]],v['center'],v['scale'])
+                    pred.append(st._predict(arm,aa))
+                p=np.concatenate(pred) if len(pred) else np.array([])
+                res[label]=st._one_metric(y[i],p,g,w,top=False)
+            c=res['controls']['ap']
+            records[t]={k:{**v,'delta':None if c is None or v['ap'] is None else v['ap']-c} for k,v in res.items()}
+    out.write_text(json.dumps(records,sort_keys=True,indent=2,allow_nan=False)+'\n')
+
+if __name__=='__main__':
+    mode,a,b,*rest=sys.argv[1:]
+    with threadpool_limits(limits=1):
+        if mode=='train':
+            build(Path(a),Path(b),Path(rest[0]))
+        else:
+            score(Path(a),Path(b),Path(rest[0]),Path(rest[1]))

@@ -1,0 +1,303 @@
+{
+  "dev": {
+    "audit": {
+      "0/no": 184,
+      "0/unresolved": 401,
+      "1/alternate-witness": 228,
+      "2/no": 196,
+      "2/unresolved": 390
+    },
+    "complete": 507,
+    "edge": {
+      "-1": 483576,
+      "0": 2368762,
+      "1": 3026,
+      "2": 28136
+    },
+    "edge_slots": 2883500,
+    "hard": {
+      "-1": 116301,
+      "0": 40944,
+      "1": 3026,
+      "2": 28136
+    },
+    "missing_edges": 0,
+    "no_reference_edges": 367275,
+    "planned": 600,
+    "queries": {
+      "call_cap": 3,
+      "error": 0,
+      "fatal": 89,
+      "forbid_queries": 6779,
+      "force_queries": 6819,
+      "solver_queries": 13598,
+      "time_cap": 76,
+      "timeout": 138
+    },
+    "recorded": 600,
+    "ref_opt": 586,
+    "sampled": 586,
+    "states": {
+      "fatal": 12,
+      "optimal": 586,
+      "timeout": 2
+    },
+    "timing": {
+      "audit_s": {
+        "count": 586,
+        "median": 0.028764306000084616,
+        "total": 27.274052704000496
+      },
+      "bounds_and_preprop_s": {
+        "count": 586,
+        "median": 0.32174195449988474,
+        "total": 782.890423022015
+      },
+      "query_s": {
+        "count": 600,
+        "median": 0.40320584399978543,
+        "total": 1878.2958551329957
+      },
+      "reference_s": {
+        "count": 586,
+        "median": 0.06418629449945001,
+        "total": 86.53253056300218
+      },
+      "total_s": {
+        "count": 600,
+        "median": 0.913795084999947,
+        "total": 3057.08115484699
+      }
+    },
+    "two_class_upper": {
+      "exclusion": 585,
+      "optional_vs_required": 228,
+      "proof_difficulty": 586
+    }
+  },
+  "family": {
+    "audit": {
+      "0/no": 11,
+      "0/unresolved": 49,
+      "1/alternate-witness": 39,
+      "2/no": 29,
+      "2/unresolved": 31
+    },
+    "complete": 51,
+    "edge": {
+      "-1": 11377,
+      "0": 593212,
+      "1": 486,
+      "2": 5550
+    },
+    "edge_slots": 610625,
+    "hard": {
+      "-1": 11377,
+      "0": 6557,
+      "1": 486,
+      "2": 5550
+    },
+    "missing_edges": 0,
+    "no_reference_edges": 0,
+    "planned": 60,
+    "queries": {
+      "call_cap": 0,
+      "error": 0,
+      "fatal": 10,
+      "forbid_queries": 692,
+      "force_queries": 751,
+      "solver_queries": 1443,
+      "time_cap": 9,
+      "timeout": 12
+    },
+    "recorded": 60,
+    "ref_opt": 60,
+    "sampled": 60,
+    "states": {
+      "optimal": 60
+    },
+    "timing": {
+      "audit_s": {
+        "count": 60,
+        "median": 0.04661464350010647,
+        "total": 4.274536754995097
+      },
+      "bounds_and_preprop_s": {
+        "count": 60,
+        "median": 0.490201382000123,
+        "total": 162.6486208369979
+      },
+      "query_s": {
+        "count": 60,
+        "median": 0.7477708450001046,
+        "total": 234.9647075540015
+      },
+      "reference_s": {
+        "count": 60,
+        "median": 0.06504526149956291,
+        "total": 10.66827490900232
+      },
+      "total_s": {
+        "count": 60,
+        "median": 1.7104599229996893,
+        "total": 412.9284042199952
+      }
+    },
+    "two_class_upper": {
+      "exclusion": 60,
+      "optional_vs_required": 39,
+      "proof_difficulty": 60
+    }
+  },
+  "id": {
+    "audit": {
+      "0/no": 43,
+      "0/unresolved": 104,
+      "1/alternate-witness": 62,
+      "2/no": 52,
+      "2/unresolved": 94
+    },
+    "complete": 129,
+    "edge": {
+      "-1": 113207,
+      "0": 599700,
+      "1": 862,
+      "2": 7106
+    },
+    "edge_slots": 720875,
+    "hard": {
+      "-1": 31057,
+      "0": 9066,
+      "1": 862,
+      "2": 7106
+    },
+    "missing_edges": 0,
+    "no_reference_edges": 82150,
+    "planned": 150,
+    "queries": {
+      "call_cap": 0,
+      "error": 0,
+      "fatal": 19,
+      "forbid_queries": 1575,
+      "force_queries": 1587,
+      "solver_queries": 3162,
+      "time_cap": 18,
+      "timeout": 43
+    },
+    "recorded": 150,
+    "ref_opt": 147,
+    "sampled": 147,
+    "states": {
+      "fatal": 2,
+      "optimal": 147,
+      "timeout": 1
+    },
+    "timing": {
+      "audit_s": {
+        "count": 147,
+        "median": 0.031206456999825605,
+        "total": 7.355944609994367
+      },
+      "bounds_and_preprop_s": {
+        "count": 147,
+        "median": 0.3762277820005693,
+        "total": 209.67427838599997
+      },
+      "query_s": {
+        "count": 150,
+        "median": 0.47020549650005705,
+        "total": 457.28843419500754
+      },
+      "reference_s": {
+        "count": 147,
+        "median": 0.06442037299984804,
+        "total": 31.993273981999664
+      },
+      "total_s": {
+        "count": 150,
+        "median": 1.0540166890000364,
+        "total": 772.8827920880058
+      }
+    },
+    "two_class_upper": {
+      "exclusion": 146,
+      "optional_vs_required": 62,
+      "proof_difficulty": 147
+    }
+  },
+  "size": {
+    "audit": {
+      "0/unresolved": 36,
+      "1/alternate-witness": 2,
+      "2/no": 1,
+      "2/unresolved": 32
+    },
+    "complete": 0,
+    "edge": {
+      "-1": 1676977,
+      "0": 2548752,
+      "1": 82,
+      "2": 439
+    },
+    "edge_slots": 4226250,
+    "hard": {
+      "-1": 188427,
+      "0": 1738,
+      "1": 82,
+      "2": 439
+    },
+    "missing_edges": 0,
+    "no_reference_edges": 1488550,
+    "planned": 60,
+    "queries": {
+      "call_cap": 0,
+      "error": 0,
+      "fatal": 17,
+      "forbid_queries": 326,
+      "force_queries": 305,
+      "solver_queries": 631,
+      "time_cap": 39,
+      "timeout": 191
+    },
+    "recorded": 60,
+    "ref_opt": 39,
+    "sampled": 39,
+    "states": {
+      "fatal": 16,
+      "optimal": 39,
+      "timeout": 5
+    },
+    "timing": {
+      "audit_s": {
+        "count": 39,
+        "median": 0.3274043840001468,
+        "total": 11.445428937001452
+      },
+      "bounds_and_preprop_s": {
+        "count": 39,
+        "median": 28.042253620000338,
+        "total": 1153.632393089998
+      },
+      "query_s": {
+        "count": 60,
+        "median": 22.03889846150014,
+        "total": 859.8994076269992
+      },
+      "reference_s": {
+        "count": 39,
+        "median": 1.3686582729997099,
+        "total": 87.43468276100248
+      },
+      "total_s": {
+        "count": 60,
+        "median": 44.53725313900031,
+        "total": 2576.626823335
+      }
+    },
+    "two_class_upper": {
+      "exclusion": 34,
+      "optional_vs_required": 1,
+      "proof_difficulty": 39
+    }
+  }
+}

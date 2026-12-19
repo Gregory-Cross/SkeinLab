@@ -1,0 +1,406 @@
+"""Render only aggregate Card 0019 outputs. Explicit caller chooses readable pools.
+
+No seed, matrix, edge labels, model pickle, or certificate bodies are read.
+Stdlib only. Does not change study inputs. CLI example after authorized look:
+  python report19.py --base PATH --metrics PATH --output PATH --pools dev id size family
+"""
+import argparse
+from collections import Counter, defaultdict
+import json
+from math import ceil, isfinite, sqrt
+from pathlib import Path
+from statistics import mean, median
+
+POOLS = ('dev', 'id', 'size', 'family')
+NOMINAL = {'dev': 600, 'id': 150, 'size': 60, 'family': 60}
+TARGETS = ('exclusion', 'proof_difficulty', 'optional_vs_required')
+SIDE_ARMS = {(r, k) for r in ('model', 'alpha', 'nearest', 'lp_rank') for k in (6,12,24)} | {('lp_support', None)}
+LABELS = ('-1','0','1','2')
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else None
+
+
+def table(lines, headings, rows):
+    lines.extend(['| '+' | '.join(map(str,headings))+' |', '| '+' | '.join('---' for _ in headings)+' |'])
+    for row in rows:
+        lines.append('| '+' | '.join(str(x).replace('|','\\|').replace('\n',' ') for x in row)+' |')
+    lines.append('')
+
+
+def number(x, k=4):
+    return f'{x:.{k}f}' if isinstance(x,(int,float)) and isfinite(x) else '—'
+
+
+def ci(interval):
+    return '—' if not interval or len(interval)!=2 else '['+number(interval[0])+', '+number(interval[1])+']'
+
+
+def pct(a,b):
+    return f'{100*a/b:.2f}%' if b else '—'
+
+
+def stats_counts(z):
+    if not isinstance(z,dict) or any(k not in LABELS or type(v) is not int or v<0 for k,v in z.items()):
+        raise ValueError('malformed edge summary')
+    return {k:z.get(k,0) for k in LABELS}
+
+
+def cohort(base, pool):
+    b=base/pool
+    plan=read(b/'plan.json')
+    dup=read(b/'duplicates.json')
+    out={'planned':plan is not None,'duplicates':None if dup is None else len(dup), 'rows':[]}
+    if plan is None:
+        return out
+    keys=set()
+    ids=set()
+    for f,n,i,id_ in plan:
+        key=(f,n,i)
+        if key in keys or id_ in ids:
+            raise ValueError('duplicate identity in admitted plan')
+        keys.add(key); ids.add(id_)
+        p=b/f'{f}-{n}-{i}'
+        x=read(p/'labels-complete.json')
+        m=n*(n-1)//2
+        row={'id':id_,'f':f,'n':n,'edges_total':m,'state':'not recorded','sample':False}
+        if x is not None:
+            if (x.get('family'),x.get('size'),x.get('index'),x.get('id'))!=(f,n,i,id_):
+                raise ValueError('label receipt does not match planned identity')
+            is_optimal=x['status']=='optimal'
+            ed=stats_counts(x.get('edge_summary',{}))
+            hard=stats_counts(x.get('hard_summary',{}))
+            if not sum(ed.values())==m or any(hard[k]>ed[k] for k in LABELS):
+                raise ValueError('edge summaries violate cardinality')
+            if is_optimal:
+                if any(ed[k]!=hard[k] for k in ('-1','1','2')):
+                    raise ValueError('cheap screen may prove only exact excluded labels')
+            elif ed['-1']!=m or any(hard.values()):
+                raise ValueError('unproved reference cannot carry labels or cheap/open membership')
+            fitt=read(p/'fit-times.json') or {}
+            if any(type(v) is not int or v<0 for v in fitt.values()):
+                raise ValueError('invalid per-feature timing receipt')
+            row.update(state=x['status'], edge=ed, hard=hard, stats=x.get('stats',{}),audit=x.get('audit',[]),
+                       sample=(p/'sample.npz').is_file(),fit_timings=fitt)
+        out['rows'].append(row)
+    return out
+
+
+def roll(rows):
+    recorded=[r for r in rows if 'edge' in r]
+    optimal=[r for r in recorded if r['state']=='optimal']
+    c=Counter()
+    h=Counter()
+    audit=Counter()
+    timing=defaultdict(list)
+    query=Counter()
+    scopes={k:0 for k in TARGETS}
+    for r in recorded:
+        c.update(r['edge']); h.update(r['hard'])
+        for k in ('total_s','query_s','reference_s','bounds_and_preprop_s','audit_s'):
+            if k in r['stats']:
+                timing[k].append(r['stats'][k])
+        for k in ('solver_queries','force_queries','forbid_queries','timeout','fatal','error','time_cap','call_cap'):
+            query[k]+=r['stats'].get(k,0)
+        for a in r['audit']:
+            status=str(a['status'])
+            audit[(str(a['class']),status)]+=1
+            if status=='yes':
+                raise ValueError('audit contradiction must not reach published aggregates')
+    for r in optimal:
+        ed=r['edge']; o=r['hard']
+        protected=o['1']+o['2']
+        scopes['exclusion']+=bool(o['0'] and protected)
+        scopes['optional_vs_required']+=bool(o['1'] and o['2'])
+        scopes['proof_difficulty']+=bool(sum(o.values()) and ed['0']>o['0'])
+    return {
+        'planned':len(rows), 'recorded':len(recorded), 'ref_opt':len(optimal),
+        'complete':sum(r['edge']['-1']==0 for r in optimal), 'sampled':sum(r['sample'] for r in optimal),
+        'edge_slots':sum(r['edges_total'] for r in rows), 'edge':dict(c), 'hard':dict(h),
+        'missing_edges':sum(r['edges_total'] for r in rows if 'edge' not in r),
+        'no_reference_edges':sum(r['edges_total'] for r in recorded if r['state']!='optimal'),
+        'states':dict(Counter(r['state'] for r in rows)), 'queries':dict(query),
+        'audit':{k+'/'+s:v for (k,s),v in sorted(audit.items())},
+        'timing':{k:dict(count=len(z),median=median(z),total=sum(z)) for k,z in timing.items()},
+        'two_class_upper':scopes
+    }
+
+
+def rows_with_cells(rows):
+    yield 'All', rows
+    for f in sorted({r['f'] for r in rows}):
+        yield f, [r for r in rows if r['f']==f]
+    for n in sorted({r['n'] for r in rows}):
+        yield 'n='+str(n), [r for r in rows if r['n']==n]
+    for f,n in sorted({(r['f'],r['n']) for r in rows}):
+        yield f+'/'+str(n), [r for r in rows if (r['f'],r['n'])==(f,n)]
+
+
+def coverage(lines, pools):
+    lines.extend(['# Data, exact labels and coverage','',
+      '**SOURCE (prior 0018 summary).** 65,671 of 84,910 cheap-open edges were unknown (77.3%), versus approximately 5% of all edges. Compare this with hard-cohort coverage separately from all-edge coverage, and remember the pool designs differ.','',
+      '**SOURCE (study receipts).** E = excluded, O = optional, R = required. U = unresolved in an existing receipt; a missing receipt has separate edge slots. No U or missing value is counted as a negative. Hard/open membership is only defined when the checked reference and cheap screen ran. “Full” means every edge in the instance has an exact label, not merely that its optimum is known.',''])
+    for name,p in pools.items():
+        lines.extend([f'## {name}',f'Frozen nominal draws: {NOMINAL[name]}. Removed duplicates: {p["duplicates"] if p["duplicates"] is not None else "not observed"}.' ,''])
+        if not p['planned']:
+            lines.extend(['**NOT RUN / not observed:** no admitted pool manifest. No zero counts inferred.',''])
+            continue
+        if p['duplicates'] is not None and len(p['rows'])+p['duplicates']!=NOMINAL[name]:
+            lines.extend(['**Scope warning:** manifest plus reported deduplications does not equal the nominal number. Do not interpret this as the full frozen pool.',''])
+        data=[(title,roll(rows)) for title,rows in rows_with_cells(p['rows'])]
+        def unpack(r,x):
+            q=r[x]
+            return [q.get(k,0) for k in ('0','1','2','-1')]
+        table(lines, ('Stratum', 'Admitted','Receipts','Reference optimal','Full','Model sample graphs','E','O','R','U','Missing slots','Labeled / admitted slots','Hard E','Hard O','Hard R','Hard U','Hard U / hard'),
+              ([key,r['planned'],r['recorded'],r['ref_opt'],r['complete'],r['sampled'],*unpack(r,'edge'),r['missing_edges'],pct(sum(unpack(r,'edge')[:3]),r['edge_slots']),*unpack(r,'hard'),pct(r['hard'].get('-1',0),sum(r['hard'].values()))] for key,r in data))
+        table(lines, ('Stratum','Conditional calls','Force / forbid','Timeout / fatal / error','Instances reaching time / call cap','Total case seconds / median','Conditional stage sec / median'),
+              ([key,r['queries'].get('solver_queries',0),
+                str(r['queries'].get('force_queries',0))+' / '+str(r['queries'].get('forbid_queries',0)),
+                ' / '.join(str(r['queries'].get(k,0)) for k in ('timeout','fatal','error')),
+                ' / '.join(str(r['queries'].get(k,0)) for k in ('time_cap','call_cap')),
+                ' / '.join(number(r['timing'].get('total_s',{}).get(k),2) for k in ('total','median')),
+                ' / '.join(number(r['timing'].get('query_s',{}).get(k),2) for k in ('total','median'))] for key,r in data))
+        total=data[0][1]
+        lines.append('Reference receipt statuses: '+('; '.join(f'{k}: {v}' for k,v in sorted(total['states'].items())) or 'none')+'.')
+        lines.append(f'Edge slots with a received but unproved reference: {total["no_reference_edges"]}.')
+        lines.append('Post-label independent audit (E/O/R code / status): '+('; '.join(f'{k}: {v}' for k,v in total['audit'].items()) or 'none recorded')+'. “Unresolved” audits are not independent confirmations; they do not replace the primary solver evidence.')
+        lines.append('')
+        costs=defaultdict(list)
+        for r in p['rows']:
+            for block,ns in r.get('fit_timings',{}).items():
+                costs['all',block].append(ns)
+                costs['n='+str(r['n']),block].append(ns)
+        if costs:
+            lines.extend(['Fit timing (wall time per instrumented stage in the author implementation, not independent cost of a fitted block; stage times can overlap):',''])
+            table(lines,('Size','Timing stage','Receipts','Median ms','Maximum ms'),(
+                (n,k,len(v),number(median(v)/10**6,2),number(max(v)/10**6,2)) for (n,k),v in sorted(costs.items())))
+
+
+def dev_model(lines, training):
+    lines.extend(['## Development-only selection',''])
+    if training is None:
+        lines.extend(['**NOT RUN / not supplied:** no development evaluator report.',''])
+        return
+    lines.extend([f'Development fit/validation graphs: {len(training.get("development_train_ids",[]))} / {len(training.get("development_validation_ids",[]))}.',''])
+    for t in TARGETS:
+        z=training.get('targets',{}).get(t)
+        if not z:
+            continue
+        selection=z.get('selected',{})
+        ba=z.get('validation_fit_minus_control',{})
+        lines.extend([f'### {t}','',
+            f'Control / fit / overall selected: `{selection.get("controls","—")}` / `{selection.get("fit","—")}` / `{selection.get("overall","—")}`; validation ΔAP {number(ba.get("delta"))}, paired percentile interval {ci(ba.get("percentile_95"))}.',
+            f'Selection / final refit / validation rows: {z.get("selection_training_rows","—")} / {z.get("final_training_rows","—")} / {z.get("validation_rows","—")}.',
+            'Greedy forward trajectory: '+(' → '.join(z.get('forward_selection',[])) or 'none selected')+'.',''])
+        table(lines,('Validation arm','Groups','Sample edges','Positive','AP','Edge AP'),(
+            (k,o.get('instances','—'),o.get('edges','—'),o.get('positive_edges','—'),number(o.get('ap')),number(o.get('edge_ap')))
+            for k,v in sorted(z.get('validation_arms',{}).items()) for o in [v['overall']]))
+        table(lines,('Forward trial','Candidate fit block','AP before','AP with trial','Accepted'),(
+            (i+1,k,number(v.get('AP_before')),number(ap),'yes' if i<len(z.get('forward_selection',[])) and k==z['forward_selection'][i] else 'no')
+            for i,v in enumerate(z.get('forward_audit',[])) for k,ap in v.get('candidates',[])))
+
+
+def model(lines, pools, metricpath, training=None):
+    lines.extend(['# Model results and detection limits','',
+       '**SOURCE (frozen model evaluator).** Instance-equal weighted AP is primary; top-10% is the score-tie-fractional, within-instance cap. The previously selected fit and control arms are compared unchanged. Pool and stratum scores condition on available labels and the fixed row sample, not the full target population. Proof-difficulty is cheap-open vs cheap-closed on the **original** sample; it cannot discriminate within cheap-open alone. Exclusion is primary, all other measurements exploratory.',''])
+    if 'dev' in pools:
+        dev_model(lines,read(training if training is not None else metricpath/'stats-dev.json'))
+    gate=[]
+    for p in (x for x in pools if x!='dev'):
+        lines.extend([f'## {p}',''])
+        d=read(metricpath/f'stats-{p}.json')
+        if d is None:
+            lines.extend(['**NOT RUN / not observed:** no evaluator output.',''])
+        else:
+            lines.extend([f'Evaluator graph count: {d.get("evaluation_instances", "—")}; sampled original edges: {d.get("evaluation_edges", "—")}.',''])
+            for t in TARGETS:
+                z=d.get('targets',{}).get(t,{})
+                arms=z.get('arms')
+                ch=z.get('selected_on_development',{})
+                lines.extend([f'### {t}',''])
+                if not arms:
+                    lines.extend([z.get('status','NOT RUN / no target output.'),''])
+                    continue
+                c=arms[ch['controls']]; f=arms[ch['fit']]
+                cz=c['overall']; fz=f['overall']
+                ba=z.get('fit_minus_control',{})
+                marked=z.get('prespecified_signal')
+                if t in ('exclusion','optional_vs_required'):
+                    interval=ba.get('percentile_95')
+                    assert marked is None or marked==bool(ba.get('delta') is not None and ba['delta']>=.01 and interval and interval[0]>0)
+                    gate.append((p,t,marked))
+                purpose='symbolic-screen hard-cohort target' if t!='proof_difficulty' else 'secondary full-edge target; does not trigger symbolic screen'
+                lines.extend([f'{purpose.capitalize()}. Selected control / fit: `{ch["controls"]}` / `{ch["fit"]}`. Fit ΔAP: {number(ba.get("delta"))}; paired percentile 95%: {ci(ba.get("percentile_95"))}; {ba.get("reps",0)} bootstrap draws ({ba.get("strata","—")} strata, {ba.get("singleton_strata","—")} singleton strata). Frozen threshold met: {z.get("prespecified_signal","—")}.',''])
+                table(lines, ('Arm','Graphs','Sample edges','Positive','Instance-equal AP','Edge-equal AP','Prevalence','Top-10% Precision','Top-10% Recall'), (
+                    (k,o['instances'],o['edges'],o['positive_edges'],number(o.get('ap')),number(o.get('edge_ap')),number(o.get('baseline_prevalence')),number(o.get('top_10pct',{}).get('instance_equal_precision')),number(o.get('top_10pct',{}).get('positive_instances_equal_recall')))
+                    for k,v in sorted(arms.items()) for o in [v['overall']]))
+                table(lines, ('Stratum','Graphs','Sample edges','Positive','Control AP','Fit AP','ΔAP','Control P/R','Fit P/R'), (
+                    (label,a['instances'],a['edges'],a['positive_edges'],number(a['ap']),number(b['ap']),
+                     number(None if a['ap'] is None or b['ap'] is None else b['ap']-a['ap']),
+                     '/'.join(number(a.get('top_10pct',{}).get(m)) for m in ('instance_equal_precision','positive_instances_equal_recall')),
+                     '/'.join(number(b.get('top_10pct',{}).get(m)) for m in ('instance_equal_precision','positive_instances_equal_recall')))
+                    for label,a,b in [('all',cz,fz)]+[
+                        (section+'/'+k,v,f[section][k]) for section in ('by_family','by_n','by_cell') for k,v in c.get(section,{}).items()]))
+                neg=z.get('negative_controls',{})
+                if neg:
+                    lines.append('Negative controls: '+('; '.join(f'{k}: {number(v) if isinstance(v,(int,float)) else v}' for k,v in sorted(neg.items())))+'.')
+                    lines.append('')
+                N=cz['instances']
+                pair=z.get('macro_power_shadow',{})
+                shadow_n=pair.get('eligible_both_classes')
+                shadow_sd=pair.get('paired_ap_sd')
+                shadow_delta=pair.get('macro_ap_delta')
+                possible=roll(pools[p]['rows'])['two_class_upper'][t] if pools[p]['planned'] else None
+                proxy_n=shadow_n if shadow_n is not None else (min(N,possible) if possible is not None else N)
+                title=('observed graph-paired n' if shadow_n is not None else 'upper bound on eligible n (sampled group count and exact full-graph both-class count)')
+                lines.extend([f'**INFERENCE (planning sensitivity, not an achieved-power claim).** Model reports {N} sampled groups with eligible rows; {title}: {proxy_n}. For independent paired per-graph AP differences, the normal 80% MDE is 2.8σ/√N. It is a surrogate, not the pooled-weighted AP bootstrap above. Holdout class absence and timeouts can worsen it.',''])
+                table(lines, ('Paired SD σ','MDE at this N','N needed for +.01'), (
+                    (number(sd),number(2.8*sd/sqrt(proxy_n) if proxy_n else None),ceil((2.8*sd/.01)**2))
+                    for sd in (.04,.08,.16)))
+                if shadow_sd is not None:
+                    lines.extend([f'Observed diagnostic paired SD: {number(shadow_sd)}; macro-AP Δ {number(shadow_delta)}; implied MDE {number(2.8*shadow_sd/sqrt(proxy_n) if proxy_n else None)}. This is retrospective and not another significance test.',''])
+                else:
+                    lines.extend(['No observed paired per-graph AP SD was supplied. The interval, not this sensitivity table, is the actual uncertainty report.',''])
+        s=read(metricpath/f'sweep-{p}.json')
+        lines.extend(['### Fit blocks and dimensions (descriptive, not selection)',''])
+        if s is None:
+            lines.extend(['**NOT RUN / not observed:** no sweep output.',''])
+        else:
+            def armsort(z):
+                k=z[0]
+                return (2,int(k.split('/')[1])) if k.startswith('dimension/') else (0 if k=='controls' else 1,k)
+            table(lines, ('Target','Arm','Graphs','Rows','Positive','AP','ΔAP vs sweep control'),(
+                (t,k,v.get('instances','—'),v.get('edges','—'),v.get('positive_edges','—'),number(v.get('ap')),number(v.get('delta')))
+                for t in TARGETS for k,v in sorted(s.get(t,{}).items(),key=armsort)))
+    complete=len(gate)==6 and all(z is not None for _,_,z in gate)
+    passed=[p+'/'+t for p,t,z in gate if z]
+    if passed:
+        g='Threshold met in '+', '.join(passed)+'. This is the frozen exploratory symbolic-tier screen, not cross-pool replication or an integration decision.'
+    elif complete:
+        g='No hard-cohort target met the frozen threshold in these pools; the symbolic tier is not triggered.'
+    else:
+        g='No recorded hard-cohort target met the threshold, but one or more hard-cohort comparisons are not observed or defined. Distinguish this from a complete negative screen.'
+    lines.extend(['### Frozen symbolic-tier screen','',g,''])
+    lines.extend(['**Prospective reference:** frozen pools are 150 / 60 / 60; +.01 requires 502 eligible graphs at paired SD .08, even without a multiple-comparison correction. No positive or negative inference generalizes to unresolved labels, unseen families beyond those sampled, or multiplicity-unadjusted exploratory arms.',''])
+
+
+def jsonl(path):
+    if not path.is_file():
+        return None,0
+    data=[]; truncated=0
+    with path.open('r',encoding='utf-8') as f:
+        for line in f:
+            if not line.strip():
+                continue
+            try: data.append(json.loads(line))
+            except json.JSONDecodeError:
+                if line.endswith('\n'):
+                    raise
+                truncated+=1
+    return data,truncated
+
+
+def grouped_side(rows,pool,cohort_rows):
+    ids={r['id']:r for r in cohort_rows if r['state']=='optimal'}
+    runs=defaultdict(dict)
+    for z in rows:
+        key=(z['strategy'],z.get('k'))
+        instance=z['id']
+        if key not in SIDE_ARMS or z.get('pool')!=pool or instance not in ids:
+            raise ValueError('side record outside admitted arm, pool, or exact-reference cases')
+        if (z.get('family'),z.get('n'))!=(ids[instance]['f'],ids[instance]['n']):
+            raise ValueError('side record does not match admitted family and size')
+        if instance in runs[key]: raise ValueError('repeated side arm for one case')
+        s=z['status']
+        if s not in ('optimal','infeasible','unknown'):
+            raise ValueError('unrecognized side status')
+        if s=='optimal':
+            if type(z.get('gap')) is not int or z['gap']<0 or z.get('optimum_survives')!=(z['gap']==0):
+                raise ValueError('contradictory optimum or gap side record')
+        elif z.get('gap') is not None or (z.get('optimum_survives') is not (False if s=='infeasible' else None)):
+            raise ValueError('side result treats missing optimum as finite gap')
+        if z.get('reference_tour_survives') and not (s=='optimal' and z.get('gap')==0):
+            raise ValueError('reference retained without preservation')
+        if not 0<=z['edges_kept']<=z['eligible_edges']:
+            raise ValueError('invalid shortlist size')
+        runs[key][instance]=z
+    return ids,runs
+
+
+def arm_rows(runs, ids, matched=False):
+    for k in (6,12,24,None):
+        arms=('model','alpha','nearest','lp_rank') if k is not None else ('lp_support',)
+        scopes=[set(runs[a,k])&ids for a in arms]
+        common=set.intersection(*scopes)
+        for a,scope in zip(arms,scopes):
+            subset=common if matched else scope
+            rec=[runs[a,k][i] for i in sorted(subset)]
+            sc=Counter(v['status'] for v in rec)
+            gaps=[v['gap'] for v in rec if v['status']=='optimal']
+            relative=[v['gap']/v['full_opt'] for v in rec if v['status']=='optimal' and v['full_opt']]
+            ref=sum(bool(v['reference_tour_survives']) for v in rec)
+            keep0=sum(g==0 for g in gaps)
+            qs=[x for v in rec for x in v.get('calls',[]) if 'reused_from' not in v]
+            yield (k if k is not None else 'literal', a,len(ids),len(subset),len(common),
+                   number(mean(v['edges_kept'] for v in rec) if rec else None,1),
+                   pct(sum(v['edges_kept'] for v in rec),sum(v['eligible_edges'] for v in rec)),
+                   ref,keep0-ref,keep0,sc['optimal']-keep0,sc['infeasible'],sc['unknown'],len(ids)-len(subset),
+                   number(median(gaps) if gaps else None,2),max(gaps) if gaps else '—',
+                   number(median(relative) if relative else None,6),len(qs),
+                   number(sum(x.get('seconds') or 0 for x in qs),2))
+
+
+def side(lines, pools, base):
+    lines.extend(['# Reduced graph comparison (inexact use only)','',
+      '**SOURCE (side receipts).** A specific retained reference proves a restricted optimum without a fresh solve. An alternate optimum may survive even when the reference does not. Unknown is neither infeasible nor failed survivorship. Finite gap statistics condition on solved feasible graphs, including zero-gap controls; infeasible has no finite gap. Top k is matched neighbor-list budget, not exact number of undirected edges retained. LP support is an unmatched diagnostic. Solver calls/seconds exclude cache hits; seconds do not include feature scoring or graph preparation.',''])
+    headers=('k','Arm','Expected exact-reference cases','Recorded cases','Common IDs at k','Mean edges kept','Pooled kept share','Reference survives','Alternate only','Any optimum survives','Finite worse','Infeasible','Unknown','Missing','Median finite gap','Max finite gap','Median relative gap','Fresh calls','Fresh solver sec')
+    for p,info in pools.items():
+        if p=='dev':
+            continue
+        lines.extend([f'## {p}',''])
+        records,tail=jsonl(base/p/'side.jsonl')
+        if records is None:
+            lines.extend(['**NOT RUN / not observed:** no side output.',''])
+            continue
+        ids,runs=grouped_side(records,p,info['rows'])
+        if tail:
+            lines.extend([f'One or more incomplete trailing JSON lines ({tail}) ignored; this is a partial output.',''])
+        lines.extend(['### All received records',''])
+        table(lines,headers,arm_rows(runs,set(ids)))
+        needed=SIDE_ARMS
+        partial=any(set(runs[a])!=set(ids) for a in needed)
+        if partial:
+            lines.extend(['### Matched common IDs at each cutoff (fair comparison)',''])
+            table(lines,headers,arm_rows(runs,set(ids),matched=True))
+        lines.extend(['### By family × size, matched IDs at each cutoff',''])
+        cells=defaultdict(set)
+        for i,r in ids.items(): cells[r['f'],r['n']].add(i)
+        table(lines,('Family','n',*headers), ((f,n,*z) for (f,n),q in sorted(cells.items()) for z in arm_rows(runs,q,matched=True)))
+
+
+def write(path,lines):
+    stage=path.with_suffix(path.suffix+'.part')
+    stage.write_text('\n'.join(lines).rstrip()+'\n',encoding='utf-8')
+    stage.replace(path)
+
+
+def render(base,metrics,output,pools,training=None):
+    p={a:cohort(base,a) for a in pools}
+    output.mkdir(exist_ok=True,parents=True)
+    for file,fn,args in [('DATA-RESULTS.md',coverage,(p,)),('MODEL-RESULTS.md',model,(p,metrics,training)),('SIDE-RESULTS.md',side,(p,base))]:
+        lines=[]
+        fn(lines,*args)
+        write(output/file,lines)
+
+
+if __name__=='__main__':
+    a=argparse.ArgumentParser(description=__doc__)
+    a.add_argument('--base',type=Path,required=True)
+    a.add_argument('--metrics',type=Path,required=True)
+    a.add_argument('--output',type=Path,required=True)
+    a.add_argument('--training',type=Path,help='optional aggregate development report (default METRICS/stats-dev.json)')
+    a.add_argument('--pools',choices=POOLS,nargs='+',required=True)
+    z=a.parse_args()
+    if len(z.pools)!=len(set(z.pools)): a.error('duplicate pool')
+    render(z.base,z.metrics,z.output,z.pools,z.training)

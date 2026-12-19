@@ -1,0 +1,61 @@
+"""Independent author audit of label summaries and optional tour witnesses."""
+from collections import Counter
+import json
+from pathlib import Path
+from hashlib import sha256
+import sys
+
+import numpy as np
+from gen19 import matrix,matrix_id
+from bounds18_check import verify
+from label19 import priced,edges
+from run19 import BASE,seed_for
+
+def read(p):return json.loads(Path(p).read_text())
+
+def audit(mode):
+    folder=BASE/mode
+    inputs=read(folder/'plan.json')
+    seed=seed_for(mode)
+    z=Counter()
+    for f,n,i,key in inputs:
+        p=folder/f'{f}-{n}-{i}'
+        if not (p/'labels-complete.json').exists():
+            z['missing']+=1;continue
+        r=read(p/'labels-complete.json')
+        z[r['status']]+=1
+        if r['status']!='optimal':
+            assert int(r['edge_summary']['-1'])==n*(n-1)//2
+            continue
+        c,_=matrix(f,n,seed,i)
+        assert matrix_id(c)==key
+        c=c.tolist()
+        tour=tuple(r['reference_tour'])
+        U=priced(c,tour)
+        assert U==r['opt']
+        T=edges(tour)
+        optional=set()
+        for alt in r['alternate_tours']:
+            assert priced(c,tuple(alt))==U
+            optional|=T^edges(tuple(alt))
+        blob=(p/'certificates.json.gz').read_bytes()
+        assert sha256(blob).hexdigest()==r['receipt_sha256']
+        import gzip
+        result=verify(c,tour,json.loads(gzip.decompress(blob)))
+        with np.load(p/'labels.npz',allow_pickle=False) as q:
+            y=q['y'];hard=q['hard'];u,v=np.triu_indices(n,1)
+            assert np.array_equal(~hard,result['cheap'])
+            assert np.all(y[result['closed']]==0)
+            assert all(int(y[j]) in (-1,1,2) for j in range(len(y)) if (int(u[j]),int(v[j])) in T)
+            assert {(int(u[j]),int(v[j])) for j in np.flatnonzero(y==1)}==optional
+            assert all((int(u[j]),int(v[j])) in T for j in np.flatnonzero(y==2))
+            assert {str(k):int((y==k).sum()) for k in (-1,0,1,2)}==r['edge_summary']
+            assert {str(k):int(((y==k)&hard).sum()) for k in (-1,0,1,2)}==r['hard_summary']
+            z['optional_labels_repriced']+=len(optional)
+            z['exact_bound_exclusions_replayed']+=int(np.sum(result['closed']))
+            z['known_labels']+=int((y>=0).sum())
+    return z
+
+if __name__=='__main__':
+    out={p:audit(p) for p in sys.argv[1:]}
+    print(json.dumps(out,sort_keys=True,indent=2))

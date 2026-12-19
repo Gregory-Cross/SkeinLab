@@ -1,0 +1,29 @@
+import json
+from pathlib import Path
+from collections import Counter
+from report19 import cohort,roll
+p=Path(__file__).resolve().parent/'card0019-study'
+o=Path('out')
+r={}
+for name in ('dev','id','size','family'):
+    c=cohort(p,name)
+    rows=c['rows']
+    a=roll(rows)
+    r[name]={'run':a, 'duplicate_count':c['duplicates']}
+    st=o/f'stats-{name}.json'
+    if st.exists() and name!='dev':
+        d=json.loads(st.read_text())
+        r[name]['scores']={k:{j:z.get(j) for j in ('fit_minus_control','prespecified_signal','selected_on_development','macro_power_shadow')} for k,z in d['targets'].items()}
+    side=p/name/'side.jsonl'
+    if side.exists():
+        z={}
+        for line in side.read_text().splitlines():
+            v=json.loads(line)
+            k=str(v['k'])+'/'+v['strategy']
+            w=z.setdefault(k,Counter())
+            w['rows']+=1
+            w[v['status']]+=1
+            w['reference']+=int(bool(v['reference_tour_survives']))
+            w['preserved']+=int(v['optimum_survives'] is True)
+        r[name]['side']=z
+print(json.dumps(r,sort_keys=True,indent=2))

@@ -1,0 +1,20 @@
+"""Unseen small adverse cases; conditional on triggered hard-cohort tier."""
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+import json
+from gen19 import FAMILIES,matrix,matrix_id
+from run19 import BASE,assign,featurize,assembled
+
+if __name__=='__main__':
+    freeze=Path('out/rule-freeze.commit')
+    assert freeze.is_file()
+    f=json.loads(Path('out/candidate-rules.json').read_text())
+    assert f['adverse_plan']=='fresh dot-0019-rule-adverse-v1; n=50, 2 per development family, same checker budget'
+    mode='rule-adverse';seed='dot-0019-rule-adverse-v1'
+    items=[(f,50,i,matrix_id(matrix(f,50,seed,i)[0])) for f in FAMILIES for i in range(2)]
+    with ProcessPoolExecutor(max_workers=4) as w:
+        for s in w.map(assign,((mode,seed,*q) for q in items)):
+            print(s['family'],s['status'],s['edge_summary'],flush=True)
+    for item in items:
+        featurize(mode,seed,*item)
+    assembled(mode,items)

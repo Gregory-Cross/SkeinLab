@@ -1,0 +1,228 @@
+"""Card 0019: separate, recoverable exact-labelling and feature phases."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+import gzip
+import hashlib
+import importlib
+import json
+from pathlib import Path
+import time
+
+import numpy as np
+
+from gen19 import FAMILIES, FAMILY_OOD, DEVELOPMENT_SIZES, SIZE_OOD, matrix, matrix_id, relabel_fingerprint
+
+ROOT=Path(__file__).resolve().parent
+BASE=ROOT/'card0019-study'
+BASE.mkdir(exist_ok=True)
+POOLS=('dev','id','size','family')
+CAP=1536
+
+def h(*z):
+    return int.from_bytes(hashlib.sha256(json.dumps(z,separators=(',',':')).encode()).digest()[:16],'big')
+
+def plain(x):
+    if isinstance(x,np.ndarray):
+        return x.tolist()
+    if isinstance(x,np.generic):
+        return x.item()
+    if isinstance(x,Path):
+        return str(x)
+    raise TypeError(type(x).__name__)
+
+def dump(path,obj):
+    path.write_text(json.dumps(obj,sort_keys=True,separators=(',',':'),default=plain)+'\n')
+def load(p):
+    return json.loads(Path(p).read_text())
+
+def seed_for(mode):
+    if mode=='dev':
+        return 'dot-0019-development-v1'
+    v=(ROOT/f'hold-{mode}.private').read_bytes()
+    seq=(ROOT/'delivery'/'SEED-COMMITMENTS.txt').read_text().splitlines()
+    expected={b.split()[-1].split('-')[0]:b.split()[0] for b in seq}
+    assert hashlib.sha256(v).hexdigest()==expected[mode]
+    return 'dot-0019-'+mode+':'+v.decode().strip()
+
+def candidates(mode):
+    if mode in ('dev','id'):
+        for n in DEVELOPMENT_SIZES:
+            for i in range((96 if n==50 else 4) if mode=='dev' else (24 if n==50 else 1)):
+                for f in FAMILIES:
+                    yield f,n,i
+    elif mode=='size':
+        for n in SIZE_OOD:
+            for i in range(6):
+                for f in FAMILIES:
+                    yield f,n,i
+    elif mode=='family':
+        for n in DEVELOPMENT_SIZES:
+            for i in range(30 if n==50 else 5):
+                yield FAMILY_OOD,n,i
+
+def plan(mode):
+    seed=seed_for(mode)
+    b=BASE/mode
+    b.mkdir(exist_ok=True)
+    if (b/'plan.json').exists():
+        return load(b/'plan.json')
+    seen=set()
+    for a in POOLS[:POOLS.index(mode)]:
+        q=BASE/a/'fingerprints.json'
+        if q.exists():
+            seen.update(load(q))
+    todo=[]; duplicates=[]
+    for f,n,i in candidates(mode):
+        c,_=matrix(f,n,seed,i)
+        sig=relabel_fingerprint(c)
+        if sig in seen:
+            duplicates.append([f,n,i])
+            continue
+        seen.add(sig)
+        todo.append([f,n,i,matrix_id(c)])
+    dump(b/'fingerprints.json',sorted(seen))
+    dump(b/'duplicates.json',duplicates)
+    dump(b/'plan.json',todo)
+    return todo
+
+def case_dir(mode,f,n,i):
+    return BASE/mode/f'{f}-{n}-{i}'
+
+def assign(job):
+    mode,seed,f,n,i,m=job
+    from label19 import label_matrix
+    d=case_dir(mode,f,n,i)
+    d.mkdir(exist_ok=True)
+    if (d/'labels-complete.json').is_file():
+        return load(d/'labels-complete.json')
+    c,_=matrix(f,n,seed,i)
+    assert matrix_id(c)==m
+    a=label_matrix(c,d/'solver',executable=ROOT/'solver-build/source/concorde/TSP/concorde',seed=1+h('solve19',m)%2147483646,
+                   target_budget=4,audit_samples=1,audit_nodes=1000,keep_logs=True,boxed_forbid=True)
+    rec={k:v for k,v in a.items() if k not in ('y','cheap','closed','rungs','features','alpha','receipts')}
+    rec.update({'family':f,'size':n,'index':i,'id':m})
+    if a['status']=='optimal':
+        u,v=np.triu_indices(n,1)
+        y=np.asarray(a['y'],dtype=np.int8)
+        cheap=np.asarray(a['cheap'],dtype=bool)
+        assert np.all(y[cheap]==0) and np.isin(y,[-1,0,1,2]).all()
+        assert all(y[np.flatnonzero((u==min(x,z))&(v==max(x,z)))[0]] in (-1,1,2) for x,z in zip(a['reference_tour'],a['reference_tour'][1:]+a['reference_tour'][:1]))
+        with (d/'certificates.json.gz').open('wb') as out:
+            out.write(gzip.compress((json.dumps(a['receipts'],default=plain,sort_keys=True,separators=(',',':'))+'\n').encode(),mtime=0))
+        np.savez_compressed(d/'labels.npz',y=y,hard=~cheap,alpha=a['alpha'],
+            names=np.asarray(sorted(a['features'])),X=np.column_stack([a['features'][k] for k in sorted(a['features'])]).astype(np.float32))
+        rec['edge_summary']={str(k):int((y==k).sum()) for k in (-1,0,1,2)}
+        rec['hard_summary']={str(k):int(((y==k)&~cheap).sum()) for k in (-1,0,1,2)}
+        rec['receipt_sha256']=hashlib.sha256((d/'certificates.json.gz').read_bytes()).hexdigest()
+    else:
+        rec['edge_summary']={'-1':n*(n-1)//2}
+        rec['hard_summary']={}
+    stage=d/'labels-complete.json.part'
+    dump(stage,rec)
+    stage.replace(d/'labels-complete.json')
+    return rec
+
+def sampled(m,total):
+    return np.sort(np.random.Generator(np.random.PCG64(h('uniform-edge19',m))).choice(total,min(total,CAP),replace=False))
+
+def featurize(mode,seed,f,n,i,m):
+    import fit19
+    d=case_dir(mode,f,n,i)
+    z=load(d/'labels-complete.json')
+    if z['status']!='optimal' or (d/'sample.npz').exists():
+        return
+    c,xy=matrix(f,n,seed,i)
+    assert matrix_id(c)==m
+    with np.load(d/'labels.npz',allow_pickle=False) as q:
+        u,v=np.triu_indices(n,1)
+        y=q['y']; hard=q['hard']; ctl=q['X']
+        names0=list(map(str,q['names']))
+        pos=sampled(m,len(y))
+        times={}
+        blocks=fit19.features(c,coords=xy,timings=times,edge_indices=pos)
+        names=list(sorted(blocks))
+        assert not set(names)&set(names0)
+        B=np.column_stack([blocks[k] for k in names]).astype(np.float32)
+        X=np.concatenate((ctl[pos],B),axis=1)
+        assert X.shape==(len(pos),len(names)+len(names0)) and np.isfinite(X).all()
+        np.savez_compressed(d/'sample.npz',X=X,y=y[pos],hard=hard[pos],u=u[pos].astype(np.int16),v=v[pos].astype(np.int16),names=names0+names,indices=pos)
+    dump(d/'fit-times.json',times)
+
+def assembled(mode,items):
+    sub=[]
+    for f,n,i,m in items:
+        d=case_dir(mode,f,n,i)
+        q=d/'sample.npz'
+        if q.exists():
+            sub.append((q,f,n,m))
+    if not sub:
+        raise ArithmeticError('no solved/sampled cases')
+    total=0
+    names=None
+    meta={k:[] for k in ('y','hard','u','v','groups','families','sizes')}
+    for q,f,n,m in sub:
+        with np.load(q,allow_pickle=False) as z:
+            nm=list(map(str,z['names']))
+            names=nm if names is None else names
+            assert names==nm
+            k=len(z['y'])
+            total+=k
+            for key in ('y','hard','u','v'):
+                meta[key].append(z[key])
+            meta['groups'].append(np.full(k,m))
+            meta['families'].append(np.full(k,f))
+            meta['sizes'].append(np.full(k,n,dtype=np.int16))
+    b=BASE/mode
+    tmp=b/'X-memmap.npy'
+    W=np.lib.format.open_memmap(tmp,mode='w+',dtype=np.float32,shape=(total,len(names)))
+    i=0
+    for q,f,n,m in sub:
+        with np.load(q,allow_pickle=False) as z:
+            A=z['X']
+            W[i:i+len(A)]=A;i+=len(A)
+    assert i==total
+    W.flush()
+    np.savez(b/'dataset.npz',X=W,names=names,**{k:np.concatenate(v) for k,v in meta.items()})
+    del W
+    tmp.unlink()
+    print('matrix',mode,total,len(names),len(sub),flush=True)
+
+def fit_pool(mode):
+    b=BASE/mode
+    for _ in range(600):
+        if (b/'plan.json').exists(): break
+        time.sleep(1)
+    items=load(b/'plan.json')
+    todo=list(items)
+    seed=seed_for(mode)
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        while todo:
+            wait=[]; ready=[]
+            for f,n,i,m in todo:
+                d=case_dir(mode,f,n,i)
+                if not (d/'labels-complete.json').exists():
+                    wait.append((f,n,i,m));continue
+                ready.append(ex.submit(featurize,mode,seed,f,n,i,m))
+            for j in ready:j.result()
+            print(mode,'feature groups remaining',len(wait),flush=True)
+            if wait:time.sleep(.8)
+            todo=wait
+    assembled(mode,items)
+
+def labels(mode,jobs):
+    rows=plan(mode)
+    seed=seed_for(mode)
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        for f,n,i,m in rows:
+            pass
+        for s in pool.map(assign,((mode,seed,*w) for w in rows)):
+            print(mode,s['family'],s['size'],s['index'],s['status'],s['edge_summary'],s.get('hard_summary'),flush=True)
+    (BASE/mode/'all-labels-complete').write_text('ok\n')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('phase',choices=('labels','fits'))
+    p.add_argument('mode',choices=POOLS)
+    p.add_argument('--jobs',type=int,default=6)
+    q=p.parse_args()
+    (labels(q.mode,q.jobs) if q.phase=='labels' else fit_pool(q.mode))

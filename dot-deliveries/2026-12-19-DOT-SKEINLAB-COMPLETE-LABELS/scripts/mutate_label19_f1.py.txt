@@ -1,0 +1,23 @@
+"""Run the two SkeinRev F1 weakening controls against isolated copies."""
+from pathlib import Path
+import sys
+
+from test_label19 import circle
+
+
+p=Path(__file__).with_name('label19.py')
+s=p.read_text(encoding='utf-8')
+c=circle(4,chord=7)
+for name,old,new,call,bad in (
+    ('repeated-city', 'tuple(sorted(a)) != tuple(range(n))', 'False',
+     lambda p:p['priced'](c,(0,1,0,1)),4),
+    ('forced-minimum', 'return min(values) if values else None', 'return max(values) if values else None',
+     lambda p:p['independent_dp'](c,(0,1),True),16),
+):
+    assert s.count(old)==1
+    state={'__name__':'isolated_label19','__file__':str(p)}
+    exec(compile(s.replace(old,new),str(p),'exec'),state)
+    got=call(state)
+    assert got==bad,(name,got,bad)
+    print('KILLED',name,'mutant would return',got)
+print('PASS both F1 weaknesses witnessed by the exact checker tests')

@@ -1,0 +1,56 @@
+"""Apply pre-frozen cutoff arms on each concealed pool; no learning here."""
+from concurrent.futures import ProcessPoolExecutor
+import json
+import os
+from pathlib import Path
+import sys
+import numpy as np
+
+from gen19 import matrix,matrix_id
+from run19 import ROOT,BASE,case_dir,seed_for,load,plain,h
+from side19 import side_case
+from stats19 import load_model,score_matrix
+from fit19 import features
+
+MODEL=None
+WRAPPER=ROOT/'solver-build'/'side19-dfs'
+
+def work(args):
+    mode,seed,f,n,i,m=args
+    path=case_dir(mode,f,n,i)
+    rec=load(path/'labels-complete.json')
+    if rec['status']!='optimal':
+        return []
+    c,coords=matrix(f,n,seed,i)
+    assert matrix_id(c)==m
+    with np.load(path/'labels.npz',allow_pickle=False) as q:
+        columns=q['X']
+        controls=list(map(str,q['names']))
+        alpha=q['alpha']
+    allf=features(c,coords=coords)
+    names=sorted(allf)
+    assert controls+names==list(MODEL['names'])
+    X=np.column_stack([*columns.T,*[allf[k] for k in names]]).astype(np.float32)
+    v=score_matrix(MODEL,X,controls+names)
+    x=columns[:,controls.index('control__subtour_x')]
+    out=side_case(c.tolist(),rec['reference_tour'],rec['opt'],v,alpha.tolist(),x.tolist(),
+                  path/'side-19',executable=WRAPPER,seed=1+h('side19',m)%2147483646,sizes=(6,12,24))
+    for row in out:
+        row.update(pool=mode,family=f,n=n,i=i,id=m)
+    return out
+
+if __name__=='__main__':
+    mode=sys.argv[1]
+    MODEL=load_model(ROOT/'out/model19.pkl')
+    if not WRAPPER.exists():
+        binary=ROOT/'solver-build/source/concorde/TSP/concorde'
+        WRAPPER.write_text(f'#!/bin/sh\nexec "{binary}" -d -y -U "$@"\n')
+        WRAPPER.chmod(0o700)
+    tuples=load(BASE/mode/'plan.json')
+    with (BASE/mode/'side.jsonl').open('w') as f:
+        with ProcessPoolExecutor(max_workers=int(os.environ.get("SIDE_WORKERS","3"))) as e:
+            for rows in e.map(work,((mode,seed_for(mode),*d) for d in tuples)):
+                for row in rows:
+                    f.write(json.dumps(row,default=plain,sort_keys=True)+'\n')
+                f.flush()
+                if rows: print(mode,rows[0]['family'],rows[0]['n'],rows[0]['i'],flush=True)

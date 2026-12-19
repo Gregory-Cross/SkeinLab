@@ -1,0 +1,704 @@
+"""Card 0019 author features; not SkeinLab exact modules or proof input.
+
+All fits see only the original symmetric cost matrix and optional native 2D
+coordinates. Unless named as finite exact constructions, fitted distances are
+approximations and are never authority to remove an edge.
+"""
+from itertools import combinations
+from time import perf_counter_ns
+
+import numpy as np
+from scipy.linalg import eigh, solve_triangular
+from scipy.optimize import linear_sum_assignment, nnls
+from scipy.spatial import Delaunay, QhullError
+
+import geom18
+import graph18
+import struct18
+
+MAX_DIM = 16
+CHECKPOINTS = (1, 4, 8, 16)
+RADII = (.35,.55,.85,1.30)
+PERIODS = (.85,1.15,1.55,2.10)
+EPS = 1e-12
+RFF_SEED = 190231
+FW_STEPS = 12
+
+
+def _clock(times, name, begin):
+    if times is not None:
+        times[name] = times.get(name, 0) + perf_counter_ns()-begin
+
+
+def _validate(c, coords, edge_indices):
+    raw = np.asarray(c)
+    if (raw.ndim != 2 or raw.shape[0]!=raw.shape[1] or not 4<=len(raw)<=400
+        or raw.dtype.kind not in "iu" or np.any(raw<0) or np.any(raw >= (1<<50))
+        or np.any(np.diag(raw)) or not np.array_equal(raw,raw.T)):
+        raise ValueError("fit19 expects nonnegative symmetric integer costs, n=4..400")
+    n=len(raw)
+    if coords is not None:
+        coords=np.asarray(coords,dtype=float)
+        if coords.shape!=(n,2) or not np.all(np.isfinite(coords)):
+            raise ValueError("invalid native 2D coordinates")
+    ij=np.triu_indices(n,1)
+    if edge_indices is None:
+        ix=np.arange(len(ij[0]))
+    else:
+        ix=np.asarray(edge_indices)
+        if (ix.ndim!=1 or ix.dtype.kind not in 'iu' or np.any(ix<0)
+            or np.any(ix>=len(ij[0])) or len(np.unique(ix))!=len(ix)):
+            raise ValueError("invalid lexicographic edge indices")
+    return raw.astype(np.int64,copy=False), coords,ij,ix
+
+
+def _charts(d):
+    d2=d*d
+    h=d2.mean(axis=1)
+    q=-.5*(d2-h[:,None]-h[None,:]+h.mean())
+    w,v=eigh(q,check_finite=False,driver="evd")
+    x=v[:,-MAX_DIM:][:,::-1]*np.sqrt(np.maximum(w[-MAX_DIM:][::-1],0))
+    return np.pad(x,((0,0),(0,MAX_DIM-x.shape[1]))),w[::-1]
+
+
+def _landmarks(d,k):
+    # SHA seeds are unnecessary for deterministic farthest-first landmarks.
+    chosen=[int(np.argmax(d.sum(axis=1)))]
+    near=d[chosen[0]].copy()
+    for _ in range(1,min(k,len(d))):
+        near[chosen]=-1
+        j=int(np.argmax(near)); chosen.append(j)
+        near=np.minimum(near,d[j])
+    return np.asarray(chosen,dtype=int)
+
+
+def _pair_delta(x,ij):
+    return np.abs(x[ij[0]]-x[ij[1]])
+
+
+def _stress(x,truth):
+    r=truth-x
+    return float(np.sqrt(np.dot(r,r)/max(EPS,float(np.dot(truth,truth)))))
+
+
+def _scaled(x,truth):
+    z=float(np.dot(x,x))
+    return x*(max(0,float(np.dot(x,truth))/z) if z>EPS else 0.)
+
+
+def _l1_all(charts,truth):
+    # NNLS on small Cholesky factors of A.T@A, with stable ridge on degenerate charts.
+    yy=[]
+    for a in charts:
+        G=a.T@a
+        g=a.T@truth
+        ridge=max(EPS,float(np.max(np.diag(G)))*1e-12)
+        G.flat[::G.shape[0]+1]+=ridge
+        L=np.linalg.cholesky(G)
+        proj=solve_triangular(L,g,lower=True,check_finite=False)
+        pred=[]
+        for k in range(1,MAX_DIM+1):
+            try:
+                weight=nnls(L[:k,:k].T,proj[:k],maxiter=100)[0]
+                pred.append(a[:,:k]@weight)
+            except RuntimeError:
+                pred.append(_scaled(a[:,:k].sum(axis=1),truth))
+        yy.append(pred)
+    return [min((table[k] for table in yy),key=lambda z:_stress(z,truth)) for k in range(MAX_DIM)]
+
+
+def _curved(d,ij,truth,hyper):
+    best=[None]*MAX_DIM
+    overall=max(1.,float(np.max(truth)))
+    a,b=ij
+    kind=np.cosh if hyper else np.cos
+    for rr in RADII:
+        r=rr*overall
+        w,v=eigh(kind(d/r),check_finite=False,driver="evd")
+        width=MAX_DIM if hyper else MAX_DIM+1
+        if hyper:
+            X=v[:,:width]*np.sqrt(np.maximum(-w[:width],0))
+        else:
+            X=v[:,-width:][:,::-1]*np.sqrt(np.maximum(w[-width:][::-1],0))
+        X=np.pad(X,((0,0),(0,max(0,width-X.shape[1]))))
+        N=np.cumsum(X*X,axis=1)
+        q=np.cumsum(X[a,:]*X[b,:],axis=1)
+        for k in range(1,MAX_DIM+1):
+            j=k-1 if hyper else k
+            if hyper:
+                H=np.sqrt(1+N[:,j])
+                p=r*np.arccosh(np.maximum(1.,H[a]*H[b]-q[:,j]))
+            else:
+                norm=np.sqrt(N[:,j]); D=norm[a]*norm[b]
+                z=np.divide(q[:,j],D,out=np.zeros_like(D),where=D>EPS)
+                # A collapsed row is mapped to the first coordinate unit vector.
+                ua=np.divide(X[a,0],norm[a],out=np.ones_like(D),where=norm[a]>EPS)
+                ub=np.divide(X[b,0],norm[b],out=np.ones_like(D),where=norm[b]>EPS)
+                z=np.where(norm[a]<=EPS,ub,np.where(norm[b]<=EPS,ua,z))
+                p=r*np.arccos(np.clip(z,-1,1))
+            s=_stress(p,truth)
+            if best[k-1] is None or (s,rr)<best[k-1][:2]:
+                best[k-1]=(s,rr,p)
+    return best
+
+
+def _angle_edge(x,raw,edge):
+    a,b=edge
+    q=raw.astype(float).copy()
+    np.fill_diagonal(q,np.inf)
+    first=np.argmin(q,axis=1)
+    order=np.argsort(q,axis=1,kind='stable')
+    wa=np.where(first[a]==b,order[a,1],first[a]); wb=np.where(first[b]==a,order[b,1],first[b])
+    z=x[b]-x[a]
+    def cs(l,r):
+        den=np.sqrt(np.einsum("ij,ij->i",l,l)*np.einsum("ij,ij->i",r,r))
+        return np.clip(np.divide(np.einsum("ij,ij->i",l,r),den,out=np.zeros(len(l)),where=den>EPS),-1,1)
+    aa=cs(z,x[wa]-x[a]); bb=cs(-z,x[wb]-x[b])
+    return np.minimum(aa,bb),np.maximum(aa,bb)
+
+
+def _geometry(raw,d,ij,ix,put,tm):
+    truth=d[ij]
+    t=perf_counter_ns()
+    x,ev=_charts(d)
+    dif=_pair_delta(x,ij)
+    full=np.cumsum(dif*dif,axis=1)
+    def emit(method,k,z,stress=None):
+        put(f'{method}__d{k:02}_res',truth-z)
+        if k in CHECKPOINTS:
+            put(f'{method}__d{k:02}_stress',_stress(z,truth) if stress is None else stress)
+    for k in range(1,MAX_DIM+1):
+        emit('mds19',k,np.sqrt(full[:,k-1]))
+    put('mds19__negative_eigenmass',-np.minimum(ev,0).sum()/max(EPS,np.abs(ev).sum()))
+    for k in (2,8,16):
+        m,M=_angle_edge(x[:,:k],raw,(ij[0][ix],ij[1][ix]))
+        put(f'mds19__d{k:02}_cosmin',m,selected=True);put(f'mds19__d{k:02}_cosmax',M,selected=True)
+    _clock(tm,'mds19',t)
+    t=perf_counter_ns()
+    routes,bridges=geom18._routes(d,8)
+    xi,_=_charts(routes)
+    a=_pair_delta(xi,ij)
+    P=np.cumsum(a*a,axis=1)
+    for k in range(1,MAX_DIM+1):
+        emit('isomap19',k,_scaled(np.sqrt(P[:,k-1]),truth))
+    put('isomap19__mst_bridges',bridges)
+    _clock(tm,'isomap19',t)
+    t=perf_counter_ns()
+    lm=_landmarks(d,MAX_DIM)
+    ax=np.pad(d[:,lm],((0,0),(0,MAX_DIM-len(lm))))
+    z=_pair_delta(ax,ij)
+    for k,p in enumerate(_l1_all((dif,z),truth),1):
+        emit('l1_19',k,p)
+    _clock(tm,'l1_19',t)
+    t=perf_counter_ns()
+    a=np.maximum.accumulate(dif,axis=1); b=np.maximum.accumulate(z,axis=1)
+    for k in range(1,MAX_DIM+1):
+        p=_scaled(a[:,k-1],truth); q=_scaled(b[:,k-1],truth)
+        emit('linf19',k,min((p,q),key=lambda u:_stress(u,truth)))
+    _clock(tm,'linf19',t)
+    for hyper,method in ((False,'sphere19'),(True,'hyperbolic19')):
+        t=perf_counter_ns()
+        for k,(s,r,p) in enumerate(_curved(d,ij,truth,hyper),1):
+            emit(method,k,p,s)
+            if k in CHECKPOINTS: put(f'{method}__d{k:02}_radius',r)
+        _clock(tm,method,t)
+    t=perf_counter_ns()
+    spread=np.maximum(np.ptp(x,axis=0),EPS)
+    wrapped=[]
+    for ratio in PERIODS:
+        pp=spread*ratio
+        q=np.remainder(dif,pp)
+        wrapped.append(np.minimum(q,pp-q))
+    for k in range(1,9):
+        cand=[_scaled(np.sqrt(np.sum(y[:,:k]**2,axis=1)),truth) for y in wrapped]
+        emit('torus19',k,min(cand,key=lambda z:_stress(z,truth)))
+    _clock(tm,'torus19',t)
+    t=perf_counter_ns()
+    for k in range(1,MAX_DIM+1):
+        # One to eight periodic directions, and real directions when k>1.
+        h=max(1,min(k-1,8))
+        remainder=full[:,k-1]-(full[:,h-1] if k>=h else 0)
+        candidates=[_scaled(np.sqrt(np.maximum(0,np.sum(y[:,:h]**2,axis=1)+remainder)),truth) for y in wrapped]
+        emit('cylinder19',k,min(candidates,key=lambda z:_stress(z,truth)))
+    _clock(tm,'cylinder19',t)
+    t=perf_counter_ns()
+    # L2 product of alternating one/two-coordinate L1 and flat-periodic submetrics.
+    for k in range(1,MAX_DIM+1):
+        candidates=[]
+        for w in wrapped:
+            p=np.zeros(len(truth))
+            for h,j in enumerate(range(0,k,2)):
+                db=(dif if h%2==0 else w)[:,j:min(k,j+2)]
+                p+=db.sum(axis=1)**2
+            candidates.append(_scaled(np.sqrt(p),truth))
+        emit('product19',k,min(candidates,key=lambda z:_stress(z,truth)))
+        put(f'product19__d{k:02}_factors',(k+1)//2)
+    _clock(tm,'product19',t)
+    return x,lm
+
+
+def _old(raw,d,coords,ij,ix,put,tm):
+    # Same pinned tested subroutines as 0018; H1 has an explicitly lowered cap.
+    t=perf_counter_ns()
+    def full(k,z):put(k,z)
+    def selected(k,z):put(k,z,selected=True)
+    a,b=ij
+    use=a[ix],b[ix]
+    near=graph18._proximity(raw,use,coords,selected)
+    _clock(tm,'proximity',t)
+    t=perf_counter_ns()
+    weights=raw[ij]
+    order=np.lexsort((b,a,weights))
+    tree,l,r=graph18._forest(len(raw),a,b,order)
+    if len(raw)<=200:
+        dead,arrive,threshold,done,tri,xor=graph18._rips(raw,ij,order,tree,tri_cap=120000,xor_cap=240000)
+    else:
+        dead=np.full(len(a),-1); arrive=np.zeros(len(a),dtype=bool)
+        threshold=-1; done=False; tri=xor=0
+    used=dead>=0; scale=max(1.,float(np.median(weights[weights>0]))) if np.any(weights>0) else 1.
+    put('rips__h0_merge',tree);put('rips__h0_death_if_merge',np.where(tree,weights,0)/scale)
+    put('rips__h0_component_small',l/len(raw));put('rips__h0_component_large',r/len(raw))
+    put('rips__h1_generator',~tree)
+    put('rips__h1_birth',np.where(~tree,weights,0)/scale)
+    put('rips__h1_exact_death',np.where(used,dead,0)/scale)
+    put('rips__h1_lifetime',np.where(used,dead-weights,0)/scale)
+    put('rips__h1_right_censored',arrive&~used)
+    put('rips__h1_death_observed',used)
+    put('rips__h1_generator_not_reached',~tree&~arrive)
+    put('rips__h1_full_search_enabled',len(raw)<=200)
+    put('rips__h1_complete',done)
+    put('rips__h1_highest_complete_threshold',threshold/scale)
+    put('rips__h1_triangle_work',tri);put('rips__h1_xor_work',xor)
+    _clock(tm,'rips',t)
+    t=perf_counter_ns()
+    adj=graph18._curvature(raw,ij,near,full)
+    _clock(tm,'curvature',t)
+    t=perf_counter_ns()
+    graph18._graph(raw,ij,adj,tree,full)
+    _clock(tm,'spectralgraph',t)
+    t=perf_counter_ns()
+    graph18._delta(raw,ij,scale,full)
+    _clock(tm,'hyperdelta',t)
+    old=struct18.features(raw,coords=coords,timings=tm)
+    for k,z in old.items():
+        # Drop redundant absolute errors/maximum residual mixtures, not whole fits.
+        if ('absres' not in k and '_max_absres' not in k
+            and ('_rank_' not in k or 'rank_shift_min' in k)):
+            put(k,z)
+    return near,adj,tree,old
+
+
+class _Union:
+    def __init__(self,n):
+        self.p=list(range(n));self.s=[1]*n;self.rank=0
+    def find(self,u):
+        while self.p[u]!=u:
+            self.p[u]=self.p[self.p[u]];u=self.p[u]
+        return u
+    def add(self,u,v):
+        a,b=self.find(u),self.find(v)
+        if a==b:return False
+        if self.s[a]<self.s[b]:a,b=b,a
+        self.p[b]=a;self.s[a]+=self.s[b];self.rank+=1
+        return True
+
+
+def _exact_rips(raw):
+    """Complete F2 persistence in dimensions 0..2, retaining positive bars."""
+    D=[]
+    for k in (1,2,3,4):
+        for S in combinations(range(len(raw)),k):
+            grade=max((int(raw[a,b]) for a,b in combinations(S,2)),default=0)
+            D.append((grade,k-1,S))
+    D.sort()
+    addresses={S:i for i,(_,_,S) in enumerate(D)}
+    pivots={}
+    births=set()
+    out=[[],[],[]]
+    for j,(t,d,S) in enumerate(D):
+        v=0
+        if d:
+            for i in range(len(S)):
+                v ^= 1<<addresses[S[:i]+S[i+1:]]
+        while v:
+            w=v.bit_length()-1
+            if w not in pivots:break
+            v ^= pivots[w]
+        if not v:
+            births.add(j)
+        else:
+            pivots[w]=v
+            births.remove(w)
+            b,k,_=D[w]
+            if k<=2 and t>b:out[k].append((b,t))
+    for j in births:
+        b,k,_=D[j]
+        if k<=2:out[k].append((b,None))
+    return out
+
+
+def _morse(raw,threshold):
+    """A lexicographic free-face collapse count on this finite 2-skeleton."""
+    E={(a,b) for a,b in combinations(range(len(raw)),2) if raw[a,b]<=threshold}
+    T={s for s in combinations(range(len(raw)),3) if all(x in E for x in combinations(s,2))}
+    adj={e:set() for e in E}
+    for tri in T:
+        for e in combinations(tri,2):adj[e].add(tri)
+    collapse=0
+    while True:
+        mat=next((e for e in sorted(E) if len(adj[e])==1),None)
+        if mat is None:break
+        tri=next(iter(adj[mat]))
+        T.remove(tri);E.remove(mat);collapse+=1
+        for e in combinations(tri,2):adj[e].remove(tri)
+    # Degree-1 vertex/edge pairs after free edge/triangle reductions.
+    vertex=set(range(len(raw)))
+    leaf=0
+    while True:
+        deg={a:[] for a in vertex}
+        for a,b in E:
+            deg[a].append(b);deg[b].append(a)
+        z=next((a for a in sorted(vertex) if len(deg[a])==1),None)
+        if z is None:break
+        E.remove(tuple(sorted((z,deg[z][0]))));vertex.remove(z);leaf+=1
+    return (collapse,leaf,len(vertex),len(E),len(T))
+
+
+def _mapper(raw,adj,bins):
+    n=len(raw)
+    lens=raw.sum(axis=1,dtype=np.int64)
+    a,b=int(lens.min()),int(lens.max())
+    h=np.zeros(n) if a==b else (lens-a)/(b-a)
+    pieces=[]
+    # 30% overlap of each equal base interval; finite covers endpoints.
+    for k in range(bins):
+        selected=np.flatnonzero((h>=max(0,(k-.15)/bins))&(h<=min(1,(k+1.15)/bins)))
+        left=set(map(int,selected))
+        while left:
+            u=min(left); stack=[u];left.remove(u);group={u}
+            while stack:
+                j=stack.pop()
+                new=set(np.flatnonzero(adj[j]))&left
+                left-=new;stack.extend(sorted(new));group.update(new)
+            pieces.append(group)
+    member=[set() for _ in range(n)]
+    for i,group in enumerate(pieces):
+        for u in group:member[u].add(i)
+    pairs={p for Q in member for p in combinations(sorted(Q),2)}
+    ds=_Union(len(pieces)); degree=np.zeros(len(pieces),dtype=int)
+    for u,v in sorted(pairs):
+        ds.add(u,v);degree[u]+=1;degree[v]+=1
+    return member,pieces,degree,len(pairs)-ds.rank
+
+
+def _topo(raw,E,put,tm):
+    t=perf_counter_ns()
+    q=raw[E]
+    maximum=max(1,int(raw.max()))
+    lm=_landmarks(raw,16)
+    for k in (12,16):
+        W=lm[:k]; sub=raw[np.ix_(W,W)]
+        bars=_exact_rips(sub)
+        for i,rs in enumerate(bars):
+            starts=np.sort([x for x,_ in rs]); ends=np.sort([y for _,y in rs if y is not None])
+            live=np.searchsorted(starts,q,side='right')-np.searchsorted(ends,q,side='right')
+            put(f'landmark_rips19__k{k}_h{i}_alive',live/max(1,len(W)),selected=True)
+            put(f'landmark_rips19__k{k}_h{i}_lifetime',sum(b-a for a,b in rs if b is not None)/maximum)
+    _clock(tm,'landmark_rips19',t)
+    t=perf_counter_ns()
+    sub=raw[np.ix_(lm,lm)]
+    a=np.sort(sub[np.triu_indices(len(sub),1)])
+    for tag,k in [('s25',1),('s50',2),('s75',3)]:
+        for name,v in zip(('edge_triangle_pairs','vertex_edge_pairs','vertices_left','edges_left','triangles_left'),_morse(sub,int(a[min(len(a)-1,(len(a)*k)//4)])),strict=True):
+            put(f'morse19__{tag}_{name}',v)
+    _clock(tm,'morse19',t)
+
+
+def _mapper_features(raw,adj,E,put,tm):
+    t=perf_counter_ns()
+    a,b=E
+    for k in (4,6):
+        mem,parts,degree,beta=_mapper(raw,adj,k)
+        sizes=np.asarray([sum(len(parts[p]) for p in M)/max(1,len(M)) for M in mem])
+        degs=np.asarray([sum(degree[p] for p in M)/max(1,len(M)) for M in mem])
+        put(f'mapper19__k{k}_nerve_cycle_rank',beta)
+        put(f'mapper19__k{k}_nerve_nodes',len(parts))
+        put(f'mapper19__k{k}_shared_cluster',np.fromiter((len(mem[u]&mem[v]) for u,v in zip(a,b)),dtype=float),selected=True)
+        put(f'mapper19__k{k}_cluster_size_min',np.minimum(sizes[a],sizes[b]),selected=True)
+        put(f'mapper19__k{k}_nerve_degree_min',np.minimum(degs[a],degs[b]),selected=True)
+    _clock(tm,'mapper19',t)
+
+
+def _transport(d,near,E,put,tm):
+    t=perf_counter_ns()
+    a,b=E
+    for k0 in (4,8):
+        k=min(k0,len(d)-1)
+        A=np.column_stack((np.arange(len(d)),near[:,:k]))
+        z=np.zeros(len(a))
+        # Every target is same finite uniform distribution; ties use city id.
+        for i,(u,v) in enumerate(zip(a,b)):
+            x=d[A[u,:,None],A[v,None,:]]
+            ia,ib=linear_sum_assignment(x)
+            z[i]=x[ia,ib].sum()/(k+1)
+        put(f'transport19__k{k0}_wasserstein_uniform',z,selected=True)
+        put(f'transport19__k{k0}_res',z-d[E],selected=True)
+    _clock(tm,'transport19',t)
+
+
+def _line_dual(d,adj,coords,E,put,tm):
+    t=perf_counter_ns()
+    w=np.where(adj,np.exp(-np.minimum(16,d*d)),0)
+    BBT=np.diag(w.sum(axis=1))+w
+    val,Q=eigh(BBT,subset_by_index=(len(d)-8 if len(d)>8 else 0,len(d)-1),check_finite=False)
+    a,b=E
+    z=Q/np.sqrt(np.maximum(EPS,val))
+    # Distinct from n-edge line Laplacian: incidence Gram diagonal is retained.
+    f=(z[a]+z[b])*np.exp(np.maximum(-8.,-.5*d[E]**2))[:,None]
+    put('line19__actual_knn_edge',adj[E],selected=True)
+    put('line19__gram_embedding_norm',np.sqrt(np.sum(f*f,axis=1)),selected=True)
+    put('line19__gram_degree_min',np.minimum(w.sum(axis=1)[a],w.sum(axis=1)[b]),selected=True)
+    put('line19__gram_largest',float(val[-1]))
+    _clock(tm,'line19',t)
+    t=perf_counter_ns()
+    valid=False; face_both=np.zeros(len(a)); energy=np.zeros(len(a)); left=np.zeros(len(a))
+    if (coords is not None and len(np.unique(coords,axis=0))==len(d)
+        and np.linalg.matrix_rank(coords-coords.mean(axis=0))>=2):
+        try:
+            T=Delaunay(coords)
+            s=np.asarray(T.simplices)
+            if len(s) and len(np.unique(s))==len(d):
+                valid=True
+                m=len(s); W=np.zeros((m,m)); sides={}
+                for i,S in enumerate(s):
+                    for j in T.neighbors[i]:
+                        if j>=0:W[i,j]=W[j,i]=1
+                    for u,v in combinations(sorted(map(int,S)),2):sides.setdefault((u,v),[]).append(i)
+                deg=W.sum(axis=1)
+                vals,V=eigh(np.diag(deg)-W,subset_by_index=(0,min(7,m-1)),check_finite=False)
+                Z=V[:,1:]*np.exp(-vals[1:])
+                for k,(u,v) in enumerate(zip(a,b)):
+                    row=sides.get((u,v),())
+                    if row:left[k]=len(row)
+                    if len(row)==2:
+                        face_both[k]=1
+                        e=Z[row[0]]-Z[row[1]];energy[k]=np.dot(e,e)
+        except QhullError:
+            pass
+    put('dual19__native_available',valid);put('dual19__sides',left,selected=True)
+    put('dual19__interior',face_both,selected=True);put('dual19__diffusion_distance',np.sqrt(energy),selected=True)
+    _clock(tm,'dual19',t)
+
+
+def _minimum_mean(raw,landmarks):
+    # Exact Karp mean-cycle formula, on the fixed forward cyclic 1,2,3,4 arcs.
+    # Interpret denominator as number of arcs. Graph strongly connected via +1.
+    from fractions import Fraction
+    n=len(landmarks)
+    successors=[[(i+h)%n for h in range(1,min(5,n))] for i in range(n)]
+    c=[[int(raw[a,b]) for b in landmarks] for a in landmarks]
+    data=[[0]+[None]*(n-1)]
+    for _ in range(n):
+        R=[None]*n
+        for a,z in enumerate(data[-1]):
+            if z is None:continue
+            for b in successors[a]:
+                q=z+c[a][b]
+                if R[b] is None or q<R[b]:R[b]=q
+        data.append(R)
+    return min(max(Fraction(data[n][j]-data[k][j],n-k) for k in range(n) if data[k][j] is not None)
+               for j in range(n) if data[n][j] is not None and any(data[k][j] is not None for k in range(n)))
+
+
+def _steiner_cycles(raw,E,lm,put,tm):
+    t=perf_counter_ns()
+    a,b=E
+    n=len(raw)
+    d=raw.copy()
+    for k in range(n):
+        np.minimum(d,d[:,k,None]+d[None,k,:],out=d)
+    scl=max(1,int(np.max(raw)))
+    ans=np.zeros(len(a)); tri=np.zeros(len(a)); ratio=np.zeros(len(a))
+    # Bounded batches avoid materializing n by all edge rows repeatedly.
+    for j in range(0,len(a),512):
+        ss=slice(j,j+512); u,v=a[ss],b[ss]
+        near=d[u,:]+d[v,:]
+        arr=np.arange(len(u)); near[arr,u]=near[arr,v]=1<<62
+        w=np.argmin(near,axis=1)
+        z=d[u,:]+d[v,:]+d[w,:]
+        ans[ss]=np.min(z,axis=1)/scl
+        tt=np.stack([d[u,v],d[u,w],d[v,w]],axis=1)
+        tri[ss]=np.sort(tt,axis=1)[:,:2].sum(axis=1)/scl
+        agg=raw[u,:]+raw[v,:]
+        agg[arr,u]=agg[arr,v]=1<<62
+        ratio[ss]=(raw[u,v]+np.min(agg,axis=1))/(3*scl)
+    put('steiner19__three_terminal_opt',ans,selected=True)
+    put('steiner19__terminal_mst_slack',tri-ans,selected=True)
+    _clock(tm,'steiner19',t)
+    t=perf_counter_ns()
+    put('ratio19__min_mean_cycle_landmark_digraph',float(_minimum_mean(raw,lm))/scl)
+    put('ratio19__min_mean_triangle_through_edge',ratio,selected=True)
+    _clock(tm,'ratio19',t)
+
+
+def _tree_index(n,a,b,weight):
+    d=_Union(n); chosen=[]
+    for i in np.argsort(weight,kind="stable"):
+        if d.add(int(a[i]),int(b[i])):
+            chosen.append(i)
+            if d.rank==n-1:break
+    return np.asarray(chosen,dtype=int)
+
+
+def _matroids(d,ij,ix,x,put,tm):
+    t=perf_counter_ns()
+    n=len(d); a,b=ij; m=len(a)
+    w=d[ij]; left=a[ix];right=b[ix]
+    pivot=np.sort(w)
+    bins=np.empty(n,dtype=int)
+    bins[np.argsort(x[:,0],kind="stable")]=np.arange(n)*4//n
+    block=np.minimum(bins[a],bins[b])*4+np.maximum(bins[a],bins[b])
+    full=np.bincount(block,minlength=16)
+    for q in (25,50,75):
+        S=w<=pivot[(m-1)*q//100]
+        U=_Union(n)
+        for i in np.flatnonzero(S):U.add(int(a[i]),int(b[i]))
+        cc=np.fromiter((U.find(v) for v in range(n)), dtype=int)
+        put(f'matroid19__g{q}_marginal',(cc[left]!=cc[right])&~S[ix],selected=True)
+        put(f'matroid19__g{q}_rank',U.rank/(n-1))
+        seen=np.bincount(block[S],minlength=16)
+        caps=np.maximum(1,full*(q+10)//100)
+        put(f'matroid19__p{q}_marginal',(seen[block[ix]]<caps[block[ix]])&~S[ix],selected=True)
+        put(f'matroid19__p{q}_rank',np.sum(np.minimum(seen,caps))/max(1,np.sum(caps)))
+    affinity=np.exp(-np.minimum(w*w,25))
+    z=affinity*((n-1)/affinity.sum())
+    v=np.zeros(m)
+    v[_tree_index(n,a,b,w)]=1.
+    for _ in range(FW_STEPS):
+        h=np.zeros(m); h[_tree_index(n,a,b,v-z)]=1
+        s=h-v; den=np.dot(s,s)
+        gamma=np.clip(np.dot(z-v,s)/den,0,1) if den>EPS else 0.
+        v+=gamma*s
+    G=v-z; H=_tree_index(n,a,b,G)
+    gap=max(0,float(np.dot(v,G)-G[H].sum()))
+    upper=float(np.dot(G,G))
+    put('matroid19__base_projection_res',G)
+    put('matroid19__base_projection_feasible',v)
+    put('matroid19__base_projection_distance_upper',np.sqrt(upper))
+    put('matroid19__base_projection_distance_lower_est',np.sqrt(max(0,upper-2*gap)))
+    _clock(tm,'matroid19',t)
+
+
+def _vee_violation(z):
+    result=0
+    for j in range(1,len(z)-2):
+        w=z[:j,j,None]+z[j+1,None,j+2:]-z[:j,j+2:]-z[j,j+1]
+        result=max(result,int(np.max(w)))
+    return result
+
+
+def _tour_has(t,E,n):
+    mark=np.zeros((n,n),dtype=bool)
+    z=np.roll(t,-1)
+    mark[t,z]=mark[z,t]=True
+    return mark[E]
+
+
+def _new_solvable(raw,d,x,coords,ij,E,old,put,tm):
+    t=perf_counter_ns()
+    n=len(raw)
+    order=np.lexsort((np.arange(n),x[:,1],x[:,0]))
+    v=raw[np.ix_(order,order)]
+    r=_vee_violation(v)
+    w=np.arange(n)
+    aug=v+((r+1)//2)*np.abs(w[:,None]-w[None,:])
+    const=np.full(v.shape,int(np.median(v[np.triu_indices(n,1)])),dtype=np.int64)
+    np.fill_diagonal(const,0)
+    V=min((const,aug),key=lambda z:int(np.max(np.abs(v-z))))
+    assert _vee_violation(V)==0
+    scale=max(1,int(raw.max()))
+    fit=V[np.ix_(np.argsort(order),np.argsort(order))]
+    put('vanderveen19__linfty_lower',r/(4*scale))
+    put('vanderveen19__linfty_feasible_upper',int(np.max(np.abs(v-V)))/scale)
+    put('vanderveen19__fit_res',(raw[E]-fit[E])/scale,selected=True)
+    tfit=order[struct18.pyramidal(V)]
+    put('vanderveen19__fitted_pyramidal_tour',_tour_has(tfit,E,n),selected=True)
+    _clock(tm,'vanderveen19',t)
+    t=perf_counter_ns()
+    optimal_restricted=order[struct18.pyramidal(v)]
+    put('pyramidal19__restricted_original_tour',_tour_has(optimal_restricted,E,n),selected=True)
+    put('pyramidal19__restricted_original_mean',np.mean(d[optimal_restricted,np.roll(optimal_restricted,-1)]))
+    # Minimal upper among checked fixed-order solvable fit candidates, not nearest overall.
+    best=min(int(np.max(np.abs(v-V)))/scale,*[
+       float(np.max(np.abs(old[k+'__fit_res']))) for k in ('kalmanson','supnick','demidenko')])
+    put('pyramidal19__certified_subclass_distance_upper',best)
+    _clock(tm,'pyramidal19',t)
+    t=perf_counter_ns()
+    hub=int(np.argmin(raw.sum(axis=1)))
+    leaf=np.asarray([k for k in range(n) if k!=hub])
+    xy=x[:,:2] if coords is None else coords
+    dr=xy[leaf]-xy[hub]
+    leaf=leaf[np.lexsort((leaf,np.einsum('ij,ij->i',dr,dr),np.arctan2(dr[:,1],dr[:,0])))]
+    nx=np.roll(leaf,-1)
+    g=np.full((n,n),1<<60,dtype=np.int64)
+    np.fill_diagonal(g,0)
+    g[hub,leaf]=g[leaf,hub]=raw[hub,leaf]
+    g[leaf,nx]=g[nx,leaf]=raw[leaf,nx]
+    support=(g[E]<(1<<60))
+    for k in range(n):np.minimum(g,g[:,k,None]+g[None,k,:],out=g)
+    delta=raw[hub,leaf]+raw[hub,nx]-raw[leaf,nx]
+    cut=int(np.argmin(delta))
+    route=np.r_[hub,np.roll(leaf,-cut-1)]
+    put('halin19__wheel_edge',support,selected=True)
+    put('halin19__wheel_metric_res',(raw[E]-g[E])/scale,selected=True)
+    put('halin19__wheel_metric_linfty',np.max(np.abs(raw-g))/scale)
+    put('halin19__wheel_graph_opt_tour',_tour_has(route,E,n),selected=True)
+    _clock(tm,'halin19',t)
+
+
+def _random(d,ij,put,tm):
+    t=perf_counter_ns()
+    n=len(d)
+    rng=np.random.default_rng(RFF_SEED+n)
+    centered=(d-d.mean(axis=1,keepdims=True))/np.sqrt(n)
+    R=rng.standard_normal((n,MAX_DIM))
+    Z=centered@R
+    a,b=ij
+    z=Z[a]-Z[b]
+    acc=np.cumsum(z*z,axis=1)
+    for k in CHECKPOINTS:
+        put(f'random19__d{k:02}_projected_row_distance',np.sqrt(acc[:,k-1]/k))
+    F=rng.standard_normal((n,32));phase=rng.uniform(0,2*np.pi,32)
+    phi=np.sqrt(2/32)*np.cos(centered@F+phase)
+    q=np.sum(phi[a]*phi[b],axis=1)
+    put('kernel19__row_rff_similarity',q)
+    put('kernel19__row_rff_distance',np.linalg.norm(phi[a]-phi[b],axis=1))
+    _clock(tm,'random19_kernel19',t)
+
+
+def features(c,coords=None,timings=None,edge_indices=None):
+    """label-blind finite float32 columns for selected lexicographic edge indices."""
+    raw,coords,ij,ix=_validate(c,coords,edge_indices)
+    E=ij[0][ix],ij[1][ix]
+    positive=raw[ij][raw[ij]>0]
+    scale=max(1.,float(np.median(positive))) if positive.size else 1.
+    d=raw/scale
+    out={}
+    def put(key,v,selected=False):
+        a=np.asarray(v,dtype=np.float32)
+        if not a.ndim:a=np.full(len(ix),a,np.float32)
+        elif not selected:a=a[ix]
+        if a.shape!=(len(ix),) or not np.all(np.isfinite(a)) or key in out:
+            raise ArithmeticError(f'invalid or repeated fit feature {key}')
+        out[key]=a
+    x,lm=_geometry(raw,d,ij,ix,put,timings)
+    near,adj,tree,old=_old(raw,d,coords,ij,ix,put,timings)
+    _transport(d,near,E,put,timings)
+    _topo(raw,E,put,timings)
+    _mapper_features(raw,adj,E,put,timings)
+    _line_dual(d,adj,coords,E,put,timings)
+    _steiner_cycles(raw,E,lm,put,timings)
+    _matroids(d,ij,ix,x,put,timings)
+    _new_solvable(raw,d,x,coords,ij,E,old,put,timings)
+    _random(d,ij,put,timings)
+    return out

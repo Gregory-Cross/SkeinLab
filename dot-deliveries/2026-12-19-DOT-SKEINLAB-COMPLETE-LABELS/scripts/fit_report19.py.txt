@@ -1,0 +1,28 @@
+"""Render measured timing by native instance size; no case IDs in output."""
+import json
+from pathlib import Path
+from statistics import median
+from collections import defaultdict
+import sys
+
+def render(root, method, output, pools):
+    groups=defaultdict(list); counts=defaultdict(int)
+    for pool in pools:
+        for case in sorted((root/pool).glob('*/fit-times.json')):
+            n=int(case.parent.name.rsplit('-',2)[-2])
+            counts[n]+=1
+            for name,ns in json.loads(case.read_text()).items():
+                if type(ns) is not int or ns<0: raise ValueError(name)
+                groups[(name,n)].append(ns)
+    sizes=sorted(counts)
+    lines=[method.read_text().rstrip(),'','## Measured per-fit median wall time (milliseconds)','','Cases with timings: '+', '.join(f'n={n}: {counts[n]}' for n in sizes)+'.','','Timing covers emitted columns, not every mathematical variant; computation may be skipped at a named cap. Workers share the machine. Comparisons across sizes also change family mix.','']
+    lines.append('| Fit block | '+' | '.join(map(str,sizes))+' |')
+    lines.append('|---|'+'---:|'*len(sizes))
+    for name in sorted({k[0] for k in groups}):
+        cells=[(f'{median(groups[name,n])/1e6:.2f} ({len(groups[name,n])})' if groups[name,n] else '—') for n in sizes]
+        lines.append('| `'+name+'` | '+' | '.join(cells)+' |')
+    lines+=['','Cells show median and case count. The source table above distinguishes exact subproblems, capped computations, and proxies for unrestricted fits.','']
+    output.write_text('\n'.join(lines))
+if __name__=='__main__':
+    root,method,output=map(Path,sys.argv[1:4])
+    render(root,method,output,sys.argv[4:])

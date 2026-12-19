@@ -1,0 +1,32 @@
+{
+  "dev": {
+    "exact_bound_exclusions_replayed": 2329473,
+    "fatal": 12,
+    "known_labels": 2399924,
+    "optimal": 586,
+    "optional_labels_repriced": 3026,
+    "timeout": 2
+  },
+  "family": {
+    "exact_bound_exclusions_replayed": 586784,
+    "known_labels": 599248,
+    "optimal": 60,
+    "optional_labels_repriced": 486
+  },
+  "id": {
+    "exact_bound_exclusions_replayed": 591028,
+    "fatal": 2,
+    "known_labels": 607668,
+    "optimal": 147,
+    "optional_labels_repriced": 862,
+    "timeout": 1
+  },
+  "size": {
+    "exact_bound_exclusions_replayed": 2547170,
+    "fatal": 16,
+    "known_labels": 2549273,
+    "optimal": 39,
+    "optional_labels_repriced": 82,
+    "timeout": 5
+  }
+}

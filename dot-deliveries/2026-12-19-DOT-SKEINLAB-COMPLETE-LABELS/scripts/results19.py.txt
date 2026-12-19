@@ -1,0 +1,61 @@
+from pathlib import Path
+import json
+from datetime import datetime,timezone
+import sys
+R=Path('out')
+D=Path('delivery')
+A=json.loads((R/'aggregate-final.json').read_text())
+pools=('dev','id','size','family')
+signal=[]
+def num(x, k=4):
+    return f'{x:.{k}f}' if type(x) in (int,float) else 'not defined'
+def pct(x,y):return f'{100*x/y:.2f}%' if y else 'not defined'
+for p in pools[1:]:
+    for t,z in A[p].get('scores',{}).items():
+        if z['prespecified_signal'] and t in ('exclusion','optional_vs_required'):
+            signal.append((p,t))
+primary=[p for p,t in signal if t=='exclusion']
+secondary=[p for p,t in signal if t=='optional_vs_required']
+verdict=('Narrow primary signal' if primary else 'No concealed pool met the primary hard-edge exclusion bar')
+if secondary:verdict+='; exploratory optional-versus-required signal'
+chron={k:(R/f'{k}.utc').read_text().strip() for k in ('dfs-qa-finished','seeds-revealed','heldout-features-end','heldout-eval-end')}
+runall=lambda p:A[p]['run']
+L=['# Card 0019 results','',f'**VERDICT: {verdict}. Zero unknowns was not achieved.**','',
+    '**SOURCE.** This is an outside author study, not an integration or gate result. All three distinct concealed discovery pools were evaluated with the models locked in commit `'+(R/'remote-model-freeze.ok').read_text().strip()+'`. The executed primary solver policy differed from the prospective policy (see [EXECUTION-NOTE.md](EXECUTION-NOTE.md)); the same actual policy was used for development and test pools. No concealed tokens were read before the frozen model and control choices.','',
+    '## Exact label coverage','',
+    '| Pool | Admitted | Normal reference optima | Every edge labelled | E / O / R / unknown on all originals | Unknown within cheap-open with known reference |',
+    '|---|---:|---:|---:|---|---|']
+for p in pools:
+    z=runall(p); c=z['edge']; h=z['hard']
+    L.append(f"| {p} | {z['planned']} | {z['ref_opt']} | {z['complete']} | "+" / ".join(f'{c.get(k,0):,}' for k in ('0','1','2','-1'))+f" | {h.get('-1',0):,} / {sum(h.values()):,} ({pct(h.get('-1',0),sum(h.values()))}) |")
+L+=['',
+    '**SOURCE.** Development contains 600 instances, five times the 120 development cases in 0018, not five times all 160 cases. Failures were not replaced. The full original-edge denominator makes missingness look smaller than the cheap-open denominator; holdout scores condition on resolved sampled edges. See [DATA-RESULTS.md](DATA-RESULTS.md) for every family × size cell, attempts, audit refusals and timing. E/O/R retain their exact meaning conditional on the external solver evidence. Exact independent certificate replay and equal-price tour checks are separate, in [AUDIT-AGGREGATE.json](logs/AUDIT-AGGREGATE.json).','',
+    '## Does the fit model improve ranking?','',
+    '| Test pool | Primary: exclusion ΔAP [95% interval] | Exploratory: optional vs required ΔAP [95% interval] |',
+    '|---|---|---|']
+for p in pools[1:]:
+    zz=A[p].get('scores',{})
+    def fmt(t):
+        z=zz.get(t,{}).get('fit_minus_control') or {}
+        ci=z.get('percentile_95')
+        return ('not defined' if z.get('delta') is None else num(z['delta'])+(' ['+', '.join(num(v) for v in ci)+']' if ci else ' [no interval]'))
+    L.append(f"| {p} | {fmt('exclusion')} | {fmt('optional_vs_required')} |")
+L+=['',
+    '**INFERENCE.** The criterion is +.01 instance-equal AP and a positive lower paired interval. It is a screen, not a multiple-testing-adjusted claim. Power was limited even at nominal pool sizes: at paired SD .08, the planned lifts were .0183/.0289/.0289, and actual informative graphs were fewer. No size or family generalization is licensed by a descriptive positive cell. Reporting includes all ordered comparison arms, all 16 dimensions and every fit family in [STATS.md](STATS.md); [FITS.md](FITS.md) gives numerical costs and the limits of each proxy.','',
+    '**SOURCE / INFERENCE.** The size-OOD score is particularly weak evidence: primary ranking used only 51 resolved hard sampled edges across 18 graphs, just three graphs with both classes. Optional-versus-required used four edges across four different graphs, so no graph had both classes. Equal AP there does not establish equal performance. Novel-family optional-versus-required is a promising but exploratory result on one test family; it is not a claim about excluded edges or a replicated effect.','',
+    f"**Symbolic tier.** {'Triggered by '+', '.join(p+' / '+t for p,t in signal) if signal else 'Skipped: no hard-cohort comparison met the frozen rule'}. See [SYMBOLIC.md](SYMBOLIC.md).",'',
+    '## Restricted graphs: heuristic only','',
+    '| Test pool | k=6 proved optimum preserved: fit / α / nearest / LP-ranked | Literal LP support |',
+    '|---|---|---|']
+for p in pools[1:]:
+    w=A[p].get('side',{})
+    f=lambda k: str(w[k]['preserved'])+'/'+str(w[k]['rows']) if k in w else 'not run'
+    L.append(f"| {p} | "+' · '.join(f('6/'+a) for a in ('model','alpha','nearest','lp_rank'))+f" | {f('None/lp_support')} |")
+L+=['',
+    '**SOURCE.** Full k=6/12/24 tables, risk including finite losses and infeasibility, and resource costs are in [INEXACT.md](INEXACT.md). A missing restricted optimum is not counted as a negative or assigned a gap. Same k is not the same retained-edge count.','',
+    '## Chronology and limitations','']
+for k,v in chron.items():L.append(f'- {k.replace("-"," ")}: {v}.')
+L+=['','**INFERENCE.** Do not recycle these revealed pools as an independent test. To repair the protocol, attest actual process arguments before the first real solve and use fresh pools. For larger n, improve exact labels and solver completion before increasing the representation catalogue again. Target separate power on resolved hard exclusions and optional/required classes; the useful independent unit is the graph.','',
+    'Private raw receipts and token reveals are separate from the public branch. See [PRIVATE-ARCHIVES.md](PRIVATE-ARCHIVES.md).']
+(D/'RESULTS.md').write_text('\n'.join(L)+'\n')
+if len(sys.argv)>1:print(verdict)

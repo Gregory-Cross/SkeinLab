@@ -1,0 +1,187 @@
+"""Card 0019 inexact edge-retention comparison, no optimiser feedback or refits."""
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+
+import numpy as np
+
+from label19 import exact_matrix, edges, priced, _solver_runner
+
+CUTS = (6, 12, 24)
+LP_TOLERANCE = 1e-9
+
+
+def _canon_allowed(allowed, pair):
+    if allowed is None:
+        return frozenset(pair)
+    a = np.asarray(allowed) if not isinstance(allowed, (set, frozenset)) else None
+    if a is not None and a.shape == (len(pair),) and a.dtype.kind == 'b':
+        return frozenset(e for e, keep in zip(pair, a) if keep)
+    out = frozenset(tuple(e) for e in allowed)
+    if not out <= set(pair):
+        raise ValueError('allowed support has a malformed edge')
+    return out
+
+
+def _scores(v, pair, domain, name):
+    z = np.asarray(v, dtype=float)
+    if z.shape != (len(pair),):
+        raise ValueError(name+' must align with all lexicographic edge indices')
+    if not all(np.isfinite(x) for e, x in zip(pair, z) if e in domain):
+        raise ValueError(name+' has nonfinite scores on admitted edges')
+    return dict(zip(pair, z))
+
+
+def _shortlist(domain, n, k, key):
+    row = [[] for _ in range(n)]
+    for a, b in domain:
+        row[a].append(b)
+        row[b].append(a)
+    chosen = set()
+    for a, q in enumerate(row):
+        q.sort(key=lambda b: (key((min(a, b), max(a, b))), b))
+        chosen.update((min(a, b), max(a, b)) for b in q[:k])
+    return frozenset(chosen)
+
+
+def _graph_obstruction(n, keep):
+    # Necessary for spanning Hamilton cycle on n>=4: all degrees >=2,
+    # connected underlying graph, no articulation. Independent from solver.
+    adj = [[] for _ in range(n)]
+    for a, b in keep:
+        adj[a].append(b)
+        adj[b].append(a)
+    if any(len(a) < 2 for a in adj):
+        return 'degree-below-two'
+    seen = [0]*n
+    low = [0]*n
+    clock = 0
+    cut = False
+
+    def go(a, parent):
+        nonlocal clock, cut
+        clock += 1
+        seen[a] = low[a] = clock
+        children = 0
+        for b in adj[a]:
+            if not seen[b]:
+                children += 1
+                go(b, a)
+                low[a] = min(low[a], low[b])
+                if parent >= 0 and low[b] >= seen[a]:
+                    cut = True
+            elif b != parent:
+                low[a] = min(low[a], seen[b])
+        if parent < 0 and children > 1:
+            cut = True
+
+    go(0, -1)
+    if any(x == 0 for x in seen):
+        return 'disconnected'
+    return 'articulation' if cut else None
+
+
+def _penalize(c, keep, P):
+    return tuple(tuple(x if i == j or (min(i, j), max(i, j)) in keep else P
+                       for j, x in enumerate(row)) for i,row in enumerate(c))
+
+
+def _restricted(c, ref_edges, U, keep, folder, seed, timeout, solver, executable, logs):
+    n = len(c)
+    prior = ref_edges <= keep
+    result = {'reference_tour_survives': prior, 'optimum_survives': None,
+              'status': 'unknown', 'restricted_opt': None, 'gap': None,
+              'gap_lower': None, 'method': None, 'calls': []}
+    if prior:
+        result.update(status='optimal', restricted_opt=U, gap=0, gap_lower=0,
+                      optimum_survives=True, method='verified-reference-retained')
+        return result
+    reason = _graph_obstruction(n, keep)
+    if reason is not None:
+        result.update(status='infeasible', optimum_survives=False, method=reason)
+        return result
+
+    key = sha256(repr(tuple(sorted(keep))).encode('ascii')).hexdigest()
+    M = n*max(map(max, c))+1
+    if M > 10**9//n:
+        result['method'] = 'magnitude-cap'
+        return result
+    d = _penalize(c, keep, M)
+    # Seed follows the candidate graph, not which arm produced it.
+    s = int(sha256(f'{seed}|{key}'.encode('ascii')).hexdigest()[:16],16) % (2**31-1)
+    rec = _solver_runner(solver,d,folder,s,timeout,executable,
+                         f'{key[:20]}-dominating.log.gz' if logs else None)
+    result['calls'].append({k: v for k, v in rec.items() if k != 'tour'})
+    if rec.get('status') != 'optimal':
+        result['method'] = 'dominating-unresolved'
+        return result
+    q,t = rec.get('cost'),tuple(rec['tour'])
+    if type(q) is not int or priced(d,t) != q or q < U:
+        raise ValueError('false restricted solver cost or contradicted reference optimum')
+    valid = edges(t) <= keep
+    if not valid:
+        if q < M:
+            raise ValueError('false dominating infeasibility')
+        result.update(status='infeasible', optimum_survives=False, method='dominating-penalty-proved')
+        return result
+    if q >= M or priced(c,t) != q:
+        raise ValueError('retained optimum changed cost during original repricing')
+    result.update(status='optimal', optimum_survives=(q==U), restricted_opt=q,
+                  gap=q-U, gap_lower=q-U, method='dominating-restricted-optimum')
+    return result
+
+def side_case(c, ref_tour, opt, scores, alpha, lp_x, workdir, *, executable=None,
+              seed=1900, sizes=CUTS, allowed=None, solver=None, timeout=None, keep_logs=True):
+    """Return a JSON-safe row per strategy/cutoff, aligned to lex original edges.
+
+    scores is high=keep; alpha low=keep; lp_x numerical unforced LP primal,
+    x>1e-9 defines support for this *inexact* experiment. allowed, if handed in,
+    is an already-checked shared graph, not a fairness advantage for one arm.
+    No row feeds the exact cohort's labels.
+    """
+    c = exact_matrix(c)
+    n = len(c)
+    if type(opt) is not int or priced(c, ref_tour) != opt:
+        raise ValueError('false full reference')
+    if solver is None:
+        from concorde import solve as solver
+        if executable is None:
+            raise ValueError('pinned simple-DFS solver executable is required')
+    folder = Path(workdir)
+    folder.mkdir(exist_ok=True, parents=True)
+    budget = (4 if n <= 100 else 6) if timeout is None else timeout
+    if not isinstance(budget, (int,float)) or not np.isfinite(budget) or budget <= 0:
+        raise ValueError('invalid side-study budget')
+    pair = tuple(combinations(range(n),2))
+    domain = _canon_allowed(allowed,pair)
+    prior = edges(tuple(ref_tour))
+    if not prior <= domain:
+        raise ValueError('shared checked graph omitted an optimal reference edge')
+    S = _scores(scores,pair,domain,'model scores')
+    A = _scores(alpha,pair,domain,'alpha scores')
+    X = _scores(lp_x,pair,domain,'LP primal')
+    spec = (
+        ('model', lambda e:-S[e]),
+        ('alpha', A.__getitem__),
+        ('nearest', lambda e:c[e[0]][e[1]]),
+        ('lp_rank', lambda e:(-int(X[e]>LP_TOLERANCE),-X[e],A[e])),
+    )
+    chosen = []
+    if len(set(sizes)) != len(sizes) or any(type(k) is not int or k <= 0 for k in sizes):
+        raise ValueError('cutoffs must be distinct positive integers')
+    for k in sizes:
+        for role,key in spec:
+            chosen.append((role,k,_shortlist(domain,n,k,key)))
+    chosen.append(('lp_support',None,frozenset(e for e in domain if X[e]>LP_TOLERANCE)))
+    cache={}
+    rows=[]
+    for role,k,keep in chosen:
+        if keep in cache:
+            ans,from_role,from_k = cache[keep]
+            ans = ans | {'reused_from':[from_role,from_k]}
+        else:
+            ans = _restricted(c,prior,opt,keep,folder,seed,budget,solver,executable,keep_logs)
+            cache[keep] = (ans,role,k)
+        rows.append({'strategy':role,'k':k,'edges_kept':len(keep),'eligible_edges':len(domain),
+                     'shared_screen':allowed is not None,'full_opt':opt,'max_seconds':budget,**ans})
+    return rows

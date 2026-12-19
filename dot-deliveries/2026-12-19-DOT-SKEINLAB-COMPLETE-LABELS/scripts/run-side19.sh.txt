@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+src="$PWD/card0019-study"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export TMPDIR=$src/temp SIDE_WORKERS=2
+ulimit -v 3145728
+test -s out/remote-model-freeze.ok
+if [[ ! -x solver-build/side19-dfs ]]; then
+    cat >solver-build/side19-dfs <<'WRAPPER'
+#!/bin/sh
+exec "$(dirname -- "$0")/source/concorde/TSP/concorde" -d -y -U "$@"
+WRAPPER
+    chmod 700 solver-build/side19-dfs
+fi
+pids=()
+for p in id size family; do
+ (
+  for i in {1..400}; do
+    [[ -s "$src/$p/all-labels-complete" ]] && break
+    sleep 3
+  done
+  test -s "$src/$p/all-labels-complete"
+  python3 -B side_driver19.py "$p" >"out/side-$p.log" 2>&1
+  date -u +%FT%TZ >"out/side-$p-end.utc"
+ ) &
+ pids+=("$!")
+done
+rc=0
+for i in "${pids[@]}"; do wait "$i" || rc=1; done
+exit "$rc"

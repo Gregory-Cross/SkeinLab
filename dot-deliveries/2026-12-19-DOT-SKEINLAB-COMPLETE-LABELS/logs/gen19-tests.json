@@ -1,0 +1,113 @@
+{
+  "status": "PASS",
+  "fixtures": [
+    {
+      "family": "uniform",
+      "n": 8,
+      "max_c": 2578,
+      "generation_ns": 11300254
+    },
+    {
+      "family": "uniform",
+      "n": 50,
+      "max_c": 3562,
+      "generation_ns": 924799
+    },
+    {
+      "family": "uniform",
+      "n": 400,
+      "max_c": 3811,
+      "generation_ns": 40628754
+    },
+    {
+      "family": "clustered",
+      "n": 8,
+      "max_c": 1598,
+      "generation_ns": 515149
+    },
+    {
+      "family": "clustered",
+      "n": 50,
+      "max_c": 1813,
+      "generation_ns": 997799
+    },
+    {
+      "family": "clustered",
+      "n": 400,
+      "max_c": 1257,
+      "generation_ns": 40636500
+    },
+    {
+      "family": "drill",
+      "n": 8,
+      "max_c": 1614,
+      "generation_ns": 993663
+    },
+    {
+      "family": "drill",
+      "n": 50,
+      "max_c": 1992,
+      "generation_ns": 337711
+    },
+    {
+      "family": "drill",
+      "n": 400,
+      "max_c": 3224,
+      "generation_ns": 3999170
+    },
+    {
+      "family": "road",
+      "n": 8,
+      "max_c": 87,
+      "generation_ns": 490132
+    },
+    {
+      "family": "road",
+      "n": 50,
+      "max_c": 183,
+      "generation_ns": 2934759
+    },
+    {
+      "family": "road",
+      "n": 400,
+      "max_c": 644,
+      "generation_ns": 182462511
+    },
+    {
+      "family": "torus",
+      "n": 8,
+      "max_c": 3422,
+      "generation_ns": 484213
+    },
+    {
+      "family": "torus",
+      "n": 50,
+      "max_c": 3742,
+      "generation_ns": 1132148
+    },
+    {
+      "family": "torus",
+      "n": 400,
+      "max_c": 3807,
+      "generation_ns": 36102692
+    },
+    {
+      "family": "spokes",
+      "n": 8,
+      "max_c": 40,
+      "generation_ns": 648951
+    },
+    {
+      "family": "spokes",
+      "n": 50,
+      "max_c": 163,
+      "generation_ns": 3216176
+    },
+    {
+      "family": "spokes",
+      "n": 400,
+      "max_c": 835,
+      "generation_ns": 141086842
+    }
+  ]
+}

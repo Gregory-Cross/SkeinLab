@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+src="$PWD/card0019-study"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+test -s out/heldout-eval-end.utc
+for p in id size family; do test -s "out/side-$p-end.utc"; test -s "out/replay-$p.json"; done
+test -s delivery/SYMBOLIC.md
+python3 -B aggregate19.py >out/aggregate-final.json
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+P=Path('out')
+a=json.loads((P/'aggregate-final.json').read_text())
+want={'dev':600,'id':150,'size':60,'family':60}
+q={}
+for p,n in want.items():
+    z=a[p]['run']
+    assert z['planned']==z['recorded']==n,z
+    if p!='dev':
+        assert len(a[p]['side'])==13 and all(v['rows']==z['ref_opt'] for v in a[p]['side'].values())
+        assert set(a[p]['scores'])=={'exclusion','optional_vs_required','proof_difficulty'}
+    v=json.loads((P/('dev-replay.json' if p=='dev' else f'replay-{p}.json')).read_text())[p]
+    assert v['optimal']==z['ref_opt']
+    assert v['known_labels']==sum(z['edge'].get(x,0) for x in ('0','1','2'))
+    q[p]=v
+Path('delivery/logs/AUDIT-AGGREGATE.json').write_text(json.dumps(q,sort_keys=True,indent=2)+'\n')
+Path('delivery/logs/RUN-COUNTS.json').write_text(json.dumps({p:a[p]['run'] for p in want},sort_keys=True,indent=2)+'\n')
+PY
+python3 -B report19.py --base "$src" --metrics out --output out/final-tables --pools dev id size family
+cp out/final-tables/DATA-RESULTS.md delivery/DATA-RESULTS.md
+cp out/final-tables/MODEL-RESULTS.md delivery/STATS.md
+cp out/final-tables/SIDE-RESULTS.md delivery/INEXACT.md
+python3 -B fit_report19.py "$src" FITS19-METHOD.md delivery/FITS.md dev id size family
+python3 -B results19.py emit

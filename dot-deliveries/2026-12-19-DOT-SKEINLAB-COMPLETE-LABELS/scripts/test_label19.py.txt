@@ -1,0 +1,161 @@
+"""Synthetic controls only: no study data, branch, or hidden seeds."""
+from itertools import combinations, permutations
+from pathlib import Path
+import random
+from tempfile import TemporaryDirectory
+import unittest
+
+import numpy as np
+from bounds18_check import D, matrix, signature, tour_price, tree_values, verify
+import label19 as L
+
+
+def exhaustive(c, workdir=None, seed=None, timeout=None, *, executable=None):
+    paths = ((0,)+p for p in permutations(range(1,len(c))) if p[0] < p[-1])
+    w,t = min((sum(c[a][b] for a,b in zip(q,q[1:]+q[:1])),q) for q in paths)
+    return {'status':'optimal','tour':t,'cost':w,'seconds':0.0}
+
+
+def neutral_analyzer(c,tour,target_budget=0):
+    n=len(c)
+    m=n*(n-1)//2
+    return {'features':{},'alpha':np.zeros(m),'receipts':{'alpha':0},
+            'cheap':np.zeros(m,dtype=bool),'closed':np.zeros(m,dtype=bool)}
+
+
+def neutral_verifier(c,tour,receipts):
+    n=len(c)
+    m=n*(n-1)//2
+    return {'cheap':np.zeros(m,dtype=bool),'closed':np.zeros(m,dtype=bool),
+            'rungs':['unknown']*m,'cheap_bound':np.zeros(m,dtype=np.int64)}
+
+
+def circle(n, chord=2):
+    return tuple(tuple(0 if u==v else 1 if (u-v)%n in (1,n-1) else chord
+                       for v in range(n)) for u in range(n))
+
+
+def truth(c):
+    n=len(c)
+    ts=list((0,)+p for p in permutations(range(1,n)) if p[0]<p[-1])
+    W=[sum(c[a][b] for a,b in zip(t,t[1:]+t[:1])) for t in ts]
+    U=min(W)
+    W0=[set(tuple(sorted((a,b))) for a,b in zip(t,t[1:]+t[:1])) for t,w in zip(ts,W) if w==U]
+    F=set.union(*W0)
+    R=set.intersection(*W0)
+    E=tuple(combinations(range(n),2))
+    return U, tuple(L.REQUIRED if e in R else L.OPTIONAL if e in F else L.EXCLUDED for e in E)
+
+
+class LabelTest(unittest.TestCase):
+    def test_repeated_city_f1(self):
+        c=circle(4,chord=7)
+        with self.assertRaises(ValueError):
+            L.priced(c,(0,1,0,1))
+        with self.assertRaises(ValueError):
+            tour_price(matrix(c),(0,1,0,1))
+
+    def test_continuation_min_not_max_f1(self):
+        c=circle(4,chord=7)
+        U,_=truth(c)
+        T=(0,1)
+        forced_scores=[sum(c[a][b] for a,b in zip(t,t[1:]+t[:1]))
+                       for p in permutations((1,2,3)) for t in [(0,)+p] if T in L.edges(t)]
+        self.assertEqual(U,4)
+        self.assertGreater(max(forced_scores),U)
+        self.assertEqual(L.independent_dp(c,T,True),U)
+        self.assertEqual(L.independent_dp(c,T,False),16)
+
+    def test_exact_gadget_threshold_and_labels(self):
+        g=random.Random(7241)
+        examples=[circle(4,chord=9),circle(5)]
+        for n in (5,6,7):
+            for _ in range(4):
+                A=[[0]*n for i in range(n)]
+                for a,b in combinations(range(n),2):
+                    A[a][b]=A[b][a]=g.randrange(5)
+                examples.append(tuple(map(tuple,A)))
+        for c in examples:
+            U,y=truth(c)
+            E=tuple(combinations(range(len(c)),2))
+            self.assertIn(U, range(30))
+            for e,j in zip(E,y):
+                if c[e[0]][e[1]] > U:
+                    self.assertEqual(j,L.EXCLUDED)
+                    continue
+                for pres in (False,True):
+                    d=L.penalized_matrix(c,e,pres,U+1)
+                    a=exhaustive(d)
+                    ok=(a['cost']==U)
+                    true= j!=L.EXCLUDED if pres else j!=L.REQUIRED
+                    self.assertEqual(ok,true)
+                    if ok:
+                        t=L.recover_threshold_tour(c,c,e,pres,a['tour'],U)
+                        self.assertEqual(L.priced(c,t),U)
+                        self.assertEqual(e in L.edges(t),pres)
+            with TemporaryDirectory() as p:
+                a=L.label_matrix(c,p,max_calls=200,total_seconds=5, solver=exhaustive,
+                      analyzer=neutral_analyzer,verifier=neutral_verifier,keep_logs=False,
+                      audit_nodes=5000,boxed_forbid=False)
+                self.assertEqual(a['opt'],U)
+                self.assertEqual(tuple(a['y']),y)
+                self.assertEqual(a['stats']['unknown'],0)
+                self.assertTrue(all(b['status'] not in ('yes','unresolved') for b in a['audit']))
+
+    def test_independent_bnb_matches_threshold_oracle(self):
+        for c in (circle(4),circle(5,chord=9),tuple(tuple(bool(a!=b)*2 for a in range(6)) for b in range(6))):
+            U,y=truth(c)
+            E=tuple(combinations(range(len(c)),2))
+            for e,j in zip(E,y):
+                for pres in (False,True):
+                    s=L.independent_bnb(c,set(E),e,pres,U,node_limit=20000,time_limit=3)
+                    self.assertEqual(s['status'],'yes' if (j!=L.EXCLUDED if pres else j!=L.REQUIRED) else 'no')
+                    if s['status']=='yes':
+                        self.assertEqual(L.priced(c,s['tour']),U)
+                        self.assertEqual(e in L.edges(s['tour']),pres)
+
+    def test_signed_box_forbid_required(self):
+        n=4
+        A=list(map(list,circle(n)))
+        A[0][1]=A[1][0]=0
+        c=tuple(map(tuple,A))
+        def analyze(C,tour,target_budget=0):
+            r={'version':1,'D':D,'matrix':signature(matrix(C)),'tour':list(tour),
+               'lp':{'pi':[D//2]*4,'rows':[],'mu':[]},'p':[0]*n,'forced':[]}
+            z=verify(C,tour,r)
+            return {'features':{},'alpha':z['alpha_exact'],'receipts':r,
+                    'cheap':z['cheap'],'closed':z['closed']}
+        with TemporaryDirectory() as p:
+            a=L.label_matrix(c,p,solver=exhaustive,analyzer=analyze,verifier=verify,
+                  max_calls=0,proof_propagation=False,boxed_forbid=True)
+        self.assertEqual(a['opt'],3)
+        self.assertEqual(int(a['y'][0]),L.REQUIRED)
+        self.assertIn((0,('box-forbid',D*4,D)),a['support'])
+
+    def test_extended_domain_exact_original_cost_tree(self):
+        c=np.ones((400,400),dtype=np.int64)
+        np.fill_diagonal(c,0)
+        c=matrix(c)
+        v,a=tree_values(c,[0]*400)
+        self.assertEqual(v,400*D)
+        self.assertTrue(np.all(a==0))
+        with self.assertRaises(ValueError):
+            matrix(np.zeros((401,401),dtype=np.int64))
+
+    def test_query_timeout_is_unknown(self):
+        c=circle(4,chord=2)
+        def timeout_after_first(d,*a,**kw):
+            if len(d)==4 and d==c: return exhaustive(d)
+            return {'status':'timeout','cost':None,'tour':None}
+        with TemporaryDirectory() as p:
+            a=L.label_matrix(c,p,solver=timeout_after_first,analyzer=neutral_analyzer,
+                   verifier=neutral_verifier,keep_logs=False,max_calls=2,boxed_forbid=False)
+            self.assertEqual(a['stats']['unknown'],6)
+            self.assertEqual(a['stats']['solver_queries'],2)
+            self.assertEqual(a['stats']['timeout'],2)
+            self.assertEqual(a['stats']['forbid_queries'],1)
+            self.assertEqual(a['stats']['force_queries'],1)
+
+
+if __name__=='__main__':
+    unittest.main()

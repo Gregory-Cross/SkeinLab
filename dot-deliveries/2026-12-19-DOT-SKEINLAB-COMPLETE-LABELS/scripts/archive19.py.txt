@@ -1,0 +1,99 @@
+"""Private-only task archive; never stage members in GitHub."""
+from io import BytesIO
+from pathlib import Path
+from hashlib import sha256
+import gzip
+import re
+import json
+from zipfile import ZipFile,ZIP_DEFLATED,ZipInfo
+import numpy as np
+from run19 import BASE,ROOT
+
+LIMIT=16*1024*1024
+DEST=BASE.parent/'card0019-private-receipts'
+DEST.mkdir(exist_ok=True)
+
+def existing_members():
+    for mode in ('dev','id','size','family','rule-adverse'):
+        b=BASE/mode
+        if not b.exists():continue
+        for name in ('plan.json','duplicates.json','side.jsonl'):
+            p=b/name
+            if p.is_file():yield mode+'/'+name,p.read_bytes()
+        for p in sorted(b.glob('*/labels-complete.json')):
+            d=p.parent
+            key=mode+'/'+d.name+'/'
+            yield key+'labels-complete.json',p.read_bytes()
+            q=d/'certificates.json.gz'
+            if q.is_file():yield key+q.name,q.read_bytes()
+            v=d/'labels.npz'
+            if v.is_file():
+                o=BytesIO()
+                with np.load(v,allow_pickle=False) as a:
+                    np.savez_compressed(o,y=a['y'],hard=a['hard'])
+                yield key+'pointed-labels.npz',o.getvalue()
+            for rel in ('solver','side-19'):
+                for w in sorted((d/rel).rglob('*.log.gz')):
+                    yield key+str(w.relative_to(d)),w.read_bytes()
+    for q in sorted((ROOT/'out').glob('*.log')):
+        yield 'runs/'+q.name,q.read_bytes()
+    for q in sorted((ROOT/'out').glob('*.json')):
+        if q.name in ('aggregate-progress.json','archive19-result.json'):continue
+        yield 'runs/'+q.name,q.read_bytes()
+    for leaf in ('model.commit','rule-freeze.commit','remote-model-freeze.ok','dfs-qa-finished.utc','seeds-revealed.utc','heldout-features-end.utc','heldout-eval-end.utc'):
+        p=ROOT/'out'/leaf
+        if p.is_file():yield 'chronology/'+leaf,p.read_bytes()
+    for mode in ('id','size','family'):
+        p=ROOT/f'hold-{mode}.private'
+        if (ROOT/'out'/'seeds-revealed.utc').is_file():
+            yield f'seed/{mode}-seed-reveal.txt',p.read_bytes()
+    for n in ('DATA.md','LABELS.md','POWER.md','MODEL-FREEZE.json','SEED-COMMITMENTS.txt'):
+        p=ROOT/'delivery'/n
+        if p.is_file():yield 'protocol/'+n,p.read_bytes()
+
+def redact(name,data):
+    """Preserve numerical evidence, normalize host-only path prefixes."""
+    if not name.endswith(('.json','.jsonl','.log','.log.gz')):return data
+    zipped=name.endswith('.log.gz')
+    v=gzip.decompress(data) if zipped else data
+    # Internal analysis and case directories are transport-neutral in the archive.
+    w=v.replace(str(ROOT).encode(),b'<AUTHOR-SOURCE>').replace(str(BASE.parent).encode(),b'<AUTHOR-OUTPUT>')
+    w=re.sub(rb'/opt/codex/[^\s"\']+',b'<AUTHOR-TOOLCHAIN>',w)
+    return (gzip.compress(w,mtime=0) if zipped else w) if w!=v else data
+
+def add(z,name,data):
+    i=ZipInfo(name)
+    i.date_time=(1980,1,1,0,0,0)
+    z.writestr(i,data,compress_type=ZIP_DEFLATED,compresslevel=4)
+
+def pack():
+    parts=[]; z=None; idx={}; current_size=0
+    def finish():
+        if z is None:return
+        add(z,'PRIVATE-OUTPUT-BINDINGS.json',(json.dumps(idx,sort_keys=True,separators=(',',':'))+'\n').encode())
+        z.close()
+        a=parts[-1]
+        with ZipFile(a) as x:
+            assert x.testzip() is None and set(x.namelist())==set(idx)|{'PRIVATE-OUTPUT-BINDINGS.json'}
+            for name,v in idx.items():
+                y=x.read(name)
+                assert sha256(y).hexdigest()==v['sha256'] and len(y)==v['bytes']
+        assert a.stat().st_size<20*1024*1024
+    for name,data in existing_members():
+        data=redact(name,data)
+        estimate=len(data)+len(name)*2+200
+        assert estimate<LIMIT
+        if z is None or current_size+estimate>LIMIT:
+            finish()
+            idx={};current_size=0
+            a=DEST/f'SkeinLab-0019-private-{len(parts)+1:02}.zip'
+            z=ZipFile(a,'x',compression=ZIP_DEFLATED)
+            parts.append(a)
+        add(z,name,data)
+        idx[name]={'sha256':sha256(data).hexdigest(),'bytes':len(data)}
+        current_size+=estimate
+    finish()
+    P=[{'name':p.name,'sha256':sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in parts]
+    (DEST/'archive-index.json').write_text(json.dumps(P,indent=2)+'\n')
+    print(json.dumps(P))
+if __name__=='__main__':pack()

@@ -1,0 +1,431 @@
+"""Outside-only exact-optimum membership protocol for card 0019.
+
+Numerical bounds propose; bounds18_check on original costs decides cheap
+exclusions. A normally terminated Concorde optimum gives the threshold
+decision for guarded force/forbid. These receipts are not Concorde proofs
+independently replayed at every branch node.
+"""
+from collections import Counter
+from functools import lru_cache
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+import gzip
+import json
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+import numpy as np
+
+
+UNKNOWN, EXCLUDED, OPTIONAL, REQUIRED = -1, 0, 1, 2
+
+
+def exact_matrix(c):
+    n = len(c)
+    if not 4 <= n <= 400 or any(len(r) != n for r in c):
+        raise ValueError('square matrix size 4 through 400 required')
+    def integer(x):
+        if isinstance(x, (bool, np.bool_)) or not isinstance(x, (int, np.integer)):
+            raise ValueError('integer costs only')
+        return int(x)
+    a = tuple(tuple(integer(x) for x in r) for r in c)
+    if any(a[i][i] != 0 or any(not 0 <= a[i][j] == a[j][i] for j in range(i)) for i in range(n)):
+        raise ValueError('original square symmetric nonnegative cost matrix required')
+    return a
+
+
+def priced(c, tour):
+    """Refuse tuple-shaped non-Hamiltonian walks, including length-n aliases (F1)."""
+    n = len(c)
+    a = tuple(tour)
+    if len(a) != n or any(type(x) is not int for x in a) or tuple(sorted(a)) != tuple(range(n)):
+        raise ValueError('tour is not a permutation')
+    return sum(c[x][y] for x, y in zip(a, a[1:] + a[:1]))
+
+
+def edges(tour):
+    return frozenset((min(a, b), max(a, b)) for a, b in zip(tour, tour[1:] + tour[:1]))
+
+
+def independent_dp(c, target, present, cap=14):
+    """Small independent exact conditioned optimum, with no Concorde import.
+
+    Uses a two-state recurrence tracking whether the target has been seen.
+    Infeasible = None. This is the second SkeinRev F1 control: a maximum
+    over continuations cannot be accepted in place of a minimum.
+    """
+    c = exact_matrix(c)
+    n = len(c)
+    if n > cap:
+        raise ValueError('small DP cap')
+    s = 0
+    full = (1 << n) - 1
+    e = tuple(target)
+    def same(a, b):
+        return (min(a, b), max(a, b)) == e
+
+    @lru_cache(None)
+    def cost(v, pending, seen):
+        if pending == 0:
+            return c[v][s] if (seen or same(v, s)) == present else None
+        values = []
+        for w in range(1, n):
+            if pending >> w & 1:
+                nxt = cost(w, pending ^ (1 << w), seen or same(v, w))
+                if nxt is not None:
+                    values.append(c[v][w] + nxt)
+        return min(values) if values else None
+
+    ans = cost(s, full ^ 1, False)
+    cost.cache_clear()
+    return ans
+
+
+def independent_bnb(c, allowed, target, present, U, node_limit=1000, time_limit=.15):
+    """Independent decision attempt in a verifier-backed reduced graph.
+
+    Each route prefix leaves an open path. Its fixed cost plus one-half
+    the sum of residual incident degree minima is an admissible lower
+    bound; exhausted search certifies no <=U path, but caps are unresolved.
+    Either orientation of an undirected tour containing target can be
+    rotated to start with target in the chosen direction.
+    """
+    n = len(c)
+    s, t = target
+    adjacency = [[] for _ in range(n)]
+    for a, b in allowed:
+        if present or (a, b) != target:
+            adjacency[a].append((c[a][b], b)); adjacency[b].append((c[a][b], a))
+    adjacency = [tuple(sorted(r)) for r in adjacency]
+    if present and target not in allowed:
+        return {'status':'no','nodes':0}
+    if not present:
+        s = min(range(n), key=lambda u: (len(adjacency[u]), u))
+        t = s
+    rem = ((1 << n) - 1) ^ ((1 << s) | (1 << t))
+    steps = 0
+    t0 = perf_counter()
+
+    def go(v, pending, path, spent):
+        nonlocal steps
+        steps += 1
+        if steps > node_limit or perf_counter() - t0 >= time_limit:
+            raise TimeoutError
+        if not pending:
+            if any(w == s for _, w in adjacency[v]) and spent + c[v][s] <= U:
+                return path
+            return None
+        open_mask = pending | (1 << s) | (1 << v)
+        need = 2 * spent
+        for j in range(n):
+            if not open_mask >> j & 1:
+                continue
+            degree = 1 if s != v and j in (s, v) else 2
+            found = 0
+            for wcost, w in adjacency[j]:
+                if open_mask >> w & 1 and not (s != v and (j, w) in ((s, v), (v, s))):
+                    need += wcost
+                    found += 1
+                    if found == degree:
+                        break
+            if found != degree or need > 2 * U:
+                return None
+        for wc, w in adjacency[v]:
+            if pending >> w & 1 and spent + wc <= U:
+                res = go(w, pending ^ (1 << w), path + (w,), spent + wc)
+                if res is not None:
+                    return res
+        return None
+    try:
+        ans = go(t, rem, (s, t) if present else (s,), c[s][t] if present else 0)
+        return {'status':'yes' if ans is not None else 'no','nodes':steps,'tour':ans}
+    except TimeoutError:
+        return {'status':'unresolved','nodes':steps}
+
+
+def penalized_matrix(reduced, target, present, P):
+    r = tuple(tuple(row) for row in reduced)
+    n = len(r)
+    u, v = target
+    if not 0 <= u < v < n or P < 1 or r[u][v] == P:
+        raise ValueError('invalid or already removed target')
+    if present:
+        incident = tuple(r[u][v] if i == u else 0 if i == v else P for i in range(n))
+        return tuple(r[i] + (incident[i],) for i in range(n)) + (incident + (0,),)
+    return tuple(tuple(P if (i, j) in ((u, v), (v, u)) else x for j, x in enumerate(row))
+                 if i in (u, v) else row for i, row in enumerate(r))
+
+
+def recover_threshold_tour(original, reduced, target, present, solution, U):
+    """Verify a yes answer in the original untransformed instance."""
+    n = len(original)
+    P = U + 1
+    transformed = penalized_matrix(reduced, target, present, P)
+    solver_tour = tuple(solution)
+    if priced(transformed, solver_tour) != U:
+        raise ValueError('false threshold witness')
+    if present:
+        pos = solver_tour.index(n)
+        pred, succ = solver_tour[pos - 1], solver_tour[(pos + 1) % (n + 1)]
+        if tuple(sorted((pred, succ))) != tuple(target):
+            raise ValueError('portal did not subdivide the forced edge')
+        tour = tuple(v for v in solver_tour if v != n)
+    else:
+        tour = solver_tour
+    if priced(original, tour) != U or (target in edges(tour)) != present:
+        raise ValueError('threshold witness does not recover original constrained tour')
+    if any(reduced[u][v] == P for u, v in edges(tour)):
+        raise ValueError('threshold witness used an excluded original edge')
+    return tour
+
+
+def _hash(s):
+    return sha256(s.encode('utf-8')).hexdigest()
+
+
+def _solver_runner(implementation, c, folder, seed, timeout, executable, keep_log):
+    # Full transcripts are preserved in gz rather than copying each transformed
+    # matrix or every Concorde scratch file into the private receipts.
+    with TemporaryDirectory(prefix='solver-', dir=folder) as t:
+        args = {'seed':seed,'timeout':timeout}
+        if executable is not None:
+            args['executable'] = executable
+        s = implementation(c, Path(t) / 'run', **args)
+        log_path = s.get('log')
+        log = (Path(log_path).read_bytes() if log_path and Path(log_path).is_file() else b'')
+        out = {k:v for k,v in s.items() if k != 'log'}
+        out['log_sha256'] = sha256(log).hexdigest()
+        if b'FATAL ERROR' in log and out.get('status') != 'optimal':
+            out['status'] = 'fatal'
+        if keep_log and log:
+            filename = str(keep_log)
+            with gzip.open(folder / filename, 'wb', compresslevel=3) as fp:
+                fp.write(log)
+            out['log_file'] = filename
+        return out
+
+
+def budget_for(n):
+    rows = ((50,80,7),(75,96,10),(100,128,12),(150,160,15),(200,192,18),(400,224,22))
+    for cutoff, calls, wall in rows:
+        if n <= cutoff:
+            return calls, wall, 15 if n <= 150 else 22
+    raise ValueError('outside budget grid')
+
+
+def label_matrix(c, workdir, *, seed=1900, max_calls=None, query_timeout=2.5,
+                 total_seconds=None, full_timeout=None, target_budget=4,
+                 audit_samples=1, audit_nodes=1000, proof_propagation=True, boxed_forbid=True,
+                 executable=None, solver=None, analyzer=None, verifier=None,
+                 keep_logs=True, use_full=True, precomputed=None):
+    """Return all edge classes, original anchor, numeric features and receipts.
+
+    query order: alternate lex forbids and descending cheap-bound forces
+    (edge tie-break; first forbid); each
+    attempts a different remaining unresolved edge, skipping nodes whose
+    status became known. Ref tour proves use for all its edges without a
+    second force query. For each outside-ref edge, that tour proves avoid.
+    Conservative solver timeouts/failures expose unknowns.
+    """
+    c = exact_matrix(c)
+    n = len(c)
+    cap, wall, ftime = budget_for(n)
+    if max_calls is None: max_calls = cap
+    if total_seconds is None: total_seconds = wall
+    if full_timeout is None: full_timeout = ftime
+    pair = tuple(combinations(range(n), 2))
+    m = len(pair)
+    index = {e:i for i,e in enumerate(pair)}
+    workdir = Path(workdir); workdir.mkdir(exist_ok=True, parents=True)
+    if solver is None:
+        from concorde import solve as solver
+        if executable is None:
+            raise ValueError('pinned solver executable required')
+    if analyzer is None:
+        from bounds18 import analyze as analyzer
+    if verifier is None:
+        from bounds18_check import verify as verifier
+
+    started = perf_counter()
+    s = (_solver_runner(solver, c, workdir, (seed % (2**31-1)), full_timeout, executable,
+                        'reference.log.gz' if keep_logs else None)
+         if precomputed is None else precomputed)
+    y = np.full(m, UNKNOWN, dtype=np.int8)
+    # Inputs of benchmark sizes must not silently become smaller sample sizes.
+    if s.get('status') != 'optimal':
+        return {'status':s.get('status','error'),'y':y,'opt':None,'reference_tour':None,
+                'cheap':np.zeros(m,dtype=bool),'closed':np.zeros(m,dtype=bool),'reference':s,
+                'stats':{'instances_unlabelled':1,'solver_queries':0,'exact_labels':0,'unknown':m,
+                         'query_s':0.0,'total_s':perf_counter()-started},
+                'records':[], 'features':{}, 'alpha':np.zeros(m), 'receipts':None, 'audit':[]}
+    ref = tuple(s['tour'])
+    U = s['cost']
+    if type(U) is not int or priced(c,ref) != U:
+        raise ValueError('reference tour has false cost or is not a permutation')
+    T = edges(ref)
+    s_time = perf_counter()
+    p = analyzer(c, ref, target_budget=target_budget)
+    v = verifier(c, ref, p['receipts'])
+    masks = {k:np.asarray(v[k],dtype=bool) for k in ('cheap','closed')}
+    if any(x.shape != (m,) for x in masks.values()) or not np.all(~masks['cheap'] | masks['closed']):
+        raise ValueError('invalid bound result')
+    if any(masks['closed'][index[e]] for e in T):
+        raise ValueError('verified bounds exclude the reference optimum')
+    if any(not np.array_equal(masks[key],p[key]) for key in masks):
+        raise ValueError('proposer/independent verifier disagree')
+    checked = set(pair[i] for i in np.flatnonzero(masks['closed']))
+    audit_allowed = frozenset(set(pair) - checked)    # prior proof only
+    evidence = []
+    alts = []
+    P = U + 1
+    reduced = [list(row) for row in c]
+    live = [set(range(n)) - {u} for u in range(n)]
+    required = [set() for _ in range(n)]
+    support = []
+
+    def assign(e, lab, source):
+        i = index[e]
+        was = int(y[i])
+        if was == lab:
+            return False
+        if was != UNKNOWN:
+            raise ValueError('contradictory exact labels on one immutable matrix')
+        if (lab == EXCLUDED and e in T) or (lab == REQUIRED and e not in T):
+            raise ValueError('label contradicts optimal reference witness')
+        y[i] = lab
+        support.append((i, source))
+        a,b = e
+        if lab == EXCLUDED:
+            live[a].remove(b); live[b].remove(a)
+            reduced[a][b] = reduced[b][a] = P
+        elif lab == REQUIRED:
+            required[a].add(b); required[b].add(a)
+        return True
+
+    def propagate():
+        if not proof_propagation:
+            return
+        changed = True
+        while changed:
+            changed = False
+            for u in range(n):
+                if len(live[u]) < 2 or len(required[u]) > 2:
+                    raise ValueError('reference-dependent proof cannot force a non-tour')
+                if len(live[u]) == 2:
+                    for w in sorted(live[u]):
+                        changed |= assign((min(u,w),max(u,w)), REQUIRED, ('only-two-live',u))
+                if len(required[u]) == 2:
+                    for w in sorted(live[u]-required[u]):
+                        changed |= assign((min(u,w),max(u,w)), EXCLUDED, ('two-required',u))
+
+    for e in sorted(checked):
+        assign(e,EXCLUDED,('checker',str(v['rungs'][index[e]])))
+    for e in pair:
+        if c[e[0]][e[1]] > U:
+            assign(e,EXCLUDED,('single-cost-above-opt',))
+    if boxed_forbid:
+        from bounds18_check import D, dual_values
+        lb, rc, _ = dual_values(np.asarray(c,dtype=np.int64),p['receipts']['lp'])
+        for e in sorted(T):
+            j = index[e]
+            forb = lb - min(0,int(rc[j]))
+            if forb > D*U:
+                assign(e,REQUIRED,('box-forbid',forb,D))
+    propagate()
+    initial = Counter(map(int,y))
+    s_time = perf_counter() - s_time
+    stat = Counter()
+    query_started = perf_counter()
+
+    # Queue order is fixed: forbidden reference edges lexicographically;
+    # forced outside edges by descending independently checked cheap bound.
+    LB = v.get('cheap_bound')
+    if LB is None or len(LB) != m:
+        raise ValueError('missing checked cheap bound priorities')
+    groups = (sorted(T),sorted(set(pair)-T,key=lambda e:(-int(LB[index[e]]),e)))
+    ixs = [iter(g) for g in groups]
+    mode = 0
+    retired = [False, False]
+    while use_full and stat['solver_queries'] < max_calls and not all(retired):
+        left = total_seconds - (perf_counter() - query_started)
+        if left <= .02:
+            stat['time_cap'] = 1
+            break
+        present = bool(mode)
+        e = next((x for x in ixs[mode] if y[index[x]] == UNKNOWN), None)
+        if e is None:
+            retired[mode] = True
+            mode ^= 1
+            continue
+        j = index[e]
+        d = penalized_matrix(reduced,e,present,P)
+        if max(max(row) for row in d) > 1_000_000_000 // len(d):
+            stat['magnitude_cap'] += 1
+            mode ^= 1
+            continue
+        k = stat['solver_queries']
+        sol = _solver_runner(solver, d, workdir,
+           int(_hash(f'solver-query|{seed}|{present}|{e}'),16) % (2**31-1),
+           min(query_timeout,left), executable, f'query-{k:04}.log.gz' if keep_logs else None)
+        result = {'edge':list(e),'present':present,
+                  'transformed_sha256':sha256(np.asarray(d,dtype='<i8').tobytes()).hexdigest(),
+                  'classified_before_query':len(support),**sol,'penalty':P}
+        evidence.append(result)
+        stat['solver_queries'] += 1
+        stat['force_queries' if present else 'forbid_queries'] += 1
+        stat[str(sol.get('status','error'))] += 1
+        if sol.get('status') == 'optimal':
+            q = sol['cost']
+            if type(q) is not int or priced(d,tuple(sol['tour'])) != q or q < U:
+                raise ValueError('false penalized receipt or contradicted reference optimum')
+            if q > U:
+                assign(e,EXCLUDED if present else REQUIRED,('constrained-lower',k))
+            else:
+                alt = recover_threshold_tour(c,reduced,e,present,sol['tour'],U)
+                G = edges(alt)
+                ia = len(alts); alts.append(alt)
+                for f in sorted(T ^ G):
+                    assign(f,OPTIONAL,('pair-of-optima',ia))
+            propagate()
+        mode ^= 1
+    if stat['solver_queries'] >= max_calls and np.any(y == UNKNOWN):
+        stat['call_cap'] = 1
+
+    query_s = perf_counter() - query_started
+    audit_started = perf_counter()
+
+    # Audit deliberately uses only original checked exclusions, never later
+    # derived labels/eliminations. No closed receipt from this audit is fed back.
+    audit = []
+    for lab in (EXCLUDED, OPTIONAL, REQUIRED):
+        indices = sorted((i for i in range(m) if y[i] == lab and not masks['closed'][i]),
+                         key=lambda j:(_hash(f'audit|{seed}|{lab}|{j}'),j))[:audit_samples]
+        for i in indices:
+            e = pair[i]
+            want_present = lab == EXCLUDED
+            if lab == OPTIONAL:
+                hit = next((t for t in alts if (e in edges(t)) != (e in T)), None)
+                if hit is None or priced(c, hit) != U:
+                    raise ValueError('optional label lacks two original optimum tours')
+                audit.append({'edge':e,'class':lab,'status':'alternate-witness'})
+                continue
+            if n<=10:
+                a = independent_dp(c,e,want_present)
+                a = {'status':'yes' if a is not None and a<=U else 'no','cost':a}
+            else:
+                a = independent_bnb(c,audit_allowed,e,want_present,U,node_limit=audit_nodes)
+            if a['status'] == 'yes':
+                raise ValueError('independent audit contradicted exact conditional label')
+            audit.append({'edge':e,'class':lab,**a})
+    cts = Counter(map(int,y))
+    times = {'reference_s':s.get('seconds',0.0),'bounds_and_preprop_s':s_time,
+             'query_s':query_s,'audit_s':perf_counter()-audit_started,'total_s':perf_counter()-started}
+    return {'status':'optimal','reference':s,'reference_tour':ref,'opt':U,'y':y,
+            'cheap':masks['cheap'],'closed':masks['closed'],'rungs':v['rungs'],
+            'features':p['features'],'alpha':p['alpha'],'receipts':p['receipts'],
+            'bound_stats':p.get('stats',{}),'support':support,'alternate_tours':alts,
+            'records':evidence,'audit':audit,
+            'stats':{**stat,**times,'excluded':cts[EXCLUDED],'optional':cts[OPTIONAL],
+                     'required':cts[REQUIRED],'unknown':cts[UNKNOWN],'exact_labels':m-cts[UNKNOWN],
+                     'labels_before_conditionals':m-initial[UNKNOWN]}}

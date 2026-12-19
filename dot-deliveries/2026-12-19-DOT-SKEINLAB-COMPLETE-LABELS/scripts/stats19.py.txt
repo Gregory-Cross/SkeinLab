@@ -1,0 +1,635 @@
+"""Card 0018: prospective instance-grouped, two-target feature study.
+
+Author analysis only. Unknown oracle labels are never negatives. Fit and feature
+selection use development matrices only. Inputs with more than 3072 rows per
+instance are refused (external label-blind edge sample). Only read a model
+pickle produced by this script and trusted by the caller.
+"""
+import argparse
+from collections import defaultdict
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import pickle
+import shutil
+import tempfile
+import zipfile
+import warnings
+
+import numpy as np
+from scipy.special import expit
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.exceptions import ConvergenceWarning
+from threadpoolctl import threadpool_limits
+
+VERSION = "rd19-stats-v1"
+SEED = 1803
+EDGE_CAP = 1536
+TRAIN_CAP = 48
+BOOT = 199
+TARGETS = ("exclusion", "proof_difficulty", "optional_vs_required")
+CONTROL_PREFIX = "control__"
+
+
+def _hash(s):
+    return hashlib.sha256(str(s).encode("utf-8")).digest()
+
+
+def _file_sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as t:
+        for b in iter(lambda: t.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+@contextmanager
+def dataset(path):
+    """Use temporary mmap instead of decompressing the complete X array in RAM."""
+    with tempfile.TemporaryDirectory(prefix="rd18fit-") as t:
+        tmp = Path(t)/"X.npy"
+        with zipfile.ZipFile(path) as zz, zz.open("X.npy") as zi, tmp.open("wb") as zo:
+            shutil.copyfileobj(zi, zo, length=1 << 20)
+        with np.load(path, allow_pickle=False) as z:
+            names = tuple(map(str, z["names"]))
+            if len(set(names)) != len(names) or any("__" not in n for n in names):
+                raise ValueError("duplicate or unnamespaced feature")
+            ctr = np.array([n.startswith(CONTROL_PREFIX) for n in names])
+            if not ctr.any() or ctr.all():
+                raise ValueError("need fixed control and fit columns")
+            for n in names:
+                if n.startswith(CONTROL_PREFIX) and any(
+                    flag in n.lower() for flag in ("incumbent", "opt_gap", "tour_label", "closed_by",
+                                                 "hard_label", "exclusion_label", "opt_tour")
+                ):
+                    raise ValueError("oracle/screen-derived control forbidden: "+n)
+            gids, gix = np.unique(z["groups"].astype(str), return_inverse=True)
+            nrow = len(gix)
+            cols = np.asarray(z["families"]).astype(str)
+            ns = np.asarray(z["sizes"] if "sizes" in z else z["n"]).astype(int)
+            y, hard, u, v = (np.asarray(z[k]) for k in ("y", "hard", "u", "v"))
+        X = np.load(tmp, mmap_mode="r", allow_pickle=False)
+        if X.shape != (nrow, len(names)) or any(w.shape != (nrow,) for w in (cols, ns, y, hard, u, v)):
+            raise ValueError("array shape mismatch")
+        if len(gids) < 2 or not np.all(np.isin(y, [-1, 0, 1, 2])) or not np.all(np.isin(hard, [0, 1])):
+            raise ValueError("bad group/labels")
+        if not np.issubdtype(u.dtype, np.integer) or not np.issubdtype(v.dtype, np.integer):
+            raise ValueError("bad edge coordinates")
+        if not np.all((u >= 0) & (v > u) & (v < ns)):
+            raise ValueError("noncanonical edge")
+        # Assert mutually exclusive categories and explicit absence of outcome fields.
+        if np.any((y != 0) & (hard == 0)):
+            raise ValueError("a cheap proof must have an exact exclusion label")
+        order = np.argsort(gix, kind="stable")
+        blocks = tuple(np.split(order, np.flatnonzero(np.diff(gix[order]))+1))
+        strata = []
+        for ind in blocks:
+            a = ind[0]
+            if len(ind) > EDGE_CAP or not np.all(cols[ind] == cols[a]) or not np.all(ns[ind] == ns[a]):
+                raise ValueError("edge cap or inconsistent instance metadata")
+            if len(set(zip(u[ind], v[ind]))) != len(ind):
+                raise ValueError("duplicate input edge")
+            if not np.all(np.isfinite(X[ind])):
+                raise ValueError("nonfinite feature")
+            strata.append((str(cols[a]), int(ns[a])))
+        yield {"X": X, "names": names, "gix": gix, "gids": tuple(map(str, gids)), "blocks": blocks,
+               "strata": tuple(strata), "y": y.astype(np.int8), "hard": hard.astype(np.int8), "u": u, "v": v}
+
+
+def _elig(d, t):
+    if t == "exclusion":
+        return (d["y"] >= 0) & (d["hard"] == 1), (d["y"] == 0).astype(np.int8)
+    if t == "optional_vs_required":
+        return np.isin(d["y"], (1,2)) & (d["hard"] == 1), (d["y"] == 1).astype(np.int8)
+    return np.ones(len(d["hard"]), dtype=bool), d["hard"]
+
+
+def _groups(d, subset, salt):
+    cells = defaultdict(list)
+    for k in subset:
+        cells[d["strata"][k]].append(k)
+    for cell in cells.values():
+        cell.sort(key=lambda k: (_hash(salt+"\0"+d["gids"][k]), d["gids"][k]))
+    return cells
+
+
+def _split(d):
+    cells = _groups(d, range(len(d["gids"])), "rd19-dev-split-v1")
+    train, ev = [], []
+    for v in cells.values():
+        k = max(1, len(v)//5) if len(v) > 1 else 0
+        train.extend(v[k:])
+        ev.extend(v[:k])
+    if not ev:
+        raise ValueError("no development validation instances")
+    return tuple(sorted(train)), tuple(sorted(ev))
+
+
+def _sample(d, groups, eligible, y, salt, capped=True):
+    inds, ww = [], []
+    for k in groups:
+        allrows = d["blocks"][k]
+        rows = allrows[eligible[allrows]]
+        n = len(rows)
+        if not n:
+            continue
+        if not capped:
+            inds.extend(rows)
+            ww.extend([1/n]*n)
+            continue
+        for a in (0,1):
+            comp = rows[y[rows] == a]
+            if not len(comp):
+                continue
+            if len(comp) > TRAIN_CAP:
+                s = salt+"\0"+d["gids"][k]+"\0"
+                comp = sorted(comp, key=lambda j: (_hash(s+str(d["u"][j])+":"+str(d["v"][j])), int(j)))[:TRAIN_CAP]
+            count = int(np.count_nonzero(y[rows] == a))
+            inds.extend(comp)
+            ww.extend([count/(len(comp)*n)]*len(comp))
+    return np.asarray(inds, dtype=int), np.asarray(ww, dtype=float)
+
+
+def _scaler(A):
+    lo,mid,hi=np.quantile(A,[.25,.5,.75],axis=0)
+    s=hi-lo
+    s=np.where(s>1e-8,s,A.std(axis=0,dtype=np.float64))
+    s=np.where(s>1e-8,s,1.)
+    return mid.astype(np.float32),s.astype(np.float32)
+
+
+def _scaled(A,center,scale):
+    return np.ascontiguousarray(np.clip((A-center)/scale,-8,8),dtype=np.float32)
+
+
+def _weights(w):
+    return np.asarray(w/w.sum(),dtype=np.float32)
+
+
+def _features(A, layout):
+    k, pairs = layout
+    main = np.ascontiguousarray(A[:, k],dtype=np.float32)
+    if len(pairs):
+        pair = np.clip(A[:,pairs[:,0]]*A[:,pairs[:,1]],-8,8).astype(np.float32,copy=False)
+        return main, np.ascontiguousarray(pair)
+    return main,np.empty((len(A),0),dtype=np.float32)
+
+
+def _prox_logit(X,y,w,l1=.0,l2=.001,ls=(),offset=None,iters=180):
+    """FISTA with backtracking and a weighted logistic loss. Intercept is free."""
+    n,p = X.shape
+    y = np.asarray(y,dtype=np.float32)
+    w = _weights(w)
+    if offset is None:
+        offset = np.zeros(n,dtype=np.float32)
+    else:
+        offset = np.asarray(offset,dtype=np.float32)
+    base=float(np.dot(w,y))
+    a = np.zeros(p+1,dtype=np.float32)
+    a[-1] = np.log((base+1e-8)/(1-base+1e-8)) if base>0 and base<1 and not np.any(offset) else 0.
+    b=a.copy()
+    def ev(z):
+        t = X@z[:-1]+z[-1]+offset
+        return float(np.dot(w,np.logaddexp(np.float32(0),t)-y*t)+l2*.5*np.dot(z[:-1],z[:-1])),t
+    L=.5
+    tk=1.
+    stopped=False
+    for it in range(iters):
+        vb,t=ev(b)
+        resid=w*(expit(t)-y)
+        deriv=np.r_[X.T@resid+l2*b[:-1],resid.sum()].astype(np.float32,copy=False)
+        L=max(.01,L*.9)
+        for _ in range(30):
+            c=b-deriv/L
+            if l1:
+                c[:-1]=np.sign(c[:-1])*np.maximum(0,np.abs(c[:-1])-l1/L)
+            for q,lam in ls:
+                if len(q):
+                    l=float(np.linalg.norm(c[q]))
+                    c[q]*=max(0,1-(lam/L)/l) if l else 0
+            vc,_=ev(c)
+            step=c-b
+            if vc<=vb+np.dot(step,deriv)+.5*L*np.dot(step,step)+3e-8:
+                break
+            L*=2
+        else:
+            raise ValueError("prox backtracking did not converge")
+        eps=np.linalg.norm(c-a) / (1.+np.linalg.norm(a))
+        tt=(1.+np.sqrt(1.+4.*tk*tk))/2.
+        b=c+((tk-1.)/tt)*(c-a)
+        a,tk=c,tt
+        if it>20 and eps<3e-5:
+            stopped=True
+            break
+    return a,{"iterations":it+1,"tolerance_met":stopped,"step_L":float(L)}
+
+
+def _ridge(X,y,w):
+    if not len(X):
+        raise ValueError("empty training target")
+    yl=np.unique(y)
+    if len(yl)==1:
+        return {"type":"constant","value":float(yl[0]),"iterations":0}
+    w = len(w)*w/w.sum()
+    m = LogisticRegression(solver="liblinear", C=.04, max_iter=80,tol=1e-4,random_state=SEED)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.filterwarnings("always",category=ConvergenceWarning)
+        m.fit(X,y,sample_weight=w)
+    return {"type":"linear","coeff":m.coef_[0].astype(np.float32),"intercept":float(m.intercept_[0]),
+            "iterations":int(m.n_iter_[0]),"warn":len(caught)}
+
+
+def _hgb(X,y,w):
+    yl=np.unique(y)
+    if len(yl)==1:
+        return {"type":"constant","value":float(yl[0]),"iterations":0}
+    m = HistGradientBoostingClassifier(max_iter=80,max_depth=3,max_leaf_nodes=7,
+       learning_rate=.075,min_samples_leaf=20,max_bins=63,l2_regularization=1,
+       early_stopping=False,random_state=SEED)
+    m.fit(X,y,sample_weight=len(w)*w/w.sum())
+    return {"type":"boosted","object":m,"iterations":int(m.n_iter_)}
+
+
+def _fit_arms(A,y,w,blocks,c_names,selected):
+    if not len(A):
+        raise ValueError("empty training target")
+    group = np.array([n.split("__",1)[0] for n in c_names])
+    ctrl = group=="control"
+    all_ = np.ones(len(group),dtype=bool)
+    gkeys = sorted(set(group)-{"control"})
+    supports = {}
+    result = {}
+    # Use exactly same fixed scaler/columns across comparators within each run.
+    for name,sel in (("controls",ctrl),("full",all_),("forward",np.isin(group,("control",*selected)))):
+        ix=np.flatnonzero(sel)
+        result[name+"_ridge"]={"cols":ix,**_ridge(A[:,ix],y,w)}
+        if name!="forward":
+            result[name+"_boost"]={"cols":ix,**_hgb(A[:,ix],y,w)}
+            main,info=_prox_logit(np.ascontiguousarray(A[:,ix]),y,w,l1=.004,l2=.003)
+            active=sorted((int(i) for i in np.flatnonzero(np.abs(main[:-1])>1e-7)),
+                          key=lambda i: (-abs(float(main[i])), c_names[ix[i]]))[:16]
+            ps=[]
+            for j,a in enumerate(active):
+                for b in active[j+1:]:
+                    aa,bb=sorted((int(ix[a]), int(ix[b])))
+                    ps.append((-abs(float(main[a]*main[b])), c_names[aa],c_names[bb],aa,bb))
+            pairs=np.asarray([(a,b) for _,_,_,a,b in sorted(ps)[:64]],dtype=int).reshape(-1,2)
+            it=np.zeros(1,dtype=np.float32)
+            inter_info={"iterations":0,"tolerance_met":True}
+            if len(pairs):
+                m,t=_features(A,(ix,pairs))
+                # Pareto hierarchy: every explicit interaction has two nonzero, locked main coefficients.
+                it,inter_info=_prox_logit(t,y,w,l1=.003,l2=.004,offset=m@main[:-1]+main[-1])
+            result[name+"_hier"]={"type":"hier","cols":ix,"main":main,"pairs":pairs,
+                                       "interaction":it,"main_diagnostics":info,"interaction_diagnostics":inter_info}
+            supports[name]={"nonzero_main":int(np.count_nonzero(np.abs(main[:-1])>1e-7)),
+                            "candidate_pairs":len(pairs),"nonzero_pairs":int(np.count_nonzero(np.abs(it[:-1])>1e-7))}
+    grp=[(np.flatnonzero(group==k),.003*np.sqrt(np.count_nonzero(group==k))) for k in gkeys]
+    main,info=_prox_logit(A,y,w,l2=.003,ls=grp)
+    result["family_group_lasso"]={"type":"linear","cols":np.arange(len(group)),"coeff":main[:-1],
+       "intercept":float(main[-1]),"diagnostics":info}
+    supports["group_active"]={k:int(np.count_nonzero(np.abs(main[np.flatnonzero(group==k)])>1e-7)) for k in gkeys}
+    return result,supports
+
+
+def _predict(m,A):
+    X=A[:,m["cols"]]
+    kind=m["type"]
+    if kind=="constant": return np.full(len(A),m["value"])
+    if kind=="linear": return expit(X@m["coeff"]+m["intercept"])
+    if kind=="boosted": return m["object"].predict_proba(X)[:,1]
+    it=m["interaction"]
+    logits=X@m["main"][:-1]+m["main"][-1]
+    if len(it)>1:
+        pairs=m["pairs"]
+        pp=np.clip(A[:,pairs[:,0]]*A[:,pairs[:,1]],-8,8)
+        logits+=pp@it[:-1]+it[-1]
+    return expit(logits)
+
+
+class _AP:
+    """Average precision with exact score ties, or None if the class is absent."""
+    def __init__(self,y,p):
+        self.order=np.argsort(-p,kind="stable")
+        sp=p[self.order]
+        self.y=np.asarray(y,dtype=float)[self.order]
+        self.stops=np.r_[np.flatnonzero(sp[:-1]!=sp[1:]),len(sp)-1] if len(sp) else np.array([],dtype=int)
+    def __call__(self,w):
+        if not len(self.order):
+            return None
+        w=w[self.order]
+        yp=self.y*w
+        cum=np.cumsum(yp)[self.stops]
+        r=np.cumsum(w)[self.stops]
+        if cum[-1]<=0:
+            return None
+        return float(np.dot(np.diff(cum,prepend=0.),cum/np.maximum(r,1e-300))/cum[-1])
+
+
+def _precision_recall(y,p,gi):
+    unique, inv = np.unique(gi,return_inverse=True)
+    order=np.argsort(inv,kind="stable")
+    spans=np.split(order,np.flatnonzero(np.diff(inv[order]))+1)
+    tp=total=0.
+    pp, rr=[],[]
+    for idx in spans:
+        y0,p0=y[idx],p[idx]
+        k=(len(y0)+9)//10
+        theta=np.partition(p0,len(p0)-k)[len(p0)-k]
+        strong=p0>theta; tied=p0==theta
+        got=y0[strong].sum() + (k-int(strong.sum()))*y0[tied].mean()
+        pp.append(got/k)
+        n=int(y0.sum())
+        if n: rr.append(got/n)
+        tp+=got
+        total+=k
+    return {"budget":"ceil 10% per eligible sampled instance, score ties fractional",
+            "slots":int(total),"expected_hits":float(tp),"precision":float(tp/total) if total else None,
+            "recall":float(tp/y.sum()) if y.sum() else None,
+            "instance_equal_precision":float(np.mean(pp)) if pp else None,
+            "positive_instances_equal_recall":float(np.mean(rr)) if rr else None}
+
+
+def _one_metric(y,p,gi,w,top=True):
+    if not len(y): return {"edges":0,"instances":0,"positive_edges":0,"ap":None,"edge_ap":None}
+    roc=_AP(y,p)
+    out={"edges":len(y),"instances":len(set(gi)),"positive_edges":int(y.sum()),"ap":roc(w),
+         "edge_ap":roc(np.ones(len(y))),"baseline_prevalence":float(np.dot(w,y)/w.sum())}
+    if top:
+        out["top_10pct"]=_precision_recall(y,p,gi)
+    return out
+
+
+def _metrics(d, ind,y,w,p):
+    if not len(ind):
+        return {"overall":_one_metric(y,p,ind,w),"by_n":{},"by_family":{},"by_cell":{}}
+    gi=d["gix"][ind]
+    fs=np.asarray([r[0] for r in d["strata"]]); ns=np.asarray([r[1] for r in d["strata"]])
+    fr,nr=fs[gi],ns[gi]
+    result={"overall":_one_metric(y,p,gi,w),"by_n":{},"by_family":{},"by_cell":{}}
+    for n in sorted(set(nr)):
+        k=nr==n
+        result["by_n"][str(n)]=_one_metric(y[k],p[k],gi[k],w[k])
+    for f in sorted(set(fr)):
+        k=fr==f
+        result["by_family"][str(f)]=_one_metric(y[k],p[k],gi[k],w[k])
+        for n in sorted(set(nr[k])):
+            j=k&(nr==n)
+            result["by_cell"][f+"/"+str(n)]=_one_metric(y[j],p[j],gi[j],w[j],top=False)
+    return result
+
+
+def _bca_pair(d,ind,y,w,p,b):
+    if not len(ind) or not y.sum():
+        return {"delta":None,"percentile_95":None,"reps":0}
+    g=d["gix"][ind]
+    k0,r0=_AP(y,p),_AP(y,b)
+    delta=float(k0(w)-r0(w))
+    rng=np.random.default_rng(1818)
+    cells=_groups(d,sorted(set(g)),"rd19-boot-cells-v1")
+    vals=[]
+    for i in range(BOOT):
+        draw=np.hstack([rng.choice(cell,len(cell),replace=True) for cell in cells.values()])
+        mult=np.bincount(draw,minlength=len(d["gids"]))
+        dw=w*mult[g]
+        a,bv=k0(dw),r0(dw)
+        if a is not None and bv is not None:
+            vals.append(a-bv)
+    ci=np.quantile(vals,[.025,.975]).tolist() if len(vals) else None
+    return {"delta":delta,"percentile_95":ci,"reps":len(vals),
+            "strata":len(cells),"singleton_strata":sum(len(v)==1 for v in cells.values())}
+
+
+def _safe_score(d,m,indices):
+    if not len(indices): return np.empty(0,dtype=np.float32)
+    out=[]
+    for k in range(0,len(indices),4096):
+        A=_scaled(d["X"][indices[k:k+4096]],m["center"],m["scale"])
+        out.append({name:_predict(arm,A) for name,arm in m["arms"].items()})
+    return {key:np.concatenate([x[key] for x in out]) for key in m["arms"]}
+
+
+def _forward(d, tr, tw, y, yall, V, vy, vw, center,scale,names):
+    groups=np.asarray([n.split("__",1)[0] for n in names])
+    A=_scaled(d["X"][tr],center,scale)
+    B=_scaled(d["X"][V],center,scale) if len(V) else np.empty((0,len(names)),dtype=np.float32)
+    def trial(keys):
+        sel=np.flatnonzero(np.isin(groups,("control",*keys)))
+        m={"cols":sel,**_ridge(A[:,sel],y,tw)}
+        p=_predict(m,B) if len(B) else np.empty(0)
+        return _AP(vy,p)(vw)
+    selected=[]; trail=[]
+    prior=trial(selected)
+    if prior is None:
+        return [],trail
+    for _ in range(3):
+        ranking=[]
+        for k in sorted(set(groups)-{"control",*selected}):
+            s=trial(selected+[k])
+            ranking.append((k,s))
+        ranking.sort(key=lambda x:(-x[1],x[0]))
+        trail.append({"AP_before":prior,"candidates":ranking})
+        if not ranking or ranking[0][1]<=prior:
+            break
+        k,prior=ranking[0]
+        selected.append(str(k))
+    return selected,trail
+
+
+def _shuffle(d,y,indices,salt):
+    r=np.asarray(y[indices],dtype=np.int8).copy()
+    gx=d["gix"][indices]
+    for k in sorted(set(gx)):
+        p=np.flatnonzero(gx==k)
+        seed=int.from_bytes(_hash(salt+"\0"+d["gids"][k])[:8],"big")
+        r[p]=np.random.default_rng(seed).permutation(r[p])
+    return r
+
+
+def _negative_train(d, groups, eligible, y, center, scale, names, salt):
+    # Shuffle on the full eligible rows before class-stratified weighting.
+    v,_=_sample(d,groups,eligible,y,salt,capped=False)
+    ys=y.copy()
+    ys[v]=_shuffle(d,y,v,salt+"-permutation")
+    tr,tw=_sample(d,groups,eligible,ys,salt+"-sample")
+    A=_scaled(d["X"][tr],center,scale)
+    ctrl=np.flatnonzero([n.startswith(CONTROL_PREFIX) for n in names])
+    all_=np.arange(len(names))
+    return {"control_shuffled":{"cols":ctrl,**_hgb(A[:,ctrl],ys[tr],tw)},
+            "full_shuffled":{"cols":all_,**_hgb(A,ys[tr],tw)}}
+
+
+def _negative_metrics(d,m,ind,y,w,t):
+    if not len(ind): return {}
+    sy=np.asarray(y.copy(),dtype=np.int8)
+    sy[ind]=_shuffle(d,y,ind,"rd19-"+t+"-score-permutation")
+    poison=sy[ind]
+    Y=y[ind]
+    A={**m,"arms":m["negative"]}
+    pp=_safe_score(d,A,ind)
+    ret={nm:_AP(poison,p)(w) for nm,p in pp.items()}
+    ret.update({"direct_leaked_answer_ap":_AP(Y,Y)(w),"within_group_shuffled_label_sentinel_ap":_AP(Y,poison)(w),
+       "changed_score_labels":int(np.count_nonzero(poison!=Y)),
+       "warning":"Artificial leak and permutation controls only; no outcome fields in real arms."})
+    return ret
+
+
+def _decisions(arms,raw,has_fit):
+    def best(ids):
+        return min(ids,key=lambda k: (
+            -((raw[k]["overall"]["ap"] if raw[k]["overall"]["ap"] is not None else -1)),
+            len(arms[k]["cols"]),k))
+    cc=[k for k in arms if k.startswith("controls_")]
+    ff=[k for k in arms if not k.startswith("controls_") and not (k.startswith("forward_") and not has_fit)]
+    return {"controls":best(cc),"fit":best(ff),"overall":best(cc+ff)}
+
+
+def _train(d):
+    tr,ev=_split(d)
+    out={"version":VERSION,"development_train_ids":[d["gids"][k] for k in tr],
+         "development_validation_ids":[d["gids"][k] for k in ev],"targets":{}}
+    model={"version":VERSION,"names":d["names"],"train_ids":d["gids"],"targets":{}}
+    for t in TARGETS:
+        elig,Y=_elig(d,t)
+        t_idx,t_w=_sample(d,tr,elig,Y,t+"-development")
+        v_idx,v_w=_sample(d,ev,elig,Y,t+"-validation",capped=False)
+        vsmall,wsmall=_sample(d,ev,elig,Y,t+"-forward")
+        c,s=_scaler(d["X"][t_idx])
+        A=_scaled(d["X"][t_idx],c,s)
+        family,trail=_forward(d,t_idx,t_w,Y[t_idx],Y,vsmall,Y[vsmall],wsmall,c,s,d["names"])
+        arm,supports=_fit_arms(A,Y[t_idx],t_w,None,d["names"],family)
+        m={"center":c,"scale":s,"arms":arm,
+           "negative":_negative_train(d,tr,elig,Y,c,s,d["names"],t+"-dev-neg")}
+        pred=_safe_score(d,m,v_idx)
+        byarm={nm:_metrics(d,v_idx,Y[v_idx],v_w,p) for nm,p in pred.items()}
+        choices=_decisions(arm,byarm,family)
+        paired=_bca_pair(d,v_idx,Y[v_idx],v_w,pred[choices["fit"]],pred[choices["controls"]])
+        negatives=_negative_metrics(d,m,v_idx,Y,v_w,t)
+        del A,arm,m,pred
+        # Refit frozen arm definitions on all public development data only.
+        full_idx,full_w=_sample(d,range(len(d["gids"])),elig,Y,t+"-final")
+        cf,sf=_scaler(d["X"][full_idx])
+        Af=_scaled(d["X"][full_idx],cf,sf)
+        af,suf=_fit_arms(Af,Y[full_idx],full_w,None,d["names"],family)
+        del Af
+        model["targets"][t]={"center":cf,"scale":sf,"arms":af,"choices":choices,
+               "negative":_negative_train(d,range(len(d["gids"])),elig,Y,cf,sf,d["names"],t+"-final-neg")}
+        out["targets"][t]={"validation_arms":byarm,"forward_selection":family,"forward_audit":trail,
+                   "selected":choices,"validation_fit_minus_control":paired,"negative_controls":negatives,
+                   "selection_training_rows":len(t_idx),"final_training_rows":len(full_idx),
+                   "validation_rows":len(v_idx),"validation_supports":supports,"final_supports":suf}
+        print(t,"winners",choices,"validation edges",len(v_idx),"ΔAP",paired,flush=True)
+    return out,model
+
+
+_PARALLEL_DATA = None
+
+def _train_only(t):
+    global TARGETS
+    TARGETS=(t,)
+    with threadpool_limits(limits=1):
+        return _train(_PARALLEL_DATA)
+
+def _train_parallel(d):
+    # Pure target partition: same fixed rows, algorithms and per-target seeds.
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    global _PARALLEL_DATA
+    _PARALLEL_DATA=d
+    try:
+        with ProcessPoolExecutor(max_workers=3,mp_context=multiprocessing.get_context("fork")) as e:
+            rs=list(e.map(_train_only,TARGETS))
+    finally:
+        _PARALLEL_DATA=None
+    a,m=rs[0]
+    for v,n in rs[1:]:
+        assert v['development_train_ids']==a['development_train_ids']
+        assert v['development_validation_ids']==a['development_validation_ids']
+        assert n['names']==m['names'] and n['train_ids']==m['train_ids']
+        a['targets'].update(v['targets'])
+        m['targets'].update(n['targets'])
+    return a,m
+
+def load_model(path):
+    with open(path,"rb") as f:
+        d=pickle.load(f)
+    if d.get("version")!=VERSION: raise ValueError("model version mismatch")
+    return d
+
+
+def score_matrix(model, X, names, *, arm=None):
+    """Inexact inclusion score 1-P(excluded | label known) for candidate graphs."""
+    if tuple(map(str,names))!=tuple(model["names"]):
+        raise ValueError("feature names/order mismatch")
+    m=model["targets"]["exclusion"]
+    q=arm or m["choices"]["overall"]
+    return 1-_predict(m["arms"][q],_scaled(np.asarray(X),m["center"],m["scale"]))
+
+
+def _evaluate(d,m):
+    if tuple(d["names"])!=tuple(m["names"]):
+        raise ValueError("model/dataset feature mismatch")
+    if set(d["gids"])&set(m["train_ids"]):
+        raise ValueError("the final evaluation contains a development instance")
+    out={"version":VERSION,"evaluation_instances":len(d["gids"]),"evaluation_edges":len(d["y"]),"targets":{}}
+    for t in TARGETS:
+        tm=m["targets"][t]
+        e,Y=_elig(d,t)
+        ind,w=_sample(d,range(len(d["gids"])),e,Y,t+"-evaluation",capped=False)
+        if not len(ind):
+            out["targets"][t]={"status":"NOT RUN: no eligible edges"}
+            continue
+        pr=_safe_score(d,tm,ind)
+        arms={nm:_metrics(d,ind,Y[ind],w,p) for nm,p in pr.items()}
+        ch=tm["choices"]
+        a=_bca_pair(d,ind,Y[ind],w,pr[ch["fit"]],pr[ch["controls"]])
+        # The bootstrap interval is descriptive within this one frozen experiment;
+        # no substitution of a later stratum or model for the prespecified comparison.
+        sig=bool(a["delta"] is not None and a["delta"]>=.01 and a["percentile_95"] and a["percentile_95"][0]>0)
+        macro=[]
+        gid=d['gix'][ind]
+        for gg in np.unique(gid):
+            z=gid==gg
+            yy=Y[ind][z]
+            if yy.any() and not yy.all():
+                p=_AP(yy,pr[ch['fit']][z])(np.ones(int(np.sum(z))))
+                q=_AP(yy,pr[ch['controls']][z])(np.ones(int(np.sum(z))))
+                macro.append(p-q)
+        shadow={'eligible_both_classes':len(macro),
+                'paired_ap_sd':float(np.std(macro,ddof=1)) if len(macro)>1 else None,
+                'macro_ap_delta':float(np.mean(macro)) if macro else None}
+        out["targets"][t]={"arms":arms,"selected_on_development":ch,
+          "fit_minus_control":a,"prespecified_signal":sig,"negative_controls":_negative_metrics(d,tm,ind,Y,w,t),
+          'macro_power_shadow':shadow}
+        print(t, "edge count",len(ind),"fit–control",a,"signal",sig,flush=True)
+    return out
+
+
+def _output(p,x):
+    Path(p).write_text(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+
+
+def main():
+    a=argparse.ArgumentParser(description=__doc__)
+    modes=a.add_subparsers(dest="mode",required=True)
+    p=modes.add_parser("train")
+    for name in ("input","output","model"): p.add_argument(name)
+    p=modes.add_parser("evaluate")
+    for name in ("input","model","output"): p.add_argument(name)
+    q=a.parse_args()
+    with threadpool_limits(limits=1),dataset(q.input) as d:
+        if q.mode=="train":
+            out,m=_train_parallel(d)
+            with open(q.model,"wb") as f:
+                pickle.dump(m,f,protocol=5)
+        else:
+            out=_evaluate(d,load_model(q.model))
+        out["input_sha256"]=_file_sha256(q.input)
+        out["model_sha256"]=_file_sha256(q.model)
+        _output(q.output,out)
+
+if __name__=="__main__":
+    main()

@@ -1,0 +1,196 @@
+"""Auxiliary solver-mode comparison, never writes to the primary study rows."""
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import gzip
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import sys
+import traceback
+
+import numpy as np
+
+from concorde import solve
+from bounds18_check import verify, D, dual_values
+from gen19 import matrix, matrix_id
+from label19 import exact_matrix, priced, edges, penalized_matrix, recover_threshold_tour, _hash
+
+DEV = Path(__file__).resolve().parent/'card0019-study'/'dev'
+SOLVER = Path(__file__).resolve().with_suffix('.sh')
+SALT = 'dot-0019-dfs-mode-auxiliary-2026-12-18-v1'
+SEED = 'dot-0019-development-v1'
+TIMEOUT = 5
+
+
+def run_seed(m):
+    h=sha256(json.dumps(('solve19',m),separators=(',',':')).encode()).digest()[:16]
+    return 1+int.from_bytes(h,'big')%2147483646
+
+
+def replay_initial(c, rec, receipts, record):
+    n=len(c)
+    us=rec['opt']
+    tour=tuple(rec['reference_tour'])
+    assert priced(c,tour)==us and priced(c,tuple(rec['reference']['tour']))==us
+    ref=edges(tour)
+    mask=verify(c,tour,receipts)
+    pair=tuple(combinations(range(n),2))
+    ix={e:i for i,e in enumerate(pair)}
+    closed=set(np.flatnonzero(mask['closed']))
+    base, rc, _=dual_values(np.asarray(c,dtype=np.int64), receipts['lp'])
+    live=[set(range(n))-{u} for u in range(n)]
+    required=[set() for _ in range(n)]
+    rep=[list(row) for row in c]
+    seen=set()
+    checked=set()
+    history=rec['support'][:record['classified_before_query']]
+    assert len(history)==record['classified_before_query']
+    for j,source in history:
+        tag,*args=source
+        assert j not in seen
+        seen.add(j)
+        e=pair[j]
+        u,v=e
+        if tag=='checker':
+            assert j in closed and str(mask['rungs'][j])==args[0]
+            checked.add(j)
+            exclusion=True
+        elif tag=='single-cost-above-opt':
+            assert c[u][v]>us
+            exclusion=True
+        elif tag=='box-forbid':
+            assert args==[base-min(0,int(rc[j])),D] and args[0]>D*us
+            exclusion=False
+        elif tag=='only-two-live':
+            w,=args
+            assert w in e and len(live[w])==2 and sum(e)-w in live[w]
+            exclusion=False
+        elif tag=='two-required':
+            w,=args
+            assert w in e and len(required[w])==2 and sum(e)-w not in required[w]
+            exclusion=True
+        else:
+            raise ValueError('unexpected outside proof before earliest completed conditional: '+tag)
+        if exclusion:
+            assert e not in ref
+            live[u].remove(v)
+            live[v].remove(u)
+            rep[u][v]=rep[v][u]=us+1
+        else:
+            assert e in ref and v in live[u] and u in live[v]
+            required[u].add(v)
+            required[v].add(u)
+    assert checked==closed
+    assert record['penalty']==us+1
+    assert (tuple(record['edge']) not in ref)==record['present']
+    assert ix[tuple(record['edge'])] not in seen
+    return rep
+
+
+def clean(r):
+    log=Path(r['log'])
+    log_bytes=log.read_bytes() if log.exists() else b''
+    row={k:r[k] for k in ('status','cost','seconds','reason')}
+    row['log_sha256']=sha256(log_bytes).hexdigest()
+    if row['status']=='error' and b'FATAL ERROR' in log_bytes:
+        row['status']='fatal'
+    row['argv']=log_bytes.splitlines()[0].decode('ascii',errors='replace') if log_bytes else None
+    return row
+
+
+def one(payload):
+    directory, rec, step, out=payload
+    key=f"{rec['family']}-{rec['size']}-{rec['index']}"
+    row=dict(case=key,family=rec['family'],n=rec['size'],index=rec['index'],id=rec['id'],
+             reference={'bfs_opt':rec['opt'],'verdict':'unresolved'},
+             boundary={'verdict':'not-available' if step is None else 'unresolved'})
+    try:
+        c,_=matrix(rec['family'],rec['size'],SEED,rec['index'])
+        assert matrix_id(c)==rec['id']
+        c=exact_matrix(c)
+        us=rec['opt']
+        assert priced(c,tuple(rec['reference_tour']))==us
+        seed=run_seed(rec['id'])
+        full=solve(c,out/key/'reference',seed=seed,timeout=TIMEOUT,executable=SOLVER)
+        row['reference']['dfs']=clean(full)
+        if full.get('status')=='optimal':
+            assert priced(c,tuple(full['tour']))==full['cost']
+            row['reference']['verdict']='agree' if full['cost']==us else 'disagree'
+        if step is None:
+            return row
+        q=rec['records'][step]
+        row['boundary'].update(query_index=step,edge=q['edge'],present=q['present'],bfs_opt=q['cost'],
+                               bfs_no_at_U=q['cost']>us,threshold=us,transformed_sha256=q['transformed_sha256'])
+        receipt_path=directory/'certificates.json.gz'
+        receipt_bytes=receipt_path.read_bytes()
+        assert sha256(receipt_bytes).hexdigest()==rec['receipt_sha256']
+        receipt=json.loads(gzip.decompress(receipt_bytes))
+        red=replay_initial(c,rec,receipt,q)
+        target=tuple(q['edge']); present=q['present']
+        d=penalized_matrix(red,target,present,us+1)
+        assert sha256(np.asarray(d,dtype='<i8').tobytes()).hexdigest()==q['transformed_sha256']
+        row['boundary']['hash_agrees']=True
+        assert priced(d,tuple(q['tour']))==q['cost']>=us
+        if q['cost']==us:
+            recover_threshold_tour(c,red,target,present,q['tour'],us)
+        seed2=int(_hash(f'solver-query|{seed}|{present}|{target}'),16) % (2**31-1)
+        condition=solve(d,out/key/'boundary',seed=seed2,timeout=TIMEOUT,executable=SOLVER)
+        row['boundary']['dfs']=clean(condition)
+        if condition.get('status')=='optimal':
+            opt=condition['cost']
+            assert priced(d,tuple(condition['tour']))==opt
+            if opt==us:
+                recover_threshold_tour(c,red,target,present,condition['tour'],us)
+            row['boundary']['dfs_no_at_U']=opt>us
+            row['boundary']['transformed_opt_agrees']=opt==q['cost']
+            row['boundary']['verdict']='agree' if opt>=us and (opt>us)==(q['cost']>us) else 'disagree'
+        return row
+    except Exception:
+        row['validation_error']=traceback.format_exc()
+        return row
+
+
+def main(out):
+    out.mkdir(parents=True,exist_ok=False)
+    cells=defaultdict(list)
+    all_counts=Counter()
+    for path in DEV.glob('*/labels-complete.json'):
+        rec=json.loads(path.read_text())
+        k=(rec['family'],rec['size'])
+        all_counts[k]+=1
+        if rec['status']=='optimal':
+            step=next((i for i,q in enumerate(rec['records']) if q['status']=='optimal'),None)
+            rank=sha256((SALT+'|'+rec['id']).encode()).hexdigest()
+            cells[k].append((step is None,rank,path.parent,rec,step))
+    jobs=[]
+    census=[]
+    for k in sorted(all_counts):
+        rows=cells[k]
+        info=dict(family=k[0],n=k[1],reference_count=len(rows),all_count=all_counts[k],
+                  has_boundary_count=sum(not x[0] for x in rows))
+        if rows:
+            _,rank,path,rec,step=min(rows)
+            jobs.append((path,rec,step,out))
+            info.update(id=rec['id'],selection_hash=rank,index=rec['index'],query=step)
+        census.append(info)
+    (out/'selection.json').write_text(json.dumps(census,indent=2,sort_keys=True)+'\n')
+    results=[]
+    with ProcessPoolExecutor(max_workers=4) as pool, (out/'progress.jsonl').open('x') as progress:
+        for f in as_completed([pool.submit(one,job) for job in jobs]):
+            row=f.result()
+            progress.write(json.dumps(row,sort_keys=True)+'\n'); progress.flush()
+            results.append(row)
+    results.sort(key=lambda q:(q['family'],q['n']))
+    result={
+        'reference': dict(Counter(q['reference']['verdict'] for q in results)),
+        'boundary': dict(Counter(q['boundary']['verdict'] for q in results)),
+        'transformed_exact_agreement':dict(Counter(str(q['boundary']['transformed_opt_agrees']) for q in results
+                                                if 'transformed_opt_agrees' in q['boundary'])),
+        'validation_errors':sum('validation_error' in q for q in results),
+        'total':len(results),'rows':results}
+    (out/'results.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+    print(json.dumps({k:v for k,v in result.items() if k!='rows'},sort_keys=True))
+
+if __name__=='__main__':
+    main(Path(sys.argv[1]))

@@ -1,0 +1,55 @@
+"""Non-study fixture audit; run only after the publication of DATA.md."""
+import json
+from time import perf_counter_ns
+
+import numpy as np
+from gen19 import FAMILIES, FAMILY_OOD, _graph_metric, matrix, matrix_id, relabel_fingerprint
+
+SEED = "author-QA-not-study-v1"
+
+
+def audit():
+    a = [
+        [(1, 7), (2, 4)],
+        [(0, 7), (2, 2), (3, 19)],
+        [(0, 4), (1, 2), (3, 8)],
+        [(1, 19), (2, 8)],
+    ]
+    d = [[0 if i == j else 10**9 for j in range(len(a))] for i in range(len(a))]
+    for i, q in enumerate(a):
+        for j, z in q:
+            d[i][j] = z
+    for k in range(len(a)):
+        d = [[min(d[i][j], d[i][k]+d[k][j]) for j in range(len(a))]
+             for i in range(len(a))]
+    v = (3, 1, 0, 2)
+    assert tuple(map(tuple, _graph_metric(a, v).tolist())) == tuple(tuple(d[i][j] for j in v) for i in v)
+    using = []
+    for fam in FAMILIES+(FAMILY_OOD,):
+        for n in (8, 50, 400):
+            now = perf_counter_ns()
+            c, xy = matrix(fam, n, SEED, 0)
+            elapsed = perf_counter_ns()-now
+            c2, xy2 = matrix(fam, n, SEED, 0)
+            assert np.array_equal(c, c2)
+            assert matrix_id(c2) == matrix_id(c)
+            assert (xy is None and xy2 is None) or np.array_equal(xy, xy2)
+            assert relabel_fingerprint(c) == relabel_fingerprint(c[::-1, ::-1])
+            assert c.dtype == np.int64 and c.shape == (n, n)
+            for k in range(n):
+                assert np.all(c <= c[:, k, None]+c[None, k, :])
+            if fam in ("uniform", "clustered"):
+                delta = xy[:, None, :]-xy[None, :, :]
+                sq = np.sum(delta*delta, axis=-1)
+                m = ~np.eye(n, dtype=bool)
+                assert np.all(((c[m]-1)**2 < sq[m]) & (sq[m] <= c[m]**2))
+            else:
+                assert xy is None
+            dmax = int(c.max())
+            assert n*(n*dmax+1) < 10**9
+            using.append({"family":fam, "n":n, "max_c":dmax, "generation_ns":elapsed})
+    print(json.dumps({"status":"PASS", "fixtures":using}, indent=2))
+
+
+if __name__ == "__main__":
+    audit()

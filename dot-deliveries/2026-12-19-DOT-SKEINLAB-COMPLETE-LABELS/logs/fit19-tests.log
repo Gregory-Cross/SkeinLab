@@ -1,0 +1,12 @@
+test_fixed_order_van_der_veen_repair (test_fit19.FitControls.test_fixed_order_van_der_veen_repair) ... ok
+test_invalid_costs (test_fit19.FitControls.test_invalid_costs) ... ok
+test_karp_equals_independent_simple_cycle_census (test_fit19.FitControls.test_karp_equals_independent_simple_cycle_census) ... ok
+test_octahedral_H2 (test_fit19.FitControls.test_octahedral_H2) ... ok
+test_schema_and_row_projection (test_fit19.FitControls.test_schema_and_row_projection) ... ok
+test_square_H1 (test_fit19.FitControls.test_square_H1) ... ok
+test_zero_and_equal_edges (test_fit19.FitControls.test_zero_and_equal_edges) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.145s
+
+OK

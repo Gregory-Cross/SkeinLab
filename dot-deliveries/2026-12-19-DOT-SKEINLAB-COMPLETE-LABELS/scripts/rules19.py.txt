@@ -1,0 +1,78 @@
+"""Conditional, training-only guarded numeric induction for Card 0019.
+
+A supported prediction is not a proof. A wrong known label is a concrete
+refutation; unknowns neither confirm nor refute. Fresh generated adverse
+fixtures may be tested only after the candidate file is committed.
+"""
+from hashlib import sha256
+from pathlib import Path
+import json,sys
+import numpy as np
+import stats19 as st
+
+def pick(d,target):
+    known,y=st._elig(d,target)
+    I=np.flatnonzero(known)
+    if not len(I) or not y[I].any() or y[I].all():return []
+    ys=y[I]
+    deg=[]
+    for i,key in enumerate(d['names']):
+        if key.startswith('control__'):continue
+        x=np.asarray(d['X'][I,i],dtype=np.float64)
+        sx=x.std()
+        if sx>1e-10:
+            deg.append((abs(float(np.mean((x-x.mean())*(ys-ys.mean()))))/sx,str(key),i))
+    deg.sort(reverse=True)
+    ids=[i for _,_,i in deg[:6]]
+    guide=d['names'].index('control__lp_rc')
+    ctr=d['X'][I,guide]
+    opts=[tuple()]
+    for u in np.unique(np.quantile(ctr,[.25,.5,.75])):
+        opts+= [([guide,">",float(u)],),([guide,"<=",float(u)],)]
+    proposals=[]
+    for i in ids:
+        vals=d['X'][I,i]
+        local=[]
+        for u in np.unique(np.quantile(vals,[.25,.5,.75])):
+            for op in ('>','<='):
+                m=(vals>u) if op=='>' else (vals<=u)
+                for rest in opts:
+                    q=m.copy()
+                    for _,o,k in rest:q &= (ctr>k) if o=='>' else (ctr<=k)
+                    hits=int(q.sum())
+                    if hits<12 or len(set(d['gix'][I[q]]))<4:continue
+                    p=int(ys[q].sum())
+                    if not p:continue
+                    atoms=[[d['names'][j],o,float(t)] for j,o,t in ((i,op,u),*rest)]
+                    local.append((-(p/hits),-p,len(atoms),str(atoms),atoms,hits,p))
+        if local:proposals.append(sorted(local)[0])
+    return [dict(atoms=z[4],train_firings=z[5],train_known_correct=z[6]) for z in sorted(proposals)]
+
+def test(d,target,rules):
+    E,y=st._elig(d,target)
+    out=[]
+    for r in rules:
+        m=(d['hard']==1)
+        for col,op,v in r['atoms']:
+            x=d['X'][:,d['names'].index(col)]
+            m=m&((x>v) if op=='>' else (x<=v))
+        w=m&E&(y==0)
+        jj=np.flatnonzero(w)
+        witness=None
+        if len(jj):
+            i=int(jj[0]);witness=[str(d['gids'][d['gix'][i]]),int(d['u'][i]),int(d['v'][i]),int(d['y'][i])]
+        out.append(dict(r,support=int(m.sum()),refuted=int(w.sum()),known_true=int((m&E&(y==1)).sum()),
+                        not_a_label_for_this_target=int((m&~E).sum()),first_private_counterexample=witness))
+    return out
+
+if __name__=='__main__':
+    mode,a,b,c=sys.argv[1:5]
+    with st.dataset(a) as d:
+        if mode=='freeze':
+            obj={'target':b,'rules':pick(d,b),
+                 'domain':'cheap-open revealed label known for truth, no rule grants authority',
+                 'adverse_plan':'fresh dot-0019-rule-adverse-v1; n=50, 2 per development family, same checker budget'}
+        else:
+            f=json.loads(Path(b).read_text())
+            obj={'candidate_sha256':sha256(Path(b).read_bytes()).hexdigest(),'rules':test(d,f['target'],f['rules'])}
+    Path(c).write_text(json.dumps(obj,sort_keys=True,indent=2)+'\n')

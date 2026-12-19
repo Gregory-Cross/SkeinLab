@@ -1,0 +1,156 @@
+{
+  "direct": [
+    {
+      "path": "_relay\\inputs\\owner-record-2026-12-18-track-b-keep-going.json",
+      "sha256": "19227987ffb2100e7ab563ca762a2f7d0dd9cbdc3558d9553ca40c08cdd8ac2c",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "_relay\\inputs\\owner-lines\\owner-record-2026-12-18-track-b-keep-going.jsonl",
+      "sha256": "c8eb1ecf075d235f6adbcc1dbebe4af300ab6df77034603272e3d4e37c34b8d6",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "_relay\\inputs\\owner-record-2026-12-18-concorde-and-more-fits.json",
+      "sha256": "482f2c538dcc0193349f8595122025329ecec9a779381ee463a60d80a61ba611",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0018\\OUTPUT_BINDINGS.json",
+      "sha256": "7d7d207a9784bb8abd08a56e629f6af2e0761871325493a676f8e2a4754c4070",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-0018-PRIVATE-LOGS\\OUTPUT_BINDINGS.json",
+      "sha256": "149c357001ed0e0d19b5bf048e5b6544fd63b1a0c090d0a66b6460b50f3c494f",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\OUTPUT_BINDINGS.json",
+      "sha256": "67c79d8202922afd9897dc9224c56132850da08d5ebca500084194268b49cf7a",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-18-CLAUDE-A-DOT-CARDS-3\\DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "check": "Get-FileHash acer1 matched"
+    }
+  ],
+  "manifest_members": [
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0018\\DOT-CARD-0018-FITS-AT-SCALE.md",
+      "sha256": "4fcb48f00359f1dc76c70fb36723c4419cee876638046fa168c30baf7fd8f05c",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0018\\HANDOFF.md",
+      "sha256": "ea6db508c25ff646ba95721893e0d3bcfbcf81a9c68194a20f5ba617a75c12a9",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-0018-PRIVATE-LOGS\\HANDOFF.md",
+      "sha256": "3aff7a3d679ab86c093b8b536899246eeb5398a5e560f4a949540198c5a41304",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-0018-PRIVATE-LOGS\\SkeinLab-0018-private-logs.zip",
+      "sha256": "678b176973325716b967de1353e36afcada02563cd3d403df21ca3f071f5fa6b",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\HANDOFF.md",
+      "sha256": "59c101a3cce083200fe80fe20aaacae61bd05c341628f0c93fa08bf61cc58bd2",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\INPUT_BINDINGS.json",
+      "sha256": "b948d025952a5eca87aab496d6cb05c2415157567f80be5e9ca1ee2cd2316de7",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\REVIEW.md",
+      "sha256": "54dfdcedde16a6a4b1d4d4b489bb654e1d01181a0eed33a760e1ce56ebec6983",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\forge.txt",
+      "sha256": "40509952e0e9bfd8722db55b090052255670222501b04117834afc371281959c",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\guards.txt",
+      "sha256": "679f5cc4e33ed38be86cc125c0938430baf501b0b79fd364b7390cb52b00032c",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\hunt-control.txt",
+      "sha256": "fcf33dfbe13c2354bf0e1b063f9fb422747a46cee00b7420bceff2b81457b345",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\own.txt",
+      "sha256": "a482c14ee005789b1ccf60cc9a5dd3a42d6987898f1fd16951ad3aff8ca8b9a0",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\rules.txt",
+      "sha256": "cfbf56ee0d6a109558acdb301acc13187bc193ca9eac0e87f7b1f1ebd3205257",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\seal.txt",
+      "sha256": "bfbf73809880afc0d03b740c070a5a2c7c053f8d491641cfb8376072d13ca72e",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\logs\\stats.txt",
+      "sha256": "889220d7c9b0eefbf09fd956cb769db9ffbc1ea0a42865a072c1cb5c49361d60",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\exact13.py",
+      "sha256": "0d672860ba76d75bcc2fc9e79e03b7f29292851b1cf0b368a02ba8eff2cd673e",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\forge14.py",
+      "sha256": "7933b43ce3b3a6441c205b54d3ffb8f4081fd341f9957e36e7738b4a5e2fdd94",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\hunt14.py",
+      "sha256": "0deae21fe06f1bb6de8d71768f7ef9143b70629f2fcc162a5dc07b5fd96119b5",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\own14.py",
+      "sha256": "c2b2a80025c8c63114ea159cd0f65bab3f910ca10cdba0a94b5f1fcbb3febb0b",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\rules14.py",
+      "sha256": "1cce77cd2fc82a0f39bdad5c2621dc86e86b582f84a6f17e8535b63abe423b66",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\seal14.py",
+      "sha256": "a37fa75354efe6785e60c806031a96053d1539d59132ae9f9767064325f1e5d0",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\seal_check14.py",
+      "sha256": "157ecd9392fadb7346459863424f0cf35082d3ae1fc47ed87e4efe97446bc18a",
+      "check": "Get-FileHash acer1 matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-SKEINREV-DOT-PIPELINE-REVIEW\\scripts\\stats14.py",
+      "sha256": "3d721a3642b80a730505e086e4f555e48e2d1b16f12d525d73d3c5e8907e897b",
+      "check": "Get-FileHash acer1 matched"
+    }
+  ],
+  "pinned": {
+    "prior_card": "6146a20060eaf7062fdb69d0acd975b55779202f",
+    "local_freeze": "04b95d0901795bfb878e8633c60877058a5cd1c8",
+    "public_freeze": "a9edf424dbc8c653d3b3ef0c51659aa0374774d2"
+  }
+}

@@ -1,0 +1,3 @@
+KILLED repeated-city mutant would return 4
+KILLED forced-minimum mutant would return 16
+PASS both F1 weaknesses witnessed by the exact checker tests

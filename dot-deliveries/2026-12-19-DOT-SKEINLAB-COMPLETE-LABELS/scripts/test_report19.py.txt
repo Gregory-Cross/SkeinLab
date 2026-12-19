@@ -1,0 +1,83 @@
+"""Independent synthetic tests for the aggregate-only report."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import report19 as r
+
+
+def out(path, d):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text(json.dumps(d)+'\n')
+
+
+def receipt(b,i,ident,ref):
+    z={'status': 'optimal' if ref else 'timeout', 'size':4, 'family':'x', 'index':i,'id':ident,
+       'stats':{'total_s':3,'solver_queries':int(ref),'timeout':int(ref),'query_s':2 if ref else 0},
+       'edge_summary':{'-1':1,'0':2,'1':1,'2':2} if ref else {'-1':6},
+       'hard_summary':{'-1':1,'0':1,'1':1,'2':2} if ref else {},
+       'audit':[{'status':'unresolved','class':0}] if ref else []}
+    out(b/f'x-4-{i}'/'labels-complete.json',z)
+    return z
+
+
+def fake_target():
+    def perf(ap):
+        return {'overall': {'instances':1,'edges':4,'positive_edges':1,'ap':ap,
+                        'edge_ap':ap,'baseline_prevalence':.25,'top_10pct':{'instance_equal_precision':.5,'positive_instances_equal_recall':.5}},
+                'by_n':{}, 'by_family':{}, 'by_cell':{}}
+    return {'arms':{'best_c':perf(.31),'best_f':perf(.38)},
+            'selected_on_development':{'controls':'best_c','fit':'best_f'},'fit_minus_control':{'delta':.07,'percentile_95':[.01,.18],'reps':199},
+            'macro_power_shadow':{'eligible_both_classes':2,'paired_ap_sd':.08,'macro_ap_delta':.06}}
+
+
+def fake_side(role,k,s,g,ref):
+    return {'strategy':role,'k':k,'status':s,'gap':g,'optimum_survives':None if s=='unknown' else g==0,'reference_tour_survives':ref,
+            'edges_kept':4,'eligible_edges':6,'pool':'id','family':'x','n':4,'id':'abc','full_opt':9,'calls':[]}
+
+
+class Controls(unittest.TestCase):
+    def test_partial_scope_and_distinctions(self):
+        with TemporaryDirectory() as f:
+            a=Path(f); b=a/'study'/'id'
+            out(b/'plan.json',[['x',4,i,m] for i,m in enumerate(('abc','def','ghi'))])
+            out(b/'duplicates.json',[])
+            receipt(b,0,'abc',True)
+            receipt(b,1,'def',False)
+            out(a/'metrics'/'stats-id.json',{'targets':{'exclusion':fake_target()}})
+            out(a/'metrics'/'sweep-id.json',{'exclusion':{'dimension/12':{'ap':.4},'dimension/2':{'ap':.5}}})
+            w=(b/'side.jsonl')
+            w.write_text('\n'.join(json.dumps(q) for q in [fake_side('alpha',6,'optimal',0,False),
+                      fake_side('nearest',6,'optimal',1,False),fake_side('model',6,'optimal',0,True),
+                      fake_side('lp_rank',6,'unknown',None,False),fake_side('lp_support',None,'infeasible',None,False)])+'\n{"partial"')
+            r.render(a/'study',a/'metrics',a/'results',('dev','id','family'))
+            d=(a/'results'/'DATA-RESULTS.md').read_text()
+            assert '| All | 3 | 2 | 1 | 0 | 0 | 2 | 1 | 2 | 7 | 6 | 27.78% | 1 | 1 | 2 | 1 | 20.00% |' in d
+            assert '0/unresolved: 1' in d and 'pool manifest' in d
+            m=(a/'results'/'MODEL-RESULTS.md').read_text()
+            assert '0.0700' in m and 'diagnostic paired SD: 0.0800' in m
+            assert m.index('dimension/2') < m.index('dimension/12')
+            s=(a/'results'/'SIDE-RESULTS.md').read_text()
+            assert 'partial output' in s and 'Matched common IDs' in s
+            assert '| 6 | alpha | 1 | 1 | 1 | 4.0 | 66.67% | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0.00 | 0 | 0.000000 |' in s
+            assert '| 6 | lp_rank | 1 | 1 | 1 | 4.0 | 66.67% | 0 | 0 | 0 | 0 | 0 | 1 | 0 | — | — | — |' in s
+
+    def test_mismatched_bound_receipt_fails_closed(self):
+        with TemporaryDirectory() as f:
+            a=Path(f); b=a/'id'
+            out(b/'plan.json',[['x',4,0,'abc']])
+            z=receipt(b,0,'abc',True)
+            z['hard_summary']['2']=1  # A "cheap" proof must not label a required edge.
+            out(b/'x-4-0'/'labels-complete.json',z)
+            with self.assertRaisesRegex(ValueError,'only exact excluded'):
+                r.cohort(a,'id')
+
+    def test_unknown_not_a_finite_gap(self):
+        z=fake_side('model',6,'unknown',None,False)
+        z['gap']=0
+        with self.assertRaisesRegex(ValueError,'finite gap'):
+            r.grouped_side([z],'id',[{'state':'optimal','id':'abc','n':4,'f':'x'}])
+
+
+if __name__=='__main__': unittest.main(verbosity=2)

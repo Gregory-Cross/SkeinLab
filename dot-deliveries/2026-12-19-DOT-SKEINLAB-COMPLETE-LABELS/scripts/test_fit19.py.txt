@@ -1,0 +1,82 @@
+"""Synthetic regression probes only; no study instance or label access."""
+from fractions import Fraction
+from itertools import combinations, permutations
+import unittest
+
+import numpy as np
+from fit19 import features, _exact_rips, _minimum_mean, _morse, _vee_violation
+
+
+class FitControls(unittest.TestCase):
+    def test_schema_and_row_projection(self):
+        q=np.arange(8,dtype=np.int64)
+        d=np.abs(q[:,None]-q[None,:])
+        F=features(d)
+        ix=np.array([11,2,27,0,9])
+        S=features(d,edge_indices=ix)
+        self.assertEqual(len(F),404)
+        self.assertEqual(F.keys(),S.keys())
+        for k in F:
+            np.testing.assert_array_equal(F[k][ix],S[k],err_msg=k)
+            self.assertEqual(F[k].dtype,np.float32)
+
+    def test_zero_and_equal_edges(self):
+        d=np.ones((8,8),dtype=np.int64)-np.eye(8,dtype=np.int64)
+        F=features(d)
+        Z=features(d*0)
+        self.assertEqual(F.keys(),Z.keys())
+        for k in F:
+            self.assertTrue(np.all(np.isfinite(F[k])),k)
+            self.assertTrue(np.all(np.isfinite(Z[k])),k)
+        self.assertTrue(np.all(F['dual19__native_available']==0))
+
+    def test_invalid_costs(self):
+        clean=np.ones((4,4),dtype=np.int64)-np.eye(4,dtype=np.int64)
+        for z in (clean.astype(float),-clean,clean[:-1],clean+np.eye(4,dtype=np.int64)):
+            with self.assertRaises(ValueError):features(z)
+        for ix in ([0,0],[-1],[6]):
+            with self.assertRaises(ValueError):features(clean,edge_indices=ix)
+
+    def test_square_H1(self):
+        d=np.array([[0,1,2,1],[1,0,1,2],[2,1,0,1],[1,2,1,0]])
+        H=_exact_rips(d)
+        self.assertCountEqual(H[0],[(0,1)]*3+[(0,None)])
+        self.assertEqual(H[1],[(1,2)])
+        self.assertEqual(H[2],[])
+        self.assertEqual(_morse(d,1),(0,0,4,4,0))
+
+    def test_octahedral_H2(self):
+        d=np.ones((6,6),dtype=np.int64)-np.eye(6,dtype=np.int64)
+        for u,v in ((0,1),(2,3),(4,5)):d[u,v]=d[v,u]=2
+        H=_exact_rips(d)
+        self.assertEqual(H[1],[])
+        self.assertEqual(H[2],[(1,2)])
+
+    def test_karp_equals_independent_simple_cycle_census(self):
+        n=7;r=np.random.default_rng(181825)
+        d=r.integers(1,50,(n,n),dtype=np.int64)
+        d=np.triu(d,1)+np.triu(d,1).T
+        best=None
+        for k in range(2,n+1):
+            for s in combinations(range(n),k):
+                for p in permutations(s[1:]):
+                    walk=s[:1]+p+s[:1]
+                    if all(1<=(v-u)%n<=4 for u,v in zip(walk,walk[1:])):
+                        v=Fraction(sum(int(d[u,v]) for u,v in zip(walk,walk[1:])),k)
+                        best=v if best is None else min(v,best)
+        self.assertIsNotNone(best)
+        self.assertEqual(_minimum_mean(d,np.arange(n)),best)
+
+    def test_fixed_order_van_der_veen_repair(self):
+        n=10;r=np.random.default_rng(181851)
+        d=r.integers(1,50,(n,n),dtype=np.int64)
+        d=np.triu(d,1)+np.triu(d,1).T
+        r=_vee_violation(d)
+        independent=max(0,*(d[i,j]+d[j+1,m]-d[i,m]-d[j,j+1]
+                           for i,j,m in combinations(range(n),3) if m>j+1))
+        self.assertEqual(r,independent)
+        w=np.arange(n)
+        self.assertEqual(_vee_violation(d+((r+1)//2)*np.abs(w[:,None]-w[None,:])),0)
+
+
+if __name__=='__main__':unittest.main()

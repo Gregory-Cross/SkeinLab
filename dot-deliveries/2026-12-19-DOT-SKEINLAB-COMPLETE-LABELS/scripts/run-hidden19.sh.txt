@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+src="$PWD/card0019-study"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export TMPDIR=$src/temp
+mkdir -p "$TMPDIR"
+ulimit -v 3145728
+test -s out/remote-model-freeze.ok
+python3 -B - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+import json
+from run19 import plan
+d=json.loads(Path('delivery/MODEL-FREEZE.json').read_text())
+assert all(sha256(Path(k).read_bytes()).hexdigest()==v for k,v in d['files'].items())
+for p in ('id','size','family'):
+ print(p,len(plan(p)),flush=True)
+PY
+date -u +%FT%TZ >out/seeds-revealed.utc
+declare -a jobs=()
+for pool in id size family; do
+  n=3; [[ $pool == family ]] && n=2
+  python3 -B run19.py labels "$pool" --jobs "$n" >"out/$pool-labels.log" 2>&1 &
+  jobs+=("$!")
+  python3 -B run19.py fits "$pool" >"out/$pool-fits.log" 2>&1 &
+  jobs+=("$!")
+done
+ret=0
+for pid in "${jobs[@]}"; do wait "$pid" || ret=1; done
+if ((ret)); then exit "$ret"; fi
+date -u +%FT%TZ >out/heldout-features-end.utc
+declare -a jobs=()
+for pool in id size family; do
+  (
+    python3 -B stats19.py evaluate "$src/$pool/dataset.npz" out/model19.pkl "out/stats-$pool.json" >"out/stats-$pool.log" 2>&1
+    python3 -B sweep19.py evaluate "$src/$pool/dataset.npz" out/model19.pkl out/sweep19.pkl "out/sweep-$pool.json" >"out/sweep-$pool.log" 2>&1
+  )&
+  jobs+=("$!")
+done
+for pid in "${jobs[@]}"; do wait "$pid" || ret=1; done
+if ((ret)); then exit "$ret"; fi
+date -u +%FT%TZ >out/heldout-eval-end.utc

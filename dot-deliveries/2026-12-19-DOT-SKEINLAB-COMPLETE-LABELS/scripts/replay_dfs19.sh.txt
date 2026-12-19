@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$(dirname -- "$0")/solver-build/source/concorde/TSP/concorde" -d -y -U "$@"
