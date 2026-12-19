@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0035-two-opt-vs-dual",
+  "head": "c831e9cfad31bf0313c1021ad55085efbece349d",
+  "status": "SEALED",
+  "summary": "No 2-opt exception in 80,373 certified n=7–8 candidates; the same random test found 38 3-opt-only exceptions.",
+  "done_at": "2026-12-19T11:58:17Z"
+}
