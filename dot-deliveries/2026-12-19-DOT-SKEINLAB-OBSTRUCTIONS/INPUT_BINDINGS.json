@@ -1,0 +1,49 @@
+{
+  "direct": [
+    {
+      "path": "_relay\\inputs\\owner-record-2026-12-18-skeinlab-obstruction-witnesses.json",
+      "sha256": "215706ac34d05c5a3b6fbb600f2775252f27a23b4b40449e7d98ecf3619210bb",
+      "check": "Get-FileHash acer1; matched"
+    },
+    {
+      "path": "_relay\\inputs\\owner-lines\\owner-record-2026-12-18-skeinlab-obstruction-witnesses.jsonl",
+      "sha256": "e870ed24862972d81e05b842e94a18a1651802927657c10309fc82ff61c9e52e",
+      "check": "Get-FileHash acer1; matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\Loom-release-repair\\docs\\research\\recovery\\LOOM_LOOMLAB_SUCCESSOR_IDEAS_WEB_ROUND_2026-10-06.md",
+      "sha256": "258e414f782364d0caf651910332bcad0a8d42866ce2810d52e4c8ffb5dc0f37",
+      "check": "Get-FileHash acer1; matched"
+    },
+    {
+      "path": "2026-11-23-CODEX-Z-RECOVERY-LEDGER-DRAFT-16\\LOOM_RESEARCH_CONCEPT_RECOVERY_LEDGER_v0.1-draft.16.md",
+      "sha256": "622c711c7bc0c607e968bf6da010ba2785942e198d3b3156f042c8e38771ae84",
+      "check": "Get-FileHash acer1; matched"
+    },
+    {
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0019\\OUTPUT_BINDINGS.json",
+      "sha256": "ebbb83619a3f5a84dce5ade6922c80b6a4d9aff9aca2de42aedae3718696c241",
+      "check": "Get-FileHash acer1; matched"
+    },
+    {
+      "path": "2026-12-18-CLAUDE-A-DOT-CARDS-3\\DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "check": "Get-FileHash acer1; matched"
+    }
+  ],
+  "card_0019_manifest_members": [
+    {
+      "sha256": "5ba6f413da57df238ffd49a67e4438decdbc274f8fe62544cf25addbd4fb99ff",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0019\\DOT-CARD-0019-COMPLETE-LABELS.md"
+    },
+    {
+      "sha256": "af291a5a6ba307e7fdc0ae1074a8d61c4428c7f1686440b0c0fd08764d41edfa",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0019\\HANDOFF.md"
+    }
+  ],
+  "pinned": {
+    "pipeline": "3306a723d4619aa48ca616c7c32fb9c6f6fe52ee",
+    "fit_catalogue": "6146a20060eaf7062fdb69d0acd975b55779202f",
+    "local_defs_commit": "591df194aba02595e52903e97b2522056cc9208a"
+  }
+}

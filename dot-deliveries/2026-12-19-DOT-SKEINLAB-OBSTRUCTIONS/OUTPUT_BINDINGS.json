@@ -1,0 +1,100 @@
+{
+  "files": {
+    "CHECKED-BRIDGE.json": {
+      "sha256": "cd000c592323c9df49ffc040e98a032bf45040ec191acdd4baba18b1ea7e89e9",
+      "bytes": 23989
+    },
+    "CLAUSES.md": {
+      "sha256": "db044237802b921d7a7deba4a7be4b4bb5a6a1f30d2de4f76b62f9de3b2a058b",
+      "bytes": 1320
+    },
+    "CONSTRUCTION-ER.md": {
+      "sha256": "c9eda1601e027d5b4bde88bec3463757b94b7dcc3c53c365e95bf8ab609d8cd1",
+      "bytes": 5413
+    },
+    "CONSTRUCTION-OR.md": {
+      "sha256": "ac2edcc438f8b602b3cbd2ffd0617758f4517b5d7586901b5836555750023fa3",
+      "bytes": 5276
+    },
+    "CONSTRUCTIONS-ALL-PAIRS.md": {
+      "sha256": "2c56c21ae6850d15f1de07dedbbcbecbd99040897f40e782c284b430d5f3934d",
+      "bytes": 7752
+    },
+    "DEFS.md": {
+      "sha256": "cf90ea063cd4a71350c8008e8ecf7712398a76fd1d25bbebdfa1c1d2dd4be80c",
+      "bytes": 6804
+    },
+    "FLOOR.md": {
+      "sha256": "8719b6ba3ea854d5890481fa94f5ae2e34732b377f5762d03d507edacc4ad0bd",
+      "bytes": 3129
+    },
+    "HANDOFF.md": {
+      "sha256": "34818be3224de107c3599050e5fdb746eb9eb1433dcd606928e515e2e97b6562",
+      "bytes": 1612
+    },
+    "INPUT_BINDINGS.json": {
+      "sha256": "cf7127d2cb29d9be7898a1878531e6ccc1667f39d4ad6639f2fde3048f4f4f1f",
+      "bytes": 2054
+    },
+    "PRIVATE-ARCHIVE.md": {
+      "sha256": "84d9ce55dfb4181d4247795860c408deed0ab09b2e979e6c068c3fb13e4c2794",
+      "bytes": 155
+    },
+    "REPLAY.md": {
+      "sha256": "fa3e6288ab46f9db127aed799339996d1a557810dfffe21a6a64a785dd0ba0ec",
+      "bytes": 1036
+    },
+    "REPLAYED-EXACT.json": {
+      "sha256": "9568270c0bb09cc229c8e9b3d25c7f82a0eb1e5dc9f605cd6ed1bd70124b2ef0",
+      "bytes": 12625
+    },
+    "RESULTS.md": {
+      "sha256": "dcac44c281a11ffbf0323c6120885eebce530d1a3d420dfa73d46a3395a5f8c0",
+      "bytes": 2255
+    },
+    "V2-CASES.json": {
+      "sha256": "ae50a3c785e58fd25a55ab22ef688a3ed8e3d2e1401417ce6dc461cdd50cdab0",
+      "bytes": 17043
+    },
+    "V2-NEAR.md": {
+      "sha256": "479e731190b9d9ded1c0f058a549d8e9ef4cab0578764c04f4a9c58641e21000",
+      "bytes": 3699
+    },
+    "VOCAB.md": {
+      "sha256": "49f0ebae7ff71ade0395c52b74011a7a139f32628d8799593ddbf19c99a5063d",
+      "bytes": 6024
+    },
+    "WITNESSES.md": {
+      "sha256": "a7a9973082edba5b3d096486ca99d0355795896f5a896e8c37d455fcbfdc6a84",
+      "bytes": 4057
+    },
+    "author/mutate_check20.py.txt": {
+      "sha256": "7719cf2a0db1b541cd63c6af09a5dcf99aab7d9faf1fa505b8478bf12e99736c",
+      "bytes": 2962
+    },
+    "author/replay20.py.txt": {
+      "sha256": "ce8a9445add3b3c0dedd260b9468d40f7f5e3f41d784e8cb1a1bafa7a44fc49a",
+      "bytes": 984
+    },
+    "author/test_check20.py.txt": {
+      "sha256": "aa7e2201869d6338e91f54391eb34d3a58b00eaf53c57d859be6d4bdb90fcd9a",
+      "bytes": 6656
+    },
+    "author/test_vocab20.py.txt": {
+      "sha256": "c810e871bc9e7713e5b8c46ceeb1d7be9a4d17475645f0798a4a2e17c4df2be4",
+      "bytes": 2123
+    },
+    "author/verifynear20.py.txt": {
+      "sha256": "4d75e9fdaddeb516cfdd1440c700c7b294d4243c2d8176768beaad4c1ecd298f",
+      "bytes": 2910
+    },
+    "postimage/skeinlab/check20.py.txt": {
+      "sha256": "1e44a021f866c2cb1e9939eb61fe3ea43f929e6137da01bf059b529b426f7db8",
+      "bytes": 10003
+    },
+    "postimage/skeinlab/vocab20.py.txt": {
+      "sha256": "36c161128a3c6b069d198ec7e4500ab08d1144052894f4c09706646a862fb5ad",
+      "bytes": 10542
+    }
+  }
+}

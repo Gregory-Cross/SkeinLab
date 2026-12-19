@@ -1,0 +1,64 @@
+"""Author QA only: copy exact modules into disposable packages and weaken one
+obligation at a time. A crash or import failure does NOT kill a mutant.
+"""
+from pathlib import Path
+from shutil import copyfile
+from subprocess import run
+from sys import executable
+from tempfile import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parent
+MUTANTS = (
+    ("F1_repeat_city", "if tuple(sorted(t)) != tuple(range(n)):", "if False:"),
+    ("F1_max_conditional_dp", "if best is None or d < best:", "if best is None or d > best:"),
+    ("F1_max_avoid", "min(both[j] for j, v in enumerate(city) if v != mark)",
+     "max(both[j] for j, v in enumerate(city) if v != mark)"),
+    ("tie_is_excluded", "if with_ > without:", "if with_ >= without:"),
+    ("drop_caller_edge_binding", "if (edge_c, edge_d) != (e, f):", "if False:"),
+    ("drop_second_feature_equality", "if v != w:", "if False:"),
+    ("trust_unchecked_claimed_labels", "if (y, z) != labels:", "if False:"),
+    ("permit_equal_label", "if y == z:", "if False:"),
+    ("minority_not_majority", "sum(s) - max(s)", "min(s)"),
+)
+
+
+def drive(source, selection="test_check20"):
+    with TemporaryDirectory(prefix="card20-check-qa-") as d:
+        p = Path(d)
+        sk = p / "skeinlab"
+        sk.mkdir()
+        (sk / "__init__.py").write_text("")
+        (sk / "check20.py").write_text(source)
+        copyfile(ROOT / "vocab20.py", sk / "vocab20.py")
+        copyfile(ROOT / "test_check20.py", p / "test_check20.py")
+        result = run((executable, "-B", "-m", "unittest", "-v", selection),
+                     cwd=p, capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+
+def main():
+    orig = (ROOT / "check20.py").read_text()
+    code, log = drive(orig)
+    assert code == 0, log
+    print(log)
+    targets = {
+        "F1_repeat_city": "ExactDP.test_f1_permutation_not_walk",
+        "F1_max_conditional_dp": "ExactDP.test_objective_direction_and_ties",
+        "F1_max_avoid": "ExactDP.test_conditional_against_exhaustive",
+        "tie_is_excluded": "ExactDP.test_objective_direction_and_ties",
+        "drop_caller_edge_binding": "WitnessInterface.test_held_map_tie_and_caller_binding",
+        "drop_second_feature_equality": "WitnessInterface.test_reported_key_must_equal_both_recomputed_keys",
+        "trust_unchecked_claimed_labels": "WitnessInterface.test_held_map_tie_and_caller_binding",
+        "permit_equal_label": "WitnessInterface.test_held_map_tie_and_caller_binding",
+        "minority_not_majority": "WitnessInterface.test_three_class_floor_and_duplicate_policy",
+    }
+    for name, old, new in MUTANTS:
+        assert old in orig, name
+        code, log = drive(orig.replace(old, new, 1), "test_check20." + targets[name])
+        assert code != 0 and "\nFAIL: " in log and "\nERROR: " not in log, (name, log)
+        print(name, "KILLED", [s for s in log.splitlines() if s.startswith("FAIL: ")])
+
+
+if __name__ == "__main__":
+    main()

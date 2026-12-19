@@ -1,0 +1,71 @@
+"""Recompute V2 measurements and exact V1+label receipts for reported pairs.
+
+This author script is not an exact-module model. The exact certificate part is
+provided by skeinlab.check20. Numeric equality applies to stored binary64.
+"""
+import argparse
+from fractions import Fraction
+import json
+from pathlib import Path
+import sys
+
+from near20 import _catalogue
+from search20 import cheap_mask, edges
+
+
+def verify(src, fit_dir):
+    from skeinlab.check20 import matrix_key, verify_obstruction
+    from skeinlab.vocab20 import features
+    x=json.loads(src.read_text())
+    names=tuple(x["column_names"])
+    get=_catalogue(fit_dir,x["fit_sources_sha256"])
+    label={"E":"excluded","O":"optional","R":"required"}
+    all_results=[]
+    for tag,q in x["best"].items():
+        assert tag == q["labels"] == "".join(sorted(q[side]["label"] for side in ("left", "right")))
+        assert q["columns"] == len(names)
+        prepared={}
+        vectors={}
+        for side in ("left","right"):
+            v=q[side]
+            c=tuple(tuple(r) for r in v["matrix"])
+            e=tuple(v["edge"])
+            n=len(c)
+            k=edges(n).index(e)
+            mask=cheap_mask(c)
+            assert n==v["n"] and mask==v["cheap_mask"]
+            keys, p, z=get(n,mask)
+            assert keys==names
+            assert [float(a).hex() for a in p[k]]==q["raw_binary64_hex_"+side]
+            assert [float(a).hex() for a in z[k]]==q["squashed_binary64_hex_"+side]
+            for feature, vals in q["availability_flags"].items():
+                assert float(p[k,names.index(feature)]) == vals[int(side=="right")]
+            vectors[side]=z[k]
+            prepared[side]=(c,e,label[v["label"]])
+        c,e,a=prepared["left"]
+        d,f,b=prepared["right"]
+        V=features(c,e,"V1")
+        assert [str(y) for y in V]==q["V1"]
+        receipt=(1,"V1",matrix_key(c),e,matrix_key(d),f,V,(a,b))
+        ex=verify_obstruction(c,e,d,f,"V1",receipt)
+        diff=tuple(abs(Fraction(float(p))-Fraction(float(z)))
+                   for p,z in zip(vectors["left"],vectors["right"],strict=True))
+        observed=max(diff)
+        assert observed==Fraction(q["observed_linf_exact_binary64"])<=Fraction(q["delta_upper"])
+        assert [names[j] for j,gap in enumerate(diff) if gap==observed] == q["attaining_coordinates"]
+        all_results.append({"labels":tag,"n":len(c),"left_conditional":ex[-1][0],
+                            "right_conditional":ex[-1][1],"observed_linf_exact_binary64":str(observed),
+                            "delta_upper":q["delta_upper"],"attaining_coordinates":q["attaining_coordinates"]})
+    return all_results
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--source",type=Path,required=True)
+    p.add_argument("--fit-dir",type=Path,required=True)
+    a=p.parse_args()
+    print(json.dumps(verify(a.source,a.fit_dir),indent=2))
+
+
+if __name__=="__main__":
+    main()

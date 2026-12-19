@@ -1,0 +1,23 @@
+from fractions import Fraction
+import json
+from pathlib import Path
+from skeinlab.check20 import matrix_key,verify_obstruction
+
+if __name__=='__main__':
+    source=json.loads(Path('out-search/witnesses.json').read_text())
+    checked=[]
+    for row in source:
+        a,b=row['left'],row['right']
+        c,d=tuple(map(tuple,a['matrix'])),tuple(map(tuple,b['matrix']))
+        e,f=tuple(a['edge']),tuple(b['edge'])
+        t='V'+str(row['tier'])
+        v=tuple(Fraction(x) for x in row['feature_vector'])
+        label={'E':'excluded','O':'optional','R':'required'}
+        ys=(label[a['label']],label[b['label']])
+        rec=(1,t,matrix_key(c),e,matrix_key(d),f,v,ys)
+        ct=verify_obstruction(c,e,d,f,t,rec)
+        row['verified_label_codes']=ct[2]
+        row['exact_with_without']=[[str(q) for q in p] for p in ct[3]]
+        checked.append(row)
+    Path('replayed20.json').write_text(json.dumps(checked,indent=2)+'\n')
+    print('Verified',len(checked),'exact witnesses')

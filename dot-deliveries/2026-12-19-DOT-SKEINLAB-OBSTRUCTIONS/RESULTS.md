@@ -1,0 +1,11 @@
+# Card 0020: confirmed exact feature obstructions
+
+**VERDICT.** Found and independently verified all six exact vocabulary/label-pair witnesses. For both V0 and V1, the first optional/required witness is at 5 cities, and the first excluded/optional and excluded/required witnesses are at 6. These are minimum sizes in the exhaustive labelled 1/2-cost domain with OPT=n, not across arbitrary TSP representations. Two of the minimum V1 pairs even mark distinct edges in one matrix.
+
+**SOURCE (WITNESSES.md, REPLAYED-EXACT.json).** Every witness has both original matrices, both marked edges, the common exact vector, and independent with/without optima. Exact checker uses Fractions and separate search code; 7 test groups and 9 weakened mutants passed detection. Pinned token, module and source-binding guards passed. All three V1 label pairs occur at every n≥6: the independent checker bridges n=6,7,8, and the hand constructions cover all n≥9. The O/R contrast additionally occurs at n=5.
+
+**SOURCE (FLOOR.md).** On 153,410 census edge observations the three-class forced-classification error floors are V0 16,080 (10.482%) and V1 9,864 (6.430%). Restricting to 96,253 edges still open after the declared cheap bounds, these are 16.706% and 10.248%. On a separate matched 651-edge evaluation, V0/V1 floors are 11/2 errors, versus 13 with fixed logistic and 20 with a shallow tree for either vocabulary. This is evidence about the fibres of specified summaries, not a comparison to 0018 AP.
+
+**SOURCE / INFERENCE (V2-NEAR.md).** All three V2 contrasts have bounded numeric near-collisions (.158654, .207693, .175000 in the stated norm). They refute a score operating at a stated Lipschitz/margin regime, not arbitrary classifiers, continuous scores with sufficiently small margin, or a faithful raw-matrix encoding. No general claim that more fits add no information. CLAUSES.md specifies a concrete necessary split for every checked pair.
+
+**SOURCE — Delivery.** The freeze preceded search in the local author Git history. Public delivery uses the explicitly approved branch and an identical frozen DEFS tree. Card 0019 data were not used. Only selected synthetic proof cases and aggregates are public; complete raw logs are in the private package.
