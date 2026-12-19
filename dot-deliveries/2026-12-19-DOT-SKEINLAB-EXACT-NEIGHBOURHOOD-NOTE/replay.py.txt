@@ -1,0 +1,73 @@
+from collections import Counter
+from datetime import datetime, timezone
+from itertools import permutations, pairwise
+from math import factorial
+from platform import python_version
+from time import monotonic
+from hashlib import sha256
+from pathlib import Path
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+def edge(a,b):
+    return (min(a,b), max(a,b))
+
+def edges(p):
+    return frozenset(edge(a,b) for a,b in pairwise((*p,p[0])))
+
+def components(D):
+    unseen=set(x for e in D for x in e)
+    ans=[]
+    while unseen:
+        found={min(unseen)}
+        while True:
+            merged=found | {x for e in D if found.intersection(e) for x in e}
+            if found==merged:
+                break
+            found=merged
+        unseen-=found
+        ans.append(tuple(sorted(found)))
+    return ans
+
+def check(n,T,S,cost,best,second=None):
+    hist=Counter()
+    winners=[]
+    for tail in permutations(range(1,n)):
+        if tail[0]>tail[-1]:
+            continue
+        order=(0,*tail)
+        E=edges(order)
+        score=sum(cost(*e) for e in E)
+        hist[score]+=1
+        if score==best:
+            winners.append(E)
+    assert sum(hist.values())==factorial(n-1)//2
+    assert min(hist)==best
+    assert len(winners)==2 and set(winners)=={T,S}
+    next_cost=sorted(hist)[1]
+    if second is not None:
+        assert next_cost==second
+    comp=components(T^S)
+    s,k=len(T&S),len(comp)
+    print(f'n={n} tours={sum(hist.values())} minimum={best} winners=2 next={next_cost} s={s} k={k} signed_length={2*(n-s)+2*(k-1)} components={comp}')
+    return s,k
+
+print(f'BEGIN utc={utc()} python={python_version()} script_sha256={sha256(Path(__file__).read_bytes()).hexdigest()}')
+start=monotonic()
+print('LADDER: reconstruction of Card 0042 exposing costs; fresh exact enumeration')
+for n in range(4,11):
+    T=edges(tuple(range(n)))
+    S=edges((0,*range(1,n-1,2),n-1,*reversed(range(2,n-1,2))))
+    def ladder_cost(a,b):
+        return b-a if b-a<=2 or (a,b)==(0,n-1) else 10*n
+    assert check(n,T,S,ladder_cost,2*(n-1))==(2,1)
+
+print('SEPARATE N8: reproduction of Card 0047 exposing-cost input by fresh exact enumeration')
+T=edges(tuple(range(8)))
+S=edges((0,1,5,4,7,6,2,3))
+def cost8(a,b):
+    e=(a,b)
+    return (-3 if e in T&S else 0 if e in T|S else 3) + int(e in {(0,7),(1,5)})
+assert check(8,T,S,cost8,-11,-10)==(4,2)
+print(f'PASS utc={utc()} elapsed_seconds={monotonic()-start:.3f}')

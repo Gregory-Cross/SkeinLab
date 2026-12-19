@@ -1,0 +1,12 @@
+BEGIN utc=2026-12-19T20:16:03.760555+00:00 python=3.12.16 script_sha256=fc0b450c57d5bc02340032137a772eb193b01b823342d36de1c404ad3c76997b
+LADDER: reconstruction of Card 0042 exposing costs; fresh exact enumeration
+n=4 tours=3 minimum=6 winners=2 next=8 s=2 k=1 signed_length=4 components=[(0, 1, 2, 3)]
+n=5 tours=12 minimum=8 winners=2 next=10 s=2 k=1 signed_length=6 components=[(0, 1, 2, 3, 4)]
+n=6 tours=60 minimum=10 winners=2 next=12 s=2 k=1 signed_length=8 components=[(0, 1, 2, 3, 4, 5)]
+n=7 tours=360 minimum=12 winners=2 next=14 s=2 k=1 signed_length=10 components=[(0, 1, 2, 3, 4, 5, 6)]
+n=8 tours=2520 minimum=14 winners=2 next=16 s=2 k=1 signed_length=12 components=[(0, 1, 2, 3, 4, 5, 6, 7)]
+n=9 tours=20160 minimum=16 winners=2 next=18 s=2 k=1 signed_length=14 components=[(0, 1, 2, 3, 4, 5, 6, 7, 8)]
+n=10 tours=181440 minimum=18 winners=2 next=20 s=2 k=1 signed_length=16 components=[(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)]
+SEPARATE N8: reproduction of Card 0047 exposing-cost input by fresh exact enumeration
+n=8 tours=2520 minimum=-11 winners=2 next=-10 s=4 k=2 signed_length=10 components=[(0, 3, 4, 7), (1, 2, 5, 6)]
+PASS utc=2026-12-19T20:16:04.719393+00:00 elapsed_seconds=0.958
