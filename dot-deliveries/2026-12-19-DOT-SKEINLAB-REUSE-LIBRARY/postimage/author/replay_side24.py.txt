@@ -1,0 +1,101 @@
+"""Reconstitute just named 0018 baseline losses from the sealed private archive."""
+
+import gzip
+from hashlib import sha256
+from pathlib import Path
+import json
+from zipfile import ZipFile
+import sys
+
+import numpy as np
+
+from archival_bounds24 import audit, boxed, domain, matrix_sha, route_price
+from concorde import solve
+
+
+def key(*xs):
+    raw = json.dumps(xs, separators=(',', ':'), ensure_ascii=True).encode()
+    return int.from_bytes(sha256(raw).digest()[:16], 'big')
+
+
+def randommetric(n, seed, i):
+    # Reconstruct only the two named archived randommetric records. The PCG64
+    # generator and integer rounding/order follow the pinned 0018 source.
+    rng = np.random.Generator(np.random.PCG64(key('inst18', seed, 'randommetric', n, i)))
+    c = np.full((n,n), 10**7, dtype=np.int64)
+    np.fill_diagonal(c, 0)
+    for u in range(n):
+        for v in ((u+1)%n, *map(int,rng.choice(n,size=4,replace=False))):
+            if u != v:
+                c[v,u] = c[u,v] = min(int(c[u,v]), int(rng.integers(1,10001)))
+    for v in range(n):
+        c = np.minimum(c, c[:,v,None]+c[None,v,:])
+    p = rng.permutation(n)
+    return c[np.ix_(p,p)].tolist()
+
+
+def ranking(n, k, val):
+    return {tuple(sorted((v,u))) for v in range(n) for u in sorted((u for u in range(n) if u!=v),
+             key=lambda u: (val[tuple(sorted((v,u)))], u))[:k]}
+
+
+def run(archive, executable, output):
+    root=archive.parent
+    with ZipFile(archive) as z:
+        binding=json.loads(z.read('PRIVATE-OUTPUT-BINDINGS.json'))
+        for p,digest in binding.items():
+            raw=z.read(p)
+            assert sha256(raw).hexdigest()==digest['sha256'] and len(raw)==digest['bytes']
+        raw=z.read('SEED-REVEAL.txt')
+        pin=z.read('SEED-COMMITMENT.sha256')
+        assert pin==(root/'SEED-COMMITMENT.sha256').read_bytes() and sha256(raw).hexdigest()==pin.decode().split()[0]
+        seed='dot-0018-concealed-v1:'+raw.decode('ascii').strip()
+        side=[json.loads(line) for line in z.read('side.jsonl').splitlines()]
+        case={r['id']:r for r in json.loads(gzip.decompress(z.read('logs/secret-author-audit.json.gz')))}
+        cert=json.loads(gzip.decompress(z.read('logs/secret-receipts.json.gz')))
+    output.mkdir()
+    results=[]
+    for name in ('nearest','alpha'):
+        row=max((r for r in side if r['strategy']==name and r['gap'] is not None), key=lambda r:r['gap'])
+        area=case[row['id']]
+        n, i = area['n'], area['i']
+        assert area['family']=='randommetric'
+        C=randommetric(n,seed,i)
+        assert matrix_sha(C)==row['id']
+        E=domain(C)
+        t=area['tour']
+        U,ring=route_price(C,t)
+        assert U==row['full_opt']==area['U']
+        Z=cert[row['id']]
+        D,L,r,B,alpha,cheap,additional,banned=audit(C,t,Z)
+        val={e:C[e[0]][e[1]] for e in E} if name=='nearest' else dict(zip(E,alpha))
+        keep=ranking(n,row['k'],val)
+        assert (ring<=keep)==row['reference_tour_survives'] and len(keep)==row['edges_kept']
+        # Remove the already-boxed contribution of forbidden negative variables.
+        R=L-sum(min(0,x) for e,x in zip(E,r) if e not in keep)
+        core=L-sum(min(0,x) for x in r)
+        rk=dict(zip(E,r))
+        degree_r=sum(sum(sorted(rk[e] for e in keep if v in e)[:2]) for v in range(n))+2*core
+        plain=sum(sum(sorted(C[e[0]][e[1]]*D for e in keep if v in e)[:2]) for v in range(n))
+        lower=max(2*R,degree_r,plain)
+        result=dict(strategy=name,n=n,k=row['k'],edges_kept=len(keep),archived_gap=row['gap'],feasible_cost=U,
+                    independent_restricted_lower_numerator=lower, lower_denominator=2*D,
+                    independent_strict_loss=lower>2*D*U,matrix=C,allowed=sorted(keep),full_tour=t,
+                    archive_sha256=sha256(archive.read_bytes()).hexdigest(),matrix_sha256=row['id'])
+        print(name,'support matches',len(keep),'original feasible',U,'strict independent lower',
+              result['independent_strict_loss'],flush=True)
+        s=solve(C,output/(name+'-restricted'),allowed=keep,executable=executable,seed=1+key('side18',row['id'],row['k'])%2147483646,timeout=45)
+        if s['status']=='optimal':
+            cap,unused=route_price(C,s['tour'],keep)
+            assert cap==s['cost']==row['restricted_opt'] and cap>U
+            result.update(status='replayed_external',restricted_cost=cap,restricted_tour=s['tour'],
+                          restricted_log_sha256=sha256(Path(s['log']).read_bytes()).hexdigest())
+        else:
+            result.update(status=s['status'],reason=s['reason'])
+        print(name,result['status'],result.get('restricted_cost'),flush=True)
+        results.append(result)
+        (output/'replay.json').write_text(json.dumps(results,sort_keys=True,separators=(',',':'))+'\n')
+
+
+if __name__=='__main__':
+    run(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]))

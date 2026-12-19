@@ -1,0 +1,16 @@
+{"exact_groups": 16, "labels": {"excluded": 50, "optional": 52, "required": 46}, "replayed": 148}
+test_domain (__main__.Tests.test_domain) ... ok
+test_exact_four_models (__main__.Tests.test_exact_four_models) ... ok
+test_independent_refusals (__main__.Tests.test_independent_refusals) ... ok
+test_ties_and_screening (__main__.Tests.test_ties_and_screening) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.009s
+
+OK
+INPUT_BINDING original refused; isolated weakened condition accepted
+RECORD_BINDING original refused; isolated weakened condition accepted
+LABEL original refused; isolated weakened condition accepted
+WITNESS_POLARITY original refused; isolated weakened condition accepted
+WITNESS_COST original refused; isolated weakened condition accepted
+WITNESS original refused; isolated weakened condition accepted

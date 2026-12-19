@@ -1,0 +1,8 @@
+pool/target, n, true excluded, feasibility, safe, incremental, mismatch protected, base/feas/safe ms, deadlines base/feas/safe, baseline/feas/safe DP transitions
+development/atsp 54 2640 0 0 0 1 41.92 62.66 135.83 54 54 54 193716 193716 193716
+development/path 54 2697 756 918 162 3 20.27 104.06 324.3 54 54 54 74664 74664 64164
+development/precedence 54 2675 954 1036 82 38 6.61 402.67 745.77 54 54 54 15227 15227 14661
+fresh/atsp 54 2666 0 0 0 2 38.96 56.67 121.45 54 54 54 193716 193716 193716
+fresh/path 54 2691 756 925 169 8 21.42 110.35 359.81 54 54 54 74664 74664 61985
+fresh/precedence 54 2645 1015 1096 81 48 6.78 374.74 669.83 54 54 54 14701 14701 14076
+first mismatches {'atsp': 'development-atsp-independent-6-2', 'path': 'development-path-independent-6-5', 'precedence': 'development-precedence-independent-6-0'}

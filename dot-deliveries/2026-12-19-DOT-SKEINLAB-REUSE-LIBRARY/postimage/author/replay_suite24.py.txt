@@ -1,0 +1,81 @@
+"""One entry point for finite library and optional archived large oracle evidence."""
+import argparse
+from collections import Counter
+from pathlib import Path
+import json
+from library24_check import replay, verify_groups, verify_record
+from vocab20 import features
+
+
+def read_jsonl(p):
+    with p.open(encoding='utf-8') as f:
+        return tuple(json.loads(line) for line in f)
+
+
+def first_conflict(records, classify):
+    """Callable gets public problem inputs, not expected labels; None abstains."""
+    for row in records:
+        label=verify_record(row)['label']
+        got=classify(row['matrix'],row['target'],row['problem'],row['ordered'],row['precedences'])
+        if got is not None and got not in ('excluded','optional','required'):
+            raise ValueError('CANDIDATE_LABEL')
+        if got is not None and got!=label:
+            return {'id':row['id'],'prediction':got,'replayed':label}
+    return None
+
+
+def core(lib):
+    s=read_jsonl(lib/'LIBRARY.jsonl')
+    c=replay(s)
+    g=json.loads((lib/'EXACT-GROUPS.json').read_text())
+    n=verify_groups(s,g,features)
+    return dict(small_unique_records=len(c),labels=Counter(q['label'] for q in c.values()),exact_groups=n)
+
+
+def external(lib, exe, out):
+    """The large appendix requires separately authorised local Concorde binary."""
+    from replay_large24 import verify_required
+    from concorde import solve
+    catalogue=json.loads((lib/'ARCHIVAL-19.json').read_text())
+    results={}
+    for r in catalogue:
+        key=r['matrix_id'],tuple(r['edge'])
+        if key not in results:
+            results[key]=verify_required(r['matrix'],r['edge'],out/'19'/str(len(results)+1),exe)
+        got=results[key]
+        expected=r['exact_replay']
+        if any(got[k]!=expected[k] for k in ('opt','forced','avoid','label')):
+            raise ValueError('LARGE_LABEL')
+    side=lib/'ARCHIVAL-18.json'
+    count=0
+    if side.exists():
+        for r in json.loads(side.read_text()):
+            c=r['matrix'];a=r['support']; idx=str(count+1)
+            full=solve(c,out/'18'/idx/'full',timeout=45,executable=exe,seed=24018)
+            clipped=solve(c,out/'18'/idx/'restricted',allowed=a,timeout=45,executable=exe,seed=24018)
+            if full['status']!='optimal' or full['cost']!=r['full']:
+                raise ValueError('SIDE_BASE')
+            if clipped['status']!=r['status'] or clipped['cost']!=r['restricted']:
+                raise ValueError('SIDE_RESTRICTED')
+            count+=1
+    return dict(large_rule_records=len(catalogue),large_distinct_edge_bindings=len(results),restricted_examples=count)
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('library',type=Path)
+    p.add_argument('--concorde',type=Path)
+    p.add_argument('--out',type=Path)
+    a=p.parse_args()
+    summary=core(a.library)
+    if a.concorde:
+        if a.out is None:raise ValueError('supply new --out with --concorde')
+        a.out.mkdir(parents=True,exist_ok=False)
+        summary.update(external(a.library,a.concorde,a.out))
+    else:
+        summary['large_appendix']='not run: archived exact-oracle path requires Concorde'
+    print(json.dumps(summary,sort_keys=True))
+
+
+if __name__=='__main__':
+    main()

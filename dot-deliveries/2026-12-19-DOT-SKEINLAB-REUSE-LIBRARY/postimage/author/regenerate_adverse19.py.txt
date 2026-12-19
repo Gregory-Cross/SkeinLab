@@ -1,0 +1,51 @@
+"""Rerun the previously frozen 0019 adverse panel, separately from archive replay."""
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+from gen19 import FAMILIES,matrix,matrix_id
+from fit19 import features
+from label19 import label_matrix
+
+ROOT=Path(__file__).parent
+ARCHIVE=json.loads((ROOT/'found.json').read_text())
+OUT=ROOT/'adverse-reconstitution-fixed'
+EXE=Path(sys.argv[1])
+SEED='dot-0019-rule-adverse-v1'
+
+def one(q):
+    family,i=q
+    c,xy=matrix(family,50,SEED,i)
+    m=matrix_id(c)
+    h=int.from_bytes(sha256(json.dumps(('solve19',m),separators=(',',':')).encode()).digest()[:16],'big')
+    r=label_matrix(c,OUT/f'{family}-{i}',executable=EXE,seed=1+h%2147483646,
+            target_budget=4,audit_samples=1,audit_nodes=1000,keep_logs=True,boxed_forbid=True)
+    if r['status']!='optimal':return family,i,[]
+    j=np.flatnonzero((~np.asarray(r['cheap']))&(r['y']==2)&(r['features']['control__lp_rc']>0))
+    fit=features(c,coords=xy,edge_indices=j)
+    E=list(combinations(range(50),2)); found=[]
+    for ref in ARCHIVE:
+        key,t=ref['feature'],ref['threshold']
+        x=np.asarray(fit[key],dtype=np.float32)
+        hits=np.flatnonzero(x<=t if ref['operator']=='<=' else x>t)
+        if not len(hits):continue
+        a=int(hits[0]); v=int(j[a]);e=E[v]
+        found.append(dict(rule=ref['rule'],feature=key,threshold=t,operator=ref['operator'],
+               feature_value=float(x[a]),lp_rc=float(r['features']['control__lp_rc'][v]),matrix=np.asarray(c).tolist(),
+               edge=e,case=[family,50,i],matrix_id=m,cost=int(r['opt']),reference_tour=list(map(int,r['reference_tour'])),
+               source='0019 pinned adverse roster, regenerated author replay (not original first witness ID)'))
+    return family,i,found
+
+if __name__=='__main__':
+    OUT.mkdir(exist_ok=False)
+    out={}
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        for f,i,rows in ex.map(one,[(f,i) for f in FAMILIES for i in range(2)]):
+            for r in rows:
+                out.setdefault(r['rule'],r)
+            print(f,i,len(rows),sorted(out),flush=True)
+    (OUT/'first-reconstructed.json').write_text(json.dumps([out[k] for k in sorted(out)],sort_keys=True,separators=(',',':'))+'\n')

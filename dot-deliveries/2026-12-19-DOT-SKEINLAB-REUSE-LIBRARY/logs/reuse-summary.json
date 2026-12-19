@@ -1,0 +1,1934 @@
+{
+  "development/atsp": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 41919373,
+        "total_ns": 41919373
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 16935433,
+        "proposer_transition_trials": 18000,
+        "receipts_replayed": 0,
+        "replay_ns": 44628,
+        "solve_ns": 45677303,
+        "total_ns": 62657364
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 89640909,
+        "proposer_transition_trials": 18000,
+        "receipts_replayed": 0,
+        "replay_ns": 49427,
+        "solve_ns": 46135158,
+        "total_ns": 135825494
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 54,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 474,
+    "safe_closed": 0,
+    "true_excluded": 2640,
+    "true_optional": 180,
+    "true_required": 348
+  },
+  "development/atsp/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 12903994,
+        "total_ns": 12903994
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 5082218,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 12618,
+        "solve_ns": 13812554,
+        "total_ns": 18907390
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 26356408,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 14914,
+        "solve_ns": 13489069,
+        "total_ns": 39860391
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 179,
+    "safe_closed": 0,
+    "true_excluded": 907,
+    "true_optional": 10,
+    "true_required": 139
+  },
+  "development/atsp/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 35315923,
+        "total_ns": 35315923
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9150114,
+        "proposer_transition_trials": 11340,
+        "receipts_replayed": 0,
+        "replay_ns": 19989,
+        "solve_ns": 38151603,
+        "total_ns": 47321706
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 56852148,
+        "proposer_transition_trials": 11340,
+        "receipts_replayed": 0,
+        "replay_ns": 24067,
+        "solve_ns": 38791433,
+        "total_ns": 95667648
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 236,
+    "safe_closed": 0,
+    "true_excluded": 1401,
+    "true_optional": 74,
+    "true_required": 145
+  },
+  "development/atsp/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 933282,
+        "total_ns": 933282
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 2269916,
+        "proposer_transition_trials": 1620,
+        "receipts_replayed": 0,
+        "replay_ns": 11790,
+        "solve_ns": 1138341,
+        "total_ns": 3420047
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 7724908,
+        "proposer_transition_trials": 1620,
+        "receipts_replayed": 0,
+        "replay_ns": 11608,
+        "solve_ns": 1060472,
+        "total_ns": 8796988
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 91,
+    "safe_closed": 0,
+    "true_excluded": 421,
+    "true_optional": 22,
+    "true_required": 97
+  },
+  "development/atsp/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 5670168,
+        "total_ns": 5670168
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 5515403,
+        "proposer_transition_trials": 5040,
+        "receipts_replayed": 0,
+        "replay_ns": 12849,
+        "solve_ns": 6387359,
+        "total_ns": 11915611
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 25063853,
+        "proposer_transition_trials": 5040,
+        "receipts_replayed": 0,
+        "replay_ns": 13752,
+        "solve_ns": 6283253,
+        "total_ns": 31360858
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 147,
+    "safe_closed": 0,
+    "true_excluded": 818,
+    "true_optional": 84,
+    "true_required": 106
+  },
+  "development/atsp/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 12534277,
+        "total_ns": 12534277
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 5188625,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 15574,
+        "solve_ns": 14515450,
+        "total_ns": 19719649
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 28947079,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 15704,
+        "solve_ns": 13155935,
+        "total_ns": 42118718
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 170,
+    "safe_closed": 0,
+    "true_excluded": 882,
+    "true_optional": 57,
+    "true_required": 117
+  },
+  "development/atsp/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 16481102,
+        "total_ns": 16481102
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 6664590,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 16436,
+        "solve_ns": 17349299,
+        "total_ns": 24030325
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 34337422,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 18809,
+        "solve_ns": 19490154,
+        "total_ns": 53846385
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 125,
+    "safe_closed": 0,
+    "true_excluded": 851,
+    "true_optional": 113,
+    "true_required": 92
+  },
+  "development/path": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 74664,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 20272778,
+        "total_ns": 20272778
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 74664,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 24263437,
+        "proposer_transition_trials": 19638,
+        "receipts_replayed": 756,
+        "replay_ns": 57082837,
+        "solve_ns": 22716975,
+        "total_ns": 104063249
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 64164,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 179704818,
+        "proposer_transition_trials": 84222,
+        "receipts_replayed": 918,
+        "replay_ns": 116695415,
+        "solve_ns": 27900259,
+        "total_ns": 324300492
+      }
+    },
+    "cost_increment": 162,
+    "feasibility_closed": 756,
+    "instances": 54,
+    "mismatch_protected": 3,
+    "mismatch_would_drop": 1248,
+    "safe_closed": 918,
+    "true_excluded": 2697,
+    "true_optional": 166,
+    "true_required": 305
+  },
+  "development/path/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 6657450,
+        "total_ns": 6657450
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 7927076,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 19112986,
+        "solve_ns": 7743777,
+        "total_ns": 34783839
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 20328,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 59827073,
+        "proposer_transition_trials": 28933,
+        "receipts_replayed": 310,
+        "replay_ns": 41067694,
+        "solve_ns": 10089519,
+        "total_ns": 110984286
+      }
+    },
+    "cost_increment": 58,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 2,
+    "mismatch_would_drop": 434,
+    "safe_closed": 310,
+    "true_excluded": 910,
+    "true_optional": 40,
+    "true_required": 106
+  },
+  "development/path/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64800,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 17016226,
+        "total_ns": 17016226
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64800,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 15077948,
+        "proposer_transition_trials": 12168,
+        "receipts_replayed": 324,
+        "replay_ns": 37331628,
+        "solve_ns": 18139381,
+        "total_ns": 70548957
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 57310,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 136433225,
+        "proposer_transition_trials": 66543,
+        "receipts_replayed": 389,
+        "replay_ns": 84072742,
+        "solve_ns": 21010841,
+        "total_ns": 241516808
+      }
+    },
+    "cost_increment": 65,
+    "feasibility_closed": 324,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 640,
+    "safe_closed": 389,
+    "true_excluded": 1411,
+    "true_optional": 83,
+    "true_required": 126
+  },
+  "development/path/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 1008,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 480616,
+        "total_ns": 480616
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 1008,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 3232988,
+        "proposer_transition_trials": 1908,
+        "receipts_replayed": 180,
+        "replay_ns": 5657817,
+        "solve_ns": 398251,
+        "total_ns": 9289056
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 564,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9187060,
+        "proposer_transition_trials": 2890,
+        "receipts_replayed": 219,
+        "replay_ns": 8246486,
+        "solve_ns": 483821,
+        "total_ns": 17917367
+      }
+    },
+    "cost_increment": 39,
+    "feasibility_closed": 180,
+    "instances": 18,
+    "mismatch_protected": 3,
+    "mismatch_would_drop": 196,
+    "safe_closed": 219,
+    "true_excluded": 437,
+    "true_optional": 26,
+    "true_required": 77
+  },
+  "development/path/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 8856,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 2775936,
+        "total_ns": 2775936
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 8856,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 5952501,
+        "proposer_transition_trials": 5562,
+        "receipts_replayed": 252,
+        "replay_ns": 14093392,
+        "solve_ns": 4179343,
+        "total_ns": 24225236
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 6290,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 34084533,
+        "proposer_transition_trials": 14789,
+        "receipts_replayed": 310,
+        "replay_ns": 24376187,
+        "solve_ns": 6405597,
+        "total_ns": 64866317
+      }
+    },
+    "cost_increment": 58,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 412,
+    "safe_closed": 310,
+    "true_excluded": 849,
+    "true_optional": 57,
+    "true_required": 102
+  },
+  "development/path/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 6249480,
+        "total_ns": 6249480
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 6854545,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 16216789,
+        "solve_ns": 6629484,
+        "total_ns": 29700818
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 21285,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 52645594,
+        "proposer_transition_trials": 27317,
+        "receipts_replayed": 309,
+        "replay_ns": 35035248,
+        "solve_ns": 7776409,
+        "total_ns": 95457251
+      }
+    },
+    "cost_increment": 57,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 448,
+    "safe_closed": 309,
+    "true_excluded": 930,
+    "true_optional": 0,
+    "true_required": 126
+  },
+  "development/path/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 7365848,
+        "total_ns": 7365848
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9481816,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 21753062,
+        "solve_ns": 8343714,
+        "total_ns": 39578592
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 22551,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 67232151,
+        "proposer_transition_trials": 27972,
+        "receipts_replayed": 299,
+        "replay_ns": 40592473,
+        "solve_ns": 10034331,
+        "total_ns": 117858955
+      }
+    },
+    "cost_increment": 47,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 366,
+    "safe_closed": 299,
+    "true_excluded": 857,
+    "true_optional": 126,
+    "true_required": 73
+  },
+  "development/precedence": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 15227,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 6605820,
+        "total_ns": 6605820
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 15227,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 53118811,
+        "proposer_transition_trials": 58394,
+        "receipts_replayed": 954,
+        "replay_ns": 339009977,
+        "solve_ns": 10545347,
+        "total_ns": 402674135
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 14661,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 276989703,
+        "proposer_transition_trials": 62170,
+        "receipts_replayed": 1036,
+        "replay_ns": 456363947,
+        "solve_ns": 12420014,
+        "total_ns": 745773664
+      }
+    },
+    "cost_increment": 82,
+    "feasibility_closed": 954,
+    "instances": 54,
+    "mismatch_protected": 38,
+    "mismatch_would_drop": 1600,
+    "safe_closed": 1036,
+    "true_excluded": 2675,
+    "true_optional": 112,
+    "true_required": 381
+  },
+  "development/precedence/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3400,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 2241488,
+        "total_ns": 2241488
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3400,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 22952468,
+        "proposer_transition_trials": 21942,
+        "receipts_replayed": 357,
+        "replay_ns": 147952578,
+        "solve_ns": 3889234,
+        "total_ns": 174794280
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3265,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 128793100,
+        "proposer_transition_trials": 22858,
+        "receipts_replayed": 380,
+        "replay_ns": 215072580,
+        "solve_ns": 4989057,
+        "total_ns": 348854737
+      }
+    },
+    "cost_increment": 23,
+    "feasibility_closed": 357,
+    "instances": 18,
+    "mismatch_protected": 30,
+    "mismatch_would_drop": 615,
+    "safe_closed": 380,
+    "true_excluded": 899,
+    "true_optional": 26,
+    "true_required": 131
+  },
+  "development/precedence/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10227,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 4656014,
+        "total_ns": 4656014
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10227,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 36146079,
+        "proposer_transition_trials": 42989,
+        "receipts_replayed": 559,
+        "replay_ns": 286514109,
+        "solve_ns": 8360761,
+        "total_ns": 331020949
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10095,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 208289824,
+        "proposer_transition_trials": 44907,
+        "receipts_replayed": 577,
+        "replay_ns": 383656836,
+        "solve_ns": 9979558,
+        "total_ns": 601926218
+      }
+    },
+    "cost_increment": 18,
+    "feasibility_closed": 559,
+    "instances": 18,
+    "mismatch_protected": 16,
+    "mismatch_would_drop": 900,
+    "safe_closed": 577,
+    "true_excluded": 1410,
+    "true_optional": 52,
+    "true_required": 158
+  },
+  "development/precedence/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 910,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 471004,
+        "total_ns": 471004
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 910,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 4220428,
+        "proposer_transition_trials": 2930,
+        "receipts_replayed": 142,
+        "replay_ns": 9066476,
+        "solve_ns": 473062,
+        "total_ns": 13759966
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 712,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 14647861,
+        "proposer_transition_trials": 3345,
+        "receipts_replayed": 178,
+        "replay_ns": 14345931,
+        "solve_ns": 464533,
+        "total_ns": 29458325
+      }
+    },
+    "cost_increment": 36,
+    "feasibility_closed": 142,
+    "instances": 18,
+    "mismatch_protected": 13,
+    "mismatch_would_drop": 252,
+    "safe_closed": 178,
+    "true_excluded": 411,
+    "true_optional": 40,
+    "true_required": 89
+  },
+  "development/precedence/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4090,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 1478802,
+        "total_ns": 1478802
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4090,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 12752304,
+        "proposer_transition_trials": 12475,
+        "receipts_replayed": 253,
+        "replay_ns": 43429392,
+        "solve_ns": 1711524,
+        "total_ns": 57893220
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3854,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 54052018,
+        "proposer_transition_trials": 13918,
+        "receipts_replayed": 281,
+        "replay_ns": 58361180,
+        "solve_ns": 1975923,
+        "total_ns": 114389121
+      }
+    },
+    "cost_increment": 28,
+    "feasibility_closed": 253,
+    "instances": 18,
+    "mismatch_protected": 9,
+    "mismatch_would_drop": 448,
+    "safe_closed": 281,
+    "true_excluded": 854,
+    "true_optional": 20,
+    "true_required": 134
+  },
+  "development/precedence/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 5003,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 1960322,
+        "total_ns": 1960322
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 5003,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 13218037,
+        "proposer_transition_trials": 14316,
+        "receipts_replayed": 316,
+        "replay_ns": 98747151,
+        "solve_ns": 3164249,
+        "total_ns": 115129437
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4759,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 73670154,
+        "proposer_transition_trials": 15713,
+        "receipts_replayed": 350,
+        "replay_ns": 123849205,
+        "solve_ns": 3917518,
+        "total_ns": 201436877
+      }
+    },
+    "cost_increment": 34,
+    "feasibility_closed": 316,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 529,
+    "safe_closed": 350,
+    "true_excluded": 912,
+    "true_optional": 0,
+    "true_required": 144
+  },
+  "development/precedence/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 6824,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 2404010,
+        "total_ns": 2404010
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 6824,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 16948306,
+        "proposer_transition_trials": 22136,
+        "receipts_replayed": 281,
+        "replay_ns": 92310248,
+        "solve_ns": 3491864,
+        "total_ns": 112750418
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 6637,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 74526449,
+        "proposer_transition_trials": 23599,
+        "receipts_replayed": 306,
+        "replay_ns": 117442162,
+        "solve_ns": 3513439,
+        "total_ns": 195482050
+      }
+    },
+    "cost_increment": 25,
+    "feasibility_closed": 281,
+    "instances": 18,
+    "mismatch_protected": 8,
+    "mismatch_would_drop": 456,
+    "safe_closed": 306,
+    "true_excluded": 864,
+    "true_optional": 86,
+    "true_required": 106
+  },
+  "fresh/atsp": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 38960257,
+        "total_ns": 38960257
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 2,
+        "propose_ns": 17032558,
+        "proposer_transition_trials": 18000,
+        "receipts_replayed": 0,
+        "replay_ns": 42554,
+        "solve_ns": 39597223,
+        "total_ns": 56672335
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 193716,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 83056290,
+        "proposer_transition_trials": 18000,
+        "receipts_replayed": 0,
+        "replay_ns": 45880,
+        "solve_ns": 38344767,
+        "total_ns": 121446937
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 54,
+    "mismatch_protected": 2,
+    "mismatch_would_drop": 448,
+    "safe_closed": 0,
+    "true_excluded": 2666,
+    "true_optional": 128,
+    "true_required": 374
+  },
+  "fresh/atsp/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 11116005,
+        "total_ns": 11116005
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 1,
+        "propose_ns": 4722455,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 11406,
+        "solve_ns": 11359653,
+        "total_ns": 16093514
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 23253350,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 13153,
+        "solve_ns": 11020647,
+        "total_ns": 34287150
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 168,
+    "safe_closed": 0,
+    "true_excluded": 895,
+    "true_optional": 32,
+    "true_required": 129
+  },
+  "fresh/atsp/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 32491615,
+        "total_ns": 32491615
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 1,
+        "propose_ns": 9442665,
+        "proposer_transition_trials": 11340,
+        "receipts_replayed": 0,
+        "replay_ns": 19098,
+        "solve_ns": 32257201,
+        "total_ns": 41718964
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 166212,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 53619174,
+        "proposer_transition_trials": 11340,
+        "receipts_replayed": 0,
+        "replay_ns": 22834,
+        "solve_ns": 31908725,
+        "total_ns": 85550733
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 209,
+    "safe_closed": 0,
+    "true_excluded": 1398,
+    "true_optional": 76,
+    "true_required": 146
+  },
+  "fresh/atsp/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 1241185,
+        "total_ns": 1241185
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 2570883,
+        "proposer_transition_trials": 1620,
+        "receipts_replayed": 0,
+        "replay_ns": 10725,
+        "solve_ns": 942266,
+        "total_ns": 3523874
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3060,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 7199718,
+        "proposer_transition_trials": 1620,
+        "receipts_replayed": 0,
+        "replay_ns": 10678,
+        "solve_ns": 1226701,
+        "total_ns": 8437097
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 2,
+    "mismatch_would_drop": 86,
+    "safe_closed": 0,
+    "true_excluded": 417,
+    "true_optional": 26,
+    "true_required": 97
+  },
+  "fresh/atsp/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 5227457,
+        "total_ns": 5227457
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 1,
+        "propose_ns": 5019010,
+        "proposer_transition_trials": 5040,
+        "receipts_replayed": 0,
+        "replay_ns": 12731,
+        "solve_ns": 6397756,
+        "total_ns": 11429497
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24444,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 22237398,
+        "proposer_transition_trials": 5040,
+        "receipts_replayed": 0,
+        "replay_ns": 12368,
+        "solve_ns": 5209341,
+        "total_ns": 27459107
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 153,
+    "safe_closed": 0,
+    "true_excluded": 851,
+    "true_optional": 26,
+    "true_required": 131
+  },
+  "fresh/atsp/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 17220943,
+        "total_ns": 17220943
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 7508489,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 19140,
+        "solve_ns": 17067955,
+        "total_ns": 24595584
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 36175552,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 19669,
+        "solve_ns": 16787110,
+        "total_ns": 52982331
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 171,
+    "safe_closed": 0,
+    "true_excluded": 907,
+    "true_optional": 10,
+    "true_required": 139
+  },
+  "fresh/atsp/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 10623309,
+        "total_ns": 10623309
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 1,
+        "propose_ns": 4801614,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 12008,
+        "solve_ns": 11169615,
+        "total_ns": 15983237
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64572,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 23627388,
+        "proposer_transition_trials": 6000,
+        "receipts_replayed": 0,
+        "replay_ns": 13058,
+        "solve_ns": 10537010,
+        "total_ns": 34177456
+      }
+    },
+    "cost_increment": 0,
+    "feasibility_closed": 0,
+    "instances": 18,
+    "mismatch_protected": 2,
+    "mismatch_would_drop": 109,
+    "safe_closed": 0,
+    "true_excluded": 864,
+    "true_optional": 86,
+    "true_required": 106
+  },
+  "fresh/path": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 74664,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 21418471,
+        "total_ns": 21418471
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 74664,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 25311467,
+        "proposer_transition_trials": 19638,
+        "receipts_replayed": 756,
+        "replay_ns": 61265756,
+        "solve_ns": 23770235,
+        "total_ns": 110347458
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 61985,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 204286130,
+        "proposer_transition_trials": 84249,
+        "receipts_replayed": 925,
+        "replay_ns": 129837594,
+        "solve_ns": 25688342,
+        "total_ns": 359812066
+      }
+    },
+    "cost_increment": 169,
+    "feasibility_closed": 756,
+    "instances": 54,
+    "mismatch_protected": 8,
+    "mismatch_would_drop": 1284,
+    "safe_closed": 925,
+    "true_excluded": 2691,
+    "true_optional": 171,
+    "true_required": 306
+  },
+  "fresh/path/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 8269485,
+        "total_ns": 8269485
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9300372,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 22457766,
+        "solve_ns": 8773121,
+        "total_ns": 40531259
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 21611,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 76732704,
+        "proposer_transition_trials": 27665,
+        "receipts_replayed": 305,
+        "replay_ns": 45855778,
+        "solve_ns": 9819812,
+        "total_ns": 132408294
+      }
+    },
+    "cost_increment": 53,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 4,
+    "mismatch_would_drop": 452,
+    "safe_closed": 305,
+    "true_excluded": 913,
+    "true_optional": 34,
+    "true_required": 109
+  },
+  "fresh/path/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64800,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 16812044,
+        "total_ns": 16812044
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 64800,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 14150447,
+        "proposer_transition_trials": 12168,
+        "receipts_replayed": 324,
+        "replay_ns": 35153103,
+        "solve_ns": 18262685,
+        "total_ns": 67566235
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 55199,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 148648009,
+        "proposer_transition_trials": 67088,
+        "receipts_replayed": 394,
+        "replay_ns": 87279381,
+        "solve_ns": 19508947,
+        "total_ns": 255436337
+      }
+    },
+    "cost_increment": 70,
+    "feasibility_closed": 324,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 658,
+    "safe_closed": 394,
+    "true_excluded": 1409,
+    "true_optional": 84,
+    "true_required": 127
+  },
+  "fresh/path/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 1008,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 547907,
+        "total_ns": 547907
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 1008,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 3951333,
+        "proposer_transition_trials": 1908,
+        "receipts_replayed": 180,
+        "replay_ns": 7821417,
+        "solve_ns": 549578,
+        "total_ns": 12322328
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 552,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 11981848,
+        "proposer_transition_trials": 2774,
+        "receipts_replayed": 220,
+        "replay_ns": 10935276,
+        "solve_ns": 447983,
+        "total_ns": 23365107
+      }
+    },
+    "cost_increment": 40,
+    "feasibility_closed": 180,
+    "instances": 18,
+    "mismatch_protected": 6,
+    "mismatch_would_drop": 236,
+    "safe_closed": 220,
+    "true_excluded": 436,
+    "true_optional": 24,
+    "true_required": 80
+  },
+  "fresh/path/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 8856,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 4058520,
+        "total_ns": 4058520
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 8856,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 7209687,
+        "proposer_transition_trials": 5562,
+        "receipts_replayed": 252,
+        "replay_ns": 18291236,
+        "solve_ns": 4957972,
+        "total_ns": 30458895
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 6234,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 43656273,
+        "proposer_transition_trials": 14387,
+        "receipts_replayed": 311,
+        "replay_ns": 31622937,
+        "solve_ns": 5731412,
+        "total_ns": 81010622
+      }
+    },
+    "cost_increment": 59,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 390,
+    "safe_closed": 311,
+    "true_excluded": 846,
+    "true_optional": 63,
+    "true_required": 99
+  },
+  "fresh/path/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 5597782,
+        "total_ns": 5597782
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 6535752,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 16648422,
+        "solve_ns": 6050107,
+        "total_ns": 29234281
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 19027,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 58653674,
+        "proposer_transition_trials": 30671,
+        "receipts_replayed": 314,
+        "replay_ns": 36927059,
+        "solve_ns": 6484634,
+        "total_ns": 102065367
+      }
+    },
+    "cost_increment": 62,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 1,
+    "mismatch_would_drop": 462,
+    "safe_closed": 314,
+    "true_excluded": 930,
+    "true_optional": 0,
+    "true_required": 126
+  },
+  "fresh/path/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 7551204,
+        "total_ns": 7551204
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 24888,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9475343,
+        "proposer_transition_trials": 6546,
+        "receipts_replayed": 252,
+        "replay_ns": 22159568,
+        "solve_ns": 8947007,
+        "total_ns": 40581918
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 21347,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 68899752,
+        "proposer_transition_trials": 25913,
+        "receipts_replayed": 306,
+        "replay_ns": 47054757,
+        "solve_ns": 9383896,
+        "total_ns": 125338405
+      }
+    },
+    "cost_increment": 54,
+    "feasibility_closed": 252,
+    "instances": 18,
+    "mismatch_protected": 3,
+    "mismatch_would_drop": 370,
+    "safe_closed": 306,
+    "true_excluded": 848,
+    "true_optional": 137,
+    "true_required": 71
+  },
+  "fresh/precedence": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 54,
+        "dp_transitions": 14701,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 6779638,
+        "total_ns": 6779638
+      },
+      "feasibility": {
+        "by_common_deadline": 54,
+        "dp_transitions": 14701,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 47646714,
+        "proposer_transition_trials": 53153,
+        "receipts_replayed": 1015,
+        "replay_ns": 316078236,
+        "solve_ns": 11013034,
+        "total_ns": 374737984
+      },
+      "safe": {
+        "by_common_deadline": 54,
+        "dp_transitions": 14076,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 256118663,
+        "proposer_transition_trials": 57673,
+        "receipts_replayed": 1096,
+        "replay_ns": 402049348,
+        "solve_ns": 11657362,
+        "total_ns": 669825373
+      }
+    },
+    "cost_increment": 81,
+    "feasibility_closed": 1015,
+    "instances": 54,
+    "mismatch_protected": 48,
+    "mismatch_would_drop": 1638,
+    "safe_closed": 1096,
+    "true_excluded": 2645,
+    "true_optional": 159,
+    "true_required": 364
+  },
+  "fresh/precedence/independent": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 5026,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 3006620,
+        "total_ns": 3006620
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 5026,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 17208809,
+        "proposer_transition_trials": 18671,
+        "receipts_replayed": 357,
+        "replay_ns": 102253973,
+        "solve_ns": 3148268,
+        "total_ns": 122611050
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4877,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 83760209,
+        "proposer_transition_trials": 20118,
+        "receipts_replayed": 380,
+        "replay_ns": 132099217,
+        "solve_ns": 3272264,
+        "total_ns": 219131690
+      }
+    },
+    "cost_increment": 23,
+    "feasibility_closed": 357,
+    "instances": 18,
+    "mismatch_protected": 21,
+    "mismatch_would_drop": 581,
+    "safe_closed": 380,
+    "true_excluded": 912,
+    "true_optional": 0,
+    "true_required": 144
+  },
+  "fresh/precedence/n=10": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10830,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 4283647,
+        "total_ns": 4283647
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10830,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 34689239,
+        "proposer_transition_trials": 39922,
+        "receipts_replayed": 505,
+        "replay_ns": 261054176,
+        "solve_ns": 8912455,
+        "total_ns": 304655870
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 10603,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 193508660,
+        "proposer_transition_trials": 42480,
+        "receipts_replayed": 526,
+        "replay_ns": 324591784,
+        "solve_ns": 9758104,
+        "total_ns": 527858548
+      }
+    },
+    "cost_increment": 21,
+    "feasibility_closed": 505,
+    "instances": 18,
+    "mismatch_protected": 27,
+    "mismatch_would_drop": 838,
+    "safe_closed": 526,
+    "true_excluded": 1394,
+    "true_optional": 82,
+    "true_required": 144
+  },
+  "fresh/precedence/n=6": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 724,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 297229,
+        "total_ns": 297229
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 724,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 3655459,
+        "proposer_transition_trials": 2783,
+        "receipts_replayed": 175,
+        "replay_ns": 8928448,
+        "solve_ns": 402129,
+        "total_ns": 12986036
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 588,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 12156150,
+        "proposer_transition_trials": 3068,
+        "receipts_replayed": 204,
+        "replay_ns": 12013905,
+        "solve_ns": 303848,
+        "total_ns": 24473903
+      }
+    },
+    "cost_increment": 29,
+    "feasibility_closed": 175,
+    "instances": 18,
+    "mismatch_protected": 11,
+    "mismatch_would_drop": 270,
+    "safe_closed": 204,
+    "true_excluded": 404,
+    "true_optional": 50,
+    "true_required": 86
+  },
+  "fresh/precedence/n=8": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3147,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 2198762,
+        "total_ns": 2198762
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 3147,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 9302016,
+        "proposer_transition_trials": 10448,
+        "receipts_replayed": 335,
+        "replay_ns": 46095612,
+        "solve_ns": 1698450,
+        "total_ns": 57096078
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 2885,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 50453853,
+        "proposer_transition_trials": 12125,
+        "receipts_replayed": 366,
+        "replay_ns": 65443659,
+        "solve_ns": 1595410,
+        "total_ns": 117492922
+      }
+    },
+    "cost_increment": 31,
+    "feasibility_closed": 335,
+    "instances": 18,
+    "mismatch_protected": 10,
+    "mismatch_would_drop": 530,
+    "safe_closed": 366,
+    "true_excluded": 847,
+    "true_optional": 27,
+    "true_required": 134
+  },
+  "fresh/precedence/planted": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4988,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 2188759,
+        "total_ns": 2188759
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4988,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 14779918,
+        "proposer_transition_trials": 18022,
+        "receipts_replayed": 334,
+        "replay_ns": 101043276,
+        "solve_ns": 3765707,
+        "total_ns": 119588901
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4611,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 85403040,
+        "proposer_transition_trials": 20464,
+        "receipts_replayed": 374,
+        "replay_ns": 132362586,
+        "solve_ns": 4363908,
+        "total_ns": 222129534
+      }
+    },
+    "cost_increment": 40,
+    "feasibility_closed": 334,
+    "instances": 18,
+    "mismatch_protected": 0,
+    "mismatch_would_drop": 528,
+    "safe_closed": 374,
+    "true_excluded": 909,
+    "true_optional": 6,
+    "true_required": 141
+  },
+  "fresh/precedence/ties": {
+    "arms": {
+      "base": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4687,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 0,
+        "proposer_transition_trials": 0,
+        "receipts_replayed": 0,
+        "replay_ns": 0,
+        "solve_ns": 1584259,
+        "total_ns": 1584259
+      },
+      "feasibility": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4687,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 15657987,
+        "proposer_transition_trials": 16460,
+        "receipts_replayed": 324,
+        "replay_ns": 112780987,
+        "solve_ns": 4099059,
+        "total_ns": 132538033
+      },
+      "safe": {
+        "by_common_deadline": 18,
+        "dp_transitions": 4588,
+        "per_case_wins_vs_base": 0,
+        "propose_ns": 86955414,
+        "proposer_transition_trials": 17091,
+        "receipts_replayed": 342,
+        "replay_ns": 137587545,
+        "solve_ns": 4021190,
+        "total_ns": 228564149
+      }
+    },
+    "cost_increment": 18,
+    "feasibility_closed": 324,
+    "instances": 18,
+    "mismatch_protected": 27,
+    "mismatch_would_drop": 529,
+    "safe_closed": 342,
+    "true_excluded": 824,
+    "true_optional": 153,
+    "true_required": 79
+  }
+}
