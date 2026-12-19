@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "card": "0013",
+  "checked_on": "acer1 (direct inputs, both matched before reading)",
+  "inputs": [
+    {
+      "file": "2026-12-19-CLAUDE-A-DOT-CARD-0012/OUTPUT_BINDINGS.json",
+      "sha256": "e25b8bd8fe4222a35bd6e3d3f3be1dc015d5195bd7e0d2f401ce5002350f5252"
+    },
+    {
+      "file": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "inherited_Handoff": {
+    "DOT-CARD-0012-EXCHANGE-CHECK.md": "749da953985b45cb9b0029591b9b12eb398deda0b5c5eb8cecaaf67f3224a268",
+    "HANDOFF.md": "7b3af18519ede930e5ad61724dca3d3a62e589982edcee094c0397ed24fb74d8"
+  },
+  "predecessor": {
+    "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+    "tree": "20d83624552cf3fc53f277d6e6a6c119b5d4b02b",
+    "output_bindings_sha256": "0ea87cdeac827080abf341d2ea2d999841eb7e8ae11a0aa3c605784f4e793790",
+    "member_verification": "All 19 files checked against this seal before use",
+    "compare_source_sha256": "45a412481a6ae594e51677e46307a7bd54296611f77bf7f48f21e7ac68b412b4"
+  },
+  "B1_commit": "986fabba382541a142f3b2c0cd36958b99de8cd7",
+  "B1_data_sha256": {
+    "results/b1/census.json.gz": "f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f",
+    "results/b1/certificates.json.gz": "09e9caeb5b31d924cb02fa1764ed2ad3a9fc95a4de1ea3976f2ae6b69e066d00",
+    "results/b1/gaps.json.gz": "cfd9defbf8347bc25c7e52076eb0f879b75bfe5fae017013f31693a26660190c",
+    "results/claims/B1.jsonl": "bad761d3180eabc4175492921f4235587721a1f8e0eea1f49153e251f9b5d507"
+  },
+  "freeze_commit": "ab1d8c252f3c98f753bcac96a523df69a6b1ec67"
+}

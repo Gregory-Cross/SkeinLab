@@ -1,0 +1,22 @@
+# PASS: 32 more exclusions; 392 exact exclusions remain open
+
+**SOURCE.** Beyond the exact LP, weighted 1-tree, and exhaustive card 0012 checks, independently verified **32 more distinct exclusions** on the pinned public B1 data. Each was confirmed by separately computing both conditional exact tour optima. No required or optional edge was excluded. B: 29; C: 6; D: 7 (overlap counted separately). The frozen union captured 32/424 of the exact exclusions left by the three earlier methods. No fresh test, integrated pipeline change or claim.
+
+| Family | Certified | Misses among the 424 exact exclusions | Search + verification, observed ms per certificate |
+|---|---:|---:|---:|
+| B: two-city conditional block relocation | 29 | 395 | 117.5 |
+| C: internal-graph leaves or cuts | 6 | 418 | 95.1 |
+| D: internal Hamiltonian path reachability | 7 | 417 | 25.4 |
+| Union | 32 | 392 | not one search policy |
+
+**SOURCE.** 660 symmetric B1 discovery instances; 16,698 labelled edges. Reproduced the 8,475 strict signed LP exclusions, 1,289 further forced 1-tree exclusions, and all 26 known strict card 0012 exclusions. On the identical residual **6,908** edges, exact labels: 424 excluded, 3,052 optional, 3,432 required. 68 asymmetric labelled instances are outside the undirected proof domain. After B ∪ C ∪ D, **6,876** remain open: 392 excluded, 3,052 optional, 3,432 required. "Open" here means unproved by these exclusion families, not unknown exact label. [Open-edge ledger](OPEN-EDGES.md) records every residual edge, with the 392 true proof misses separated from protected edges.
+
+**SOURCE.** B∩C=3, B∩D=4, C⊆D. D's one additional hit beyond C was already B-certified; B then C then D yields 29+3+0. B and D together give all 32, with 25 B-only and 3 D-only. Two exact synthetic fixtures show non-subsumption already at n=6–8: a block certificate despite a compatible spanning path, and two disconnected internal triangles where all permissible block checks tie for one witness pattern per city.
+
+**SOURCE / INFERENCE.** B search 3.407 s (1,122,880 neighbor pairs, 9,824,938 continuation checks); C 0.571 s (173,667 cut trials); D 0.177 s (46,692 DFS calls). Positive certificate check times ≈0.56/0.13/0.85 ms across those B/C/D certified sets. This is one measured implementation on small instances, not a speed result: D's witness search often returns on its first compatible path, while C enumerates absent separators; C has polynomial overhead, D exponential worst case and capped size. Diagnostics, shared baselines, and independent cost-DP checks are excluded from these measured family costs. Under this workload D is a cheap structural screen; B finds substantially more, but is the demanding pass. No counterfactual inference about which timed schedule is best. Consider D before B and test an adaptive budget only on a separately frozen run.
+
+**SOURCE / controls.** Remote freeze `ab1d8c252f3c98f753bcac96a523df69a6b1ec67` bound at 18:46:02 CT before the comparison (18:46:19–18:46:25 CT). Parent is exact 0012 tip. Every declared refusal deletion failed its behavioral test (20/20, 18 acceptance changes, 2 different named refusals, no crashes). Targeted Linux CPython 3.13.5 guard suite: 49/50 pass, 1 out-of-scope built claims-index scan skipped; float source scan and module/source walkers pass. 1,024 synthetic five-internal-vertex graphs checked against exhaustive path permutations; exact tour fixture minima confirmed separately. The checker imports no proposer; both source bindings recorded by the original project walker. Prior 0012 postimages were materialized unchanged for the baseline. All .py payloads end in .txt.
+
+**INFERENCE.** Durable value: block relocation and a compatibility graph complement each other; the naive single-city and full-graph degree extensions cannot add coverage. Even after exhaustively solving the compatibility path relaxation, most exact excluded edges still have a concrete surviving compatible path. No branch or conditional-optimum transfer is claimed. Next question: can a new checked local proof refute a single specifically nominated incompatibility for the 26 D-near examples, or cover the one blocked neighbor pair for the 18 B-near examples?
+
+**NOT RUN.** Windows gates for these new modules, full suite, claims, run_all.py, held-out log, asymmetric tours, mathematical publication claims, integration. Linux author evidence only.
