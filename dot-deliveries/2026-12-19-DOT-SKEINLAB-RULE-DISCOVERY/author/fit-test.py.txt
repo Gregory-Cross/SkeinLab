@@ -1,0 +1,55 @@
+import numpy as np
+from fits import features
+
+def run(name,d, coords=None):
+    t={}
+    f=features(np.asarray(d), coords=coords, timings=t)
+    n=len(d)
+    assert len(t)==9 and all(v>0 for v in t.values()),t
+    assert all(x.shape==(n*(n-1)//2,) and np.isfinite(x).all() for x in f.values())
+    print(name, f'{len(f)} columns', f'{sum(t.values())} ns', 'planar', f['planar__gabriel_available'][0], f['planar__delaunay_available'][0])
+    return f
+
+f=run('zero n=4', np.zeros((4,4),dtype=np.int64))
+assert np.all(f['mds__d4_stress']==0)
+assert np.all(f['base__knn_ties_min']==1)
+assert np.max(f['sphere__geodesic_stress']) < 1e-5
+f=run('line n=4',np.abs(np.arange(4)[:,None]-np.arange(4)[None,:]))
+assert np.max(f['mds__d1_absres']) < 1e-12
+assert np.max(f['mst__path_absres']) < 1e-12
+assert not f['planar__gabriel_available'].any()
+assert np.array_equal(f['base__knn_rank_min'],[0,.5,1,0,.5,0]),f['base__knn_rank_min']
+xy=np.array([[0,0],[1,0],[1,1],[0,1]])
+d=np.sum(np.abs(xy[:,None,:]-xy[None,:,:]),axis=2)
+f=run('square n=4',d,xy)
+assert np.all(f['planar__native_coordinate_input']==1)
+assert f['planar__delaunay'].sum()==5
+assert f['planar__gabriel'].sum()==6   # open disk includes cocircular boundary
+d=np.array([[0,2,8,8],[2,0,8,8],[8,8,0,3],[8,8,3,0]])
+f=run('ultrametric n=4',d)
+assert np.max(f['ultrametric__single_link_absres']) < 1e-12
+assert np.max(f['ultrametric__average_link_absres']) < 1e-12
+assert np.max(f['additive_tree__nj_nnls_absres']) < 1e-10
+for n in (3,8,12,15):
+    i,j=np.indices((n,n))
+    q=((i+1)*(j+1)+(i+j+1)**3) % 79
+    d=np.where(i==j,0,q)
+    f=run('constructed signed triangle violations n='+str(n),d)
+    p=np.arange(n)[::-1]
+    g=features(d[p][:,p])
+    a,b=np.triu_indices(n,1)
+    reorder=dict(zip(zip(a,b),range(len(a))))
+    back=[reorder[tuple(sorted((p[u],p[v])))] for u,v in zip(a,b)]
+    for key in ('base__knn_rank_min','base__d','mds__d4_stress','ultrametric__single_link_d'):
+        assert np.allclose(f[key][back],g[key]),(key,n)
+sizes=set()
+for n in (3,4,9):
+    f=run('known dimensions', np.abs(np.arange(n)[:,None]-np.arange(n)[None,:]))
+    assert not f['planar__gabriel_available'].any()
+    sizes.add(len(f))
+assert len(sizes)==1
+for bad in ([[0,1],[1,0]], [[0,1,1],[3,0,1],[1,1,0]], [[0,1,-1],[1,0,1],[-1,1,0]]):
+    try: features(bad)
+    except ValueError: pass
+    else: raise AssertionError('accepted bad matrix')
+print('all checks pass')

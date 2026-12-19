@@ -1,0 +1,36 @@
+"""Replay exact controls and independent conditional labels on every receipt."""
+from collections import Counter
+import json
+from pathlib import Path
+
+from audit_fates import conditional
+from rules import load_data,witness_features
+from skeinlab.exchange import propose_exclusion
+from skeinlab.exchange_check import check_exclusion
+
+
+def verify(mode):
+    p=Path('out')/mode
+    data=load_data(p/'data.npz',p/'matrices.json')
+    archive=json.loads((p/'oriented.json').read_text())
+    w,_,exact=witness_features(data)
+    matrices=json.loads((p/'matrices.json').read_text())
+    counts=Counter()
+    for i in exact.any(axis=1).nonzero()[0]:
+        g=str(data['groups'][i])
+        e=int(data['u'][i]),int(data['v'][i])
+        c=tuple(tuple(r) for r in matrices[g])
+        rec=propose_exclusion(c,e)
+        assert rec and check_exclusion(c,e,*rec)==e
+        counts['0012_known_checked']+=1
+    for cert in archive['accepted']:
+        c=matrices[cert['id']]
+        e=tuple(cert['edge'])
+        opt,forced,avoid=conditional(c,e)
+        assert opt==avoid<forced
+        counts['oriented_both_conditional_checked']+=1
+    return counts
+
+
+if __name__=='__main__':
+    print(json.dumps({name:verify(name) for name in ('train','secret','adverse')},indent=2))

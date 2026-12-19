@@ -1,0 +1,44 @@
+from itertools import combinations, permutations
+import json
+import random
+from pathlib import Path
+import numpy as np
+from rules import load_data, discover, evaluate
+
+rng = random.Random(7)
+X, y, groups, families, sizes, us, vs = [], [], [], [], [], [], []
+matrices = {}
+for ix in range(24):
+    n = 4+ix%3
+    m = [[0]*n for _ in range(n)]
+    for a,b in combinations(range(n),2):
+        m[a][b]=m[b][a]=20+rng.randrange(20)
+    label = 'toy'+str(ix)
+    matrices[label]=m
+    tours = []
+    for p in permutations(range(1,n)):
+        t=(0,)+p
+        s=set(tuple(sorted((x,z))) for x,z in zip(t,t[1:]+t[:1]))
+        tours.append((sum(m[a][b] for a,b in s),s))
+    best=min(a for a,b in tours)
+    opt=[b for a,b in tours if a==best]
+    for a,b in combinations(range(n),2):
+        num=sum((a,b) in t for t in opt)
+        y.append(0 if not num else 2 if num==len(opt) else 1)
+        X.append([m[a][b],max(m[a][b]-min(x for i,x in enumerate(m[a]) if i!=a),
+                                m[a][b]-min(x for i,x in enumerate(m[b]) if i!=b))])
+        us.append(a); vs.append(b); groups.append(label); families.append('toy'); sizes.append(n)
+base=Path('/tmp/rd17/smoke')
+base.mkdir(exist_ok=True)
+np.savez(base/'d.npz',X=X,y=y,groups=groups,families=families,sizes=sizes,names=['raw_cost','toy_fit'],u=us,v=vs)
+(base/'m.json').write_text(json.dumps(matrices))
+(base/'stats.json').write_text(json.dumps({'train_groups':sorted(matrices)[:20]}))
+data=load_data(base/'d.npz',base/'m.json',sorted(matrices)[:20])
+frozen, abduction=discover(data,['toy_fit'])
+assert len(abduction)==int((data['y']==0).sum())
+full=load_data(base/'d.npz',base/'m.json')
+fates=evaluate(full,json.loads(json.dumps(frozen)))
+assert len(fates['rules'])==18
+assert fates['rules'][-1]['support']>0 and fates['rules'][-1]['verdict']=='survives-this-pool'
+assert next(r for r in fates['rules'] if r['shape']=='unsafe-best-gain')['verdict']=='dead'
+print(len(fates['rules']), len(abduction), fates['rules'][-1])

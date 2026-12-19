@@ -1,0 +1,14 @@
+{
+  "train": {
+    "0012_known_checked": 25,
+    "oriented_both_conditional_checked": 90
+  },
+  "secret": {
+    "0012_known_checked": 4,
+    "oriented_both_conditional_checked": 28
+  },
+  "adverse": {
+    "0012_known_checked": 12,
+    "oriented_both_conditional_checked": 28
+  }
+}

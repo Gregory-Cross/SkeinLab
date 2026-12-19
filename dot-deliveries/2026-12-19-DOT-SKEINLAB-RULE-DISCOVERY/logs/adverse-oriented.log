@@ -1,0 +1,1 @@
+adverse Counter({'eligible': 3616, 'oriented': 28, 'old_primary': 28, 'old_rerun-lp': 18, 'already_D': 15, 'beyond_D': 13, 'instances': 11, 'old_S/H-opt': 4, 'old_G': 4, 'old_rerun-tree': 2}) Counter({'old_primary_ns': 555429534, 'proposer_ns': 110580600, 'checker_ns': 4729580})

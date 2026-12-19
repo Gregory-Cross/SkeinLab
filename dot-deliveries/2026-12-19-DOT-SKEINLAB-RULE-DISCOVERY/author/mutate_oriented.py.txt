@@ -1,0 +1,63 @@
+"""In-memory, witness-specific mutation replay for oriented_check.py."""
+import re
+from pathlib import Path
+
+from oriented_check import verify_oriented
+from test_oriented_check import EDGE, PATH, SEPARATOR, cert, replace
+
+
+def domain_witnesses():
+    c, e = SEPARATOR, EDGE
+    r = cert(c)
+    over = tuple(tuple(0 if x == y else 100 if {x, y} == {0, 1} else 1
+                       for y in range(15)) for x in range(15))
+    odd = replace(replace(c, 1, 2, True), 2, 1, True)
+    diagonal = replace(c, 0, 0, 1)
+    nonsym = replace(c, 1, 0, 6)
+    return {
+        "MATRIX": (list(c), e, r),
+        "SIZE": (over, e, cert(over)),
+        "ROW": ((list(c[0]),) + c[1:], e, r),
+        "COST": (odd, e, r),
+        "DIAGONAL": (diagonal, e, cert(diagonal)),
+        "ASYMMETRIC": (nonsym, e, cert(nonsym)),
+        "EDGE": (c, (False, 1), r),
+        "ENVELOPE": (c, e, list(r)),
+        "VERSION": (c, e, ("other", r[1], r[2])),
+        "BIND": (c, e, (r[0], "wrong matrix", r[2])),
+        "TARGET": (c, e, cert(c, (False, 1))),
+        "LIVE": (PATH, e, cert(PATH)),
+    }
+
+
+def check(src, mutation, before, args):
+    assert verify_oriented(*args) == before
+    space = {}
+    exec(compile(src, "<oriented-mutation>", "exec"), space)
+    assert space["verify_oriented"](*args) is None, mutation
+    print(mutation, "killed; erroneous acceptance without", before)
+
+
+def main():
+    src = Path(__file__).with_name("oriented_check.py").read_text(encoding="utf-8")
+    witnesses = domain_witnesses()
+    for refusal, args in witnesses.items():
+        mutated, n = re.subn(r'^    if [^\n]*:\n        return "' + refusal + '"\n', "", src, flags=re.M)
+        assert n == 1, refusal
+        check(mutated, "delete-" + refusal, refusal, args)
+    tie = tuple(tuple(0 if a == b else 1 for b in range(4)) for a in range(4))
+    variants = (
+        ("bool-cost", "type(v) not in (int, Fraction)", "not isinstance(v, (int, Fraction))", "COST", witnesses["COST"]),
+        ("lax-target", "not _canonical_edge(target, n) or target != edge", "target != edge", "TARGET", witnesses["TARGET"]),
+        ("shape-not-binding", "type(key) is not str or key != oriented_key(costs)", "type(key) is not str", "BIND", witnesses["BIND"]),
+        ("delete-tied-arcs", "costs[x][y] <= costs[u][x]", "costs[x][y] < costs[u][x]", "LIVE", (tie, EDGE, cert(tie))),
+        ("skip-highest-start", "for i in range(m):\n        end[1 << i]", "for i in range(m - 1):\n        end[1 << i]", "LIVE", witnesses["LIVE"]),
+        ("ignore-descending-arcs", "if i != j and costs[u][v]", "if i < j and costs[u][v]", "LIVE", witnesses["LIVE"]),
+    )
+    for name, a, b, expected, args in variants:
+        assert src.count(a) == 1, name
+        check(src.replace(a, b), name, expected, args)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+oriented_check float guard PASS
+['skeinlab/__init__.py', 'skeinlab/oriented_check.py']
+('f545f955fb24f1a2f767180c958586b6db94497df67ea00dcdca4d3dee0bb7fd', ['outside:fractions.Fraction', 'skeinlab.oriented_check._canonical_edge', 'skeinlab.oriented_check.oriented_key', 'skeinlab.oriented_check.verify_oriented'])
+oriented_propose float guard PASS
+['skeinlab/__init__.py', 'skeinlab/oriented_propose.py']
+('d6094ac9d7276b27c43f592fee1860d5fc43aff9078db5e6f92ed1d403473c60', ['outside:fractions.Fraction', 'skeinlab.oriented_propose._input', 'skeinlab.oriented_propose.directed_live_path', 'skeinlab.oriented_propose.propose_directed'])

@@ -1,0 +1,79 @@
+"""Proposal only: directed original-cost 2-opt compatibility for target e.
+
+The optional order (e.g. angle of fitted positions) orders search only.
+Returns the live path as a diagnostic, or proves all paths absent by DFS.
+No approximate representation supplies a cost or a forbidden arc.
+"""
+from fractions import Fraction
+
+
+def _input(costs, edge, order):
+    if type(costs) is not tuple or not 4 <= len(costs) <= 18:
+        raise ValueError("cost matrix size")
+    n = len(costs)
+    for row in costs:
+        if type(row) is not tuple or len(row) != n:
+            raise ValueError("cost matrix shape")
+        if any(type(x) not in (int, Fraction) for x in row):
+            raise ValueError("cost matrix exact type")
+    for i in range(n):
+        if costs[i][i] != 0 or any(costs[i][j] != costs[j][i] for j in range(i)):
+            raise ValueError("cost matrix symmetry")
+    if (type(edge) is not tuple or len(edge) != 2
+            or any(type(x) is not int for x in edge)
+            or not 0 <= edge[0] < edge[1] < n):
+        raise ValueError("edge canonical form")
+    vertices = tuple(i for i in range(n) if i not in edge)
+    if type(order) is not tuple or any(type(x) is not int for x in order):
+        raise ValueError("search order type")
+    if order:
+        if tuple(sorted(order)) != vertices:
+            raise ValueError("search order permutation")
+        vertices = order
+    return vertices
+
+
+def directed_live_path(costs, edge, order=()):
+    """Return live path of original city IDs, or None after exhaustive search."""
+    W = _input(costs, edge, order)
+    u, v = edge
+    n = len(W)
+    next_mask = tuple(sum(1 << j for j, y in enumerate(W) if x != y
+                          and costs[u][x] + costs[v][y] >= costs[u][v] + costs[x][y])
+                      for x in W)
+    dead = set()
+
+    def walk(i, avail):
+        if avail == 0:
+            return (W[i],)
+        state = (i, avail)
+        if state in dead:
+            return None
+        todo = avail & next_mask[i]
+        while todo:
+            bit = todo & -todo
+            todo ^= bit
+            j = bit.bit_length() - 1
+            tail = walk(j, avail ^ bit)
+            if tail is not None:
+                return (W[i],) + tail
+        dead.add(state)
+        return None
+
+    mask = (1 << n) - 1
+    for i in range(n):
+        path = walk(i, mask ^ (1 << i))
+        if path is not None:
+            return path
+    return None
+
+
+def propose_directed(costs, edge, order=()):
+    """Return empty conditional-exclusion certificate or None on refusal.
+
+    Consumers must check it independently; the proposer result is not authority.
+    A malformed input raises ValueError rather than giving a receipt.
+    """
+    if directed_live_path(costs, edge, order) is None:
+        return ()
+    return None

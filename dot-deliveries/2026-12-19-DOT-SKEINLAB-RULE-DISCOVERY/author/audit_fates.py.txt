@@ -1,0 +1,52 @@
+"""Replay archived counterexamples independently against conditional exact optima."""
+import json
+from pathlib import Path
+
+import numpy as np
+
+from skeinlab.tspexact import held_karp
+
+
+def conditional(c,e):
+    n=len(c); u,v=e
+    opt,g,V,_=held_karp(c,start=u)
+    forced=g[((1<<len(V))-1)*len(V)+V.index(v)]+c[u][v]
+    d=[list(r) for r in c]
+    M=1+sum(max(r) for r in c)
+    d[u][v]+=M
+    d[v][u]+=M
+    avoid=held_karp(d)[0]
+    return opt,forced,avoid
+
+
+def audit(path):
+    f=json.loads((path/'fates.json').read_text())
+    mats=json.loads((path/'matrices.json').read_text())
+    witnesses={}
+    def add(g,u,v,label):
+        c=mats[g]
+        o,i,a=conditional(c,(u,v))
+        assert o==min(i,a)
+        assert (1 if i==a else 2 if i<a else 0)==label
+        assert label>0
+        return {'id':g,'edge':[u,v],'opt':o,'forced':i,'avoid':a,'matrix':c}
+    for r in f['rules']:
+        x=r['first_counterexample']
+        if x is not None:
+            witnesses[r['id']]=add(x['instance'],x['u'],x['v'],1 if x['label']=='optional' else 2)
+    with np.load(path/'data.npz',allow_pickle=False) as z:
+        names=list(z['names'])
+        y=z['y']
+        mark=(z['X'][:,names.index('ultrametric__single_link_rank_shift_min')]>0)&(z['X'][:,names.index('control__rc')]>0)
+        idx=np.flatnonzero(mark&(y!=0))
+        aux={'support':int(mark.sum()),'labels':np.bincount(y[mark],minlength=3).tolist()}
+        if len(idx):
+            k=idx[0]
+            aux['counterexample']=add(str(z['groups'][k]),int(z['u'][k]),int(z['v'][k]),int(y[k]))
+    return {'first_protected_receipts':witnesses,'abductive_auxiliary':aux}
+
+
+if __name__=='__main__':
+    for mode in ('train','secret','adverse'):
+        p=Path('out')/mode
+        (p/'counterexamples.json').write_text(json.dumps(audit(p),sort_keys=True,indent=2)+'\n')

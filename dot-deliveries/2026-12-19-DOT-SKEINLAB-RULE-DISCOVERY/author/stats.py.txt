@@ -1,0 +1,365 @@
+"""Prospective card 0017 discovery stats: inert author study, never a checker.
+
+Usage: python3 stats.py input.npz stats.json
+X contains only label-blind covariates of edges left open by both cheap screens.
+y = 0 excluded, 1 optional, 2 required, and never enters feature construction.
+This program accepts the TRAINING pool only; its internal evaluation is not
+the committed secret pool. Uses NumPy/scikit-learn, not production SkeinLab.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import time
+import warnings
+
+# Must precede the numerical imports; also use threadpoolctl at entry.
+for _key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_key] = "1"
+
+import numpy as np
+import sklearn
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from threadpoolctl import threadpool_limits
+
+SPLIT_SALT = "rd17-stats-v1"
+MODEL_SEED = 1703
+NOISE_SEED = 1704
+SHUFFLE_SEED = 1705
+PLANT_SEED = 1706
+BOOT_SEED = 1708
+BOOT_REPS = 199
+FIT_LIMIT = 24
+INTERACTION_LIMIT = 12
+CONTROL_INTERACTION_CANDIDATES = 12
+CLASS_NAMES = ("excluded", "optional", "required")
+
+
+def split_by_instance(groups, families, sizes):
+    """Stable strata by family and size. IDs never enter a fitted design matrix."""
+    descriptors = {}
+    for g, f, n in zip(groups, families, sizes, strict=True):
+        g, key = str(g), (str(f), int(n))
+        if g in descriptors and descriptors[g] != key:
+            raise ValueError("inconsistent descriptor for instance " + g)
+        descriptors[g] = key
+    strata = {}
+    for g, key in descriptors.items():
+        strata.setdefault(key, []).append(g)
+    ev = set()
+    for ids in strata.values():
+        if len(ids) < 2:
+            continue
+        ids.sort(key=lambda g: (hashlib.sha256((SPLIT_SALT + "\x00" + g).encode()).digest(), g))
+        ev.update(ids[:max(1, len(ids) // 5)])
+    eval_ids = sorted(ev)
+    train_ids = sorted(set(descriptors) - ev)
+    if not train_ids or not eval_ids:
+        raise ValueError("cannot obtain nonempty group split")
+    mask = np.isin(groups, eval_ids)
+    return ~mask, mask, train_ids, eval_ids
+
+
+def _unit_weights(groups):
+    ids, index, sizes = np.unique(groups, return_inverse=True, return_counts=True)
+    return ids, index, 1.0 / sizes[index]
+
+
+def _stratified_bootstrap(groups, families, sizes):
+    ids, index, weights = _unit_weights(groups)
+    strata = {}
+    for g, f, n in zip(index, families, sizes, strict=True):
+        strata.setdefault((str(f), int(n)), set()).add(int(g))
+    strata = [np.asarray(sorted(strata[k]), dtype=int) for k in sorted(strata)]
+    rng = np.random.default_rng(BOOT_SEED)
+    reps = np.zeros((BOOT_REPS, len(ids)), dtype=np.int16)
+    for s in strata:
+        for b, row in enumerate(rng.choice(s, size=(BOOT_REPS, len(s)))):
+            np.add.at(reps[b], row, 1)
+    return index, weights, reps, sum(len(s) == 1 for s in strata), len(strata)
+
+
+def _corr(x, y, w):
+    if x.shape[1] == 0:
+        return np.empty(0)
+    w = w / w.sum()
+    cy = y - np.dot(w, y)
+    wy = w * cy
+    xc = x - w @ x
+    denom = np.sqrt(np.dot(w, cy * cy) * (w @ (xc * xc)))
+    return np.divide(np.abs(wy @ xc), denom, out=np.zeros_like(denom), where=denom > 0)
+
+
+def _rank(x, y, w, names):
+    scores = _corr(x, y, w)
+    return sorted(range(len(names)), key=lambda j: (-float(scores[j]), str(names[j])))
+
+
+def _scale(tr, ev):
+    # Everything except applying the frozen transformation is learned on train.
+    med = np.median(tr, axis=0)
+    lo, hi = np.quantile(tr, (0.25, 0.75), axis=0)
+    scale = hi - lo
+    scale = np.where(scale > 0, scale, np.std(tr, axis=0))
+    scale = np.where(scale > 0, scale, 1)
+    return np.clip((tr-med)/scale, -8, 8), np.clip((ev-med)/scale, -8, 8)
+
+
+def _layout(tr, ev, y, w, names, baseline):
+    keep = np.flatnonzero(np.ptp(tr, axis=0) > 0)
+    tr, ev = _scale(tr[:, keep], ev[:, keep]) if len(keep) else (tr[:, :0], ev[:, :0])
+    ns = [str(names[j]) for j in keep]
+    bc = [j for j, original in enumerate(keep) if baseline[original]]
+    fc = [j for j, original in enumerate(keep) if not baseline[original]]
+    fit = [fc[j] for j in _rank(tr[:, fc], y, w, [ns[i] for i in fc])[:FIT_LIMIT]]
+    numeric = [j for j in bc if len(np.unique(tr[:, j])) > 2]
+    numeric = [numeric[j] for j in _rank(tr[:, numeric], y, w, [ns[i] for i in numeric])[:CONTROL_INTERACTION_CANDIDATES]]
+    pairs = [(j, k) for j in fit for k in numeric]
+    # Bound temporary memory by evaluating products one by one.
+    wc = w / w.sum()
+    yc = y - wc @ y
+    sy = np.sqrt(wc @ (yc * yc))
+    def iscore(j, k):
+        prod = tr[:, j] * tr[:, k]
+        c = prod - wc @ prod
+        denom = sy * np.sqrt(wc @ (c*c))
+        return float(abs(wc @ (c*yc)) / denom) if denom > 0 else 0.0
+    pairs = sorted(pairs, key=lambda p: (-iscore(*p), ns[p[0]], ns[p[1]]))[:INTERACTION_LIMIT]
+    selected = bc + fit
+    zt, ze = tr[:, selected], ev[:, selected]
+    mn = [ns[j] for j in selected]
+    if not selected:
+        zt, ze = np.zeros((len(tr), 1)), np.zeros((len(ev), 1))
+        mn = ["train_constant_intercept_only"]
+    if pairs:
+        it = np.column_stack([tr[:, j]*tr[:, k] for j,k in pairs])
+        ie = np.column_stack([ev[:, j]*ev[:, k] for j,k in pairs])
+        it, ie = _scale(it, ie)
+        xl, el = np.column_stack([zt,it]), np.column_stack([ze,ie])
+    else:
+        xl, el = zt, ze
+    inames = [ns[j]+" × "+ns[k] for j,k in pairs]
+    return (xl, el, mn + inames), (zt, ze, mn), [ns[j] for j in fit]
+
+
+def _model(kind, x, train_y, eval_x, w, names):
+    if np.min(train_y) == np.max(train_y):
+        return np.full(len(eval_x), float(train_y[0])), np.full(len(x), float(train_y[0])), {
+            "features":names, "training_single_class":True, "warnings":[],
+        }
+    if kind == "l1_logit":
+        model = LogisticRegression(solver="liblinear", penalty="l1", C=0.08,
+                                   tol=1e-7, max_iter=600, random_state=MODEL_SEED)
+    else:
+        model = HistGradientBoostingClassifier(max_iter=80, max_depth=3, max_leaf_nodes=7,
+                                               learning_rate=.075, min_samples_leaf=20,
+                                               l2_regularization=1.0, max_bins=63,
+                                               early_stopping=False, random_state=MODEL_SEED)
+    t0 = time.perf_counter_ns()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        model.fit(x, train_y, sample_weight=w / np.mean(w))
+    metadata = {"features":names, "fit_ns":time.perf_counter_ns()-t0,
+                "warnings":sorted({str(v.message) for v in caught})}
+    if kind == "l1_logit":
+        metadata["nonzero"] = {f:float(c) for f,c in zip(names,model.coef_[0],strict=True) if c}
+        metadata["intercept"] = float(model.intercept_[0])
+    return model.predict_proba(eval_x)[:,1], model.predict_proba(x)[:,1], metadata
+
+
+class _RankScore:
+    def __init__(self, y, score):
+        if not len(y):
+            raise ValueError("empty rank cohort")
+        self.rank = np.argsort(-score, kind="stable")
+        self.starts = np.r_[0, 1 + np.flatnonzero(np.diff(score[self.rank]))]
+        self.sy = y[self.rank]
+
+    def ap(self, w):
+        rw = w[self.rank]
+        pw = rw*self.sy
+        total = float(pw.sum())
+        if total <= 0:
+            return None
+        dp = np.add.reduceat(pw, self.starts)
+        cum = np.cumsum(np.add.reduceat(rw, self.starts))
+        return float(np.dot(dp, np.divide(np.cumsum(dp),cum,out=np.zeros_like(cum,dtype=float),where=cum>0))/total)
+
+
+def _top_by_instance(y, p, ng):
+    # At a tied threshold select each tied edge fractionally, equivalent to
+    # expected counts over uniform tie-breaking, never label/vertex order.
+    tp, attempts, positives = 0.0, 0, 0
+    tp_w, attempts_w, positives_w = 0.0, 0.0, 0.0
+    by = {}
+    for i,g in enumerate(ng):
+        by.setdefault(g, []).append(i)
+    for ind in by.values():
+        a, lab = p[ind], y[ind]
+        k = max(1,(len(ind)+9)//10)
+        s = np.sort(a)[-k]
+        gt, eq = a > s, a == s
+        found = float(lab[gt].sum()) + ((k-int(gt.sum()))/int(eq.sum()))*int(lab[eq].sum())
+        npos = int(lab.sum())
+        tp += found; attempts += k; positives += npos
+        tp_w += found/len(ind); attempts_w += k/len(ind); positives_w += npos/len(ind)
+    return {"budget":"ceil(10% of open edges) per instance; fractional ties",
+            "scheduled_edges":attempts, "expected_hits":tp, "precision":tp/attempts,
+            "recall":tp/positives if positives else None,
+            "instance_equal_precision":tp_w/attempts_w,
+            "instance_equal_recall":tp_w/positives_w if positives_w else None}
+
+
+def _metrics(y, p, weights, groups):
+    rs = _RankScore(y,p)
+    pp = np.ones(len(y))
+    return {"positive_edges":int(y.sum()),"edges":len(y),
+            "edge_prevalence":float(y.mean()),
+            "instance_equal_prevalence":float(np.dot(weights,y)/weights.sum()),
+            "edge_ap":rs.ap(pp), "instance_equal_ap":rs.ap(weights),
+            "top_10pct":_top_by_instance(y,p,groups)}
+
+
+def _paired_ap(y, baseline, candidate, instidx, weights, reps):
+    base, plus = _RankScore(y,baseline), _RankScore(y,candidate)
+    estimate = plus.ap(weights)
+    comparator = base.ap(weights)
+    if estimate is None or comparator is None:
+        return {"delta":None, "percentile_95":None, "valid_replicates":0}
+    deltas = []
+    for r in reps:
+        ww = weights*r[instidx]
+        a, b = plus.ap(ww), base.ap(ww)
+        if a is not None and b is not None:
+            deltas.append(a-b)
+    return {"delta":estimate-comparator,
+            "percentile_95":[float(t) for t in np.quantile(deltas,[.025,.975])] if deltas else None,
+            "valid_replicates":len(deltas)}
+
+
+def _shuffled(y, groups, seed):
+    rng = np.random.default_rng(seed)
+    out = y.copy()
+    by = {}
+    for i,g in enumerate(groups):
+        by.setdefault(g, []).append(i)
+    for g in sorted(by):
+        idx = by[g]
+        out[idx] = rng.permutation(out[idx])
+    return out
+
+
+def run(X, y, groups, families, sizes, names):
+    start = time.perf_counter_ns()
+    X, y, groups, families, sizes, names = map(np.asarray,(X,y,groups,families,sizes,names))
+    if X.ndim != 2 or X.shape != (len(y),len(names)) or not np.isfinite(X).all():
+        raise ValueError("invalid feature matrix")
+    if any(z.ndim != 1 or len(z) != len(y) for z in (y,groups,families,sizes)):
+        raise ValueError("invalid row metadata")
+    if not np.issubdtype(y.dtype, np.integer) or not np.all(np.isin(y,[0,1,2])):
+        raise ValueError("invalid exact labels")
+    names = names.astype(str)
+    if len(set(names)) != len(names) or any("__" not in name for name in names):
+        raise ValueError("duplicate or unnamespaced column")
+    block = np.asarray([name.split("__",1)[0] for name in names])
+    control = block == "control"
+    if not np.any(control) or np.all(control):
+        raise ValueError("both controls and at least one fit required")
+    g = groups.astype(str)
+    tr, ev, train_ids, eval_ids = split_by_instance(g,families,sizes)
+    itrain, ieval = g[tr], g[ev]
+    _, _, wt = _unit_weights(itrain)
+    ei, we, reps, singleton_strata, nstrata = _stratified_bootstrap(ieval,families[ev],sizes[ev])
+    Xt, Xe, yt, ye = X[tr], X[ev], y[tr], y[ev]
+    if len(np.unique(itrain)) != len(train_ids) or set(itrain)&set(ieval):
+        raise ValueError("split integrity failure")
+    fits = ~control
+    fit_idx = np.flatnonzero(fits)
+    t_fit = Xt[:,fit_idx]
+    t_keep = np.ptp(t_fit,axis=0)>0
+    valid_idx = fit_idx[t_keep]
+    zr, _ = _scale(Xt[:,valid_idx], Xt[:0,valid_idx]) if len(valid_idx) else (Xt[:,:0],Xt[:0,:0])
+    base_y = (yt == 0).astype(int)
+    ranked = [str(names[valid_idx[k]]) for k in _rank(zr,base_y,wt,names[valid_idx])]
+    variants = {"controls":control, "all_fits":np.ones(len(names),dtype=bool)}
+    variants.update({"plus_"+str(b):control|(block==b) for b in sorted(set(block)-{"control"})})
+
+    def evaluate(ta, ea, colnames, colcontrol, ty, ey):
+        layout_l, layout_t, chosen = _layout(ta,ea,ty,wt,colnames,colcontrol)
+        out, scores = {"fit_marginals_chosen":chosen}, {}
+        for k, (aa, bb, nn) in zip(("l1_logit","boosted_trees"),(layout_l,layout_t),strict=True):
+            pred, ptr, details = _model(k,aa,ty,bb,wt,nn)
+            out[k] = _metrics(ey,pred,we,ieval) | {"training_instance_equal_ap":_RankScore(ty,ptr).ap(wt),
+                                                   "model":details}
+            scores[k] = pred
+        return out, scores
+
+    models, true_base = {}, {}
+    for variant, cols in variants.items():
+        models[variant] = {}
+        for ci,cname in enumerate(CLASS_NAMES):
+            ty, ey = (yt==ci).astype(int),(ye==ci).astype(int)
+            result, scores = evaluate(Xt[:,cols],Xe[:,cols],names[cols],control[cols],ty,ey)
+            if variant == "controls":
+                true_base[cname] = scores
+            else:
+                for method in scores:
+                    result[method]["paired_vs_controls"] = _paired_ap(ey,true_base[cname][method],scores[method],ei,we,reps)
+            models[variant][cname] = result
+    ey = (ye==0).astype(int)
+    rng = np.random.default_rng(NOISE_SEED)
+    rn = rng.standard_normal((len(X),int(fits.sum())))
+    rcols = np.asarray([f"random__{j}" for j in range(rn.shape[1])])
+    nn = np.r_[names[control],rcols]
+    nc = np.r_[np.ones(control.sum(),dtype=bool),np.zeros(fits.sum(),dtype=bool)]
+    rand, rs = evaluate(np.column_stack([Xt[:,control],rn[tr]]),
+                        np.column_stack([Xe[:,control],rn[ev]]),nn,nc,base_y,ey)
+    for method,pred in rs.items():
+        rand[method]["paired_vs_controls"] = _paired_ap(ey,true_base["excluded"][method],pred,ei,we,reps)
+    sty, sey = _shuffled(base_y,itrain,SHUFFLE_SEED), _shuffled(ey,ieval,SHUFFLE_SEED+1)
+    sh_ctrl, shc = evaluate(Xt[:,control],Xe[:,control],names[control],control[control],sty,sey)
+    sh_full, shf = evaluate(Xt,Xe,names,control,sty,sey)
+    for method,pred in shf.items():
+        sh_full[method]["paired_vs_shuffled_controls"] = _paired_ap(sey,shc[method],pred,ei,we,reps)
+    plant = _shuffled(ey,ieval,PLANT_SEED)
+    # Explicit leakage diagnostics only, NEVER included in training, fit
+    # ranking, official metrics or the secret dataset.
+    poisoned = {"direct_leak_training_ap":_RankScore(base_y,base_y).ap(wt),
+                "planted_train_signal_ap":_RankScore(ey,plant).ap(we),
+                "counterexamples_to_planted_if_positive":int(np.sum((plant==1)&(ey==0))),
+                "exact_oracle_feature_control_ap":_RankScore(ey,ey).ap(we),
+                "internal_evaluation_only":True}
+    return {"format":"rd17-stats-v1","python":platform.python_version(),"numpy":np.__version__,
+            "sklearn":sklearn.__version__,"elapsed_ns":time.perf_counter_ns()-start,
+            "train_ids":train_ids,"eval_ids":eval_ids,
+            "train_edges":int(tr.sum()),"eval_edges":int(ev.sum()),
+            "instance_split_salt":SPLIT_SALT,
+            "training_label_counts":dict(zip(CLASS_NAMES,np.bincount(yt,minlength=3).tolist(),strict=True)),
+            "evaluation_label_counts":dict(zip(CLASS_NAMES,np.bincount(ye,minlength=3).tolist(),strict=True)),
+            "bootstrap":{"reps":BOOT_REPS,"seed":BOOT_SEED,
+                         "strata":nstrata,"singleton_strata":singleton_strata,
+                         "resampling_unit":"held-back training-pool instances within family×n strata"},
+            "ranked_fit_names":ranked,"models":models,
+            "negative_controls":{"matched_iid":rand,"permuted_controls":sh_ctrl,
+                                 "permuted_full":sh_full,"sentinels":poisoned,
+                                 "changed_training_labels":int(np.sum(base_y!=sty)),
+                                 "changed_evaluation_labels":int(np.sum(ey!=sey))}}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("input",type=Path)
+    p.add_argument("output",type=Path)
+    args = p.parse_args()
+    with threadpool_limits(limits=1), np.load(args.input,allow_pickle=False) as d:
+        result = run(*(d[k] for k in ("X","y","groups","families","sizes","names")))
+    result["input_npz_sha256"] = hashlib.sha256(args.input.read_bytes()).hexdigest()
+    args.output.write_text(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

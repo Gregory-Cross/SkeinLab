@@ -1,0 +1,435 @@
+"""Finite relational rule learner: hypothesis generation only, never deletion.
+
+Call discover only on the public training dataset and declared training groups.
+Call evaluate on any separate aligned dataset after the rule file has been frozen.
+Input labels: 0 excluded, 1 optional, 2 required.
+"""
+import argparse
+from collections import Counter
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+
+QUANTILES = (0.25, 0.50, 0.75)
+MIN_SUPPORT = 12
+MIN_GROUPS = 4
+PER_SHAPE = 3
+MAX_FITS = 6
+MAX_CONTROLS = 4
+WITNESS_NAMES = (
+    "endpoint_radius", "lens_slack", "rank_worst", "gain_best",
+    "gain_worst", "exchange_coverage",
+)
+CONTROL_ALIASES = (
+    ("reduced_cost", "reduced", "lp_reduced_cost", "rc", "lp_rc", "lp_margin", "dual_margin", "rc_norm"),
+    ("alpha", "alpha_nearness", "alpha_margin", "one_tree_margin", "alpha_norm", "tree_alpha"),
+    ("original_cost", "raw_cost", "cost", "distance", "raw", "d"),
+    ("knn_rank_max", "raw_rank_max", "rank_max", "knn_max", "rank_worst", "nn_rank_max"),
+)
+SHAPES = ("edge", "edge-edge", "witness", "witness-witness", "edge-witness")
+
+
+def load_data(npz_path, matrices_path, groups=None):
+    with np.load(npz_path, allow_pickle=False) as data:
+        whole_groups = np.asarray(data["groups"]).astype(str)
+        mask = np.full(len(whole_groups), True, dtype=bool) if groups is None else np.isin(whole_groups, groups)
+        dat = {
+            "X": np.asarray(data["X"][mask], dtype=np.float64),
+            "y": np.asarray(data["y"][mask]),
+            "groups": whole_groups[mask],
+            "families": np.asarray(data["families"][mask]).astype(str),
+            "sizes": np.asarray(data["sizes"][mask], dtype=np.int64),
+            "names": tuple(np.asarray(data["names"]).astype(str)),
+            "u": np.asarray(data["u"][mask], dtype=np.int64),
+            "v": np.asarray(data["v"][mask], dtype=np.int64),
+        }
+    if not mask.any() or dat["X"].shape != (len(dat["y"]), len(dat["names"])):
+        raise ValueError("empty or misaligned rows")
+    if len(set(dat["names"])) != len(dat["names"]) or not np.isin(dat["y"], (0, 1, 2)).all():
+        raise ValueError("duplicate feature name or invalid label")
+    matrices = json.loads(Path(matrices_path).read_text(encoding="utf-8"))
+    dat["matrices"] = matrices
+    return dat
+
+
+def witness_features(dat):
+    """Return m x (max(n)-2) arrays. Padding has witness id -1.
+
+    Original edges are never filtered to the eligible subset for a witness.
+    Gain uses the minimum of BOTH 2-opt alternatives at each fourth city.
+    A positive average, best case, or <100% coverage is not a certificate.
+    """
+    sizes = dat["sizes"]
+    groups = dat["groups"]
+    u_col, v_col = dat["u"], dat["v"]
+    if sizes.min() < 4:
+        raise ValueError("scope requires n>=4")
+    width = int(sizes.max()) - 2
+    ids = np.full((len(sizes), width), -1, dtype=np.int16)
+    values = {k: np.full(ids.shape, np.nan, dtype=np.float64) for k in WITNESS_NAMES}
+    exact = np.zeros(ids.shape, dtype=bool)
+    row_order = np.argsort(groups, kind="stable")
+    cuts = np.flatnonzero(np.r_[True, groups[row_order[1:]] != groups[row_order[:-1]], True])
+    for begin, end in zip(cuts[:-1], cuts[1:]):
+        indices = row_order[begin:end]
+        group = groups[indices[0]]
+        original = dat["matrices"][group]
+        if isinstance(original, dict):
+            original = original.get("costs", original.get("matrix"))
+        # Original costs are exact integers; object conversion avoids wrapped casts.
+        n = len(original)
+        if any(len(row) != n or any(type(z) is not int for z in row) for row in original):
+            raise ValueError("invalid cost matrix")
+        if any(original[i][i] or any(original[i][j] != original[j][i] for j in range(i))
+               for i in range(n)):
+            raise ValueError("scope requires symmetric zero-diagonal costs")
+        scale = sum(abs(original[i][j]) for i in range(n) for j in range(i)) / (n*(n-1)//2)
+        if not scale:
+            scale = 1.0
+        rank = tuple(tuple(1+sum(i != k and original[i][k] < original[i][j] for k in range(n))
+                           for j in range(n)) for i in range(n))
+        for row in indices:
+            u, v = int(u_col[row]), int(v_col[row])
+            if n != sizes[row] or not 0 <= u < v < n:
+                raise ValueError("invalid edge or instance size")
+            outside = tuple(w for w in range(n) if w != u and w != v)
+            edge = original[u][v]
+            for col, w in enumerate(outside):
+                uw, vw = original[u][w], original[v][w]
+                gains = tuple(edge + original[w][x] - max(uw+original[v][x], original[u][x]+vw)
+                              for x in outside if x != w)
+                ids[row, col] = w
+                values["endpoint_radius"][row, col] = max(uw, vw) / scale
+                values["lens_slack"][row, col] = (uw+vw-edge) / scale
+                values["rank_worst"][row, col] = max(rank[u][w], rank[v][w]) / (n-1)
+                values["gain_best"][row, col] = max(gains) / scale
+                values["gain_worst"][row, col] = min(gains) / scale
+                values["exchange_coverage"][row, col] = sum(g > 0 for g in gains) / len(gains)
+                exact[row, col] = min(gains) > 0
+    return ids, values, exact
+
+
+def atom(scope, name, op, threshold=None):
+    return {"scope": scope, "name": name, "op": op, "threshold": threshold}
+
+
+def atom_key(a):
+    return (a["scope"], a["name"], a["op"], a["threshold"])
+
+
+def _thresholds(x):
+    valid = x[np.isfinite(x)]
+    if valid.size == 0 or valid.min() == valid.max():
+        return ()
+    return tuple(sorted(set(float(t) for t in np.quantile(valid, QUANTILES, method="lower"))))
+
+
+def _atom_mask(a, edge_arrays, w_arrays, exact_array):
+    scope, name, op, threshold = atom_key(a)
+    if (scope, name, op, threshold) == ("w", "full_exchange", "exact", None):
+        return exact_array
+    x = (edge_arrays if scope == "e" else w_arrays)[name]
+    if op == "<=":
+        return np.isfinite(x) & (x <= threshold)
+    if op == ">":
+        return np.isfinite(x) & (x > threshold)
+    raise ValueError("unrecognized atom")
+
+
+def _format(guard):
+    l = []
+    for a in guard:
+        if a["op"] == "exact":
+            l.append("w.full_exchange(original integer costs)")
+        else:
+            l.append("%s.%s %s %s" % atom_key(a))
+    return ("exists w outside {u,v}: " if any(a["scope"] == "w" for a in guard) else "") + " and ".join(l)
+
+
+def _edge_masks(guard, atom_masks):
+    unary = None
+    witness = None
+    for a in guard:
+        mask = atom_masks[atom_key(a)]
+        if a["scope"] == "e":
+            unary = mask if unary is None else unary & mask
+        else:
+            witness = mask if witness is None else witness & mask
+    eligible = witness.any(axis=1) if witness is not None else unary
+    if unary is not None and witness is not None:
+        eligible = eligible & unary
+    return eligible, witness
+
+
+def _stable_shape_guards(el, wl, fits):
+    for a in el:
+        yield "edge", (a,)
+    for i, a in enumerate(el):
+        for j in range(i):
+            b = el[j]
+            if a["name"] != b["name"] and (a["name"] in fits or b["name"] in fits):
+                yield "edge-edge", (b, a)
+    for a in wl:
+        yield "witness", (a,)
+    for i, a in enumerate(wl):
+        for j in range(i):
+            b = wl[j]
+            if a["name"] != b["name"]:
+                yield "witness-witness", (b, a)
+    for a in el:
+        for b in wl:
+            yield "edge-witness", (a, b)
+
+
+def _measure(pred, labels, groups):
+    hit = int(np.count_nonzero(pred))
+    p = int(np.count_nonzero(pred & (labels == 0)))
+    o = int(np.count_nonzero(pred & (labels == 1)))
+    r = int(np.count_nonzero(pred & (labels == 2)))
+    pos = int(np.count_nonzero(labels == 0))
+    return {
+        "support": hit,
+        "instances": int(len(np.unique(groups[pred]))),
+        "excluded": p,
+        "optional": o,
+        "required": r,
+        "precision": p / hit if hit else None,
+        "recall": p / pos if pos else None,
+    }
+
+
+def discover(dat, fit_names, control_names=None):
+    cols = dat["names"]
+    fits = tuple(dict.fromkeys(fit_names))[:MAX_FITS]
+    if not fits or not set(fits) <= set(cols):
+        raise ValueError("need at least one valid, preselected fit feature")
+    if control_names is None:
+        control_names = [next((a for a in aliases if a in cols), None) for aliases in CONTROL_ALIASES]
+    if not set(a for a in control_names if a is not None) <= set(cols):
+        raise ValueError("unrecognized control name")
+    controls = tuple(dict.fromkeys(a for a in control_names if a is not None and a not in fits))[:MAX_CONTROLS]
+    edge_arrays = {k: dat["X"][:, cols.index(k)] for k in fits + controls}
+    witnesses, w_arrays, exact = witness_features(dat)
+    y = dat["y"]
+    groups = dat["groups"]
+    pos = y == 0
+    protected = ~pos
+    num_pos = int(pos.sum())
+    el = [atom("e", k, op, t) for k, x in edge_arrays.items() for t in _thresholds(x) for op in ("<=", ">")]
+    wl = [atom("w", k, op, t) for k, x in w_arrays.items() for t in _thresholds(x) for op in ("<=", ">")]
+    atom_masks = {atom_key(a): _atom_mask(a, edge_arrays, w_arrays, exact) for a in el + wl}
+    keep = {shape: [] for shape in SHAPES}
+    n_enumerated = Counter()
+    n_clean = Counter()
+    best_index = np.full(len(y), -1, dtype=np.int32)
+    best_length = np.full(len(y), 3, dtype=np.int8)
+    best_common = np.zeros(len(y), dtype=np.int64)
+    abduce_clauses = []
+    for shape, guard in _stable_shape_guards(el, wl, set(fits)):
+        n_enumerated[shape] += 1
+        pred, _ = _edge_masks(guard, atom_masks)
+        support = int(np.count_nonzero(pred))
+        if not support:
+            continue
+        negatives = int(np.count_nonzero(pred & protected))
+        if not negatives:
+            n_clean[shape] += 1
+            # Uniform literal cost, then more explanatory support, then fixed enumeration order.
+            li = len(guard)
+            change = pred & ((best_length > li) | ((best_length == li) & (best_common < support)))
+            if change.any():
+                best_index[change] = len(abduce_clauses)
+                best_length[change] = li
+                best_common[change] = support
+                abduce_clauses.append((shape, guard))
+        if support < MIN_SUPPORT:
+            continue
+        true_count = support - negatives
+        if true_count == 0:
+            continue
+        inst = len(np.unique(groups[pred]))
+        if inst < MIN_GROUPS:
+            continue
+        score = (-Fraction(true_count, support), -true_count, -inst, _format(guard))
+        keep[shape].append((score, guard))
+        keep[shape].sort(key=lambda t:t[0])
+        if len(keep[shape]) > PER_SHAPE:
+            keep[shape].pop()
+
+    selected = [(shape, guard) for shape in SHAPES for _, guard in keep[shape]]
+    approved_controls = (
+        ("unsafe-75-percent", (atom("w", "exchange_coverage", ">", 0.7499999999999999),)),
+        ("unsafe-best-gain", (atom("w", "gain_best", ">", 0.0),)),
+        ("known-0012-exact", (atom("w", "full_exchange", "exact"),)),
+    )
+    for shape, guard in approved_controls:
+        for a in guard:
+            atom_masks[atom_key(a)] = _atom_mask(a, edge_arrays, w_arrays, exact)
+        selected.append((shape, guard))
+    rules = []
+    for k, (shape, guard) in enumerate(selected, 1):
+        pred, _ = _edge_masks(guard, atom_masks)
+        m = _measure(pred, y, groups)
+        n = m["support"]
+        negative = m["optional"] + m["required"]
+        rules.append({
+            "id": "r%02d" % k,
+            "shape": shape,
+            "formula": _format(guard),
+            "atoms": guard,
+            "subtraining": m,
+            "prediction": {
+                "support_per_1000_eligible_edges": 1000*n/len(y),
+                "protected_per_1000_rule_firings": (0.0 if shape == "known-0012-exact" else
+                                                    1000*(negative+0.5)/(n+1)),
+                "protected_rate_model": ("theorem (already known)" if shape == "known-0012-exact" else
+                                         "Jeffreys-smoothed descriptive subtrain extrapolation; not iid"),
+            },
+        })
+
+    abductive_occurrences = []
+    by_explanation = Counter()
+    clean_counts = Counter()
+    check_star = exact.any(axis=1)
+    if (check_star & protected).any():
+        raise ValueError("known exact lemma contradicts a supplied label or matrix")
+    for rr in np.flatnonzero(pos):
+        row = int(rr)
+        ki = int(best_index[row])
+        explanation = None
+        selected_witness = None
+        if ki != -1:
+            shape, guard = abduce_clauses[ki]
+            explanation = _format(guard)
+            by_explanation[(shape, explanation)] += 1
+            clean_counts["length_%d" % len(guard)] += 1
+            witness_atoms = [atom_masks[atom_key(a)][row] for a in guard if a["scope"] == "w"]
+            if witness_atoms:
+                selected_witness = int(witnesses[row, np.flatnonzero(np.logical_and.reduce(witness_atoms))[0]])
+        else:
+            clean_counts["unexplained"] += 1
+        exact_idx = np.flatnonzero(exact[row])
+        abductive_occurrences.append({
+            "instance": str(groups[row]), "u": int(dat["u"][row]), "v": int(dat["v"][row]),
+            "shortest_empirical_explanation": explanation, "witness": selected_witness,
+            "known_exact_0012_witness": int(witnesses[row, exact_idx[0]]) if exact_idx.size else None,
+        })
+    return {
+        "version": 1,
+        "label_schema": {"excluded": 0, "optional": 1, "required": 2},
+        "objective": "predict exclusion among edges open after both cheap exact screens; no decision authority",
+        "selection": {
+            "fit_names": fits, "control_names": controls, "quantiles": QUANTILES,
+            "ordering": "higher exact empirical precision, more exclusions, more instances, lexical formula",
+            "unique_lower_empirical_quantiles": True,
+            "minimum_support": MIN_SUPPORT, "minimum_instances": MIN_GROUPS,
+            "keep_per_shape": PER_SHAPE,
+            "rules_enumerated": dict(n_enumerated),
+            "rules_clean_on_subtraining": dict(n_clean),
+            "subtraining_rows": len(y), "subtraining_exclusions": num_pos,
+            "subtraining_group_ids": sorted(set(groups)),
+        },
+        "rules": rules,
+        "abduction_summary": {
+            "scope": "shortest empirically consistent one- or two-literal explanation over the declared grammar; not causal and not a theorem",
+            "tie_break": "greater subtraining support; then fixed enumeration order; smallest valid witness city",
+            "counts": dict(clean_counts),
+            "known_exact_0012_explanations_in_open_pool": int(check_star.sum()),
+            "top_empirical_explanations": [
+                {"shape": sh, "formula": fm, "assigned": count}
+                for (sh, fm), count in sorted(by_explanation.items(), key=lambda z:(-z[1], z[0]))[:15]
+            ],
+        },
+    }, abductive_occurrences
+
+
+def evaluate(dat, atomic_freeze):
+    cols = dat["names"]
+    selection = atomic_freeze["selection"]
+    edge_arrays = {k: dat["X"][:, cols.index(k)] for k in selection["fit_names"] + selection["control_names"]}
+    witnesses, w_arrays, exact = witness_features(dat)
+    y = dat["y"]
+    g = dat["groups"]
+    order = np.lexsort((dat["v"], dat["u"], g))
+    fates = []
+    for rule in atomic_freeze["rules"]:
+        guard = rule["atoms"]
+        masks = {atom_key(a): _atom_mask(a, edge_arrays, w_arrays, exact) for a in guard}
+        pred, witness_mask = _edge_masks(guard, masks)
+        measurements = _measure(pred, y, g)
+        counter_rows = order[(pred & (y != 0))[order]]
+        first = None
+        if len(counter_rows):
+            j = int(counter_rows[0])
+            u, v = int(dat["u"][j]), int(dat["v"][j])
+            first = {
+                "instance": str(g[j]), "family": str(dat["families"][j]),
+                "n": int(dat["sizes"][j]), "u": u, "v": v,
+                "label": "optional" if y[j] == 1 else "required",
+                "witness": (int(witnesses[j, np.flatnonzero(witness_mask[j])[0]])
+                            if witness_mask is not None else None),
+            }
+        fates.append({
+            "id": rule["id"], "shape": rule["shape"], "formula": rule["formula"],
+            **measurements,
+            "counterexample_instances": len(set(g[counter_rows])),
+            "first_counterexample": first,
+            "verdict": ("dead" if len(counter_rows) else "survives-this-pool" if measurements["support"]
+                        else "not-exercised"),
+        })
+    return {
+        "instances": len(set(g)),
+        "eligible_edges": len(y),
+        "excluded": int((y == 0).sum()),
+        "optional": int((y == 1).sum()),
+        "required": int((y == 2).sum()),
+        "rules": fates,
+    }
+
+
+def _path_json(f, obj):
+    Path(f).write_text(json.dumps(obj, indent=2, sort_keys=True, allow_nan=False)+"\n", encoding="utf-8")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(required=True, dest="which")
+    d = sub.add_parser("discover")
+    for a in ("dataset", "matrices", "stats", "output"):
+        d.add_argument(a)
+    d.add_argument("--fit-names", help="comma-delimited numeric features selected by the frozen statistical procedure")
+    d.add_argument("--control-names", help="comma-delimited feature names; defaults to documented aliases")
+    d.add_argument("--abduction-jsonl", help="write shortest per-edge explanations on the public subtrain")
+    e = sub.add_parser("evaluate")
+    for a in ("dataset", "matrices", "frozen", "output"):
+        e.add_argument(a)
+    a = p.parse_args()
+    if a.which == "evaluate":
+        frozen = json.loads(Path(a.frozen).read_text(encoding="utf-8"))
+        out = evaluate(load_data(a.dataset, a.matrices), frozen)
+        _path_json(a.output, out)
+        print(json.dumps({k:v for k,v in out.items() if k!="rules"}))
+    else:
+        stats = json.loads(Path(a.stats).read_text(encoding="utf-8"))
+        train = stats.get("train_groups", stats.get("split", {}).get("train_groups"))
+        if not train:
+            raise ValueError("stats must identify nonempty declared subtrain groups")
+        fit_names = a.fit_names.split(",") if a.fit_names else stats.get("fit_names")
+        control_names = a.control_names.split(",") if a.control_names else None
+        if not fit_names:
+            raise ValueError("provide --fit-names from the frozen salience procedure")
+        frozen, abduction = discover(load_data(a.dataset, a.matrices, [str(x) for x in train]), fit_names, control_names)
+        _path_json(a.output, frozen)
+        if a.abduction_jsonl:
+            with open(a.abduction_jsonl, "w", encoding="utf-8") as f:
+                for row in abduction:
+                    print(json.dumps(row, sort_keys=True, allow_nan=False), file=f)
+        print(json.dumps({"rules":len(frozen["rules"]), "abduction":frozen["abduction_summary"]}))
+
+
+if __name__ == "__main__":
+    main()

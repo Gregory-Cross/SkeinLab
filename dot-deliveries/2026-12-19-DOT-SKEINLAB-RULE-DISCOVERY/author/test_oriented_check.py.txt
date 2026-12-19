@@ -1,0 +1,108 @@
+"""Controls and refusal/weakening witnesses for the oriented checker."""
+from fractions import Fraction
+from itertools import permutations
+import unittest
+
+from oriented_check import oriented_key, verify_oriented
+
+SEPARATOR = (
+    (0, 5, 4, 1, 4),
+    (5, 0, 1, 4, 1),
+    (4, 1, 0, 1, 1),
+    (1, 4, 1, 0, 1),
+    (4, 1, 1, 1, 0),
+)
+PATH = (
+    (0, 5, 1, 3, 5),
+    (5, 0, 5, 3, 1),
+    (1, 5, 0, 2, 6),
+    (3, 3, 2, 0, 2),
+    (5, 1, 6, 2, 0),
+)
+EDGE = (0, 1)
+
+
+def cert(c, e=EDGE):
+    return ("ORIENTED-1", oriented_key(c), e)
+
+
+def replace(c, i, j, value):
+    return tuple(tuple(value if (i, j) == (x, y) else a for y, a in enumerate(row)) for x, row in enumerate(c))
+
+
+def exhaustive(c, e):
+    values = (None, None)
+    for p in permutations(range(1, len(c))):
+        t = (0,) + p
+        edges = tuple(sorted((a, b)) for a, b in zip(t, t[1:] + t[:1]))
+        score = sum(c[a][b] for a, b in edges)
+        i = int(list(e) in edges)
+        if values[i] is None or score < values[i]:
+            values = tuple(score if k == i else x for k, x in enumerate(values))
+    return values
+
+
+class TestOrientedProof(unittest.TestCase):
+
+    def test_directed_separator(self):
+        c, e = SEPARATOR, EDGE
+        self.assertEqual(exhaustive(c, e), (8, 9))
+        self.assertIsNone(verify_oriented(c, e, cert(c)))
+        # Undirected D union graph includes 2--3--4; both retained directed arcs enter 3.
+        self.assertEqual(
+            tuple((x, y) for x in range(2, 5) for y in range(2, 5)
+                  if x != y and c[0][1] + c[x][y] <= c[0][x] + c[1][y]),
+            ((2, 3), (4, 3)),
+        )
+        renumber = (1, 0, 2, 3, 4)
+        transpose = tuple(tuple(c[a][b] for b in renumber) for a in renumber)
+        self.assertIsNone(verify_oriented(transpose, e, cert(transpose)))
+
+    def test_refusals(self):
+        c, e = SEPARATOR, EDGE
+        r = cert(c)
+        self.assertEqual(verify_oriented(list(c), e, r), "MATRIX")
+        over = tuple(tuple(0 if x == y else 100 if {x, y} == {0, 1} else 1
+                           for y in range(15)) for x in range(15))
+        self.assertEqual(verify_oriented(over, e, cert(over)), "SIZE")
+        self.assertEqual(verify_oriented((list(c[0]),) + c[1:], e, r), "ROW")
+        self.assertEqual(verify_oriented((c[0][:-1],) + c[1:], e, r), "ROW")
+        odd = replace(replace(c, 1, 2, True), 2, 1, True)
+        self.assertEqual(verify_oriented(odd, e, cert(c)), "COST")
+        self.assertEqual(verify_oriented(replace(c, 0, 0, 1), e, cert(replace(c, 0, 0, 1))), "DIAGONAL")
+        nonsym = replace(c, 1, 0, 6)
+        self.assertEqual(verify_oriented(nonsym, e, cert(nonsym)), "ASYMMETRIC")
+        self.assertEqual(verify_oriented(c, (False, 1), r), "EDGE")
+        self.assertEqual(verify_oriented(c, (1, 0), r), "EDGE")
+        self.assertEqual(verify_oriented(c, [0, 1], r), "EDGE")
+        self.assertEqual(verify_oriented(c, e, list(r)), "ENVELOPE")
+        self.assertEqual(verify_oriented(c, e, r[:-1]), "ENVELOPE")
+        self.assertEqual(verify_oriented(c, e, ("other", r[1], r[2])), "VERSION")
+        self.assertEqual(verify_oriented(c, e, (r[0], "wrong matrix", r[2])), "BIND")
+        self.assertEqual(verify_oriented(c, e, cert(c, (False, 1))), "TARGET")
+        self.assertEqual(verify_oriented(c, e, cert(c, (0, 2))), "TARGET")
+
+    def test_exact_cost_domain(self):
+        c, e = SEPARATOR, EDGE
+        same = tuple(tuple(Fraction(x, 3) for x in row) for row in c)
+        self.assertIsNone(verify_oriented(same, e, cert(same)))
+
+    def test_all_starts_and_tied_reconnects(self):
+        c, e = PATH, EDGE
+        # The only valid directed Hamilton path starts at 4 and ends at 2.
+        self.assertEqual(exhaustive(c, e), (12, 11))
+        self.assertEqual(verify_oriented(c, e, cert(c)), "LIVE")
+        # Each live arc of 4->3->2 is now a tie; a strict-only live-arc bug deletes both.
+        t = c
+        for a, b in ((2, 3), (3, 4)):
+            t = replace(replace(t, a, b, 3), b, a, 3)
+        self.assertLessEqual(exhaustive(t, e)[1], exhaustive(t, e)[0])
+        self.assertEqual(verify_oriented(t, e, cert(t)), "LIVE")
+        # With an actual tie between a tour using and omitting e, no exclusion is allowed.
+        tie = tuple(tuple(0 if a == b else 1 for b in range(4)) for a in range(4))
+        self.assertEqual(exhaustive(tie, e), (4, 4))
+        self.assertEqual(verify_oriented(tie, e, cert(tie)), "LIVE")
+
+
+if __name__ == "__main__":
+    unittest.main()

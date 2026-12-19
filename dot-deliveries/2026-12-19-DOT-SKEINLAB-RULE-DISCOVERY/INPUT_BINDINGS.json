@@ -1,0 +1,66 @@
+{
+  "direct": [
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\_relay\\inputs\\owner-record-2026-12-18-track-b-rule-discovery.json",
+      "sha256": "eae03c76d196fccf705b2f93dfcc85a4d49108405b2f89e9a5b5bc0b8558d01e",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\_relay\\inputs\\owner-lines\\owner-record-2026-12-18-track-b-rule-discovery.jsonl",
+      "sha256": "dfe3eabeca7c46c0016e15fbfa0c186f6db97d6c57e6928e8032f9f7fac93e28",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\_relay\\inputs\\owner-record-2026-12-19-two-tiers-dot-rerun-decisions-2-3.json",
+      "sha256": "fdd554bec47d4a79f5c4b11733250f8f7832db2d45d60a6c3f3523b482b15d47",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\_relay\\inputs\\owner-record-2026-12-18-skeinlab-track-b-many-fits-learning.json",
+      "sha256": "07b0eb819c6e54dd87fb8a7ee549c84c48ba726031cf1c10776c9e161d8dc5d4",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0011\\OUTPUT_BINDINGS.json",
+      "sha256": "90a7cd910236cbca63ca0d9d100dc6bd80968436d730aa8b311fe83cb9a47b9b",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0016\\OUTPUT_BINDINGS.json",
+      "sha256": "de08e5d416504e8650d2d2cfc6cfd3ce70d689699435312467a8385337d618b3",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-18-CLAUDE-A-DOT-CARDS-3\\DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    }
+  ],
+  "manifest_members": [
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0011\\DOT-CARD-0011-TRACK-B-R1-TWO-TIERS.md",
+      "sha256": "ca0369755d81ed45b5c1fdb0f2ef718fec6b9cffefacd6cf72478b655f0c914e",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0011\\HANDOFF.md",
+      "sha256": "217fa3602f9f13df33e01832c676fdb4aaa116102ecb28ef28da7c9205c90a31",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0016\\DOT-CARD-0016-PIPELINE.md",
+      "sha256": "c96d37667d3305b2be692e2648d6b8d061c59e960a6e58c4092dff8cf548d3cf",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    },
+    {
+      "path": "C:\\Users\\grego\\.codex\\reviews\\2026-12-19-CLAUDE-A-DOT-CARD-0016\\HANDOFF.md",
+      "sha256": "2b92d36d25ea2e1fbe5123fe3cd7b929c66739850613697d2cfe8a5ff87c65f1",
+      "method": "Get-FileHash SHA256 read-only on acer1, matched"
+    }
+  ],
+  "git": {
+    "base": "3306a723d4619aa48ca616c7c32fb9c6f6fe52ee",
+    "base_tree": "97c891fe747e3d38e1e0c7e079f001bf2625e83b",
+    "generator": "986fabba382541a142f3b2c0cd36958b99de8cd7"
+  }
+}

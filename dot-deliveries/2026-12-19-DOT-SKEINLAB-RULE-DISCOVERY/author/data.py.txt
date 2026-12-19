@@ -1,0 +1,247 @@
+"""Card 0017. Author discovery driver, inert after delivery."""
+import argparse
+from collections import Counter
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations, permutations
+import json
+from pathlib import Path
+from time import perf_counter_ns
+
+import numpy as np
+
+from fits import features
+from skeinlab.forced_bounds import Instance, close
+from skeinlab.pipeline import weighted_tree
+from skeinlab.tspbounds import local_search_tours, one_tree_bound, subtour_lp
+from skeinlab.tspcheck import check_one_tree, check_subtour_cert, check_tour, fixings, refused
+from skeinlab.tspexact import held_karp, tour_cost
+from skeinlab.tspinst import family_instance, instance_id, make_instance
+
+
+def dp(c):
+    # Count all optimum oriented cycles: every undirected cycle is counted twice.
+    n = len(c)
+    m = n - 1
+    full = (1 << m) - 1
+    d = np.asarray(c, dtype=np.int64)
+    a = d[1:, 1:]
+    INF = 10**12
+    length = np.full((full + 1, m), INF, dtype=np.int64)
+    count = np.zeros_like(length)
+    for i in range(m):
+        length[1 << i, i] = d[0, i + 1]
+        count[1 << i, i] = 1
+    ranges = np.arange(full + 1)
+    pop = np.asarray([int(x).bit_count() for x in ranges])
+    for k in range(2, m + 1):
+        for j in range(m):
+            masks = ranges[(pop == k) & ((ranges & (1 << j)) != 0)]
+            before = masks ^ (1 << j)
+            opts = length[before, :] + a[:, j]
+            best = opts.min(axis=1)
+            length[masks, j] = best
+            count[masks, j] = np.sum(count[before, :] * (opts == best[:, None]), axis=1)
+    final = length[full] + d[0, 1:]
+    opt = final.min()
+    end = count[full] * (final == opt)
+    oriented = int(end.sum())
+    assert oriented % 2 == 0 and oriented > 0
+    tours = oriented // 2
+    hits = {(0, j + 1): int(end[j]) for j in range(m)}
+    for i, j in combinations(range(m), 2):
+        s = ranges[((ranges & (1 << i)) != 0) & ((ranges & (1 << j)) == 0)]
+        t = full ^ s
+        good = length[s, i] + a[i, j] + length[t, j] == opt
+        hits[i + 1, j + 1] = int(np.sum(count[s, i] * count[t, j] * good))
+    assert sum(hits.values()) == n * tours and all(0 <= x <= tours for x in hits.values())
+    return int(opt), {e: (0 if h == 0 else 2 if h == tours else 1) for e, h in hits.items()}
+
+
+def brute(c):
+    n = len(c)
+    edges = set(combinations(range(n), 2))
+    union, intersection, best = set(), edges, None
+    for rest in permutations(range(1, n)):
+        if rest[0] > rest[-1]:
+            continue
+        t = (0,) + rest
+        score = tour_cost(c, t)
+        if best is not None and score > best:
+            continue
+        ring = {tuple(sorted(z)) for z in zip(t, t[1:] + t[:1])}
+        if best is None or score < best:
+            best, union, intersection = score, ring, ring
+        else:
+            union, intersection = union | ring, intersection & ring
+    return best, {e: 2 if e in intersection else 1 if e in union else 0 for e in edges}
+
+
+def fingerprint(c):
+    invariant = sorted(tuple(sorted(r)) for r in c)
+    return sha256(json.dumps(invariant, separators=(',', ':')).encode()).hexdigest()
+
+
+def control(inst, check_again=False):
+    c = inst.c
+    E = list(combinations(range(inst.n), 2))
+    U_t, U = local_search_tours(inst)['ls']
+    assert check_tour(inst, U_t) == U
+    root = Instance(c).root()
+    status, pivots, nc, _ = close(root, False, 20000, 60, 0)
+    if status != 'optimal':
+        return None, status
+    cuts, pi, mu, z, value = root.values()
+    cert = {'pi': [str(x) for x in pi], 'mu': [str(x) for x in mu],
+            'cuts': [[v for v in range(inst.n) if m >> v & 1] for m, T in cuts]}
+    checked = check_subtour_cert(inst, cert)
+    assert not refused(checked) and checked['bound'] == value
+    if check_again:
+        other = subtour_lp(inst, budget=20000)
+        if other['status'] == 'optimal':
+            assert other['value'] == value
+    x = root.primal()
+    T, potential, _, work = one_tree_bound(inst, D=64, iters=300)
+    assert check_one_tree(inst, potential) == T
+    p = tuple(Fraction(v, potential['D']) for v in potential['p'])
+    forced = {e: weighted_tree(c, e, p)[0] for e in E}
+    assert min(forced.values()) == T
+    fx = fixings(inst, value, checked['r'], U)
+    rc = checked['r']
+    scale = np.mean([c[u][v] for u,v in E if c[u][v]>0]) if any(c[u][v]>0 for u,v in E) else 1
+    ranks = {}
+    for v in range(inst.n):
+        col = [c[v][j] for j in range(inst.n) if j != v]
+        for j in range(inst.n):
+            if j != v:
+                q = c[v][j]
+                ranks[v,j] = (sum(z < q for z in col)+(sum(z==q for z in col)-1)*0.5)/(inst.n-2)
+    rr = lambda f: np.array([float(f(u,v))/scale for u,v in E])
+    const = lambda t: np.full(len(E),float(t))
+    cc = {'control__rc':rr(lambda u,v:rc[u,v]),
+          'control__alpha':rr(lambda u,v:forced[u,v]-T),
+          'control__cost':rr(lambda u,v:c[u][v]),
+          'control__rank_min':np.array([min(ranks[u,v],ranks[v,u]) for u,v in E]),
+          'control__rank_max':np.array([max(ranks[u,v],ranks[v,u]) for u,v in E]),
+          'control__subtour_slack':const(float(U-value)/scale),
+          'control__tree_slack':const(float(U-T)/scale),
+          'control__n':const(inst.n),
+          'control__lp_x':np.asarray(x,dtype=float)/root.B.den}
+    for i in range(1,8):
+        cc['control__F'+str(i)]=const(0)
+    l = {e for e in E if fx[e][2] == 'excluded'}
+    t = {e for e in E if -((-forced[e].numerator)//forced[e].denominator) > U}
+    return (cc,l,t,U,pivots,nc,work['one_tree_evals']), 'optimal'
+
+
+def build(mode, base, out):
+    out.mkdir(exist_ok=True)
+    if mode == 'train':
+        seed = 'dot-0017-public-train-v1'
+        nidx, seen = 100, set()
+    elif mode == 'secret':
+        raw = (base/'seed.private').read_bytes()
+        h = (base/'delivery'/'SEED-COMMITMENT.sha256').read_text().split()[0]
+        assert sha256(raw).hexdigest() == h
+        seed = 'dot-0017-secret-v1:'+raw.decode('ascii').strip()
+        nidx, seen = 25, set(json.loads((base/'out'/'train'/'fingerprints.json').read_text()))
+    else:
+        seed,nidx,seen='dot-0017-adversarial-v1',16,set()
+    names, X, Y, groups, families, sizes, us, vs = None, [], [], [], [], [], [], []
+    mats, cells, costs, clean = {}, Counter(), Counter(), Counter()
+    for n in ((8,10,12) if mode!='adverse' else (6,8,10)):
+        for f in range(1,8):
+            fam = 'F'+str(f)
+            for i in range(nidx):
+                cell = f'{fam}/n{n}'
+                cells[cell,'scheduled'] += 1
+                inst = family_instance(fam, seed, n, i)
+                if mode == 'adverse':
+                    # Equal and near-equal ties, rounding/collisions, near-cluster metric and symmetric perturbations.
+                    if i < 4:
+                        inst = make_instance([[0 if a==b else 10+(i>0 and c%4==0) for b,c in enumerate(r)] for a,r in enumerate(inst.c)], True)
+                    elif i < 8:
+                        inst = make_instance([[0 if a==b else 1+c//(3+i) for b,c in enumerate(r)] for a,r in enumerate(inst.c)], True)
+                ident = instance_id(inst)
+                key = fingerprint(inst.c)
+                if key in seen:
+                    cells[cell,'deduplicated'] += 1
+                    continue
+                seen.add(key)
+                now = perf_counter_ns()
+                answer, status = control(inst, check_again=(i==0 and mode=='train'))
+                costs['screens_ns'] += perf_counter_ns()-now
+                if status != 'optimal':
+                    cells[cell,status] += 1
+                    continue
+                cc,l,t,U,npiv,ncuts,treework = answer
+                cc['control__'+fam].fill(1)
+                clean['lp_pivots'] += npiv
+                clean['lp_min_cuts'] += ncuts
+                clean['tree_evaluations'] += treework
+                edges = tuple(combinations(range(n),2))
+                mask = [j for j,e in enumerate(edges) if e not in l|t]
+                costs0 = {}
+                if mask:
+                    fm = features(np.asarray(inst.c),timings=costs0)
+                    cc.update(fm)
+                    for k,v in costs0.items():
+                        costs['fit_'+k] += v
+                    if names is None:
+                        names = sorted(cc)
+                    assert names == sorted(cc)
+                    Z = np.column_stack([cc[u] for u in names])
+                    assert np.all(np.isfinite(Z))
+                    X.append(Z[mask])
+                    mats[ident] = inst.c
+                now = perf_counter_ns()
+                opt, labels = dp(inst.c)
+                costs['dp_ns'] += perf_counter_ns()-now
+                assert opt <= U
+                assert all(labels[e] == 0 for e in l|t)
+                if i==0:
+                    if n<=8:
+                        assert (opt,labels)==brute(inst.c)
+                        clean['brute_crosschecks']+=1
+                    else:
+                        assert opt==held_karp(inst.c)[0]
+                        for a,b in edges:
+                            cm=[list(r) for r in inst.c]
+                            # Exact forced by DP rooted at a; avoid via additive penalty.
+                            _,tab,vis,_=held_karp(inst.c,start=a)
+                            yes=tab[((1<<len(vis))-1)*len(vis)+vis.index(b)]+inst.c[a][b]
+                            M=1+sum(max(r) for r in inst.c)
+                            cm[a][b]+=M
+                            cm[b][a]+=M
+                            no=held_karp(cm)[0]
+                            assert labels[a,b]==(0 if yes>opt else 2 if no>opt else 1)
+                        clean['pinned_dp_crosschecks']+=1
+                cells[cell,'accepted']+=1
+                cells[cell,'all_edges']+=len(edges)
+                cells[cell,'lp_screened']+=len(l)
+                cells[cell,'tree_screened']+=len(t)
+                cells[cell,'screen_union']+=len(l|t)
+                cells[cell,'open']+=len(mask)
+                for j in mask:
+                    e = edges[j]
+                    label = labels[e]
+                    groups.append(ident)
+                    families.append(fam)
+                    sizes.append(n)
+                    us.append(e[0])
+                    vs.append(e[1])
+                    Y.append(label)
+                    cells[cell,('excluded','optional','required')[label]]+=1
+            print(mode,cell,'accepted',cells[cell,'accepted'],'open',cells[cell,'open'],flush=True)
+    np.savez_compressed(out/'data.npz',X=np.vstack(X),y=Y,groups=groups,families=families,sizes=sizes,names=names,u=us,v=vs)
+    (out/'matrices.json').write_text(json.dumps(mats,separators=(',',':'))+'\n')
+    (out/'fingerprints.json').write_text(json.dumps(sorted(seen))+'\n')
+    (out/'census.json').write_text(json.dumps({'cells':{k:{b:v for (a,b),v in cells.items() if a==k} for k in sorted({a for a,b in cells})},'costs':costs,'work':clean},indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    arg=argparse.ArgumentParser()
+    arg.add_argument('mode',choices=('train','secret','adverse'))
+    arg.add_argument('--base',type=Path,default=Path.cwd())
+    v=arg.parse_args()
+    build(v.mode,v.base,v.base/'out'/v.mode)

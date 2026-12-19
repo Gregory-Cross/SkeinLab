@@ -40,3 +40,31 @@
 | oriented_propose.py | `1da6d3ed5acbdf931b44becae9e653e8ec57c117fbe70ca5749f87eec4dacb39` |
 | oriented_study.py | `f6ca7ef47f51035f17b2745da21f52ac33e66c74561745a057c3179e1bfb97d0` |
 | adversaries.py | `5ed31958af520f8f65c83d519d368ddff80a1eaa6b54b1186d926cce5fe97bf2` |
+
+## After the freeze: measured fates
+
+**SOURCE.** Each cell is firings / protected counterexamples. The protected label is exact: optional or required. “Dead” is global even if a later column found none.
+
+| Frozen rule | Public | Concealed | Constructed | Fate |
+|---|---:|---:|---:|---|
+| r01 | 564 / 123 | 158 / 29 | 55 / 5 | Dead |
+| r02 | 2,940 / 1,923 | 607 / 306 | 289 / 202 | Dead |
+| r03 | 7,233 / 6,229 | 1,742 / 1,436 | 720 / 608 | Dead |
+| r04 | 16 / 1 | 4 / 0 | 2 / 1 | Dead |
+| r05 | 496 / 94 | 135 / 26 | 54 / 4 | Dead |
+| r06 | 496 / 94 | 135 / 26 | 54 / 4 | Dead |
+| r07 | 13,904 / 12,424 | 3,493 / 3,047 | 1,740 / 1,580 | Dead |
+| r08 | 15,281 / 13,746 | 3,816 / 3,350 | 1,702 / 1,546 | Dead |
+| r09 | 16,111 / 14,557 | 4,012 / 3,544 | 1,740 / 1,580 | Dead |
+| r10 | 4,149 / 3,486 | 985 / 788 | 291 / 255 | Dead |
+| r11 | 5,396 / 4,570 | 1,368 / 1,107 | 407 / 359 | Dead |
+| r12 | 3,119 / 2,660 | 701 / 569 | 312 / 273 | Dead |
+| r13 | 350 / 72 | 87 / 21 | 51 / 4 | Dead |
+| r14 | 523 / 110 | 141 / 21 | 45 / 5 | Dead |
+| r15 | 536 / 115 | 145 / 24 | 54 / 5 | Dead |
+| r16 | 447 / 306 | 107 / 66 | 48 / 21 | Dead |
+| r17 | 16,111 / 14,557 | 4,012 / 3,544 | 1,740 / 1,580 | Dead |
+| r18 | 25 / 0 | 4 / 0 | 12 / 0 | Existing proof, 0012 |
+| Low-support abduction | 7 / 0 | 6 / 0 | 0 / 0 | Dead on one separately targeted optional edge |
+
+**SOURCE.** Exact first-counterexample matrices and both conditional minima are in logs/*-counterexamples.json. For the separately targeted abduction refutation see logs/targeted.json and logs/targeted-detail.json. The exact existing proof and the oriented comparator are in PROOFS.md.

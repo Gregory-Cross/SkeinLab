@@ -1,0 +1,9 @@
+test_all_starts_and_tied_reconnects (test_oriented_check.TestOrientedProof.test_all_starts_and_tied_reconnects) ... ok
+test_directed_separator (test_oriented_check.TestOrientedProof.test_directed_separator) ... ok
+test_exact_cost_domain (test_oriented_check.TestOrientedProof.test_exact_cost_domain) ... ok
+test_refusals (test_oriented_check.TestOrientedProof.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

@@ -1,0 +1,319 @@
+{
+  "all_tie": {
+    "incumbent": 8,
+    "label": 1,
+    "live_path": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "matrix": [
+      [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ]
+    ],
+    "old_D": false,
+    "opt": 8,
+    "oriented": false,
+    "screen_target_open": true,
+    "target": [
+      0,
+      7
+    ]
+  },
+  "direction_gap_D": {
+    "incumbent": 8,
+    "label": 0,
+    "live_path": null,
+    "matrix": [
+      [
+        0,
+        5,
+        4,
+        1,
+        4
+      ],
+      [
+        5,
+        0,
+        1,
+        4,
+        1
+      ],
+      [
+        4,
+        1,
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        4,
+        1,
+        0,
+        1
+      ],
+      [
+        4,
+        1,
+        1,
+        1,
+        0
+      ]
+    ],
+    "old_D": false,
+    "opt": 8,
+    "oriented": true,
+    "screen_target_open": false,
+    "target": [
+      0,
+      1
+    ]
+  },
+  "hoey": {
+    "incumbent": 11776,
+    "label": 2,
+    "live_path": [
+      2,
+      3,
+      4
+    ],
+    "matrix": [
+      [
+        0,
+        4124,
+        5386,
+        4000,
+        1000
+      ],
+      [
+        4124,
+        0,
+        1415,
+        1000,
+        3163
+      ],
+      [
+        5386,
+        1415,
+        0,
+        2237,
+        4473
+      ],
+      [
+        4000,
+        1000,
+        2237,
+        0,
+        3000
+      ],
+      [
+        1000,
+        3163,
+        4473,
+        3000,
+        0
+      ]
+    ],
+    "native_geometry": {
+      "planar__delaunay": 0.0,
+      "planar__delaunay_available": 1.0,
+      "planar__gabriel": 0.0,
+      "planar__gabriel_available": 1.0,
+      "planar__gabriel_margin": -0.10344827586206894,
+      "planar__mds_surrogate_used": 0.0,
+      "planar__native_coordinate_input": 1.0
+    },
+    "old_D": false,
+    "opt": 11776,
+    "oriented": false,
+    "screen_target_open": true,
+    "target": [
+      0,
+      1
+    ]
+  },
+  "line": {
+    "incumbent": 14,
+    "label": 1,
+    "live_path": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+    ],
+    "matrix": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      [
+        1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        2,
+        1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        3,
+        2,
+        1,
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        4,
+        3,
+        2,
+        1,
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        1,
+        2
+      ],
+      [
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        1
+      ],
+      [
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0
+      ]
+    ],
+    "old_D": false,
+    "opt": 14,
+    "oriented": false,
+    "screen_target_open": true,
+    "target": [
+      0,
+      7
+    ]
+  }
+}

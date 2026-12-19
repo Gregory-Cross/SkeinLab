@@ -1,0 +1,414 @@
+"""Card 0017 discovery-only structural fits. None of these features is a proof.
+
+Input is an undirected nonnegative integral cost matrix; optional planar coordinates
+may only be passed if supplied by the generator, never inferred from target labels.
+Output arrays are aligned with np.triu_indices(n, 1), not solver order.
+"""
+import time
+
+import numpy as np
+from scipy.optimize import nnls
+from scipy.spatial import Delaunay, QhullError
+
+
+def _ranks(d, tolerance=None):
+    # Fraction of other incident edges strictly shorter, and share tied for length.
+    e = np.eye(len(d), dtype=bool)[:, None, :]
+    comparison, length = d[:, None, :], d[:, :, None]
+    denom = max(1, len(d) - 2)
+    if tolerance is None:
+        less = comparison < length
+        equal = comparison == length
+    else:
+        gap = comparison - length
+        less = gap < -tolerance
+        equal = np.abs(gap) <= tolerance
+    shorter = np.count_nonzero(less & ~e, axis=2) / denom
+    tied = (np.count_nonzero(equal & ~e, axis=2) - 1) / denom
+    return shorter, np.maximum(tied, 0)
+
+
+def _centered(z):
+    s = z * z
+    means = s.mean(axis=1)
+    return -0.5 * (s - means[:, None] - means[None, :] + means.mean())
+
+
+def _euclidean(coords):
+    delta = coords[:, None, :] - coords[None, :, :]
+    return np.sqrt(np.sum(delta * delta, axis=2))
+
+
+def _relative_stress(d, wet, edges):
+    y = d[edges]
+    err = wet[edges] - y
+    energy = float(np.dot(y, y))
+    return float(np.sqrt(np.dot(err, err) / (energy if energy > 0 else 1.0)))
+
+
+def _spherical(z, edges):
+    """Rank-3 unit-sphere cosine-Gram approximations; choose geodesic stress."""
+    extent = max(1.0, float(z.max()))
+    best = None
+    for radius in extent * np.array((0.36, 0.5, 0.8)):
+        values, vectors = np.linalg.eigh(np.cos(z / radius))
+        coords = vectors[:, -3:] * np.sqrt(np.maximum(0.0, values[-3:]))
+        norm = np.linalg.norm(coords, axis=1)
+        zero = norm <= 1e-13
+        coords[zero, :] = 0.0
+        coords[zero, -1] = 1.0
+        norm[zero] = 1.0
+        coords /= norm[:, None]
+        gram = np.clip(coords @ coords.T, -1.0, 1.0)
+        pred = radius * np.arccos(gram)
+        np.fill_diagonal(pred, 0.0)
+        key = (_relative_stress(z, pred, edges), float(radius))
+        if best is None or key < best[0]:
+            best = (key, pred, gram)
+    return best
+
+
+def _hyperbolic(z, edges):
+    """2D hyperboloid Gram relaxations; project onto the positive time sheet."""
+    extent = max(1.0, float(z.max()))
+    best = None
+    for radius in extent * np.array((0.35, 0.7, 1.4)):
+        source = np.cosh(z / radius)
+        values, vectors = np.linalg.eigh(source)
+        space = vectors[:, :2] * np.sqrt(np.maximum(0.0, -values[:2]))
+        # Lorentz boosts preserve distances; this deterministic initialization
+        # chooses one origin and then projects to the positive sheet exactly.
+        t = np.sqrt(1.0 + np.sum(space * space, axis=1))
+        gram = np.maximum(1.0, t[:, None] * t - space @ space.T)
+        pred = radius * np.arccosh(gram)
+        np.fill_diagonal(pred, 0.0)
+        key = (_relative_stress(z, pred, edges), float(radius))
+        if best is None or key < best[0]:
+            best = (key, pred, gram)
+    return best
+
+
+def _tree(z, edges):
+    """Neighbor joining topology, then fixed-topology nonnegative least squares."""
+    n = len(z)
+    d = np.zeros((2 * n, 2 * n))
+    d[:n, :n] = z
+    active = list(range(n))
+    tree = []
+    for new in range(n, 2 * n - 3):
+        h = len(active)
+        intra = d[np.ix_(active, active)]
+        s = intra.sum(axis=1)
+        q = (h - 2) * intra - (s[:, None] + s[None, :])
+        a, b = np.triu_indices(h, 1)
+        pick = int(np.argmin(q[a, b]))
+        u, v = active[a[pick]], active[b[pick]]
+        tree.extend(((u, new), (v, new)))
+        others = [x for x in active if x != u and x != v]
+        d[new, others] = d[others, new] = 0.5 * (d[u, others] + d[v, others] - d[u, v])
+        active = others + [new]
+    u, v, w = active
+    tree.extend(((u, 2*n-3), (v, 2*n-3), (w, 2*n-3)))
+    adj = [[] for _ in range(2 * n - 2)]
+    for kind, (u, v) in enumerate(tree):
+        adj[u].append((v, kind))
+        adj[v].append((u, kind))
+    cols = np.zeros((n, n, len(tree)))
+    for root in range(n):
+        stack = [(root, -1, ())]
+        while stack:
+            v, parent, path = stack.pop()
+            if v < n and path:
+                cols[root, v, list(path)] = 1.0
+            stack.extend((w, v, path + (kind,)) for w, kind in adj[v] if w != parent)
+    A = cols[edges]
+    try:
+        lengths = nnls(A, z[edges], maxiter=20 * A.shape[1])[0]
+        fallback = 0
+    except RuntimeError:
+        # Nonnegative clipped least-squares still defines a genuine tree metric
+        # (or pseudometric if zero length edges collapse vertices).
+        lengths = np.maximum(0.0, np.linalg.lstsq(A, z[edges], rcond=None)[0])
+        fallback = 1
+    return cols @ lengths, cols.sum(axis=2), fallback
+
+
+def _mst(raw):
+    n = len(raw)
+    p = list(range(n))
+    adj = [[] for _ in range(n)]
+    def root(u):
+        while u != p[u]:
+            u = p[u]
+        return u
+    for w, u, v in sorted((int(raw[u, v]), u, v) for u in range(n) for v in range(u+1, n)):
+        a, b = root(u), root(v)
+        if a == b:
+            continue
+        p[b] = a
+        adj[u].append((v, w))
+        adj[v].append((u, w))
+    path = np.zeros((n, n))
+    hops = np.zeros((n, n))
+    bottleneck = np.zeros((n, n))
+    for start in range(n):
+        todo = [(start, -1, 0, 0, 0)]
+        while todo:
+            at, prev, length, count, bott = todo.pop()
+            path[start, at], hops[start, at], bottleneck[start, at] = length, count, bott
+            todo.extend(
+                (other, at, length + w, count + 1, max(bott, w))
+                for other, w in adj[at] if other != prev
+            )
+    return path, hops, bottleneck
+
+
+def _average_link(z):
+    """Average-link ultrametric (cophenetic merge distances)."""
+    n = len(z)
+    link = z.copy()
+    np.fill_diagonal(link, np.inf)
+    out = np.zeros((n, n))
+    members = [[i] for i in range(n)]
+    active = list(range(n))
+    while len(active) > 1:
+        pair = link[np.ix_(active, active)]
+        u, v = np.unravel_index(np.argmin(pair), pair.shape)
+        u, v = active[u], active[v]
+        a, b = members[u], members[v]
+        out[np.ix_(a, b)] = out[np.ix_(b, a)] = link[u, v]
+        others = [x for x in active if x != u and x != v]
+        link[u, others] = link[others, u] = (
+            len(a) * link[u, others] + len(b) * link[v, others]
+        ) / (len(a) + len(b))
+        members[u] = a + b
+        active = [x for x in active if x != v]
+    return out
+
+
+def _spectral(z):
+    """Dense Gaussian-affinity graph; diffusion and resistance distances."""
+    affinity = np.exp(-0.5 * np.minimum(6.0, z) ** 2)
+    np.fill_diagonal(affinity, 0.0)
+    degree = affinity.sum(axis=1)
+    sq = np.sqrt(degree)
+    norm = affinity / (sq[:, None] * sq[None, :])
+    vals, vecs = np.linalg.eigh(norm)
+    # Drop leading stationary vector; scale to two-step right eigenfunctions.
+    keep = min(3, len(z) - 1)
+    coords = vecs[:, -keep-1:-1] * (vals[-keep-1:-1] ** 2) / sq[:, None]
+    proj = _euclidean(coords)
+    lvals, lvecs = np.linalg.eigh(np.diag(degree) - affinity)
+    resistance_root = _euclidean(lvecs[:, 1:] / np.sqrt(np.maximum(1e-14, lvals[1:])))
+    return proj, resistance_root * resistance_root, affinity, degree, float(vals[-2])
+
+
+def _planar_features(coords, n, edges):
+    m = len(edges[0])
+    zero = np.zeros(m)
+    if coords is None or len(coords) < 3:
+        return zero, zero, zero, 0, 0
+    delta = coords[:, None, :] - coords[None, :, :]
+    extent = float(np.sqrt(np.max(np.sum(delta * delta, axis=2))))
+    if extent <= 1e-12:
+        return zero, zero, zero, 0, 0
+    coords = (coords - coords.mean(axis=0)) / extent
+    if np.linalg.matrix_rank(coords, tol=1e-10) < 2:
+        return zero, zero, zero, 0, 0
+    dist = _euclidean(coords)[edges]
+    if np.min(dist) < 1e-10:
+        return zero, zero, zero, 0, 0
+    a, b = edges
+    # dot(w-u,w-v) >= 0 iff w is not in the open diametrical disk.
+    left = coords[None, :, :] - coords[a, None, :]
+    right = coords[None, :, :] - coords[b, None, :]
+    dots = np.sum(left * right, axis=2)
+    dots[np.arange(m), a] = dots[np.arange(m), b] = np.inf
+    margin = dots.min(axis=1)
+    gab = np.asarray(margin >= -1e-10, dtype=float)
+    edu = np.zeros((n, n))
+    try:
+        for triangle in Delaunay(coords).simplices:
+            for u in triangle:
+                for v in triangle:
+                    edu[u, v] = 1.0
+        return gab, edu[edges], margin, 1, 1
+    except QhullError:
+        return gab, zero, margin, 1, 0
+
+
+def features(d, coords=None, timings=None):
+    """Stable feature families. Optional timings dict accumulates elapsed ns.
+
+    Graph distances are divided by the positive median off-diagonal raw cost
+    (fallback 1). Node pair summaries use min/max or sum/absolute difference.
+    Planar features distinguish native input coordinates from an MDS surrogate.
+    """
+    d = np.asarray(d)
+    if (
+        d.ndim != 2 or d.shape[0] != d.shape[1] or len(d) < 3
+        or d.dtype.kind not in "iu" or np.any(d != d.T)
+        or np.any(np.diag(d) != 0) or np.any(d < 0)
+    ):
+        raise ValueError("expected symmetric nonnegative integer matrix with zero diagonal")
+    n = len(d)
+    edges = a, b = np.triu_indices(n, 1)
+    m = len(a)
+    result = {}
+    now = time.perf_counter_ns()
+    def tick(name):
+        nonlocal now
+        after = time.perf_counter_ns()
+        if timings is not None:
+            timings[name] = timings.get(name, 0) + after - now
+        now = after
+    def put(name, val):
+        arr = np.asarray(val, dtype=float)
+        if arr.ndim == 0:
+            arr = np.full(m, arr)
+        if arr.shape != (m,) or not np.all(np.isfinite(arr)):
+            raise ValueError("invalid generated feature " + name)
+        result[name] = arr
+    def endpoint(name, h):
+        l, r = h[a], h[b]
+        put(name + "_min", np.minimum(l, r))
+        put(name + "_max", np.maximum(l, r))
+    def directed(name, h):
+        l, r = h[a, b], h[b, a]
+        put(name + "_min", np.minimum(l, r))
+        put(name + "_max", np.maximum(l, r))
+    def report(name, pred, scaled=True):
+        if not scaled:
+            # Fit a single nonnegative multiplicative scale to raw distances.
+            sample = pred[edges]
+            scale = float(np.dot(z[edges], sample) / max(1e-30, np.dot(sample, sample)))
+            pred = pred * scale
+        p = pred[edges]
+        put(name + "_d", p)
+        put(name + "_res", z[edges] - p)
+        put(name + "_absres", np.abs(z[edges] - p))
+        put(name + "_stress", _relative_stress(z, pred, edges))
+        rank, _ = _ranks(pred, tolerance=1e-12 * max(1.0, float(np.max(pred))))
+        directed(name + "_rank", rank)
+        directed(name + "_rank_shift", rank - rawr)
+        return pred
+    def angles(name, ker):
+        # ker gives cosines at u among u→v and u→w, shape n,n,n and mask.
+        num, denom = ker
+        valid = nearest & (denom > 1e-12)
+        cosine = np.divide(num, denom, out=np.zeros_like(num), where=valid)
+        coverage = valid.sum(axis=2)
+        directed(name + "_cos", np.clip(cosine, -1, 1).sum(axis=2) / np.maximum(1, coverage))
+        directed(name + "_coverage", coverage / np.maximum(1, nearest.sum(axis=2)))
+    original = d.astype(float)
+    sample = original[edges]
+    pos = sample[sample > 0]
+    unit = max(1.0, float(np.median(pos))) if len(pos) else 1.0
+    z = original / unit
+    rawr, rawt = _ranks(d)
+    not_candidate = np.eye(n, dtype=bool)[:, None, :] | np.eye(n, dtype=bool)[None, :, :]
+    masking = np.where(not_candidate, np.iinfo(d.dtype).max, d[:, None, :])
+    nearest = (~not_candidate) & (masking == masking.min(axis=2, keepdims=True))
+    off = np.eye(n, dtype=bool)
+    put("base__n", n)
+    put("base__d", z[edges])
+    put("base__unit", unit)
+    put("base__graph_mean", float(z[edges].mean()))
+    put("base__graph_cv", float(z[edges].std() / max(1e-12, z[edges].mean())))
+    put("base__zero_fraction", float(np.mean(sample == 0)))
+    endpoint("base__node_min", np.min(np.where(off, np.inf, z), axis=1))
+    endpoint("base__node_mean", z.sum(axis=1) / (n - 1))
+    endpoint("base__node_max", z.max(axis=1))
+    endpoint("base__node_sd", np.sqrt(np.maximum(
+        0.0, (z ** 2).sum(axis=1) / (n - 1) - (z.sum(axis=1) / (n - 1)) ** 2
+    )))
+    directed("base__knn_rank", rawr)
+    directed("base__knn_ties", rawt)
+    put("base__common_near_neighbors", np.sum(
+        (rawr[a, :] <= (min(2, n-2) - 1) / (n-2))
+        & (rawr[b, :] <= (min(2, n-2) - 1) / (n-2))
+        & (~off[a, :]) & (~off[b, :]), axis=1
+    ) / (n - 2))
+    tick("base")
+
+    evals, ever = np.linalg.eigh(_centered(z))
+    emb = ever[:, ::-1] * np.sqrt(np.maximum(0.0, evals[::-1]))
+    put("mds__negative_energy_fraction",
+        np.sum(np.maximum(-evals, 0)) / max(1e-12, np.sum(np.abs(evals))))
+    predicted2 = planar_embed = None
+    for dim in range(1, 5):
+        xyz = emb[:, :dim]
+        wet = report("mds__d" + str(dim), _euclidean(xyz))
+        if dim == 2:
+            predicted2, planar_embed = wet, xyz
+        delta = xyz[None, :, :] - xyz[:, None, :]
+        norms = np.linalg.norm(delta, axis=2)
+        angles("mds__d" + str(dim) + "_angle",
+               (np.einsum("uvk,uwk->uvw", delta, delta), norms[:, :, None] * norms[:, None, :]))
+    tick("mds")
+
+    (stress, radius), sph, gram = _spherical(z, edges)
+    report("sphere__geodesic", sph)
+    put("sphere__radius", radius)
+    norms = np.sqrt(np.maximum(0.0, 1.0 - gram ** 2))
+    angles("sphere__angle", (
+        gram[None, :, :] - gram[:, :, None] * gram[:, None, :],
+        norms[:, :, None] * norms[:, None, :],
+    ))
+    tick("sphere")
+
+    (stress, radius), hyp, gram = _hyperbolic(z, edges)
+    report("hyperbolic__geodesic", hyp)
+    put("hyperbolic__radius", radius)
+    norms = np.sqrt(np.maximum(0.0, gram ** 2 - 1.0))
+    angles("hyperbolic__angle", (
+        gram[:, :, None] * gram[:, None, :] - gram[None, :, :],
+        norms[:, :, None] * norms[:, None, :],
+    ))
+    tick("hyperbolic")
+
+    tree, hops, fallback = _tree(z, edges)
+    report("additive_tree__nj_nnls", tree)
+    put("additive_tree__hops", hops[edges])
+    put("additive_tree__nnls_fallback", fallback)
+    tick("additive_tree")
+    path, hops, bottleneck = _mst(d)
+    report("mst__path", path / unit)
+    put("mst__hops", hops[edges])
+    put("mst__direct_edge", hops[edges] == 1)
+    tick("mst")
+    report("ultrametric__single_link", bottleneck / unit)
+    report("ultrametric__average_link", _average_link(z))
+    tick("ultrametric")
+
+    diffusion, resistance, aff, degr, second = _spectral(z)
+    report("spectral__diffusion", diffusion, scaled=False)
+    report("spectral__resistance", resistance, scaled=False)
+    put("spectral__affinity", aff[edges])
+    put("spectral__spectral_gap", 1.0 - second)
+    endpoint("spectral__degree", degr / (n - 1))
+    tick("spectral")
+
+    xyz = None
+    if coords is not None:
+        coords = np.asarray(coords, dtype=float)
+        if coords.shape != (n, 2) or not np.all(np.isfinite(coords)):
+            raise ValueError("optional native coordinates must be a finite n-by-2 array")
+        xyz = coords
+    rms2 = _relative_stress(z, predicted2, edges)
+    if rms2 <= 0.12 and xyz is None:
+        # Uniformly refuse the surrogate if a repeated eigenvalue straddles
+        # the 2D partition: otherwise the chosen subspace depends on tie basis.
+        tol = 1e-10 * max(1.0, abs(evals[-1]))
+        if evals[-2] > tol and (n == 3 or evals[-2] - evals[-3] > tol):
+            xyz = planar_embed
+    gab, de, margin, covered, de_covered = _planar_features(xyz, n, edges)
+    put("planar__gabriel", gab)
+    put("planar__delaunay", de)
+    put("planar__gabriel_margin", margin)
+    put("planar__gabriel_available", covered)
+    put("planar__delaunay_available", de_covered)
+    put("planar__native_coordinate_input", coords is not None)
+    put("planar__mds_surrogate_used", coords is None and covered)
+    tick("planar")
+    return result

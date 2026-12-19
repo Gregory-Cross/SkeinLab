@@ -1,0 +1,1 @@
+train Counter({'eligible': 28925, 'oriented': 90, 'old_primary': 90, 'old_rerun-lp': 58, 'beyond_D': 57, 'instances': 44, 'already_D': 33, 'old_S/H-opt': 13, 'old_rerun-tree': 10, 'old_G': 9}) Counter({'old_primary_ns': 7259657075, 'proposer_ns': 1972619795, 'checker_ns': 46514326})

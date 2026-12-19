@@ -1,0 +1,66 @@
+"""Post-freeze targeted adversarial search for the unchanged abductive formula."""
+from collections import Counter
+from itertools import combinations
+from pathlib import Path
+import json
+
+import numpy as np
+from audit_fates import conditional
+from data import control
+from fits import features
+from skeinlab.tspinst import make_instance
+
+
+def shifted(c,u,v):
+    d=np.asarray(c,dtype=int)
+    b=d.copy()
+    for k in range(len(c)):
+        b=np.minimum(b,np.maximum(b[:,k,None],b[None,k,:]))
+    def measure(a,p,q):
+        return int(np.count_nonzero(a[p,:]<a[p,q]))-int(a[p,q]>0)
+    return min(measure(b,u,v)-measure(d,u,v),measure(b,v,u)-measure(d,v,u))
+
+
+def search():
+    source=json.loads(Path('out/train/matrices.json').read_text())
+    with np.load('out/train/data.npz',allow_pickle=False) as z:
+        names=list(z['names']); X=z['X']; y=z['y']
+        rc=X[:,names.index('control__rc')]
+        m=X[:,names.index('ultrametric__single_link_rank_shift_min')]
+        M=X[:,names.index('ultrametric__single_link_rank_shift_max')]
+        ids=z['groups']; uu=z['u']; vv=z['v']
+        I=sorted(np.flatnonzero((y>0)&(rc>0)),key=lambda i:(-m[i],-M[i],str(ids[i]),uu[i],vv[i]))
+        work=Counter()
+        for i in I:
+            g,u,v=str(ids[i]),int(uu[i]),int(vv[i])
+            c=source[g]
+            N=len(c); E=list(combinations(range(N),2))
+            p=E.index((u,v))
+            for a,b in E:
+                original=c[a][b]
+                # Change one cost with a fixed finite grid around the old and target values.
+                for w in sorted({max(0,t) for t in [original-2,original-1,original+1,original+2,c[u][v]-1,c[u][v],c[u][v]+1,c[u][v]+2]}-{original}):
+                    d=[r[:] for r in c];d[a][b]=d[b][a]=w
+                    work['variants']+=1
+                    if shifted(d,u,v)<=0:
+                        continue
+                    work['rank_pass']+=1
+                    ret,status=control(make_instance(d,True))
+                    if status!='optimal':
+                        continue
+                    values,l,t,U,*_=ret
+                    margin=float(values['control__rc'][p])
+                    if (u,v) in l|t or margin<=0:
+                        continue
+                    work['formula_on_open']+=1
+                    opt,yes,no=conditional(d,(u,v))
+                    if yes==opt:
+                        s=float(features(d)['ultrametric__single_link_rank_shift_min'][p])
+                        assert s>0
+                        return {'verdict':'REFUTED','work':work,'base_instance':g,'changed_edge':[a,b],
+                                'before':original,'after':w,'target':[u,v],'costs':d,'opt':opt,
+                                'forced':yes,'avoid':no,'U':U,'rank_shift_min':s,'scaled_rc':margin}
+    return {'verdict':'NO COUNTEREXAMPLE IN THIS FINITE SEARCH','work':work,
+            'note':'train-only protected rc-positive near-misses, all one-edge perturbations on the fixed grid'}
+if __name__=='__main__':
+    print(json.dumps(search(),indent=2,sort_keys=True))

@@ -1,0 +1,54 @@
+"""Independent labelled exact controls outside the seed pools."""
+from itertools import combinations
+import json
+from data import brute, control, dp
+from fits import features
+from oriented_check import oriented_key,verify_oriented
+from oriented_propose import directed_live_path,propose_directed
+from skeinlab.tspinst import make_instance
+from skeinlab.wider_exchange import reach_candidate
+
+
+def from_upper(v):
+    n=2
+    while n*(n-1)//2<len(v):
+        n+=1
+    assert n*(n-1)//2==len(v)
+    c=[[0]*n for _ in range(n)]
+    for (a,b),w in zip(combinations(range(n),2),v,strict=True):
+        c[a][b]=c[b][a]=w
+    return tuple(tuple(row) for row in c)
+
+
+def report():
+    # ceil(1000 Euclidean distance) for the Hoey five-point example
+    hoey=from_upper((4124,5386,4000,1000,1415,1000,3163,2237,4473,3000))
+    coords=((0,0),(4,1),(5,2),(4,0),(1,0))
+    line=tuple(tuple(abs(i-j) for j in range(8)) for i in range(8))
+    uniform=tuple(tuple(int(i!=j) for j in range(8)) for i in range(8))
+    fork=from_upper((5,4,1,4,1,4,1,1,1,1))
+    answer={}
+    for name,c,e in (('hoey',hoey,(0,1)),('line',line,(0,7)),('all_tie',uniform,(0,7)),('direction_gap_D',fork,(0,1))):
+        opt,labels=brute(c)
+        assert (opt,labels)==dp(c)
+        values,status=control(make_instance(c,True))
+        assert status=='optimal'
+        _,l,t,U,*_=values
+        direct=propose_directed(c,e) is not None
+        verified=verify_oriented(c,e,('ORIENTED-1',oriented_key(c),e))
+        assert (verified is None)==direct
+        assert not direct or labels[e]==0
+        output={'target':e,'matrix':c,'label':labels[e], 'opt':opt,
+                'screen_target_open':e not in l|t,'incumbent':U,
+                'old_D':bool(reach_candidate(c,e)[0]),'oriented':direct,
+                'live_path':directed_live_path(c,e)}
+        if name=='hoey':
+            g=features(c,coords=coords)
+            output['native_geometry']={k:float(v[0]) for k,v in g.items() if k.startswith('planar__')}
+            assert labels[e]==2 and opt==11776
+        answer[name]=output
+    return answer
+
+
+if __name__=='__main__':
+    print(json.dumps(report(),sort_keys=True,indent=2))

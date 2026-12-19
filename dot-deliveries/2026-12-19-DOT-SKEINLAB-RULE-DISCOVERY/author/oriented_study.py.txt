@@ -1,0 +1,103 @@
+"""Exploration-only comparison with exact old bounded primary, never with reserved data."""
+import argparse
+from collections import Counter, defaultdict
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+from time import perf_counter_ns
+
+import numpy as np
+
+from data import dp
+from oriented_propose import propose_directed
+from oriented_check import oriented_key, verify_oriented
+from skeinlab.forced_bounds import Instance, close
+from skeinlab.one_obligation import port_plans
+from skeinlab.pipeline import run
+from skeinlab.pipeline_check import forced_min
+from skeinlab.tspbounds import one_tree_bound
+from skeinlab.tspinst import make_instance
+from skeinlab.wider_exchange import reach_candidate
+
+
+def prior(c,plans):
+    M=Instance(c).root()
+    if close(M,False,20000,60,0)[0]!='optimal':
+        return None
+    rows,pi,mu,*_=M.values()
+    stored=tuple((m,y) for (m,teeth),y in zip(rows,mu))
+    _,cert,_,_=one_tree_bound(make_instance(c,True))
+    p=tuple(Fraction(v,cert['D']) for v in cert['p'])
+    a=run(c,pi,stored,p,plans)
+    return {(proof[2]):stage for stage,proof in a[6]},a[2][-1]
+
+
+def search(root,mode):
+    d=root/'out'/mode
+    source=json.loads((d/'matrices.json').read_text())
+    with np.load(d/'data.npz',allow_pickle=False) as rows:
+        by_instance=defaultdict(list)
+        for g,u,v,y in zip(*(rows[k] for k in ('groups','u','v','y')),strict=True):
+            by_instance[str(g)].append(((int(u),int(v)),int(y)))
+    counts=Counter()
+    timing=Counter()
+    plans=port_plans()
+    examples=[]
+    firstsep={}
+    for g in sorted(by_instance):
+        c=tuple(tuple(r) for r in source[g])
+        mark=[]
+        for e,label in by_instance[g]:
+            count=perf_counter_ns()
+            proposed=propose_directed(c,e)
+            timing['proposer_ns']+=perf_counter_ns()-count
+            counts['eligible']+=1
+            if proposed is None:
+                continue
+            start=perf_counter_ns()
+            assert verify_oriented(c,e,("ORIENTED-1",oriented_key(c),e)) is None
+            timing['checker_ns']+=perf_counter_ns()-start
+            assert label==0
+            mark.append(e)
+            counts['oriented']+=1
+        if not mark:
+            continue
+        counts['instances']+=1
+        start=perf_counter_ns()
+        baseline=prior(c,plans)
+        timing['old_primary_ns']+=perf_counter_ns()-start
+        for e in mark:
+            D=bool(reach_candidate(c,e)[0])
+            counts['already_D' if D else 'beyond_D']+=1
+            stage=None
+            if baseline is None:
+                counts['baseline_unknown']+=1
+            else:
+                stage=baseline[0].get(e)
+                if stage:
+                    counts['old_primary']+=1
+                    counts['old_'+stage]+=1
+                else:
+                    U=Fraction(baseline[1])
+                    assert forced_min(c,e)>U or forced_min(c,e)>dp(c)[0]
+                    counts['beyond_old_primary']+=1
+            examples.append({'id':g,'edge':list(e),'old_d':D,'primary_stage':stage})
+            if not D and not firstsep.get('D'):
+                firstsep['D']={'matrix':c,'edge':list(e),'id':g,'primary_stage':stage}
+            if baseline is not None and stage is None and not firstsep.get('primary'):
+                firstsep['primary']={'matrix':c,'edge':list(e),'id':g,'incumbent':str(U),'forced':str(forced_min(c,e))}
+    return {'counts':counts,'timing':timing,'accepted':examples,'first_separators':firstsep,
+            'input_sha256':sha256((d/'data.npz').read_bytes()).hexdigest()}
+
+
+if __name__=='__main__':
+    a=argparse.ArgumentParser()
+    a.add_argument('mode',choices=('train','secret','adverse'))
+    a.add_argument('--base',type=Path,default=Path.cwd())
+    v=a.parse_args()
+    outcome=search(v.base,v.mode)
+    p=v.base/'out'/v.mode/'oriented.json'
+    p.write_text(json.dumps(outcome,indent=2,sort_keys=True)+'\n')
+    print(v.mode,outcome['counts'],outcome['timing'])
