@@ -1,0 +1,112 @@
+"""Fixed synthetic controls for cap-prefix custody; no study inputs."""
+
+from copy import deepcopy
+from itertools import combinations, product
+
+from boundary_width import BoundaryCensored, solve
+from boundary_width_check import BoundaryRefused, _w_cap, check
+
+
+def _refuses(args, code, *, prefix=True):
+    try:
+        check(*args, prefix=prefix)
+    except BoundaryRefused as e:
+        assert str(e) == code, (str(e), code)
+    else:
+        raise AssertionError(('checker accepted', code))
+
+
+def _stopped(n, edges, order, **cap):
+    try:
+        solve(n, edges, order, order, 'rank', **cap)
+    except BoundaryCensored as e:
+        return e
+    raise AssertionError('cap returned a complete answer')
+
+
+def prefix_controls():
+    n = 4
+    order = tuple(range(n))
+    edges = tuple((a,b,1) for a,b in combinations(order,2))
+    args = (n, edges, order, order, 'rank')
+    optimum, whole = solve(*args)
+    assert check(*args, optimum) == 4
+    early = _stopped(n,edges,order,cap=1)
+    assert len(early.payload['branches']) == 1
+    assert len(early.payload['branches'][0][1]) == 1
+    assert early.stop['stage'] == 1 and early.stop['reason'] == 'total-cap'
+    good = early.payload
+    audit = []
+    assert check(*args,good,prefix=True,audit=audit) is None and len(audit)==1
+    assert audit[0]['w_k_bound']==_w_cap(audit[0]['width']+1)
+    _refuses((*args,good),'BRANCH_COVER',prefix=False)
+
+    capped_stage = _stopped(n,edges,order,stage_cap=1)
+    assert check(*args,capped_stage.payload,prefix=True) is None
+    assert capped_stage.stop['reason']=='stage-cap'
+
+    first = optimum['branches'][0][0]
+    budget = sum(row['candidates'] for row in whole if row['close']==first)
+    later = _stopped(n,edges,order,cap=budget)
+    assert later.stop['stage']==0 and len(later.payload['branches'])==2
+    assert later.payload['branches'][0]==optimum['branches'][0]
+    assert later.payload['branches'][1][1]==[]
+    audit = []
+    assert check(*args,later.payload,prefix=True,audit=audit) is None
+    assert len(audit)==len(later.summary)==len(optimum['branches'][0][1])
+
+    mixed = deepcopy(later.payload)
+    mixed['branches'][0][1].pop()
+    _refuses((*args,mixed),'PREFIX_STAGE_COUNT')
+    complete_in_prefix = {'opt':None,'tour':None,
+                          'branches':optimum['branches'][:1]}
+    _refuses((*args,complete_in_prefix),'PREFIX_STAGE_COUNT')
+    empty = {'opt':None,'tour':None,'branches':[]}
+    _refuses((*args,empty),'PREFIX_BRANCH_COVER')
+    for key in ('opt','tour'):
+        bad = deepcopy(good)
+        bad[key] = optimum[key]
+        _refuses((*args,bad),'PREFIX_RESULT')
+    missing = deepcopy(good)
+    missing['branches'][0][1][0][0].pop()
+    _refuses((*args,missing),'STAGE_COVER')
+    wrong_branch = deepcopy(good)
+    wrong_branch['branches'][0][0] = optimum['branches'][1][0]
+    _refuses((*args,wrong_branch),'BRANCH_ROW')
+    print('complete replay unchanged; proper first/later prefixes accepted; '
+          'mixed, extra-result, wrong-start, and missing-decision prefixes refused')
+
+
+def width_controls():
+    published = {2:3,3:8,4:28,5:102,6:366}
+    for k,w in published.items():
+        direct = 2
+        for profile in product((0,1,2),repeat=k):
+            t = profile.count(1)
+            if t and t % 2 == 0:
+                direct += 1 << (t//2-1)
+        assert direct == w == _w_cap(k)
+
+    order=tuple(range(4))
+    g=tuple((u,v,40 if v-u==2 else 1) for u,v in combinations(order,2))
+    shrunk = False
+    for mode in ('raw','rank','transfer','lazy','policy'):
+        audit = []
+        answer, stages = solve(4,g,order,order,mode)
+        assert check(4,g,order,order,mode,answer,audit=audit) == 4
+        for a,b in zip(audit,stages):
+            assert a['t']==b['t'] and a['profile_bins']==b['profiles']
+            assert sum(count for t,count in a['all_candidate_t'])==a['candidates']
+            if mode == 'raw':
+                assert a['w_k_bound'] is None
+            else:
+                assert a['kept']<=a['w_k_bound']==_w_cap(a['width']+1)
+            if a['t'] > max([t for t, *_ in a['profile_bins']]+[0]):
+                shrunk = True
+    assert shrunk, 'fixture failed to cover a strict-pruned maximum t'
+    print('GF(2) W_k totals and all-candidate t checked; raw exempt')
+
+
+if __name__=='__main__':
+    prefix_controls()
+    width_controls()

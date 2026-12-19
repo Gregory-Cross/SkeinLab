@@ -141,15 +141,29 @@ def _cap(degree):
     return 1 << (max(2, t) // 2 - 1)
 
 
-def check(n, edges, order, incumbent, mode, payload, *, audit=None):
-    """Return verified optimum, or None for verified infeasibility."""
+def _w_cap(k):
+    """GF(2) W_k bound, including the two zero-endpoint special states."""
+    rank = 2
+    choose = 1
+    for t in range(1, k + 1):
+        choose = choose * (k + 1 - t) // t
+        if t % 2 == 0:
+            rank += choose << (k - t + t // 2 - 1)
+    return rank
+
+
+def check(n, edges, order, incumbent, mode, payload, *, audit=None,
+          prefix=False):
+    """Return verified optimum or None; a prefix never certifies an outcome."""
+    _need(type(prefix) is bool, 'PREFIX_MODE')
     _need(type(n) is int and n >= 4 and type(edges) is tuple, 'GRAPH_DOMAIN')
     _need(type(order) in (tuple, list) and len(order) == n and
           all(type(v) is int for v in order) and
           sorted(order) == list(range(n)), 'ORDER')
     _need(type(mode) is str and mode in ('raw', 'rank', 'transfer',
                                          'lazy', 'policy'), 'MODE')
-    _need(audit is None or type(audit) is list, 'AUDIT_DOMAIN')
+    _need(audit is None or callable(getattr(audit, 'append', None)),
+          'AUDIT_DOMAIN')
     costs = {}
     cheapest = [None] * n
     previous = (-1, -1)
@@ -172,8 +186,14 @@ def check(n, edges, order, incumbent, mode, payload, *, audit=None):
     branches = payload['branches']
     closing = tuple(i for i, (u, v, _) in enumerate(edges)
                     if order[0] in (u, v))
-    _need(type(branches) is list and len(branches) == len(closing),
-          'BRANCH_COVER')
+    if prefix:
+        _need(payload['opt'] is None and payload['tour'] is None,
+              'PREFIX_RESULT')
+        _need(type(branches) is list and 1 <= len(branches) <= len(closing),
+              'PREFIX_BRANCH_COVER')
+    else:
+        _need(type(branches) is list and len(branches) == len(closing),
+              'BRANCH_COVER')
     pos = [0] * n
     for j, v in enumerate(order):
         pos[v] = j
@@ -202,14 +222,19 @@ def check(n, edges, order, incumbent, mode, payload, *, audit=None):
         return rows[key]
 
     best = None
-    for close, branch in zip(closing, branches):
+    for index, (close, branch) in enumerate(zip(closing, branches)):
         snapshots.clear()
         _need(type(branch) is list and len(branch) == 2 and
               type(branch[0]) is int and branch[0] == close and
               type(branch[1]) is list, 'BRANCH_ROW')
         stages = branch[1]
         schedule = tuple(_schedule(n, edges, order, pos, close))
-        _need(len(stages) == len(schedule), 'STAGE_COUNT')
+        partial = prefix and index + 1 == len(branches)
+        if prefix:
+            _need(len(stages) < len(schedule) if partial else
+                  len(stages) == len(schedule), 'PREFIX_STAGE_COUNT')
+        else:
+            _need(len(stages) == len(schedule), 'STAGE_COUNT')
         a, b, fee = edges[close]
         active, live = {a, b}, {0}
         base = 2*p_sum + r[close] + sum(min(0, v) for j, v in enumerate(r)
@@ -244,10 +269,18 @@ def check(n, edges, order, incumbent, mode, payload, *, audit=None):
             strict = {m for m in candidates if base + facts(m)[4] > 2*U
                       } if bound_enabled else set()
             groups = {}
+            all_t = {}
             if mode == 'lazy' or audit is not None:
                 for m in candidates - strict:
                     d, _, M, _, _ = facts(m)
                     groups.setdefault(d, set()).add(M)
+                    if audit is not None:
+                        t = d.count(1)
+                        all_t[t] = all_t.get(t, 0) + 1
+                if audit is not None:
+                    for m in strict:
+                        t = facts(m)[0].count(1)
+                        all_t[t] = all_t.get(t, 0) + 1
 
             def rank_enabled(d):
                 if mode == 'raw':
@@ -314,15 +347,34 @@ def check(n, edges, order, incumbent, mode, payload, *, audit=None):
                 if rank_enabled(d):
                     _need(len(kept_matchings) <= _cap(d), 'RANK_CAP')
             if audit is not None:
+                w_cap = None if mode == 'raw' else _w_cap(len(active))
+                if w_cap is not None:
+                    _need(len(accepted) <= w_cap, 'W_K_CAP')
                 profiles = [[list(d), d.count(1), len(q),
                              len(strat.get(d, ())), rank_enabled(d)]
                             for d, q in sorted(groups.items())]
+                bins = {}
+                for d, t, distinct, nkept, reduced in profiles:
+                    cap = 1 << (max(2, t) // 2 - 1)
+                    if t not in bins:
+                        bins[t] = [t, distinct, nkept, cap, 0, 0]
+                    line = bins[t]
+                    line[1] = max(line[1], distinct)
+                    line[2] = max(line[2], nkept)
+                    line[4] += 1
+                    line[5] += int(reduced)
                 audit.append(dict(close=close, stage=s, event=event, target=x,
                                   width=len(active)-1, candidates=len(candidates),
                                   kept=len(accepted), identical=nd, xor=ng,
                                   bound_checks=len(candidates) if bound_enabled else 0,
-                                  bound=len(seen_bounds), profiles=profiles))
+                                  bound=len(seen_bounds), profiles=profiles,
+                                  profile_bins=[bins[t] for t in sorted(bins)],
+                                  t=max(all_t, default=0),
+                                  all_candidate_t=[list(row) for row in sorted(
+                                      all_t.items())], w_k_bound=w_cap))
             live = accepted
+        if partial:
+            continue
         _need(active == {a, b}, 'FINAL_INTERFACE')
         for m in live:
             d, _, M, w, _ = facts(m)
@@ -330,6 +382,8 @@ def check(n, edges, order, incumbent, mode, payload, *, audit=None):
                                      for v in range(n)):
                 value = w + fee
                 best = value if best is None else min(value, best)
+    if prefix:
+        return None
     opt = payload['opt']
     _need((opt is None or type(opt) is int) and opt == best, 'OPTIMUM')
     if best is None:

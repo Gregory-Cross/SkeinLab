@@ -9,10 +9,11 @@ from time import perf_counter_ns
 
 class BoundaryCensored(RuntimeError):
     """A frozen budget was reached before any optimum could be returned."""
-    def __init__(self, summary, stop):
+    def __init__(self, summary, stop, payload=None):
         super().__init__(stop["reason"])
         self.summary = summary
         self.stop = stop
+        self.payload = payload
 
 
 class BoundaryRankBug(RuntimeError):
@@ -310,7 +311,7 @@ def solve(n, edges, order, incumbent, mode, cap=2500000, stage_cap=250000):
                     "close": close, "stage": stage, "event": event, "x": x,
                     "bag": tuple(sorted(active)), "width": width, "t_lower_bound": t,
                     "candidate_lower_bound": len(can), "candidates_before": offered,
-                })
+                }, {"opt": None, "tour": None, "branches": branches + [[close, stages]]})
             offered += len(can)
             on = (event == "e" and upper is not None
                   and (mode == "transfer" or (

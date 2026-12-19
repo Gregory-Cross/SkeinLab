@@ -48,11 +48,13 @@ class ReplayAudit:
     def append(self, row):
         other = next(self.summary)
         for a, b in [('close','close'), ('stage','stage'), ('event','event'),
-                     ('width','width'), ('candidates','candidates'), ('kept','kept'),
+                     ('width','width'), ('target','x'), ('t','t'), ('profile_bins','profiles'),
+                     ('candidates','candidates'), ('kept','kept'),
                      ('xor','rank_drops'), ('identical','same_drops'),
                      ('bound','bound_drops'), ('bound_checks','attempts')]:
             if row[a] != other[b]:
                 raise ValueError(('replay telemetry', a, row[a], other[b], self.count))
+        other['verified_w_rank'] = row.get('w_k_bound')
         self.count += 1
 
 
@@ -69,7 +71,15 @@ def invoke(path, mode, out):
     except boundary_width.BoundaryCensored as err:
         stages, partial = err.summary, err.stop
         solve_ns = time.perf_counter_ns()-start
-        replay_ns, nested, opt, replay_count = 0, None, None, 0
+        audit = ReplayAudit(stages)
+        start = time.perf_counter_ns()
+        nested, opt = err.payload, None
+        if boundary_width_check.check(n, edges, order, inc, mode, nested, prefix=True, audit=audit) is not None:
+            raise ValueError('prefix certified a final outcome')
+        replay_ns = time.perf_counter_ns()-start
+        replay_count = audit.count
+        if replay_count != len(stages):
+            raise ValueError('prefix replay stopped before last completed stage')
         status = 'candidate-cap'
     else:
         mark = time.perf_counter_ns()
@@ -107,6 +117,7 @@ def invoke(path, mode, out):
     result = dict(name=c['name'],n=n,mode=mode,status=status,opt=opt,
         reference=c['reference'],solve_ns=solve_ns,replay_ns=replay_ns,archive_ns=archive_ns,
         peak_rss_kib=rss,steps=len(stages),replayed=replay_count,seen_t=mt,
+        verified_t=max((s['t'] for s in stages),default=0),
         width=max(d['max_bag'] for d in c['decomposition'])-1,
         plant_t=max(d['max_plant_t'] or 0 for d in c['decomposition']),partial=partial,
         counts=counts,profile=profile,by_band=[[*k,*v] for k,v in sorted(by_band.items())],receipt_sha256=h)
