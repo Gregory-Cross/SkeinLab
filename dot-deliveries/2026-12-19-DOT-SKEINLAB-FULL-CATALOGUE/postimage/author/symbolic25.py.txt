@@ -1,0 +1,312 @@
+"""Conditional card 0025 numeric rules; no receipt grants deletion authority."""
+import argparse
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import re
+import subprocess
+
+import numpy as np
+import stats25 as st
+
+SALT = 25001
+PAIR_COLS = ('control__lp_rc', 'control__alpha', 'whole__triangle_rate', 'whole__near_tour_count')
+FIT_PREFIXES = ('c17__', 'c18__', 'c19__')
+SEED = 'skein-25-symbolic-adverse-v1'
+FRESH_SIZES = (8, 10)
+FRESH_TRIALS = 2
+SUPPORTED_TARGETS = tuple(st.TARGETS)
+POOLS = tuple(st.POOLS)
+HEX40 = re.compile('[0-9a-f]{40}')
+
+
+def sha(b):
+    return sha256(b).hexdigest()
+
+
+def canon(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), allow_nan=False, ensure_ascii=True)
+
+
+def save(path, obj):
+    with path.open('x', encoding='utf8') as f:
+        f.write(canon(obj) + '\n')
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+def targets(gate):
+    if set(gate) != set(SUPPORTED_TARGETS):
+        raise ValueError('complete frozen target map required')
+    selected = []
+    for t in SUPPORTED_TARGETS:
+        z = gate[t]
+        if type(z['gate']) is not bool or set(z['passing_salts']) != set(POOLS):
+            raise ValueError('invalid gate form')
+        p = {pool: set(s) for pool, s in z['passing_salts'].items()}
+        if any(s - set(st.SALTS) for s in p.values()):
+            raise ValueError('unknown split salt')
+        common = {a + '+' + b: sorted(p[a] & p[b]) for a, b in combinations(POOLS, 2)}
+        hit = any(len(z) >= 4 for z in common.values())
+        if common != z['common_passing_salts'] or hit != z['gate']:
+            raise ValueError('inconsistent frozen gate result')
+        if hit:
+            selected.append(t)
+    return selected
+
+
+def indices(data, ids, q):
+    rows, gids = [], []
+    for j in ids:
+        g = data['groups'][j]
+        b, e = g['start'], g['end']
+        a = np.flatnonzero(data['Y'][b:e, q] >= 0)
+        rows.append(b + a)
+        gids.append(np.repeat(j, len(a)))
+    if not rows:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    return np.concatenate(rows), np.concatenate(gids)
+
+
+def leaders(data, q, train):
+    rows, y, w = st.select(data, train, q, SALT)
+    if not len(rows):
+        return []
+    w = np.asarray(w, dtype=np.float64)
+    sy = y - np.dot(w, y)
+    score = []
+    for i, name in enumerate(data['names']):
+        if name.startswith(FIT_PREFIXES):
+            z = np.asarray(data['X'][rows, i], dtype=np.float64)
+            z -= np.dot(w, z)
+            s = np.dot(w, z*z)
+            if s > 0:
+                val = abs(float(np.dot(w, z*sy))) / np.sqrt(s)
+                score.append((-val, name, i))
+    return [i for _, _, i in sorted(score)[:6]]
+
+
+def thresholds(col):
+    return tuple(map(float, np.unique(np.quantile(col, (.25, .5, .75), method='lower'))))
+
+
+def options(data, rows, ind):
+    name = data['names'][ind]
+    x = data['X'][rows, ind]
+    for q in thresholds(x):
+        yield (name, '>', q), x > q
+        yield (name, '<=', q), x <= q
+
+
+def candidates(data, t):
+    train, _ = st.split(data, SALT)
+    q = SUPPORTED_TARGETS.index(t)
+    rows, graph = indices(data, train, q)
+    y = data['Y'][rows, q] == 1
+    if not len(rows) or not y.any() or y.all():
+        return [], len(rows)
+    auxiliary = [((), None)]
+    names = data['names']
+    for key in PAIR_COLS:
+        auxiliary.extend(((atom,), mask) for atom, mask in options(data, rows, names.index(key)))
+    proposed = []
+    for ind in leaders(data, q, train):
+        for atom, fire in options(data, rows, ind):
+            for suffix, mask in auxiliary:
+                keep = fire if mask is None else fire & mask
+                hit = int(keep.sum())
+                if hit < 12:
+                    continue
+                distinct = int(len(np.unique(graph[keep])))
+                if distinct < 4:
+                    continue
+                yes = int(y[keep].sum())
+                if not yes:
+                    continue
+                atoms = (atom,) + suffix
+                fp = sha(np.packbits(keep).tobytes())
+                order = (Fraction(-yes, hit), -yes, len(atoms), atoms)
+                proposed.append((order, ind, fp, {
+                    'atoms': atoms, 'development_eligible_firings': hit,
+                    'development_graphs': distinct, 'development_positive': yes,
+                    'development_refutations': hit - yes,
+                }))
+    seen, picked = set(), set()
+    out = []
+    for _, ind, fp, r in sorted(proposed, key=lambda z: z[0]):
+        if ind not in picked and fp not in seen:
+            seen.add(fp)
+            picked.add(ind)
+            r['id'] = t + '-' + str(len(out) + 1)
+            out.append(r)
+        if len(out) == 6:
+            break
+    return out, len(rows)
+
+
+def freeze(data_root, gate_path, out):
+    g = targets(load(gate_path))
+    if not g:
+        print('NOT RUN: no target passed frozen gate; no data read')
+        return
+    d = st.readset(data_root, 'dev')
+    obj = {'format': 'SKEINLAB-SYMBOLIC-25-1', 'gate_sha256': sha(gate_path.read_bytes()),
+           'train_salt': SALT, 'names_sha256': sha(canon(d['names']).encode()), 'targets': {}}
+    for t in g:
+        R, E = candidates(d, t)
+        obj['targets'][t] = {'rules': R, 'eligible_development_training_edges': E}
+    save(out, obj)
+    print('candidate SHA-256', sha(out.read_bytes()))
+
+
+def verified(path, repo, commit, member):
+    if not HEX40.fullmatch(commit):
+        raise ValueError('candidate commit must be explicit full SHA')
+    bound = subprocess.check_output(['git', '-C', str(repo), 'show', commit + ':' + member])
+    if path.read_bytes() != bound:
+        raise ValueError('candidate bytes differ from preregistered Git blob')
+    R = json.loads(bound)
+    if (R['format'] != 'SKEINLAB-SYMBOLIC-25-1' or R['train_salt'] != SALT
+            or not R['targets'] or set(R['targets']) - set(SUPPORTED_TARGETS)):
+        raise ValueError('not a gated target candidate file')
+    for t, x in R['targets'].items():
+        if len(x['rules']) > 6:
+            raise ValueError('rule count cap')
+        for r in x['rules']:
+            atoms = r['atoms']
+            if not 1 <= len(atoms) <= 2 or not atoms[0][0].startswith(FIT_PREFIXES):
+                raise ValueError('forbidden symbolic grammar')
+            if len(atoms) == 2 and atoms[1][0] not in PAIR_COLS:
+                raise ValueError('forbidden follow-up column or rate')
+            if any(op not in ('>', '<=') or type(v) not in (float, int) or not np.isfinite(v) for _, op, v in atoms):
+                raise ValueError('invalid literal')
+    return R, sha(bound)
+
+
+def init_counts(R):
+    return {r['id']: {'known_correct': 0, 'known_refutations': 0, 'outside_target': 0,
+                     'first_private_counterexample': None}
+            for x in R['targets'].values() for r in x['rules']}
+
+
+def checked_row(X, Y, names, groups, R, out):
+    if sha(canon(names).encode()) != R['names_sha256']:
+        raise ValueError('feature schema differs from candidate freeze')
+    if sum(g['end'] - g['start'] for g in groups) != len(X) or len(X) != len(Y):
+        raise ValueError('incomplete row partition')
+    for t, x in R['targets'].items():
+        i = SUPPORTED_TARGETS.index(t)
+        known = Y[:, i] >= 0
+        for r in x['rules']:
+            fire = np.ones(len(X), dtype=bool) if t == 'difficulty' else Y[:, 1] == 1
+            for key, op, value in r['atoms']:
+                col = X[:, names.index(key)]
+                fire &= (col > value) if op == '>' else (col <= value)
+            bad = fire & known & (Y[:, i] == 0)
+            z = out[r['id']]
+            z['known_correct'] += int((fire & known & (Y[:, i] == 1)).sum())
+            z['known_refutations'] += int(bad.sum())
+            z['outside_target'] += int((fire & ~known).sum())
+            if z['first_private_counterexample'] is None and bad.any():
+                k = int(bad.argmax())
+                g = next(g for g in groups if g['start'] <= k < g['end'])
+                es = tuple(combinations(range(g['n']), 2))
+                if len(es) != g['end'] - g['start']:
+                    raise ValueError('wrong full edge roster')
+                z['first_private_counterexample'] = {
+                    'matrix_id': g['id'], 'edge': es[k - g['start']], 'target': t,
+                    'wants': 1, 'exact_target': 0,
+                }
+
+
+def committed(data_root, R, digest, out):
+    z = {}
+    for p in POOLS:
+        d = st.readset(data_root, p)
+        if any(g['end'] - g['start'] != g['n']*(g['n']-1)//2 for g in d['groups']):
+            raise ValueError('committed audit must include every original edge')
+        counts = init_counts(R)
+        checked_row(d['X'], d['Y'], d['names'], d['groups'], R, counts)
+        z[p] = {'graphs': len(d['groups']), 'rules': counts}
+    save(out, {'candidate_sha256': digest, 'pools': z})
+
+
+def fresh(data_root, R, digest, committed_path, out, private_rows):
+    a = load(committed_path)
+    if a['candidate_sha256'] != digest or set(a['pools']) != set(POOLS):
+        raise ValueError('first complete the committed-pool audit')
+    import run25
+    import generate25
+    import labels25
+    schema = tuple(load(run25.HERE / 'SCHEMA.json')['names'])
+    s = set()
+    for pool in ('dev',) + POOLS:
+        s.update(load(data_root / pool / 'fingerprints.json'))
+    counts = init_counts(R)
+    got, skipped, total = 0, 0, 0
+    with private_rows.open('x', encoding='utf8') as f:
+        for family in tuple(generate25.FAMILIES) + tuple(generate25.NOVELS):
+            route_pool = family if family in generate25.NOVELS else 'dev'
+            for n in FRESH_SIZES:
+                for rep in range(FRESH_TRIALS):
+                    total += 1
+                    C, xy = generate25.generate(SEED, route_pool, family, n, rep)
+                    fp = generate25.fingerprint(C)
+                    if fp in s:
+                        skipped += 1
+                        continue
+                    s.add(fp)
+                    got += 1
+                    c = np.asarray(C, dtype=np.int64)
+                    names, X, B, inc, _, _ = run25._fields(c, xy, schema=schema)
+                    lab = labels25.label(C)
+                    H = ~np.asarray(B['checked']['cheap'], dtype=bool)
+                    y = np.asarray(lab['labels'], dtype=np.int8)
+                    if not np.isin(y, (0, 1, 2)).all() or np.any(y[~H] != 0):
+                        raise ValueError('exact labels incomplete or protected screen cut')
+                    Y = np.full((len(y), 3), -1, dtype=np.int8)
+                    Y[:, 1] = H
+                    Y[H, 0] = y[H] == 0
+                    I = H & (y > 0)
+                    Y[I, 2] = y[I] == 1
+                    matrix_id = run25._case_id(C)
+                    g = {'id': matrix_id, 'n': n, 'start': 0, 'end': len(X)}
+                    checked_row(X, Y, names, [g], R, counts)
+                    f.write(run25._json({'matrix_id': matrix_id, 'family': family, 'n': n, 'rep': rep,
+                                         'matrix': C, 'coords': xy, 'labels': lab, 'tour': inc[0],
+                                         'cheap_receipts': B['proposal']['receipts']}) + '\n')
+    save(out, {'candidate_sha256': digest, 'committed_audit_sha256': sha(committed_path.read_bytes()),
+               'seed': SEED, 'attempted': total, 'unique': got, 'duplicates': skipped, 'rules': counts})
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('mode', choices=('freeze', 'committed', 'fresh'))
+    p.add_argument('--data', type=Path, required=True)
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--gate', type=Path)
+    p.add_argument('--rules', type=Path)
+    p.add_argument('--repo', type=Path)
+    p.add_argument('--commit')
+    p.add_argument('--member')
+    p.add_argument('--prior-audit', type=Path)
+    p.add_argument('--private-rows', type=Path)
+    a = p.parse_args()
+    if a.mode == 'freeze':
+        if not a.gate:
+            p.error('--gate required')
+        freeze(a.data, a.gate, a.out)
+    else:
+        if not (a.rules and a.repo and a.commit and a.member):
+            p.error('candidate Git evidence required')
+        R, digest = verified(a.rules, a.repo, a.commit, a.member)
+        if a.mode == 'committed':
+            committed(a.data, R, digest, a.out)
+        else:
+            if not (a.prior_audit and a.private_rows):
+                p.error('committed audit and private raw output paths required')
+            fresh(a.data, R, digest, a.prior_audit, a.out, a.private_rows)
