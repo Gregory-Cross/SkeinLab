@@ -1,0 +1,210 @@
+{
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/HANDOFF.md": {
+    "commit": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+    "blob_sha": "2b4fbf33d4407df8245d5a12424e00ad9593e2e3"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/REPORT.md": {
+    "commit": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+    "blob_sha": "28ad5c1d3f5e8524a84a9dd936141d647d8ed9f5"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/HANDOFF.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "701e4f52fa20acb15dafa3d7be4fa3b0772a8955"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/PROVENANCE.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "0d85c35c1ee661d6a1486d14fd86ac1e468713ab"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R1/REPORT.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "f353ddda883cdd196658d8ef521276f826be0f79"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R2/REPORT.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "d3fd4630c30ebf3bc1703527144e6cb547c868db"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/R3/REPORT.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "99f376f50fcd3e9210d26f4e27da2e87a63643dc"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/REPORT.md": {
+    "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+    "blob_sha": "30ac7495848c2703efd27c46753652ac4fd3ad1d"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-STRIP-DEFICIENCY/HANDOFF.md": {
+    "commit": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+    "blob_sha": "702d39053d277d01e28b9a7ec430bd2563aad72f"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-STRIP-DEFICIENCY/REPORT.md": {
+    "commit": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+    "blob_sha": "0891ba32c1b2d06d366e88c9a7c9db1541b167d2"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-VS-DUAL/HANDOFF.md": {
+    "commit": "c831e9cfad31bf0313c1021ad55085efbece349d",
+    "blob_sha": "aa57f3f10e0759488ba32f9075b1d7848d99bc7c"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-VS-DUAL/REPORT.md": {
+    "commit": "c831e9cfad31bf0313c1021ad55085efbece349d",
+    "blob_sha": "1f7f8a269456e8dfcadcfce4119776b5c074a56f"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/HANDOFF.md": {
+    "commit": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+    "blob_sha": "ce412c9b4222e3f641e368fbd5fcad9c04072b6a"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/REPORT.md": {
+    "commit": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+    "blob_sha": "b8cad885325bbf29a5af9348fc056f9736329cc2"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/HANDOFF.md": {
+    "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+    "blob_sha": "fb9711a4bca25646d9fddd1f0438bc1e0fdf93c1"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/PROOF.md": {
+    "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+    "blob_sha": "c56e1521a163216aef33cac768b33616362f9419"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/REPORT.md": {
+    "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+    "blob_sha": "9df3fcf900f68fd7f8553ac47b629797774cba93"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/HANDOFF.md": {
+    "commit": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+    "blob_sha": "390a9d8dfc19374319c6b1c157d8b17656748165"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/REPORT.md": {
+    "commit": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+    "blob_sha": "71cf9b828fed10ab4e05137abd4ae803def0669a"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-LOCALITY-CHECK/HANDOFF.md": {
+    "commit": "9a94e80baef4459b6e5e6d211ed6f903c6f6f3e4",
+    "blob_sha": "15c13687c2835443fab42823fc68e4bb3bc0a1ae"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-LOCALITY-CHECK/REFERENCES.md": {
+    "commit": "9a94e80baef4459b6e5e6d211ed6f903c6f6f3e4",
+    "blob_sha": "875007816746e7ee50af7d863a5a94c7e520e043"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-LOCALITY-CHECK/REPORT.md": {
+    "commit": "9a94e80baef4459b6e5e6d211ed6f903c6f6f3e4",
+    "blob_sha": "55da9f5a71e5682f9d7af7c300f0d6e34afaacaf"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/HANDOFF.md": {
+    "commit": "39b54fc8a53552236f847878608d4794906316d7",
+    "blob_sha": "952dc66b57b95f78bf4a1d45e0336d74b0dd5137"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REFERENCES.md": {
+    "commit": "39b54fc8a53552236f847878608d4794906316d7",
+    "blob_sha": "e303c36bc30fca297e13384f1b7fada72ca1efe6"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REPORT.md": {
+    "commit": "39b54fc8a53552236f847878608d4794906316d7",
+    "blob_sha": "3f357bf9a48088682ca5448914186db7427af0ac"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/HANDOFF.md": {
+    "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+    "blob_sha": "b80a8459e8d7ce8bb1d15108432a371a7ec4b231"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/REPORT.md": {
+    "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+    "blob_sha": "ff28fb37aa8fa53d9a5def7e4f692a301b926d26"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/HANDOFF.md": {
+    "commit": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+    "blob_sha": "01e47f3e8a4ab11b641266452c5228266b539686"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/REPORT.md": {
+    "commit": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+    "blob_sha": "b9d5d44d190fe485842ac9539387eb8819f88abe"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/ERRATA-0038.md": {
+    "commit": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+    "blob_sha": "b5e0582869687d8aacb66db0814982c52225fafe"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/HANDOFF.md": {
+    "commit": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+    "blob_sha": "81d9a429f0240136eb56d2da3dcf762e7a7c6fcb"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/PROOF.md": {
+    "commit": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+    "blob_sha": "44162d340c0bb7a6bebf779cace23b9aebb737be"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/REPORT.md": {
+    "commit": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+    "blob_sha": "083c3fe25338dea4ad318b3a913ba0f66f6f4b15"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-ADJACENT-SHARE-TWO/HANDOFF.md": {
+    "commit": "a30300099eaa6fc35085ea7b18cef2536757e315",
+    "blob_sha": "6caa16fd008bd3b6c26dbee1065dae6136686e61"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-ADJACENT-SHARE-TWO/REFERENCES.md": {
+    "commit": "a30300099eaa6fc35085ea7b18cef2536757e315",
+    "blob_sha": "14348630ebc6718709e85478292a51fc1b302a7b"
+  },
+  "dot-deliveries/2026-12-19-DOT-SKEINLAB-ADJACENT-SHARE-TWO/REPORT.md": {
+    "commit": "a30300099eaa6fc35085ea7b18cef2536757e315",
+    "blob_sha": "69f750bb28475c99e7154e147486f58bd018d5d4"
+  },
+  "queue-receipts/0031-wide-boundary.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "6f0403446ba81f6086d47367e680e7e4d6d4d3df"
+  },
+  "queue-receipts/0033-b2-round-2-r1.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "28f07b861a2b67dc9e3d616452fd85defcc4230c"
+  },
+  "queue-receipts/0034-strip-deficiency.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "51541a2d3eb9ee962260c80183256bca2c0e3432"
+  },
+  "queue-receipts/0035-two-opt-vs-dual.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "6418ec1471b3599983eb06171772fd842b8a8277"
+  },
+  "queue-receipts/0036-potential-gate.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "65a308cc4b7151dab13c7d5f52fb5425c3baf56a"
+  },
+  "queue-receipts/0037-ladder-scoping.refused.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "f2309b9aced498a20c3f273a291242e8849135d1"
+  },
+  "queue-receipts/0038-two-opt-lp.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "789ab29f2a13452899916bd5c3b419af212a3b9a"
+  },
+  "queue-receipts/0039-deficiency-by-cut.refused.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "870dc500a661587480f61936969d421501ed4471"
+  },
+  "queue-receipts/0040-n10-gate.refused.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "7daaac1b8ab536a9baa585bcdbc57d6b5844f5df"
+  },
+  "queue-receipts/0041-invariant-rules.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "3031d98b253728b0c759e97fb2766f3ed7d9831d"
+  },
+  "queue-receipts/0042-locality-check.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "100765f6576fbca28d5a5fb31240df2faa006e0d"
+  },
+  "queue-receipts/0043-hc-rungs.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "a672107acf0e13032e9c8b713c1ff9c16d0ad228"
+  },
+  "queue-receipts/0044-deficiency-by-cut-r.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "b59764469587b58c8f7977957aeae10a8403436b"
+  },
+  "queue-receipts/0045-n10-gate-r.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "dac7a8b8b124bb84122e34e13d8ff7ff769593f1"
+  },
+  "queue-receipts/0046-integral-face.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "e11be0be2a284c0e0814ba81a51b613185ab9ad4"
+  },
+  "queue-receipts/0047-adjacent-share-two.done.json": {
+    "commit": "5315c30733e97380f107e24a0b8d0ecb80179600",
+    "blob_sha": "b8db445fb99f813aea3bee6e3512033b8fd409f4"
+  }
+}
