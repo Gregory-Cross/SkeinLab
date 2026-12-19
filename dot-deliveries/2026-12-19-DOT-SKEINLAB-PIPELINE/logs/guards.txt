@@ -1,0 +1,55 @@
+test_positive_envelopes_and_cold (test_pipeline.PipelineTests.test_positive_envelopes_and_cold) ... ok
+test_refusals (test_pipeline.PipelineTests.test_refusals) ... ok
+test_signed_incumbents_against_independent_enumeration (test_pipeline.PipelineTests.test_signed_incumbents_against_independent_enumeration) ... ok
+test_committed_claims_load_strictly (test_float_guard.FloatGuard.test_committed_claims_load_strictly) ... skipped 'results/claims.jsonl not built yet (run python run_all.py)'
+test_guard_catches_card_d8_forms (test_float_guard.FloatGuard.test_guard_catches_card_d8_forms) ... ok
+test_guard_catches_known_bad (test_float_guard.FloatGuard.test_guard_catches_known_bad) ... ok
+test_guard_passes_card_d8_controls (test_float_guard.FloatGuard.test_guard_passes_card_d8_controls) ... ok
+test_no_float_code (test_float_guard.FloatGuard.test_no_float_code) ... ok
+test_allowed_forms_pass (test_s1.ImportClosure.test_allowed_forms_pass) ... ok
+test_b1_closure_leaves_out_the_dispatcher_and_the_report (test_s1.ImportClosure.test_b1_closure_leaves_out_the_dispatcher_and_the_report) ... ok
+test_closure_follows_every_static_form (test_s1.ImportClosure.test_closure_follows_every_static_form) ... ok
+test_run_all_reexports_the_stage_kit (test_s1.ImportClosure.test_run_all_reexports_the_stage_kit) ... ok
+test_the_source_followers_exception_is_one_file (test_s1.ImportClosure.test_the_source_followers_exception_is_one_file) ... ok
+test_unresolvable_forms_are_refused (test_s1.ImportClosure.test_unresolvable_forms_are_refused) ... ok
+test_version_moves_with_the_closure_only (test_s1.ImportClosure.test_version_moves_with_the_closure_only) ... ok
+test_a_plain_helper_is_still_followed (test_s1.SourceFollowerRefusals.test_a_plain_helper_is_still_followed) ... ok
+test_each_missed_pattern_is_refused (test_s1.SourceFollowerRefusals.test_each_missed_pattern_is_refused) ... ok
+test_a_module_name_must_match_its_file_exactly (test_s1r2.ModuleWalk.test_a_module_name_must_match_its_file_exactly) ... ok
+test_a_module_reexported_by_a_package_module_is_refused (test_s1r2.ModuleWalk.test_a_module_reexported_by_a_package_module_is_refused) ... ok
+test_a_package_folder_beside_a_module_file_is_refused (test_s1r2.ModuleWalk.test_a_package_folder_beside_a_module_file_is_refused) ... ok
+test_allowed_forms_still_pass (test_s1r2.ModuleWalk.test_allowed_forms_still_pass) ... ok
+test_an_entry_at_the_top_that_could_stand_in_for_a_standard_module_is_refused (test_s1r2.ModuleWalk.test_an_entry_at_the_top_that_could_stand_in_for_a_standard_module_is_refused) ... ok
+test_another_importable_file_for_the_same_name_is_refused (test_s1r2.ModuleWalk.test_another_importable_file_for_the_same_name_is_refused) ... ok
+test_indirect_reads_of_modules_and_attributes_are_refused (test_s1r2.ModuleWalk.test_indirect_reads_of_modules_and_attributes_are_refused) ... ok
+test_the_lists_name_only_allowed_modules (test_s1r2.ModuleWalk.test_the_lists_name_only_allowed_modules) ... ok
+test_the_package_passes_and_b1_keeps_its_files (test_s1r2.ModuleWalk.test_the_package_passes_and_b1_keeps_its_files) ... ok
+test_a_builtin_bound_to_an_object_is_refused (test_s1r2.SourceWalk.test_a_builtin_bound_to_an_object_is_refused) ... ok
+test_a_builtin_under_another_name_is_bound_by_what_it_is (test_s1r2.SourceWalk.test_a_builtin_under_another_name_is_bound_by_what_it_is) ... ok
+test_a_function_made_at_run_time_is_refused (test_s1r2.SourceWalk.test_a_function_made_at_run_time_is_refused) ... ok
+test_a_namedtuple_subclass_with_a_staticmethod_is_refused (test_s1r2.SourceWalk.test_a_namedtuple_subclass_with_a_staticmethod_is_refused) ... ok
+test_attributes_and_decorators_are_refused (test_s1r2.SourceWalk.test_attributes_and_decorators_are_refused) ... ok
+test_bases_class_attributes_and_classes_of_values_are_followed (test_s1r2.SourceWalk.test_bases_class_attributes_and_classes_of_values_are_followed) ... ok
+test_code_outside_the_standard_library_is_followed (test_s1r2.SourceWalk.test_code_outside_the_standard_library_is_followed) ... ok
+test_defaults_that_are_not_values_are_refused (test_s1r2.SourceWalk.test_defaults_that_are_not_values_are_refused) ... ok
+test_local_imports_are_refused (test_s1r2.SourceWalk.test_local_imports_are_refused) ... ok
+test_the_reviewed_sources_are_unchanged (test_s1r2.SourceWalk.test_the_reviewed_sources_are_unchanged)
+S1-R2's rules leave every reviewed source digest as its review bound it (B1's nine lemmas, A6's three ... ok
+test_a_class_inside_a_container_is_bound (test_s1r3.SourceWalk.test_a_class_inside_a_container_is_bound) ... ok
+test_a_class_inside_a_default_is_bound (test_s1r3.SourceWalk.test_a_class_inside_a_default_is_bound) ... ok
+test_a_helper_swap_changes_the_binding (test_s1r3.SourceWalk.test_a_helper_swap_changes_the_binding) ... ok
+test_a_helper_swap_outside_the_package_changes_the_binding (test_s1r3.SourceWalk.test_a_helper_swap_outside_the_package_changes_the_binding) ... ok
+test_a_method_default_is_bound (test_s1r3.SourceWalk.test_a_method_default_is_bound) ... ok
+test_a_standard_name_from_elsewhere_is_refused (test_s1r3.SourceWalk.test_a_standard_name_from_elsewhere_is_refused) ... ok
+test_a_value_whose_class_is_swapped_is_caught (test_s1r3.SourceWalk.test_a_value_whose_class_is_swapped_is_caught) ... ok
+test_one_builtin_name_for_two_builtins_is_refused (test_s1r3.SourceWalk.test_one_builtin_name_for_two_builtins_is_refused) ... ok
+test_one_name_in_two_modules_is_bound_where_it_is_read (test_s1r3.SourceWalk.test_one_name_in_two_modules_is_bound_where_it_is_read)
+The same function name f in modules a and b, each read by its own name from another module: swapping ... ok
+test_open_is_refused (test_s1r3.SourceWalk.test_open_is_refused) ... ok
+test_two_objects_with_one_name_are_refused (test_s1r3.SourceWalk.test_two_objects_with_one_name_are_refused) ... ok
+test_every_package_module_passes_the_walker (test_s1r5.ModuleWalker.test_every_package_module_passes_the_walker) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 3.648s
+
+OK (skipped=1)

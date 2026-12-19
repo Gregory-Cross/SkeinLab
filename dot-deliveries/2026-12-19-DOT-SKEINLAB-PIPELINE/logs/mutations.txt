@@ -1,0 +1,16 @@
+deleted DOMAIN -> ACCEPT
+deleted TOUR_DATA -> ACCEPT
+deleted ENVELOPE -> ACCEPT
+deleted VERSION -> ACCEPT
+deleted TARGET -> ACCEPT
+deleted MATRIX_BIND -> ACCEPT
+deleted PAYLOAD -> ACCEPT
+deleted LP_SHAPE -> VECTOR
+deleted FORCED_VALUE -> ACCEPT
+deleted FORCED_TIE -> ACCEPT
+weakened version_bool caught
+weakened target_value caught
+weakened binding_value caught
+weakened payload_tuple caught
+weakened threshold_tie caught
+weakened exact_force caught

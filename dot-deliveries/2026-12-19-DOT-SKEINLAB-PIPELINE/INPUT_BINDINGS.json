@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "card": "0016",
+  "pc": "acer1, SHA-256 before use",
+  "inputs": [
+    {
+      "file": "2026-12-19-CLAUDE-A-DOT-CARD-0015/OUTPUT_BINDINGS.json",
+      "sha256": "f998d5e0bd9e368eba3099ca832afc5cb70b6f556f9f42db8fa715425a260874",
+      "verified_members": 2
+    },
+    {
+      "file": "2026-12-19-CLAUDE-A-DOT-CARD-0014A/OUTPUT_BINDINGS.json",
+      "sha256": "5c479d9dd0a6a11c6744c0eba3f7237661bfe51f909b0cdd0c8c27704fb8bae9",
+      "verified_members": 2
+    },
+    {
+      "file": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "verified_members": null
+    }
+  ],
+  "base": "9236d8b17534bcbb810bdffba5dd49527524e400",
+  "prior_git_sealed_members": {
+    "0012": 19,
+    "0013": 22,
+    "0014": 22,
+    "0015": 24
+  },
+  "protocol": "592792dd07f8fc5c405833d16bc915b6b9bd0759",
+  "worker_commit": "b3396093b64f99f1faa2e923968638ba7b3c70c7",
+  "scoring_serialization_commit": "055f45d0e7543e0759807298a311940efccb62a5",
+  "public_B1": "986fabba382541a142f3b2c0cd36958b99de8cd7",
+  "projection": {
+    "census_sha256": "f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f",
+    "certificates_sha256": "09e9caeb5b31d924cb02fa1764ed2ad3a9fc95a4de1ea3976f2ae6b69e066d00"
+  },
+  "score_only_claim_label_sha256": "bad761d3180eabc4175492921f4235587721a1f8e0eea1f49153e251f9b5d507"
+}

@@ -1,0 +1,16 @@
+protocol=592792dd07f8fc5c405833d16bc915b6b9bd0759 time=2026-12-18T19:19:16-06:00 parent=9236d8b17534bcbb810bdffba5dd49527524e400 tree=0f30bc02e71421b7062016137cf4418df7c63a4a
+code=cd7c6e2447ce8808c7d096118525c82957b67b70 time=2026-12-18T19:20:25-06:00 parent=592792dd07f8fc5c405833d16bc915b6b9bd0759 tree=1fde6f2003049fa8854a10720a20010a77bb96ef
+8055f5c095ba2da06c57140c7a9f9ae204d10f289dfee5757a0db04fdc92b79d  delivery/FREEZE.md
+b0c415cdfdd4386f78f4cbf632fce1ac144fd22b681ff4b2acdeb2ba90349ac7  delivery/scripts/project.py.txt
+8d83c5cced2bbae2422ae9a3e028d709e7fa955acd5af2c5ec95d791e5f52804  delivery/scripts/worker.py.txt
+08d865bd148acceaa1420eff8dbe767968d31dcef75cd53b0e24c5459cabb8cb  delivery/scripts/score.py.txt
+Python 3.13.5
+git version 2.56.1
+guard_compatible_code=b3396093b64f99f1faa2e923968638ba7b3c70c7 time=2026-12-18T19:22:16-06:00 parent=cd7c6e2447ce8808c7d096118525c82957b67b70 tree=6ad06ea8e0d3e4239864619890467ef1f5e45351
+Initial preflight refused from-imports and private names; source binding refused module-global hash. No projected data or blind output existed. Rebound qualified timer/function imports and exact original-matrix text, then reran untouched rules. No change to frozen policy.
+blind_projection_start=2026-12-18T19:22:55-06:00
+blind_worker_start=2026-12-18T19:22:55-06:00
+blind_worker_end=2026-12-18T19:23:34-06:00
+independent_scoring_start=2026-12-18T19:23:34-06:00
+Scorer first pass replayed sealed receipts and wrote the tables, then failed serializing a Fraction in the summary. Patched JSON rendering only; no blind worker rerun. Verified table bytes unchanged after re-render.
+scoring_serializer_completed=2026-12-18T19:24:24-06:00
