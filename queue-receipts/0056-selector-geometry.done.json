@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0056-selector-geometry",
+  "head": "cca0b595fc295e5f64aa33dda3af5e9bb7c8e8b4",
+  "status": "SEALED",
+  "summary": "Verified one forced suffix at the width-20 grid cut; physical rank is one and necessary CKN rank is 511/512, with width 18 reproduced.",
+  "done_at": "2026-12-19T21:30:35.226852701Z"
+}
