@@ -1,0 +1,58 @@
+{
+  "development_training_groups": 462,
+  "development_validation_groups": 124,
+  "files": {
+    "bounds18_check.py": "b5d5db32527639a65b291670ac39919a9ba12d08834f567ed340e0d3373ebaf9",
+    "fit19.py": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe",
+    "label19.py": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b",
+    "out/model19.pkl": "af59510c1eba4d577d9be5657fc6fc55e9a2d229a6369985fc4d3e3376480216",
+    "out/stats-dev.json": "ac8c258508441f7df2d517905cb5d20a909a916bc4747f4421dfce67bf68ea7a",
+    "out/sweep19.pkl": "e92663752b0d35e90b82fe57d1040fa5c067c3c2f12e34b9d74a2b4e20cabf74",
+    "run19.py": "56fb88784f80f302d6d0656a7690784da014e74ebb4e0cbab9b6f312065ea799",
+    "side19.py": "67141522a3db38506fd3a9b9b9db1090b15de42b14c7b9139ea52b51901f9c9b",
+    "side_driver19.py": "464b8343971656bef7b697cb376edd90447298e715dfa972a35034f995031654",
+    "stats19.py": "876ef03c30e8e6aae33097724b87074c0ed66e5bff8211006b4f7e80027db804",
+    "sweep19.py": "8a64b335115fda4d8af5d85c0f34fdc418d7b8dc4226b49b944d6b5adc6e5f2d"
+  },
+  "labels_code_commitment": "conditional exact labels or unknown, no hidden seeds or raw data",
+  "scope": "development-only model and dimension-sweep freeze, all three concealed pools remain unread",
+  "selected": {
+    "exclusion": {
+      "best": {
+        "controls": "controls_boost",
+        "fit": "full_boost",
+        "overall": "full_boost"
+      },
+      "forward_families": [
+        "proximity",
+        "linf19",
+        "rips"
+      ]
+    },
+    "optional_vs_required": {
+      "best": {
+        "controls": "controls_boost",
+        "fit": "forward_ridge",
+        "overall": "forward_ridge"
+      },
+      "forward_families": [
+        "linf19",
+        "rips",
+        "steiner19"
+      ]
+    },
+    "proof_difficulty": {
+      "best": {
+        "controls": "controls_boost",
+        "fit": "full_boost",
+        "overall": "full_boost"
+      },
+      "forward_families": [
+        "mds19",
+        "morse19",
+        "rips"
+      ]
+    }
+  },
+  "selection_bar": "at least +0.01 instance-equal AP and a positive lower paired bootstrap interval on hard-cohort exclusion or optional/required; full-edge proof difficulty descriptive"
+}
