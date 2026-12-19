@@ -1,0 +1,583 @@
+{
+  "input_sha256": [
+    "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36",
+    "dbdff71e8b439364ae39aed3487c1322a8e74b562b2b66b8118dfd8d2b6682c4",
+    "33e25d35b2fbe0638d3df40f15d28ff456ebb787ea68456d99614e66ac98e633",
+    "17a1f9cd3ee86f5aa7cf186ec75bd0a37c833da7f844dab239e5f04cf6f313e4",
+    "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472"
+  ],
+  "n10_features": {
+    "alternating_contrasts": [
+      [
+        -19,
+        -19
+      ],
+      [
+        12,
+        35
+      ],
+      [
+        0,
+        -23
+      ]
+    ],
+    "degree": [
+      9,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      9
+    ],
+    "omitted": [
+      [
+        1,
+        7
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        6
+      ]
+    ],
+    "rule_scores": [
+      [
+        2606,
+        1954,
+        2978
+      ],
+      [
+        2606,
+        930
+      ]
+    ],
+    "spectral_ordinals": [
+      2048,
+      930
+    ],
+    "spectral_support_medians": [
+      "11",
+      "13"
+    ],
+    "wheel_costs": [
+      54,
+      82
+    ]
+  },
+  "n10_replay": {
+    "cases": {
+      "0054": {
+        "label": "R",
+        "with": {
+          "minimizers": 1,
+          "opt": 37,
+          "tour": [
+            0,
+            6,
+            9,
+            4,
+            5,
+            8,
+            1,
+            2,
+            3,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 1,
+          "opt": 42,
+          "tour": [
+            0,
+            7,
+            3,
+            9,
+            6,
+            5,
+            4,
+            2,
+            1,
+            8
+          ]
+        }
+      },
+      "0054_excluded": {
+        "label": "E",
+        "with": {
+          "minimizers": 720,
+          "opt": 10170,
+          "tour": [
+            0,
+            6,
+            9,
+            1,
+            2,
+            3,
+            4,
+            5,
+            8,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 240,
+          "opt": 9959,
+          "tour": [
+            0,
+            7,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            8
+          ]
+        }
+      },
+      "0054_required": {
+        "label": "R",
+        "with": {
+          "minimizers": 720,
+          "opt": 7146,
+          "tour": [
+            0,
+            6,
+            9,
+            1,
+            2,
+            3,
+            4,
+            5,
+            8,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 240,
+          "opt": 7367,
+          "tour": [
+            0,
+            7,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            8
+          ]
+        }
+      },
+      "0060": {
+        "label": "R",
+        "with": {
+          "minimizers": 1,
+          "opt": 47,
+          "tour": [
+            0,
+            6,
+            9,
+            4,
+            5,
+            8,
+            1,
+            2,
+            3,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 1,
+          "opt": 52,
+          "tour": [
+            0,
+            7,
+            3,
+            9,
+            6,
+            5,
+            4,
+            2,
+            1,
+            8
+          ]
+        }
+      },
+      "0060_excluded": {
+        "label": "E",
+        "with": {
+          "minimizers": 720,
+          "opt": 13376,
+          "tour": [
+            0,
+            6,
+            9,
+            1,
+            2,
+            3,
+            4,
+            5,
+            8,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 240,
+          "opt": 13097,
+          "tour": [
+            0,
+            7,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            8
+          ]
+        }
+      },
+      "0060_required": {
+        "label": "R",
+        "with": {
+          "minimizers": 720,
+          "opt": 9400,
+          "tour": [
+            0,
+            6,
+            9,
+            1,
+            2,
+            3,
+            4,
+            5,
+            8,
+            7
+          ]
+        },
+        "without": {
+          "minimizers": 240,
+          "opt": 9689,
+          "tour": [
+            0,
+            7,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            8
+          ]
+        }
+      }
+    },
+    "unoriented_tours_per_matrix": 181440
+  },
+  "n4_three_star_boundary": {
+    "cost_23_values": [
+      1,
+      2,
+      3
+    ],
+    "margin": {
+      "E": 1,
+      "O": 0,
+      "R": -1
+    },
+    "shift_scale_margin": 3,
+    "three_star": {
+      "avoiding_only": 0,
+      "fibers": 1,
+      "marked_only": 0,
+      "visible_strictly_certifies": true
+    },
+    "tour_replay": {
+      "cases": {
+        "E": {
+          "label": "E",
+          "with": {
+            "minimizers": 2,
+            "opt": 9,
+            "tour": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "without": {
+            "minimizers": 1,
+            "opt": 8,
+            "tour": [
+              0,
+              2,
+              1,
+              3
+            ]
+          }
+        },
+        "O": {
+          "label": "O",
+          "with": {
+            "minimizers": 2,
+            "opt": 8,
+            "tour": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "without": {
+            "minimizers": 1,
+            "opt": 8,
+            "tour": [
+              0,
+              2,
+              1,
+              3
+            ]
+          }
+        },
+        "R": {
+          "label": "R",
+          "with": {
+            "minimizers": 2,
+            "opt": 7,
+            "tour": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "without": {
+            "minimizers": 1,
+            "opt": 8,
+            "tour": [
+              0,
+              2,
+              1,
+              3
+            ]
+          }
+        }
+      },
+      "unoriented_tours_per_matrix": 3
+    },
+    "two_star": {
+      "avoiding_only": 1,
+      "fibers": 2,
+      "marked_only": 1,
+      "visible_strictly_certifies": false
+    }
+  },
+  "n5_potential_counterexample_scores": [
+    [
+      0,
+      0
+    ],
+    [
+      -4096,
+      0
+    ]
+  ],
+  "n5_replay": {
+    "cases": {
+      "0036_excluded": {
+        "label": "E",
+        "with": {
+          "minimizers": 6,
+          "opt": 899,
+          "tour": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "without": {
+          "minimizers": 6,
+          "opt": 860,
+          "tour": [
+            0,
+            2,
+            1,
+            3,
+            4
+          ]
+        }
+      },
+      "0036_required": {
+        "label": "R",
+        "with": {
+          "minimizers": 6,
+          "opt": 739,
+          "tour": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "without": {
+          "minimizers": 6,
+          "opt": 780,
+          "tour": [
+            0,
+            2,
+            1,
+            3,
+            4
+          ]
+        }
+      },
+      "all_ones": {
+        "label": "O",
+        "with": {
+          "minimizers": 6,
+          "opt": 5,
+          "tour": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "without": {
+          "minimizers": 6,
+          "opt": 5,
+          "tour": [
+            0,
+            2,
+            1,
+            3,
+            4
+          ]
+        }
+      },
+      "potential": {
+        "label": "O",
+        "with": {
+          "minimizers": 6,
+          "opt": 21,
+          "tour": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "without": {
+          "minimizers": 6,
+          "opt": 21,
+          "tour": [
+            0,
+            2,
+            1,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    "unoriented_tours_per_matrix": 12
+  },
+  "same_star_constructions": {
+    "0036": {
+      "metric_slacks": [
+        120,
+        130
+      ],
+      "star_edge_count": 7,
+      "star_entries_lex": [
+        9,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "uniform_addition": 160,
+      "unseen_magnitude": 40
+    },
+    "0054": {
+      "metric_slacks": [
+        632,
+        658
+      ],
+      "star_edge_count": 17,
+      "star_entries_lex": [
+        13,
+        16,
+        19,
+        15,
+        10,
+        12,
+        3,
+        7,
+        18,
+        16,
+        15,
+        11,
+        18,
+        10,
+        16,
+        13,
+        3
+      ],
+      "uniform_addition": 864,
+      "unseen_magnitude": 216
+    },
+    "0060": {
+      "metric_slacks": [
+        814,
+        865
+      ],
+      "star_edge_count": 17,
+      "star_entries_lex": [
+        18,
+        21,
+        24,
+        20,
+        15,
+        17,
+        8,
+        12,
+        23,
+        16,
+        15,
+        11,
+        41,
+        10,
+        16,
+        13,
+        3
+      ],
+      "uniform_addition": 1136,
+      "unseen_magnitude": 284
+    }
+  }
+}

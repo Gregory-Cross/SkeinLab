@@ -1,0 +1,314 @@
+"""Exact Card 0064 replay of fixed small graph inputs; standard library only.
+
+Run: python -B replay64.py.txt case54.json cert54.json evidence60.json source36-min.jsonl source36-rule.json
+The fitted-rim and hyperbolic orders are source-certified inputs, not
+re-estimated here. All other checked scores and tour objectives use integers
+or rationals. This is not a general optimizer or a timing experiment.
+"""
+from collections import defaultdict
+from fractions import Fraction
+from itertools import combinations, permutations
+import hashlib
+import json
+import sys
+
+
+def edge(u, v):
+    return (u, v) if u < v else (v, u)
+
+
+def cycle(path):
+    return frozenset(edge(a, b) for a, b in zip(path, path[1:] + path[:1]))
+
+
+def costs(n, values):
+    es = list(combinations(range(n), 2))
+    assert len(es) == len(values)
+    return dict(zip(es, values))
+
+
+def mask(cost, target):
+    return tuple(e for e in cost if set(e).intersection(target))
+
+
+def metric_slack(n, cost):
+    return min(cost[edge(a, b)] + cost[edge(b, c)] - cost[edge(a, c)]
+               for a, b, c in permutations(range(n), 3))
+
+
+def rank_ordinal(col, target):
+    return (4096 * sum(x < col[target] for x in col.values())) // (len(col) - 1)
+
+
+def field_median(values):
+    a = sorted(values)
+    i = len(a) // 2
+    return Fraction(a[i]) if len(a) % 2 else Fraction(a[i - 1] + a[i], 2)
+
+
+def knn(n, cost):
+    adj = {a: sorted((b for b in range(n) if b != a),
+                     key=lambda b: (cost[edge(a, b)], b))[:8] for a in range(n)}
+    k = {edge(a, b) for a in adj for b in adj[a]}
+    degree = [sum(a in e for e in k) for a in range(n)]
+    return k, degree
+
+
+def spectral(n, cost, support, target):
+    sets = [{a} for a in range(n)]
+    for a, b in sorted(cost, key=lambda e: (cost[e], e)):
+        i = next(i for i, v in enumerate(sets) if a in v)
+        j = next(i for i, v in enumerate(sets) if b in v)
+        if i != j:
+            sets[i].update(sets.pop(j))
+            support.add((a, b))
+    m = field_median([cost[e] for e in support if cost[e] > 0])
+    keys = {e: (1, -min(12, Fraction(cost[e], m) ** 2)) if e in support
+            else (0, 0) for e in cost}
+    return rank_ordinal(keys, target), str(m)
+
+
+def raw_rank(n, cost, mode):
+    out = {}
+    for e in cost:
+        vals = [sum(cost[edge(a, z)] < cost[e]
+                    for z in range(n) if z not in {a, b})
+                for a, b in (e, tuple(reversed(e)))]
+        out[e] = mode(vals)
+    return out
+
+
+def wheel(n, cost, source, target):
+    h = source["hub"]
+    assert set(source["rim"]) == set(range(n)) - {h} and len(source["rim"]) == n - 1
+    assert sum(cost[e] for e in cost if h in e) == min(
+        sum(cost[e] for e in cost if a in e) for a in range(n))
+    rim = source["rim"]
+    rolls = [(sum(cost[e] for e in cycle(rim[:i] + [h] + rim[i:])), i)
+             for i in range(n - 1)]
+    best, i = min(rolls)
+    assert sum(c == best for c, _ in rolls) == 1
+    chosen = cycle(rim[:i] + [h] + rim[i:])
+    assert chosen == {tuple(e) for e in source["chosen_edges"]}
+    return best, rank_ordinal({e: int(e in chosen) for e in cost}, target)
+
+
+def twins(n, source, e):
+    p = mask(source, e)
+    m = sum(abs(source[f]) for f in p) + 1
+    b = 4 * m
+    twins = [{f: (source[f] if f in p else sign * m) + b
+              for f in source} for sign in (-1, 1)]
+    assert [twins[0][f] for f in p] == [twins[1][f] for f in p]
+    assert [twins[0][f] for f in p] == [source[f] + b for f in p]
+    slacks = [metric_slack(n, cost) for cost in twins]
+    assert min(slacks) > 0 and min(min(c.values()) for c in twins) > 0
+    return twins, {"star_edge_count": len(p), "star_entries_lex": [source[f] for f in p],
+                   "unseen_magnitude": m, "uniform_addition": b, "metric_slacks": slacks}
+
+
+def exact_batch(n, target, named_mats):
+    # Anchor 0 and keep one of each pair of orientations.
+    sums = {k: [{}, {}] for k in named_mats}
+    count = 0
+    for rest in permutations(range(1, n)):
+        if rest[0] > rest[-1]:
+            continue
+        count += 1
+        t = (0,) + rest
+        es = cycle(t)
+        status = int(target in es)
+        for label, c in named_mats.items():
+            value = sum(c[f] for f in es)
+            cell = sums[label][status]
+            if not cell or value < cell["opt"]:
+                sums[label][status] = {"opt": value, "minimizers": 1, "tour": t}
+            elif value == cell["opt"]:
+                cell["minimizers"] += 1
+    out = {}
+    for label, (out_, in_) in sums.items():
+        assert out_ and in_
+        o, i = out_["opt"], in_["opt"]
+        out[label] = {"with": in_, "without": out_, "label": "R" if i < o else "E" if o < i else "O"}
+    return {"unoriented_tours_per_matrix": count, "cases": out}
+
+
+def tree_pairs(n, certificate):
+    from collections import deque
+    topology = certificate["topology"]
+    vals = list(map(Fraction, certificate["lengths"]))
+    assert all(x >= 0 for x in vals)
+    assert all(Fraction(g) == 0 for g in certificate["gradient"])
+    graph = defaultdict(list)
+    for (u, v), q in zip(topology, vals):
+        graph[u].append((v, q))
+        graph[v].append((u, q))
+    assert len(vals) == len(topology) == len(graph) - 1
+    d = {}
+    for a in range(n):
+        pending, seen = deque([(a, Fraction(0))]), set()
+        while pending:
+            u, q = pending.popleft()
+            if u in seen:
+                continue
+            seen.add(u)
+            if a < u < n:
+                d[(a, u)] = q
+            for v, w in graph[u]:
+                if v not in seen:
+                    pending.append((v, q + w))
+        assert len(seen) == len(graph)
+    return d
+
+
+def rule_book(book, name):
+    return next(x["atoms"] for x in book["locked_multi_rules"] if x["id"] == name)
+
+
+def supported(scores, atoms):
+    assert len(scores) == len(atoms) and all(a["op"] in (">=", "<=") for a in atoms)
+    return all(x >= a["cut"] if a["op"] == ">=" else x <= a["cut"]
+               for (x, a) in zip(scores, atoms))
+
+
+def d2_margin(n, c, e, r):
+    a, b = e
+    return min(c[e] + c[edge(r, x)] - c[edge(a, u)] - c[edge(b, v)]
+               for x in range(n) if x not in {a, b, r}
+               for u, v in ((r, x), (x, r)))
+
+
+def fiber_info(n, c, visibility, e):
+    # Tiny illustrative catalogue of hidden patterns; not used at n=10.
+    per = defaultdict(lambda: [None, None])
+    for p in permutations(range(1, n)):
+        if p[0] > p[-1]:
+            continue
+        es = cycle((0,) + p)
+        h = es - visibility
+        v = sum(c[f] for f in es & visibility)
+        s = int(e in es)
+        cell = per[h]
+        if cell[s] is None or v < cell[s]:
+            cell[s] = v
+    return {"fibers": len(per),
+            "marked_only": sum(a is None and b is not None for a, b in per.values()),
+            "avoiding_only": sum(b is None and a is not None for a, b in per.values()),
+            "visible_strictly_certifies": all(b is None or (a is not None and a < b)
+                                             for a, b in per.values())}
+
+
+def main(old, cert, new, minimized, rules):
+    n = 10
+    e = tuple(old["target"])
+    prior = costs(n, old["base_costs"])
+    changed, tape = costs(n, new["witness"]["costs"]), new["witness"]
+    assert e == (0, 6) == tuple(tape["target"])
+    assert old["costs_twice"] == [2 * x for x in prior.values()]
+    assert n == old["n"] == tape["n"]
+    assert list(map(list, prior)) == old["edge_order"] == tape["edge_order"]
+    o, d = knn(n, prior)
+    o2, d2 = knn(n, changed)
+    dropped = set(prior) - o
+    assert dropped == set(changed) - o2 == {(1, 7), (2, 8), (3, 5), (4, 6)}
+    assert [list(x) for x in sorted(dropped)] == cert["curvature_missing_edges"]
+    assert d == d2 == [9, 8, 8, 8, 8, 8, 8, 8, 8, 9]
+    assert all(changed[f] == prior[f] + 5 * int(0 in f) + 23 * int(f in dropped)
+               for f in prior)
+    w54, rw54 = wheel(n, prior, cert["wheel"], e)
+    w60, rw60 = wheel(n, changed, tape["wheel"], e)
+    degree = rank_ordinal({f: max(d[a] for a in f) for f in prior}, e)
+    raw = rank_ordinal(raw_rank(n, prior, min), e)
+    # Read the already interval-certified hyperbolic count vector and verify its ordinal.
+    hypvec = dict(zip(prior, map(min, cert["all_edge_hyperbolic_shorter_counts"])))
+    assert len(hypvec) == len(prior)
+    hyp = rank_ordinal(hypvec, e)
+    wt54, m54 = spectral(n, prior, o.copy(), e)
+    wt60, m60 = spectral(n, changed, o2.copy(), e)
+    p54, p60 = [degree - rw54, raw - rw54, hyp], [degree - rw60, wt60]
+    assert (w54, w60, degree, rw54, rw60, wt54, wt60) == (54, 82, 2606, 0, 0, 2048, 930)
+    assert p54 == [2606, 1954, 2978] == cert["contexts"][0]["scores"]
+    assert p60 == [2606, 930]
+    assert supported(p54, rule_book(rules, "multi-04"))
+    assert not supported([degree - rw54, wt54], rule_book(rules, "multi-01"))
+    assert supported(p60, rule_book(rules, "multi-01"))
+    t54, details54 = twins(n, prior, e)
+    t60, details60 = twins(n, changed, e)
+    tours = exact_batch(n, e, {"0054": prior, "0060": changed,
+                             "0054_required": t54[0], "0054_excluded": t54[1],
+                             "0060_required": t60[0], "0060_excluded": t60[1]})
+    assert tours["unoriented_tours_per_matrix"] == 181440
+    ts = tours["cases"]
+    for side, want54, want60 in [("with", 37, 47), ("without", 42, 52)]:
+        x, y = ts["0054"][side], ts["0060"][side]
+        assert x["opt"] == want54 and y["opt"] == want60
+        assert x["tour"] == y["tour"] and not cycle(x["tour"]) & dropped
+        assert (x["minimizers"], y["minimizers"]) == (1, 1)
+    for k in ("0054", "0060"):
+        assert ts[k + "_required"]["label"] == "R" and ts[k + "_excluded"]["label"] == "E"
+    invariant = lambda c, a, b, u, v: c[edge(a,b)] + c[edge(u,v)] - c[edge(a,u)] - c[edge(b,v)]
+    contrasts = [[invariant(c, *t) for c in (prior, changed)]
+                 for t in ((0,1,2,3), (1,7,2,3), (0,4,1,6))]
+    assert contrasts == [[-19, -19], [12, 35], [0, -23]]
+    # The last 4-cycle contrast uses only visible star edges, so the
+    # actual witnesses do not share a two-star gauge class either.
+    e5, n5 = tuple(minimized["edge"]), minimized["n"]
+    all_ones = costs(n5, [1] * 10)
+    shifted = {f: all_ones[f] + sum(map(int, (minimized["potential"][i] for i in f)))
+               for f in all_ones}
+    assert shifted == costs(n5, list(map(int, minimized["new_costs"])))
+    assert shifted == tree_pairs(n5, minimized["exact_tree_certificate"])
+    scores36 = []
+    for c in (all_ones, shifted):
+        # Every tree topology realizes the unit star exactly, and for the
+        # shifted case the pinned nonnegative edge lengths were checked.
+        # Zero pair residual gives identically zero additive-tree rank shift.
+        r = rank_ordinal(raw_rank(n5, c, max), e5)
+        wt, _ = spectral(n5, c, knn(n5, c)[0], e5)
+        scores36.append([-r, wt])
+    assert scores36 == [[0, 0], minimized["score"]["multi-03"]] == [[0, 0], [-4096, 0]]
+    assert not supported(scores36[0], rule_book(rules, "multi-03"))
+    assert supported(scores36[1], rule_book(rules, "multi-03"))
+    star36, details36 = twins(n5, shifted, e5)
+    tour36 = exact_batch(n5, e5, {"all_ones": all_ones, "potential": shifted,
+                                  "0036_required": star36[0], "0036_excluded": star36[1]})
+    assert tour36["unoriented_tours_per_matrix"] == 12
+    assert tour36["cases"]["potential"]["label"] == "O"
+    assert tour36["cases"]["potential"]["with"]["minimizers"] == 6
+    assert tour36["cases"]["potential"]["without"]["minimizers"] == 6
+    assert [tour36["cases"]["potential"][k]["opt"] for k in ("with", "without")] == [21,21]
+    assert tour36["cases"]["0036_required"]["label"] == "R"
+    assert tour36["cases"]["0036_excluded"]["label"] == "E"
+    # Sharp n=4 separating example: all stars identical; 23 is hidden.
+    # Third-city visible score D2 reads 23 and exposes strict gain.
+    e4 = (0, 1)
+    probes = {name: costs(4, [2,2,2,2,2,x]) for name,x in (("R",1),("O",2),("E",3))}
+    res4 = exact_batch(4, e4, probes)
+    gaps = {k: d2_margin(4, c, e4, 2) for k,c in probes.items()}
+    assert gaps == {"R":-1,"O":0,"E":1}
+    assert all(res4["cases"][key]["label"] == key and metric_slack(4, c) > 0
+               for key,c in probes.items())
+    phat = {f: 3*v + (4,0,1,2)[f[0]] + (4,0,1,2)[f[1]] for f,v in probes["E"].items()}
+    assert d2_margin(4, phat, e4, 2) == 3 * gaps["E"]
+    vstar = frozenset(mask(probes["E"], e4))
+    v3 = frozenset(probes["E"])
+    f2, f3 = fiber_info(4, probes["E"], vstar, e4), fiber_info(4, probes["E"], v3, e4)
+    assert f2["marked_only"] > 0 and not f2["visible_strictly_certifies"]
+    assert not f3["marked_only"] and f3["visible_strictly_certifies"]
+    return {"n10_replay": tours, "same_star_constructions": {"0054":details54,"0060":details60,
+                "0036":details36}, "n10_features": {"omitted":[list(x) for x in sorted(dropped)],
+                "degree":d,"wheel_costs":[w54,w60],"rule_scores":[p54,p60],
+                "spectral_ordinals":[wt54,wt60],"spectral_support_medians":[m54,m60],
+                "alternating_contrasts":contrasts},
+            "n5_replay":tour36,"n5_potential_counterexample_scores":scores36,
+            "n4_three_star_boundary":{"cost_23_values":[1,2,3],"tour_replay":res4,
+                 "margin":gaps,"two_star":f2,"three_star":f3,"shift_scale_margin":3}}
+
+
+if __name__ == "__main__":
+    assert len(sys.argv) == 6
+    data = [open(name, "rb").read() for name in sys.argv[1:]]
+    out = main(*(json.loads(x.splitlines()[0] if i == 3 else x)
+                 for i,x in enumerate(data)))
+    out["input_sha256"] = [hashlib.sha256(x).hexdigest() for x in data]
+    print(json.dumps(out, sort_keys=True, indent=2))

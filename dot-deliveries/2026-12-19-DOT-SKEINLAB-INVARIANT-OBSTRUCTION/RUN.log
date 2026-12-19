@@ -1,0 +1,11 @@
+Card 0064 exact runs (UTC)
+start 2026-12-19T21:46:40.465877968Z
+run 1 started 2026-12-19T21:49:31.826801294Z
+python -B delivery/replay64.py.txt case54.json cert54.json evidence60.json source36-min.jsonl source36-rule.json > delivery/EVIDENCE.json
+run 1 ended 2026-12-19T21:49:33.783093312Z: PASS
+run 2 started 2026-12-19T21:51:10.527341070Z
+same command, fresh output replay64-check.json; cmp delivery/EVIDENCE.json replay64-check.json
+run 2 ended 2026-12-19T21:51:12.149826737Z: PASS, byte-identical
+all nine public source blob identities checked 2026-12-19T21:51:32.050909198Z: PASS
+181440 anchored unoriented tours per n=10 matrix (6 matrices); 12 per n=5 matrix (4 matrices); 3 per n=4 matrix (3 matrices). No caps hit.
+Python 3.12.16
