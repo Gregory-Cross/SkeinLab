@@ -49,8 +49,16 @@
       "bytes": 12625
     },
     "RESULTS.md": {
-      "sha256": "dcac44c281a11ffbf0323c6120885eebce530d1a3d420dfa73d46a3395a5f8c0",
-      "bytes": 2255
+      "sha256": "3e0c2aa307d60dd5ae743a801960f4a8a9d19e3a9d1d780e247269c704ec60fa",
+      "bytes": 2734
+    },
+    "THREE-WAY-WITNESS.json": {
+      "sha256": "5e75d26d5e92660629a1eb2bd97024719ff3725dc91ed70d89bd003045526d27",
+      "bytes": 3289
+    },
+    "THREE-WAY.md": {
+      "sha256": "e2a4dd8695f0e662bc0fa62c8e6b55a3eab0c1d4a2ff0578d055c061894d281e",
+      "bytes": 8307
     },
     "V2-CASES.json": {
       "sha256": "ae50a3c785e58fd25a55ab22ef688a3ed8e3d2e1401417ce6dc461cdd50cdab0",
