@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0087-review-compiler-front",
+  "head": "e03d90eb10fe5ae23f168a4e54fb9bbe83e83a2a",
+  "status": "SEALED",
+  "summary": "Found two front-end probe evidence gaps and one standalone diagnostic nit; no scoped compiler behavior bug was established.",
+  "done_at": "2026-12-19T23:31:27Z"
+}
