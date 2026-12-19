@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0063-last-no-arc",
+  "head": "5e8e684d18fb1e380fabf1f2355781d2cff33fa9",
+  "status": "SEALED",
+  "summary": "A known directed D4+ row closes C1's last false-feasible arc; its undirected projection is already a tour midpoint, and all 29 eligible arcs remain feasible.",
+  "done_at": "2026-12-19T21:50:15.653342975Z"
+}
