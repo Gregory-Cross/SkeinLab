@@ -1,0 +1,24 @@
+{
+  "all_models_before_token_open": true,
+  "arm_count": 75,
+  "claim": "SOURCE",
+  "feature_count": 1004,
+  "files": {
+    "model-s25001-difficulty.json": "751a8b731be67a3bbae36a0d8ece5f30af6996eb1ae6dce45f01006f84b62b1f",
+    "model-s25001-excluded.json": "223c3694879de574206bfa504fb407d443ee4878cb4ab9c3a32a93e6c0efb364",
+    "model-s25001-optional.json": "f4786ad2694fc45e1162baa2717a2b3799b72d4cca920e6ebf6853c596820234",
+    "model-s25002-difficulty.json": "654bade40fe56c2a793ddb8b2f71fcdbc43ee61238a735a877f49f98452ee771",
+    "model-s25002-excluded.json": "49ff83d40347b05c1949a511a02df6933053b9611a3bfcc51c146fbb6d56d708",
+    "model-s25002-optional.json": "9794b467d8cf2665d6179116dba848e9c1bc1f747e5ba851079f97fe5b6a58bb",
+    "model-s25003-difficulty.json": "b686c0271ce387aa8c037787fe3ff4fb411c289c683e7ddf093248ef1461cd33",
+    "model-s25003-excluded.json": "65e67f599963bf85938eb62b8d1949bce2f75f9d292913f27bf1d9c04641575f",
+    "model-s25003-optional.json": "007d733834661ac7d16b9b4ee5f5735bc04c71d59aeb97a0d5ba45a9835618a7",
+    "model-s25004-difficulty.json": "5b10259ab4a63fdf4a49a432ad01d252bd76af87570fe60a96be2b47ae6ebb9f",
+    "model-s25004-excluded.json": "09d50d9fa8d5e21348312b1a7484dc5b86d4a1414b76440bec2098095050c7d3",
+    "model-s25004-optional.json": "be1ac3cc87b6eb7cb700d671b787b7fd5fb7ad1ab354ebe8a0a9569ad7005254",
+    "model-s25005-difficulty.json": "80523dd5e299cd60c87932f47d52107afa2e9d52a8a07954ccba1e3315bdee1e",
+    "model-s25005-excluded.json": "2231f404129971144fc89d2d5a1df3e496e6921d6dea8c69736c26a27eb98488",
+    "model-s25005-optional.json": "37d7d6a9542ad16a1951a4945a4cb851c2ae0a67144bfc4bf7fc3c4b350b4421"
+  },
+  "fitting_code": "50ffff90216a40c22ae9e65c1913743069086254"
+}
