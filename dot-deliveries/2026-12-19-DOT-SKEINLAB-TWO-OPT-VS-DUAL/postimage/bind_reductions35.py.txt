@@ -1,0 +1,56 @@
+"""Check that the archived reduction moves replay from each frozen raw hit."""
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+def need(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+def rows(path):
+    return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+
+def ident(x):
+    return (x["n"], tuple(x["c"]), x["e"])
+
+def bind(p):
+    raw = {}
+    distinct = set()
+    for f in sorted(p.glob("*-hits.jsonl")):
+        for row in rows(f):
+            key = (f.name,json.dumps(row["instance"],separators=(",",":")),row["e"])
+            need(key not in raw,"duplicate raw identity")
+            raw[key] = row
+            distinct.add(ident(row))
+    p2 = p/"minimized.jsonl"
+    output = rows(p2)
+    seen = set()
+    for row in output:
+        key = (row["source"],json.dumps(row["instance"],separators=(",",":")),row["e"])
+        z = raw[key]
+        gid = ident(z)
+        need(gid not in seen and row["n"]==z["n"] and row["tags"]==z["tags"],"raw identity conflict")
+        seen.add(gid)
+        c = z["c"].copy()
+        steps = row["moves"]
+        for j, old, low in steps:
+            need(type(j) is int and 0<=j<len(c) and type(old) is int and type(low) is int
+                 and c[j]==old and 0<=low<old, "non-decreasing or mismatched move")
+            c[j]=low
+        need(c==row["c"],"reduction endpoint disagrees")
+    need(seen==distinct,"reduction coverage differs from raw distinct hits")
+    return {"distinct_raw_separators":len(distinct), "reduced_rows":len(output),
+            "moves_total":sum(len(x["moves"]) for x in output),
+            "reduced_matrix_edge_pairs":len({ident(x) for x in output}),
+            "source_sha256":sha256(p2.read_bytes()).hexdigest()}
+
+if __name__=="__main__":
+    def log(k):
+        print(json.dumps({k:datetime.now(timezone.utc).isoformat()}),file=sys.stderr)
+    log("start_utc")
+    try:
+        print(json.dumps(bind(Path(sys.argv[1])), sort_keys=True))
+    finally:
+        log("end_utc")

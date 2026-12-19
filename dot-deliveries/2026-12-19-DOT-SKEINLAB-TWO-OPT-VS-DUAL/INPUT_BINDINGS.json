@@ -1,0 +1,47 @@
+{
+  "p_hash": "5dd80af5ae673649dedf9cf75874e0b159fb946795493a5f1322ec7734c50a2d",
+  "c_hash": "cba8ce1d9cabd38f6fd42be63c5a64b08c3b964153bf12b6b4f4d207c92baeb1",
+  "d_hash": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "inputs": [
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "DOT-QUEUE-RULES-R1.md",
+      "sha256": "d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73"
+    },
+    {
+      "name": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "b531e8fdf9f584b26ba185cd78e44b8af61ca90ec276df5ae7e2a022438c4e0d"
+    }
+  ],
+  "extra_review_members": [
+    {
+      "path": "HANDOFF.md",
+      "bytes": 7792,
+      "sha256": "8836514e03f3948e173bc60c31c900f34a95cc5dccfb52ebe0091ca9b4cc9d32"
+    },
+    {
+      "path": "LEMMAS.md",
+      "bytes": 59884,
+      "sha256": "ddf74bba2f6a487e6a983cc2fd5010239a3b54077ffa320edad89c1f3a97130a"
+    }
+  ],
+  "authority_raw_sha256": "743293fd090cd275ad3a2e95980ddb3c1043071a2a6b7672c8037c339c1b93ec",
+  "base": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+  "freeze": "3e1c9d20da1461120148cc5b095562883fc9b082",
+  "accept": "9d0639532f8587dd8d07a2f06744aeaa7bd7a19a"
+}

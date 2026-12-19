@@ -1,0 +1,27 @@
+{
+  "mode": "prism",
+  "start_utc": "2026-12-19T11:54:27.725513+00:00",
+  "end_utc": "2026-12-19T11:54:27.747134+00:00",
+  "status": "completed",
+  "counts": {
+    "instances": 1,
+    "X2": {
+      "eligible": 6,
+      "separates": 0,
+      "dual_closes": 6,
+      "unknown": 0
+    },
+    "X3": {
+      "eligible": 9,
+      "separates": 1,
+      "dual_closes": 8,
+      "unknown": 0
+    },
+    "X3-only": {
+      "eligible": 3,
+      "separates": 1,
+      "dual_closes": 2,
+      "unknown": 0
+    }
+  }
+}

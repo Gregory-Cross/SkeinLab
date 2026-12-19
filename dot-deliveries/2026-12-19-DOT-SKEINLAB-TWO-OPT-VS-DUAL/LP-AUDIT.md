@@ -1,0 +1,16 @@
+# LP certificate audit | card 0035
+
+**Verdict: exact finite replay after reconstruction.** HiGHS-DS chooses a candidate basis and supplies floating proposals. Nothing numerical is accepted as an objective: the replay checks a rational primal, a rational lower bound and equality. This is the existing card 0030 T1 box-residual dual convention (`dot/0030-b2-program` at `28dab15174caa3fd73d207a4192d1d9b1e5a2f46`, `dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T1/METHOD.md` and `postimage/author/check_t1.py.txt`), restricted to the frozen n≤8 finite census; no change to the subtour relaxation or a general solve method.
+
+**SOURCE (0035 freeze, implementation).** Let `A` be the unsigned degree incidence matrix, `S` the root-free shore incidence matrix, and `e` the forced edge. The primal feasible set is `Ax = 2·1`, `Sx ≥ 2·1`, `0 ≤ x ≤ 1`, `x[e] = 1`. Exactly one side of every cut avoids city 0 and a cut equals its complement. Singleton and complementary singleton constraints follow from the degree equations. So the primal replay checks the entire subtour system, not only the nonzero dual rows. `lp35.py` keeps the data as sparse checked lexical edges and sparse cut multipliers, expanding absent coordinates to zero.
+
+**INFERENCE (dual validity).** For any `pi` unrestricted and `mu >= 0`, write `r = c - A^T pi - S^T mu`. For every primal-feasible x,
+```text
+c^T x = pi^T A x + mu^T S x + r^T x
+      >= 2 sum(pi) + 2 sum(mu) + r[e] + sum(j != e) min(0,r[j]).
+```
+The forced box coordinate contributes r[e] with its sign unchanged; each other box coordinate independently contributes its minimum over [0,1]. This implicitly handles every box multiplier. With feasible primal x and equality to its objective, the bound is exact; otherwise the result is refused. When a separation is reported, `LP_e <= OPT`; when closure is reported, `LP_e > OPT`. Neither outcome uses solver status or rounding alone.
+
+**INFERENCE (integer overflow).** In the primal branch let D be the least common denominator and X=D x. Before any NumPy integer use, every X coordinate is checked in [0,D], and the fast branch is used only if `m D < 2^62`, where m is the number of lexical edges. A degree or cut row is 0/1; its dot product and any partial sum are at most mD (and 2D fits). Otherwise Python arbitrary-precision integers do the dot products. For the dual branch, at the common denominator D' let P=D' pi and Y=D' mu. A negative Y is refused. The exact residual is `D' c - A^T P - S^T Y`; every term, partial dot product, and chained subtraction is absolutely bounded by `D' max(c) + sum(abs(P)) + sum(Y)`. NumPy int64 is used only when that bound is less than 2^62, otherwise Python integers do the arithmetic. The scaled primal objective, scaled dual objective, and cross-products for exact equality always use Python integers independently of which dot-product branch ran. Parsing never accepts a JSON float as a certificate rational.
+
+**SOURCE (post-freeze checks).** The n=6 prism control replayed with `LP_e = 7 < 8 = OPT` for lex edge 2, in X3 but not X2. Ten malformed proofs were refused, including a degree-feasible disconnected primal, a negative cut multiplier, a false primal-dual equality and a forged claimed value. See `runs/lp35-controls.log` (one thread, 1 GiB, 300 s cap).

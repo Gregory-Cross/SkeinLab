@@ -1,0 +1,62 @@
+import argparse,json
+from datetime import datetime,timezone
+from fractions import Fraction
+from pathlib import Path
+from functools import lru_cache
+from scan35 import labels,clock
+from lp35 import solve
+import signal
+
+@lru_cache(maxsize=10000)
+def test(n,c,e,k,exclusive):
+    opt,m=labels(n,c)
+    if not(m[k]>>e&1) or (exclusive and m[2]>>e&1):
+        return None
+    cert=solve(n,c,e)
+    return (opt,cert) if Fraction(cert['lp'])<=opt else None
+
+def shrink(z):
+    n=z['n'];e=z['e'];c=tuple(z['c'])
+    k=2 if 'X2' in z['tags'] else 3
+    ex=k==3
+    start=test(n,c,e,k,ex);assert start
+    trace=[]
+    while True:
+        changed=False
+        for j,w in enumerate(c):
+            for a in range(w):
+                d=c[:j]+(a,)+c[j+1:]
+                new=test(n,d,e,k,ex)
+                if new is not None:
+                    trace.append([j,w,a]);c=d;changed=True;break
+            if changed:break
+        if not changed:break
+    opt,cert=test(n,c,e,k,ex)
+    return dict(n=n,c=c,e=e,opt=opt,lp=cert['lp'],tags=z['tags'],cert=cert,source=z['source'],instance=z['instance'],moves=trace)
+
+def main():
+    assert Path('/tmp/d35/FREEZE_OK').exists()
+    start=clock()
+    print(json.dumps(dict(start_utc=start)),flush=True)
+    r=Path('/tmp/d35/runs')
+    seen={}
+    for p in sorted(r.glob('*-hits.jsonl')):
+        for row in p.open():
+            z=json.loads(row);z['source']=p.name
+            seen.setdefault((z['n'],tuple(z['c']),z['e']),z)
+    end='completed'
+    try:
+        with (r/'minimized.jsonl').open('w') as out:
+            for z in seen.values():
+                v=shrink(z);out.write(json.dumps(v,separators=(',',':'))+'\n');out.flush()
+    except TimeoutError:
+        end='timeout'
+    except BaseException:
+        end='fatal';raise
+    finally:
+        print(json.dumps(dict(end_utc=clock(),status=end,inputs=len(seen),cache=test.cache_info()._asdict())),flush=True)
+def limit(a,b):raise TimeoutError
+if __name__=='__main__':
+    signal.signal(signal.SIGALRM,limit)
+    signal.alarm(300)
+    main()

@@ -1,0 +1,127 @@
+import gzip
+from datetime import datetime, timezone
+from itertools import permutations
+from random import Random
+from functools import lru_cache
+from fractions import Fraction
+from pathlib import Path
+import argparse
+import json
+import signal
+import sys
+import numpy as np
+from lp35 import solve
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+@lru_cache(maxsize=8)
+def geometry(n):
+    e=[(a,b) for a in range(n) for b in range(a+1,n)]
+    ei={p:i for i,p in enumerate(e)}
+    mask=[]
+    for x in permutations(range(1,n)):
+        if x[0]>x[-1]:continue
+        u=(0,)+x+(0,)
+        mask.append(sum(1<<ei[tuple(sorted(p))] for p in zip(u,u[1:])))
+    m=np.array(mask,dtype=np.uint32)
+    bits=1<<np.arange(len(e),dtype=np.uint32)
+    A=((m[:,None]&bits[None,:])!=0).astype(np.int32)
+    cost=lambda c: A@np.array(c,dtype=np.int32)
+    h={2:[],3:[]}
+    for x in m:
+        d=np.bitwise_count(m^x)
+        for k in h:
+            h[k].append(np.flatnonzero(d<=2*k))
+    return e,m,cost,{k:np.stack(hh) for k,hh in h.items()}
+
+def labels(n,c):
+    edges,m,calc,near=geometry(n)
+    costs=calc(c)
+    opt=int(costs.min())
+    cap=(1<<len(edges))-1
+    mask={}
+    for k,idx in near.items():
+        uses=np.bitwise_or.reduce(m[costs<=np.min(costs[idx],axis=1)])
+        mask[k]=cap^int(uses)
+    assert mask[2]&~mask[3]==0
+    return opt,mask
+
+def eval1(n,c,index,log, hits,counts):
+    opt,mask=labels(n,c)
+    counts['instances']+=1
+    x2gap=[]
+    failed=False
+    rows=[]
+    for e in range(len(c)):
+        if not(mask[3]>>e&1):continue
+        tags=['X3','X2' if mask[2]>>e&1 else 'X3-only']
+        for t in tags:counts[t]['eligible']+=1
+        try:
+            cert=solve(n,c,e)
+            lp=Fraction(cert['lp'])
+        except TimeoutError:
+            raise
+        except (ValueError,AssertionError,ArithmeticError,RuntimeError) as exc:
+            rows.append([e,tags,'unknown',type(exc).__name__+': '+str(exc)])
+            for t in tags:counts[t]['unknown']+=1
+            if 'X2' in tags:failed=True
+            continue
+        x2='X2' in tags
+        gap=opt-lp
+        if x2:x2gap.append(gap)
+        if gap>=0:
+            item=dict(n=n,c=list(c),e=e,instance=index,opt=opt,lp=str(lp),tags=tags,cert=cert)
+            hits.write(json.dumps(item,separators=(',',':'))+'\n');hits.flush()
+        for t in tags:counts[t]['separates' if gap>=0 else 'dual_closes']+=1
+        rows.append([e,tags,'separates' if gap>=0 else 'dual_closes',cert])
+    log.write(json.dumps(dict(instance=index,c=c,opt=opt,mask2=mask[2],mask3=mask[3],rows=rows),separators=(',',':'))+'\n')
+    return (None if failed else max(x2gap,default=Fraction(-10**9))),bool(x2gap)
+
+def run(mode):
+    configs={'n7':(7,2,35072),'n8a':(8,4,35084),'n8b':(8,9,35089)}
+    counts=dict(instances=0,**{x:dict(eligible=0,separates=0,dual_closes=0,unknown=0) for x in ['X2','X3','X3-only']})
+    out=Path('/tmp/d35/runs')
+    start=clock();print(json.dumps(dict(mode=mode,start_utc=start)),flush=True)
+    status='completed'
+    try:
+        with gzip.open(out/(mode+'.jsonl.gz'),'wt',encoding='utf-8',compresslevel=3) as log, (out/(mode+'-hits.jsonl')).open('w',encoding='utf-8') as hits:
+            if mode in configs:
+                n,w,seed=configs[mode];r=Random(seed)
+                for i in range(2500):
+                    c=tuple(r.randrange(w+1) for _ in range(n*(n-1)//2))
+                    eval1(n,c,i,log,hits,counts)
+                    if (i+1)%250==0:print(json.dumps({'progress':i+1,'counts':counts}),flush=True)
+            elif mode=='hill':
+                for k in range(4):
+                    r=Random(35100+k);w=(4,9)[k%2];n=8
+                    c=tuple(r.randrange(w+1) for _ in range(28))
+                    score,b=eval1(n,c,[k,-1],log,hits,counts)
+                    for j in range(24):
+                        l=list(c);i=r.randrange(28);q=r.randrange(w)
+                        l[i]=q+(q>=l[i]);trial=tuple(l)
+                        v,b=eval1(n,trial,[k,j],log,hits,counts)
+                        take=v is not None and (score is None or v>=score)
+                        if take: c,score=trial,v
+                        print(json.dumps(dict(restart=k,move=j,take=take,has_x2=b,proposal_score=str(v),score=str(score))),flush=True)
+            else:
+                n=6;c=[2,2,1,6,6,2,6,0,6,6,6,0,2,2,2]
+                eval1(n,c,0,log,hits,counts)
+                opt,m=labels(n,c)
+                assert opt==8 and m[3]&4 and not m[2]&4 and solve(n,c,2)['lp']=='7'
+    except TimeoutError:
+        status='timeout'
+    except BaseException:
+        status='fatal'
+        raise
+    finally:
+        data=dict(mode=mode,start_utc=start,end_utc=clock(),status=status,counts=counts)
+        (out/(mode+'-SUMMARY.json')).write_text(json.dumps(data,indent=2)+'\n')
+        print(json.dumps(data),flush=True)
+
+if __name__=='__main__':
+    assert Path('/tmp/d35/FREEZE_OK').is_file(), 'verified freeze marker required'
+    def interrupt(signum,frame):raise TimeoutError("population wall-clock cap")
+    signal.signal(signal.SIGALRM,interrupt)
+    signal.alarm(300)
+    run(sys.argv[1])

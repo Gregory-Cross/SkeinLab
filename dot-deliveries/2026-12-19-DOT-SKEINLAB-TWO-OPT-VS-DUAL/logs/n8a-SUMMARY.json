@@ -1,0 +1,27 @@
+{
+  "mode": "n8a",
+  "start_utc": "2026-12-19T11:54:27.726192+00:00",
+  "end_utc": "2026-12-19T11:56:02.397877+00:00",
+  "status": "completed",
+  "counts": {
+    "instances": 2500,
+    "X2": {
+      "eligible": 28303,
+      "separates": 0,
+      "dual_closes": 28303,
+      "unknown": 0
+    },
+    "X3": {
+      "eligible": 41055,
+      "separates": 4,
+      "dual_closes": 41051,
+      "unknown": 0
+    },
+    "X3-only": {
+      "eligible": 12752,
+      "separates": 4,
+      "dual_closes": 12748,
+      "unknown": 0
+    }
+  }
+}

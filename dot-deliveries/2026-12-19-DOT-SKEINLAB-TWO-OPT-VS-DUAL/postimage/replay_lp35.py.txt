@@ -1,0 +1,115 @@
+"""Re-audit frozen 0035 rows and certificates without invoking an LP optimizer."""
+import gzip
+from datetime import datetime, timezone
+from fractions import Fraction
+from pathlib import Path
+from random import Random
+import json
+import signal
+import sys
+
+from lp35 import verify
+from scan35 import labels
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def audit(out, mode):
+    sums=json.loads((out/(mode+"-SUMMARY.json")).read_text(encoding="utf-8"))
+    assert sums["status"]=="completed", "replay expects a completed population"
+    configs={"n7":(7,2,35072),"n8a":(8,4,35084),"n8b":(8,9,35089)}
+    counts=dict(instances=0,**{x:dict(eligible=0,separates=0,dual_closes=0,unknown=0)
+                               for x in ("X2","X3","X3-only")})
+    change=[0,0,0] # decoded separation records, exact verified records, explicitly unknown
+    if mode in configs:
+        n,hi,seed=configs[mode]
+        rng=Random(seed)
+    elif mode=="prism":
+        n=6
+    else:
+        assert mode=="hill"
+        n=8
+    state=score=None
+    with gzip.open(out/(mode+".jsonl.gz"), "rt", encoding="utf-8") as fp,          (out/(mode+"-hits.jsonl")).open(encoding="utf-8") as hitfile:
+        for i,line in enumerate(fp):
+            case=json.loads(line)
+            if mode in configs:
+                c=[rng.randrange(hi+1) for _ in range(n*(n-1)//2)]
+                assert case["instance"]==i
+            elif mode=="prism":
+                assert case["instance"]==i==0
+                c=[2,2,1,6,6,2,6,0,6,6,6,0,2,2,2]
+            else:
+                restart,move=i//25,(i%25)-1
+                assert case["instance"]==[restart,move]
+                hi=(4,9)[restart%2]
+                if move<0:
+                    rng=Random(35100+restart)
+                    c=[rng.randrange(hi+1) for _ in range(28)]
+                else:
+                    c=state[:]
+                    j=rng.randrange(28)
+                    q=rng.randrange(hi)
+                    c[j]=q+(q>=c[j])
+            assert c==case["c"]
+            opt,masks=labels(n,c)
+            assert (opt,masks[2],masks[3])==(case["opt"],case["mask2"],case["mask3"])
+            targets=[e for e in range(len(c)) if masks[3]>>e&1]
+            gap=[]
+            bad=False
+            counts["instances"]+=1
+            assert len(targets)==len(case["rows"])
+            for e,(logged, tags, event, cert) in zip(targets,case["rows"],strict=True):
+                assert logged==e
+                x2=bool(masks[2]>>e&1)
+                assert tags==["X3","X2" if x2 else "X3-only"]
+                for tag in tags:
+                    counts[tag]["eligible"]+=1
+                    counts[tag][event]+=1
+                if event=="unknown":
+                    assert isinstance(cert,str) and cert
+                    change[2]+=1
+                    bad=bad or x2
+                    continue
+                lp=verify(n,c,e,cert)
+                d=opt-lp
+                change[1]+=1
+                assert event==("separates" if d>=0 else "dual_closes")
+                if event=="separates":
+                    change[0]+=1
+                    expected=dict(n=n,c=c,e=e,instance=case["instance"],opt=opt,
+                                  lp=str(lp),tags=tags,cert=cert)
+                    assert json.loads(next(hitfile))==expected
+                if x2:
+                    gap.append(d)
+            if mode=="hill":
+                v=None if bad else max(gap,default=Fraction(-10**9))
+                if move<0 or (v is not None and (score is None or v>=score)):
+                    state,score=c,v
+        assert not hitfile.read().strip()
+    assert counts==sums["counts"]
+    assert counts["instances"]==(2500 if mode in configs else 100 if mode=="hill" else 1)
+    return {"mode":mode,"counts":counts,"exact_verified":change[1],
+            "exact_separation_rows":change[0],"named_unknown":change[2]}
+
+
+def main():
+    signal.signal(signal.SIGALRM,lambda *_: (_ for _ in ()).throw(TimeoutError("replay cap")))
+    signal.alarm(300)
+    print(json.dumps({"mode":sys.argv[2],"start_utc":utc()}),flush=True)
+    result=None
+    status="fatal"
+    try:
+        result=audit(Path(sys.argv[1]),sys.argv[2])
+        status="completed"
+    except TimeoutError:
+        status="timeout"
+        raise
+    finally:
+        print(json.dumps({"mode":sys.argv[2],"end_utc":utc(),"status":status,"result":result}),flush=True)
+
+
+if __name__=="__main__":
+    main()

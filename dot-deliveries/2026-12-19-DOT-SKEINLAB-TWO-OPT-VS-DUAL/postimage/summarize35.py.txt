@@ -1,0 +1,36 @@
+from pathlib import Path
+from collections import Counter
+from fractions import Fraction
+from datetime import datetime,timezone
+import gzip,json
+D=Path('/tmp/d35/runs')
+start=datetime.now(timezone.utc).isoformat()
+pools=['n7','n8a','n8b','hill','prism']
+result={}
+try:
+ for pool in pools:
+  s=json.loads((D/(pool+'-SUMMARY.json')).read_text())
+  observed_count=0
+  keys=set()
+  hist={k:Counter() for k in ('X2','X3','X3-only')}
+  hitsets={k:set() for k in hist}
+  with gzip.open(D/(pool+'.jsonl.gz'),'rt') as f:
+   for line in f:
+    row=json.loads(line);observed_count+=1
+    ident=tuple(row['instance']) if isinstance(row['instance'],list) else row['instance']
+    keys.add(tuple(row['c']))
+    for e,tags,kind,*z in row['rows']:
+     diff='unknown' if kind=='unknown' else str(Fraction(z[0]['lp'])-row['opt'])
+     for t in tags:
+      hist[t][diff]+=1
+      if kind=='separates':hitsets[t].add(ident)
+  for t, h in hist.items():
+   counts=s['counts'][t]
+   assert h['unknown']==counts['unknown']
+   assert sum(v for k,v in h.items() if k!='unknown' and Fraction(k)>0)==counts['dual_closes']
+   assert sum(v for k,v in h.items() if k!='unknown' and Fraction(k)<=0)==counts['separates']
+   assert sum(h.values())==counts['eligible']
+  assert observed_count==s['counts']['instances']
+  result[pool]={'counts':s['counts'],'status':s['status'],'distinct_matrices':len(keys),'distinct_hit_instances':{k:len(v) for k,v in hitsets.items()},'lp_minus_opt_histogram':{k:dict(v) for k,v in hist.items()}}
+finally:
+ print(json.dumps({'start_utc':start,'end_utc':datetime.now(timezone.utc).isoformat(),'pools':result},indent=2))

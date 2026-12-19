@@ -1,0 +1,92 @@
+"""Ledger completeness and tag reconciliation, not a second proof of negatives."""
+from collections import Counter
+from datetime import datetime, timezone
+from fractions import Fraction
+from hashlib import sha256
+from pathlib import Path
+from random import Random
+import gzip
+import json
+import sys
+
+CONFIG = {"n7":(7,2,35072),"n8a":(8,4,35084),"n8b":(8,9,35089)}
+
+def need(x,why):
+    if not x:
+        raise ValueError(why)
+
+def digest(p):
+    z = sha256()
+    with p.open("rb") as f:
+        while part := f.read(1 << 20):
+            z.update(part)
+    return z.hexdigest()
+
+def reconcile(directory, mode):
+    desc = directory / (mode+"-SUMMARY.json")
+    packed = directory / (mode+".jsonl.gz")
+    sep = directory / (mode+"-hits.jsonl")
+    source = json.loads(desc.read_text())
+    if mode in CONFIG:
+        n,maxcost,seed = CONFIG[mode]
+        rnd = Random(seed)
+    else:
+        n = 6 if mode == "prism" else 8
+    m = n*(n-1)//2
+    counts = {tag:Counter({"eligible":0,"unknown":0,"dual_closes":0,"separates":0})
+              for tag in ("X2","X3","X3-only")}
+    found = []
+    keys = set()
+    nrows = 0
+    with gzip.open(packed, "rt", encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            case = row["instance"]
+            identity = json.dumps(case,separators=(",",":"))
+            need(identity not in keys, "duplicate instance index")
+            keys.add(identity)
+            c = row["c"]
+            if mode in CONFIG:
+                need(case == nrows and c == [rnd.randrange(maxcost+1) for _ in range(m)],
+                     "draw not from the frozen pool")
+            nrows += 1
+            a,b = row["mask2"],row["mask3"]
+            need(0 <= a <= b < 1 << m and not a & ~b, "X2 must be a subset of X3")
+            seen = set()
+            for j,tags,status,data in row["rows"]:
+                need(j not in seen and 0 <= j < m and b >> j & 1, "invalid edge ledger ID")
+                seen.add(j)
+                need(tags == ["X3","X2" if a >> j & 1 else "X3-only"],"edge ledger tag mismatch")
+                need(status in {"separates","dual_closes","unknown"},"invalid classification")
+                if status != "unknown":
+                    val = Fraction(data["lp"])
+                    need((val <= row["opt"]) == (status == "separates"), "wrong exact threshold")
+                    if status == "separates":
+                        found.append({"n":n,"c":c,"e":j,"instance":case,
+                                      "opt":row["opt"],"lp":str(val),"tags":tags,"cert":data})
+                else:
+                    need(type(data) is str and data,"missing unknown reason")
+                for name in tags:
+                    counts[name]["eligible"] += 1
+                    counts[name][status] += 1
+            need(len(seen) == b.bit_count(),"missing candidate edge row")
+    expected = 2500 if mode in CONFIG else 1 if mode == "prism" else 100
+    need(nrows == source["counts"]["instances"] and (nrows == expected or source["status"] != "completed"),
+         "mismatch population size")
+    for tag in counts:
+        need(dict(counts[tag]) == source["counts"][tag],"summary disagrees with ledger")
+    actual = [json.loads(l) for l in sep.read_text().splitlines()]
+    need(found == actual,"hit file differs from complete ledger")
+    return {"mode":mode,"instances":nrows,"status":source["status"],"counts":counts,
+            "separation_instances":len({json.dumps(v["instance"]) for v in found}),
+            "source_sha256":{p.name:digest(p) for p in (desc,packed,sep)}}
+
+if __name__ == "__main__":
+    def stamp(k):
+        print(json.dumps({k:datetime.now(timezone.utc).isoformat()}),file=sys.stderr)
+    stamp("start_utc")
+    try:
+        for suffix in ("prism","n7","n8a","n8b","hill"):
+            print(json.dumps(reconcile(Path(sys.argv[1]),suffix),sort_keys=True))
+    finally:
+        stamp("end_utc")

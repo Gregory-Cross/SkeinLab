@@ -1,0 +1,146 @@
+"""Finite n=4..8 audit of the established forced subtour LP.
+HiGHS proposes only; the returned optimum has an exact primal/dual receipt.
+No heuristic or floating result is accepted as a bound.
+"""
+from functools import lru_cache
+from fractions import Fraction
+from itertools import combinations
+from math import lcm
+import warnings
+
+import numpy as np
+from scipy.optimize import linprog, OptimizeWarning
+
+
+@lru_cache(maxsize=5)
+def layout(n):
+    E = tuple(combinations(range(n), 2))
+    u, v = np.array(E, dtype=np.int64).T
+    size = (1 << n) - 1
+    cuts = tuple(h for h in range(2, size, 2) if h.bit_count() not in (1,n-1))
+    a = np.zeros((n, len(E)), dtype=np.int64)
+    a[u,np.arange(len(E))] = a[v,np.arange(len(E))] = 1
+    H = np.array(cuts, dtype=np.int64)[:,None]
+    s = ((H >> u) ^ (H >> v)) & 1
+    a_high, s_high = np.array(a, dtype=np.float64), np.array(-s, dtype=np.float64)
+    bounds = []
+    for j in range(len(E)):
+        b = np.array([(0.0,1.0)]*len(E), dtype=np.float64)
+        b[j,:] = 1.0
+        bounds.append(b)
+    return E, cuts, a, s, a_high, s_high, np.full(n, 2.0), np.full(len(cuts),-2.0), tuple(bounds)
+
+
+def _domain(n,c,e):
+    if type(n) is not int or not 4 <= n <= 8:
+        raise ValueError("DOMAIN_N")
+    if type(e) is not int or not 0 <= e < n*(n-1)//2:
+        raise ValueError("DOMAIN_EDGE")
+    if len(c) != n*(n-1)//2 or any(type(w) not in (int,np.int32,np.int64) or w < 0 or w > 10**9 for w in c):
+        raise ValueError("DOMAIN_COSTS")
+
+
+def _Q(s):
+    if not isinstance(s,str) or len(s)>200:
+        raise ValueError("RATIONAL_ENCODING")
+    return Fraction(s)
+
+
+def _recover(x):
+    j = round(x)
+    if abs(x-j) < 1.e-9:
+        return Fraction(j)
+    return Fraction(float(x)).limit_denominator(16384)
+
+
+def _sparse(items, allowed):
+    src = {}
+    for idx, v in items:
+        if type(idx) is not int or idx not in allowed or idx in src:
+            raise ValueError("INDEX")
+        src[idx] = _Q(v)
+    return src
+
+
+def _scale(x):
+    d=lcm(*(v.denominator for v in x))
+    return d, [v.numerator*(d//v.denominator) for v in x]
+
+
+def _exact(n,c,e,x,pi,y):
+    """Check primal feasibility and return common exact objective if validated.
+
+    For cut cuts rows S and degree A, use residual r=c-A'pi-S'y.
+    Minimize r*x over the forced box analytically: r[e] + sum_j!=e min(0,r[j]).
+    This is the same dual form as the pinned T1 verifier.
+    """
+    m=len(c)
+    _,_,A,S,*_=layout(n)
+    dx, X = _scale(x)
+    if X[e]!=dx or any(not 0<=z<=dx for z in X):
+        raise ValueError("PRIMAL_BOX")
+    if m*dx < (1<<62):
+        x_np=np.asarray(X,dtype=np.int64)
+        if not np.all(A@x_np==2*dx):
+            raise ValueError("PRIMAL_DEGREE")
+        if not np.all(S@x_np>=2*dx):
+            raise ValueError("PRIMAL_SUBTOUR")
+    else:
+        if any(sum(X[j] for j,z in enumerate(row) if z)!=2*dx for row in A):
+            raise ValueError("PRIMAL_DEGREE")
+        if any(sum(X[j] for j,z in enumerate(row) if z)<2*dx for row in S):
+            raise ValueError("PRIMAL_SUBTOUR")
+    d, Y = _scale(pi+y)
+    P,Y=Y[:n],Y[n:]
+    if any(v<0 for v in Y):
+        raise ValueError("DUAL_SIGN")
+    C=[int(v) for v in c]
+    if (max(C,default=0)*d+sum(map(abs,P))+sum(Y)) < (1<<62):
+        z=(np.asarray(C,dtype=np.int64)*d -
+           np.asarray(P,dtype=np.int64)@A -
+           np.asarray(Y,dtype=np.int64)@S)
+        R=list(map(int,z))
+    else:
+        R=[C[j]*d-sum(P[i] for i in range(n) if A[i,j])
+           -sum(Y[i] for i in range(len(Y)) if S[i,j]) for j in range(m)]
+    D = 2*sum(P)+2*sum(Y)+R[e]+sum(min(0,r) for j,r in enumerate(R) if j!=e)
+    primal=sum(z*v for z,v in zip(C,X))
+    if D*dx != primal*d:
+        raise ValueError("PRIMAL_DUAL")
+    return Fraction(D,d)
+
+
+def verify(n,c,e,cert):
+    """Independent of numerical solver state; checks submitted exact proof."""
+    _domain(n,c,e)
+    E,cuts,*_=layout(n)
+    sparse_x=_sparse(cert["primal"],range(len(E)))
+    sparse_y=_sparse(cert["cuts"],set(cuts))
+    if len(cert["pi"]) != n:
+        raise ValueError("DUAL_LENGTH")
+    zero=Fraction(0)
+    x=[sparse_x.get(j,zero) for j in range(len(E))]
+    pi=[_Q(w) for w in cert["pi"]]
+    y=[sparse_y.get(h,zero) for h in cuts]
+    result=_exact(n,c,e,x,pi,y)
+    if result!=_Q(cert["lp"]):
+        raise ValueError("DECLARED_VALUE")
+    return result
+
+
+def solve(n,c,e):
+    """Return only certified exact optima. Costs c and target e use lex edge order."""
+    _domain(n,c,e)
+    E,cuts,_,_,A,S,b,t,B=layout(n)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore",OptimizeWarning)
+        ans=linprog(c,A_ub=S,b_ub=t,A_eq=A,b_eq=b,bounds=B[e],method="highs-ds",
+                    options={"time_limit":2.0,"threads":1,"presolve":True})
+    if not ans.success:
+        raise RuntimeError("SOLVER_STATUS_"+str(ans.status)+":"+str(ans.message))
+    x=list(map(_recover,ans.x))
+    pi=list(map(_recover,ans.eqlin.marginals))
+    y=[_recover(-v) for v in ans.ineqlin.marginals]
+    opt=_exact(n,c,e,x,pi,y)
+    return {"lp":str(opt), "primal":[[j,str(xj)] for j,xj in enumerate(x) if xj],
+            "pi":list(map(str,pi)), "cuts":[[h,str(a)] for h,a in zip(cuts,y) if a]}

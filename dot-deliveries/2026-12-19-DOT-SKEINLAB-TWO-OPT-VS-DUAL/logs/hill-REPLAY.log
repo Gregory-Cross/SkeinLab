@@ -1,0 +1,2 @@
+{"mode": "hill", "start_utc": "2026-12-19T11:55:23.952770+00:00"}
+{"mode": "hill", "end_utc": "2026-12-19T11:55:24.272883+00:00", "status": "completed", "result": {"mode": "hill", "counts": {"instances": 100, "X2": {"eligible": 1300, "separates": 0, "dual_closes": 1300, "unknown": 0}, "X3": {"eligible": 1730, "separates": 2, "dual_closes": 1728, "unknown": 0}, "X3-only": {"eligible": 430, "separates": 2, "dual_closes": 428, "unknown": 0}}, "exact_verified": 1730, "exact_separation_rows": 2, "named_unknown": 0}}

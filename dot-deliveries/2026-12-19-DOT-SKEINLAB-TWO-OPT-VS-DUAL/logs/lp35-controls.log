@@ -1,0 +1,15 @@
+start 2026-12-19T11:54:43.350261020Z
+3-prism positive {'n': 6, 'edge': 2, 'opt': 8, 'lp': '7', 'X3_only': True}
+remove forced edge REFUSED PRIMAL_BOX
+drop edge from degrees REFUSED PRIMAL_DEGREE
+allow disconnected subtour REFUSED PRIMAL_SUBTOUR
+edge duplicates REFUSED INDEX
+permit invalid shore REFUSED INDEX
+permit negative cut multiplier REFUSED DUAL_SIGN
+missing degree dual REFUSED DUAL_LENGTH
+force false primal-dual equality REFUSED PRIMAL_DUAL
+claim wrong bound REFUSED DECLARED_VALUE
+floating data in proof REFUSED RATIONAL_ENCODING
+ALL 10 MALFORMED RECEIPTS REFUSED
+end 2026-12-19T11:54:43.834561972Z
+status PASS

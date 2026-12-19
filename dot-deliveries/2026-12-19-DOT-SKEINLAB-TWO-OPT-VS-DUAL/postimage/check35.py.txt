@@ -1,0 +1,253 @@
+"""Independent audit of finite K_n fixtures, n <= 8. No optimizer or proposer imports."""
+from datetime import datetime, timezone
+from fractions import Fraction
+from itertools import combinations, permutations
+from math import factorial
+from pathlib import Path
+import argparse
+import json
+import re
+import sys
+
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def demand(ok, problem):
+    if not ok:
+        raise ValueError(problem)
+
+
+def rational(a):
+    if type(a) is int:
+        return Fraction(a)
+    demand(type(a) is str and len(a) <= 200
+           and re.fullmatch(r"[+-]?\d+(?:/[1-9]\d*)?", a) is not None,
+           "RATIONAL_ENCODING")
+    return Fraction(a)
+
+
+def geometry(n, c, edge):
+    demand(type(n) is int and 4 <= n <= 8, "DOMAIN_N")
+    eds = tuple(combinations(range(n), 2))
+    demand(type(c) is list and len(c) == len(eds)
+           and all(type(z) is int and 0 <= z <= 10**9 for z in c), "DOMAIN_COSTS")
+    if type(edge) is list:
+        demand(len(edge) == 2 and all(type(z) is int for z in edge) and tuple(edge) in eds,
+               "DOMAIN_EDGE")
+        edge = eds.index(tuple(edge))
+    demand(type(edge) is int and 0 <= edge < len(eds), "DOMAIN_EDGE")
+    return eds, edge
+
+
+def tour_labels(n, c, eds, e):
+    """Enumerate one set per cycle; check exact neighbour comparisons on that set."""
+    ids = {p: k for k, p in enumerate(eds)}
+    tours = {}
+    for order in permutations(range(1, n)):
+        closed = (0,) + order + (0,)
+        indices = [ids[(min(u, v), max(u, v))] for u, v in zip(closed, closed[1:])]
+        mask = sum(1 << j for j in indices)
+        demand(mask.bit_count() == n, "BAD_ENUMERATION")
+        if mask not in tours:
+            tours[mask] = (sum(c[j] for j in indices), closed)
+    demand(len(tours)*2 == factorial(n-1), "WRONG_TOUR_POPULATION")
+    ranked = sorted((cost, mask, tour) for mask, (cost, tour) in tours.items())
+    opt, _, best_tour = ranked[0]
+    through = [p for p in ranked if p[1] >> e & 1]
+    without = [p for p in ranked if not p[1] >> e & 1]
+    demand(len(through) == factorial(n-2) and without, "WRONG_CONDITIONAL_POPULATION")
+    minimum_removed = {}
+    for cost, mask, tour in through:
+        near = n + 1
+        replacement = None
+        for lower, alt, alt_tour in ranked:
+            if lower >= cost:
+                break
+            removed = (mask & ~alt).bit_count()
+            if removed < near:
+                near, replacement = removed, alt_tour
+                # A distinct Hamilton cycle in a simple graph cannot change just one edge.
+                if near == 2:
+                    break
+        minimum_removed[tour] = (cost, near, replacement)
+    result = {"tours":len(tours), "tours_with_e":len(through), "opt":opt,
+              "opt_with_e":through[0][0], "opt_without_e":without[0][0],
+              "opt_witness":best_tour, "opt_with_e_witness":through[0][2]}
+    for k in (2, 3):
+        blocks = [(t, cost, None if removed > n else removed, replacement)
+                  for t, (cost,removed,replacement) in minimum_removed.items() if removed > k]
+        result["X"+str(k)] = not blocks
+        result["num_"+str(k)+"_local_witnesses_using_e"] = len(blocks)
+        if blocks:
+            t, cost, r, replacement = blocks[0]
+            result["smallest_"+str(k)+"_local_witness"] = {"tour":t, "cost":cost,
+                                                            "min_strict_exchange":r,
+                                                            "replacement":replacement}
+    return result
+
+
+def sparse(rows, size, label):
+    demand(type(rows) is list, label + "_ENCODING")
+    out = {}
+    for pair in rows:
+        demand(type(pair) is list and len(pair) == 2, label + "_PAIR")
+        j, v = pair
+        demand(type(j) is int and 0 <= j < size and j not in out, label + "_INDEX")
+        out[j] = rational(v)
+    return out
+
+
+def crossing(shore,a,b):
+    return bool(((shore >> a) ^ (shore >> b)) & 1)
+
+
+def primal(n, c, eds, e, x):
+    demand(len(x) == len(eds) and all(0 <= z <= 1 for z in x), "PRIMAL_BOX")
+    demand(x[e] == 1, "PRIMAL_FORCE")
+    degree = [Fraction(0) for _ in range(n)]
+    for (a,b),z in zip(eds,x,strict=True):
+        degree[a] += z
+        degree[b] += z
+    demand(all(z == 2 for z in degree), "PRIMAL_DEGREE")
+    cut_count = 0
+    for h in range(1,(1 << n) - 1):
+        # Include every nontrivial shore, even singleton and complement copies.
+        weight = sum(z for (a,b),z in zip(eds,x,strict=True) if crossing(h,a,b))
+        demand(weight >= 2, "PRIMAL_SUBTOUR")
+        cut_count += 1
+    return sum(z*w for z,w in zip(x,c,strict=True)), cut_count
+
+
+def dual(n, c, eds, e, cert):
+    demand(type(cert["pi"]) is list and len(cert["pi"]) == n, "DUAL_DEGREE LENGTH")
+    pi = [rational(z) for z in cert["pi"]]
+    y = sparse(cert["cuts"], (1 << n)-1, "DUAL_CUT")
+    demand(all(h and z >= 0 for h,z in y.items()), "DUAL_CUT_SCOPE_OR_SIGN")
+    # Subtract exact degree and positively weighted cut terms from the cost
+    # vector. On the remaining box coordinate e=1; all others range in [0,1].
+    start = 2 * (sum(pi) + sum(y.values()))
+    for j, (a,b) in enumerate(eds):
+        r = c[j] - pi[a] - pi[b] - sum(z for h,z in y.items() if crossing(h,a,b))
+        start += r if j == e else min(0,r)
+    return start
+
+
+def audit(row, require_separation=True):
+    n,c,e = row["n"],row["c"],row["e"]
+    eds,e = geometry(n,c,e)
+    cert = row.get("cert")
+    if "x" in row:
+        demand("x_sparse" not in row and cert is None and type(row["x"]) is list, "PRIMAL_ENCODING")
+        x = [rational(a) for a in row["x"]]
+    else:
+        demand(("x_sparse" in row) != (cert is not None), "PRIMAL_ENCODING")
+        raw = row["x_sparse"] if cert is None else cert["primal"]
+        xs = sparse(raw, len(eds), "PRIMAL")
+        x = [xs.get(k, Fraction(0)) for k in range(len(eds))]
+    objective, p_cuts = primal(n,c,eds,e,x)
+    certified = False
+    if cert is not None:
+        lower = dual(n,c,eds,e,cert)
+        demand(lower == objective, "PRIMAL_DUAL_GAP")
+        demand(rational(cert["lp"]) == objective, "DECLARED_LP")
+        certified = True
+    labels = tour_labels(n,c,eds,e)
+    for k in ("opt","lp","X2","X3"):
+        claims = [row[key] for key in (k,"claimed_"+k) if key in row]
+        if k in ("X2","X3"):
+            demand(all(type(q) is bool and q == labels[k] for q in claims), "DECLARED_"+k)
+        else:
+            demand(all(rational(q) == (labels[k] if k=="opt" else objective)
+                       for q in claims), "DECLARED_"+k)
+    if "tags" in row:
+        correct = (["X3","X2" if labels["X2"] else "X3-only"] if labels["X3"] else [])
+        demand(type(row["tags"]) is list and sorted(row["tags"]) == sorted(correct),
+               "DECLARED_TAGS")
+    if require_separation:
+        demand(labels["X3"] and objective <= labels["opt"], "NOT_SEPARATION")
+    return {"id":row.get("id",row.get("instance")), "n":n, "e":e, "edge":eds[e],
+            "c":c, "primal_value":str(objective), "lp_value_proved":certified,
+            "checked_shores":p_cuts, "tour_data":labels,
+            "separates_X2":labels["X2"] and objective<=labels["opt"],
+            "separates_X3":labels["X3"] and objective<=labels["opt"]}
+
+
+def control():
+    from copy import deepcopy
+    n, e = 6, 2
+    c = [2,2,1,6,6,2,6,0,6,6,6,0,2,2,2]
+    E = tuple(combinations(range(n),2))
+    edge_x = {(0,3):"1",(1,4):"1",(2,5):"1"}
+    edge_x.update({ab:"1/2" for ab in E if (ab[0] < 3) == (ab[1] < 3)})
+    cert = {"lp":"7", "primal":[[j,edge_x[p]] for j,p in enumerate(E) if p in edge_x],
+            "pi":["1"]*n, "cuts":[]}
+    good = {"id":"published-3-prism", "n":n,"c":c,"e":e, "cert":cert,
+            "opt":8, "lp":"7", "X2":False, "X3":True}
+    ok = audit(good)
+
+    def modify(run):
+        b = deepcopy(good)
+        run(b)
+        return b
+
+    def disjoint(row):
+        row["e"] = 0
+        row["cert"]["primal"] = [[j,"1"] for j,p in enumerate(E) if (p[0]<3)==(p[1]<3)]
+
+    checks = {
+        "float_is_not_rational":(modify(lambda b:b["cert"]["primal"][0].__setitem__(1,0.5)),
+                                 "RATIONAL_ENCODING"),
+        "box_violation":(modify(lambda b:b["cert"]["primal"][0].__setitem__(1,"2")),"PRIMAL_BOX"),
+        "force_violation":(modify(lambda b:b["cert"]["primal"][2].__setitem__(1,"1/2")),"PRIMAL_FORCE"),
+        "degree_violation":(modify(lambda b:b["cert"]["primal"][0].__setitem__(1,"0")),"PRIMAL_DEGREE"),
+        "two_triangles_not_a_tour":(modify(disjoint),"PRIMAL_SUBTOUR"),
+        "duplicate_sparse_edge":(modify(lambda b:b["cert"]["primal"].append(b["cert"]["primal"][0])),"PRIMAL_INDEX"),
+        "negative_cut_dual":(modify(lambda b:b["cert"]["cuts"].append([3,"-1"])),"DUAL_CUT_SCOPE_OR_SIGN"),
+        "empty_shore_dual":(modify(lambda b:b["cert"]["cuts"].append([0,"1"])),"DUAL_CUT_SCOPE_OR_SIGN"),
+        "false_dual_value":(modify(lambda b:b["cert"]["pi"].__setitem__(0,"100")),"PRIMAL_DUAL_GAP"),
+        "false_declared_lp":(modify(lambda b:b["cert"].__setitem__("lp","6")),"DECLARED_LP"),
+        "false_declared_OPT":(modify(lambda b:b.__setitem__("opt",7)),"DECLARED_opt"),
+        "false_X2_tag":(modify(lambda b:b.__setitem__("X2",True)),"DECLARED_X2"),
+    }
+    bad = {}
+    for name,(b,reason) in checks.items():
+        try:
+            audit(b)
+        except ValueError as ex:
+            demand(str(ex) == reason, "CONTROL_WRONG_REFUSAL " + name + " " + repr(ex))
+            bad[name] = reason
+        else:
+            raise ValueError("CONTROL_WRONGLY_ACCEPTED " + name)
+    # LP equal to OPT is allowed in the separation test, but equality is not
+    # a strict local improvement: all-zero K4 leaves every tour locally optimal.
+    zero = {"id":"all-zero-tie","n":4,"c":[0]*6,"e":0,
+            "x_sparse":[[0,"1"],[2,"1"],[3,"1"],[5,"1"]]}
+    tie = audit(zero, require_separation=False)
+    demand(tie["primal_value"] == "0" and not tie["tour_data"]["X2"]
+           and not tie["tour_data"]["X3"], "LOCAL_TIES_ARE_NOT_IMPROVEMENTS")
+    return {"prism":ok, "tie":tie, "expected_refusals":bad}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--control",action="store_true")
+    parser.add_argument("hits",nargs="*")
+    a=parser.parse_args()
+    print(json.dumps({"start_utc":clock()}),file=sys.stderr)
+    try:
+        if a.control:
+            print(json.dumps(control(),sort_keys=True))
+        for path in a.hits:
+            src = sys.stdin if path == "-" else Path(path).open(encoding="utf-8")
+            with src:
+                for line in src:
+                    if line.strip():
+                        print(json.dumps(audit(json.loads(line)),sort_keys=True))
+    finally:
+        print(json.dumps({"end_utc":clock()}),file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,53 @@
+"""0035's frozen prism and malformed-certificate controls; never generate a panel."""
+import copy
+from fractions import Fraction
+from pathlib import Path
+
+import lp35
+from scan35 import labels
+
+
+def reject(case, operation, expect):
+    try:
+        operation()
+    except ValueError as bad:
+        if str(bad)!=expect:
+            raise AssertionError((case, str(bad), expect)) from bad
+        print(case, "REFUSED", expect, flush=True)
+    else:
+        raise AssertionError(case+" was accepted")
+
+
+def main():
+    assert Path("/tmp/d35/FREEZE_OK").is_file()
+    n,e=6,2
+    c=[2,2,1,6,6,2,6,0,6,6,6,0,2,2,2]
+    opt,m=labels(n,c)
+    b=1<<e
+    z=lp35.solve(n,c,e)
+    assert lp35.verify(n,c,e,z)==7 < opt==8
+    assert m[3]&b and not m[2]&b
+    print("3-prism positive", {"n":n,"edge":e,"opt":opt,"lp":z["lp"],"X3_only":True}, flush=True)
+
+    def mutant(case, field, value, expect):
+        z1=copy.deepcopy(z)
+        z1[field]=value
+        reject(case,lambda:lp35.verify(n,c,e,z1),expect)
+
+    mutant("remove forced edge","primal",[q for q in z["primal"] if q[0]!=e],"PRIMAL_BOX")
+    mutant("drop edge from degrees","primal",[[e,"1"]],"PRIMAL_DEGREE")
+    E,*_=lp35.layout(n)
+    tri=(frozenset((0,1,3)),frozenset((2,4,5)))
+    pair_tri=[[j,"1"] for j,p in enumerate(E) if any(set(p)<=group for group in tri)]
+    mutant("allow disconnected subtour","primal",pair_tri,"PRIMAL_SUBTOUR")
+    mutant("edge duplicates","primal",z["primal"]+[z["primal"][0]],"INDEX")
+    mutant("permit invalid shore","cuts",[[1,"1"]],"INDEX")
+    mutant("permit negative cut multiplier","cuts",[[6,"-1"]],"DUAL_SIGN")
+    mutant("missing degree dual","pi",z["pi"][:-1],"DUAL_LENGTH")
+    mutant("force false primal-dual equality","pi",[str(Fraction(x)+100) for x in z["pi"]],"PRIMAL_DUAL")
+    mutant("claim wrong bound","lp","70","DECLARED_VALUE")
+    mutant("floating data in proof","lp",7.0,"RATIONAL_ENCODING")
+    print("ALL 10 MALFORMED RECEIPTS REFUSED", flush=True)
+
+if __name__=="__main__":
+    main()

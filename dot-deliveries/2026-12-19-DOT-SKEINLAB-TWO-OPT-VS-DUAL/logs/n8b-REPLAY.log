@@ -1,0 +1,2 @@
+{"mode": "n8b", "start_utc": "2026-12-19T11:56:11.083469+00:00"}
+{"mode": "n8b", "end_utc": "2026-12-19T11:56:17.697989+00:00", "status": "completed", "result": {"mode": "n8b", "counts": {"instances": 2500, "X2": {"eligible": 33500, "separates": 0, "dual_closes": 33500, "unknown": 0}, "X3": {"eligible": 45127, "separates": 32, "dual_closes": 45095, "unknown": 0}, "X3-only": {"eligible": 11627, "separates": 32, "dual_closes": 11595, "unknown": 0}}, "exact_verified": 45127, "exact_separation_rows": 32, "named_unknown": 0}}
