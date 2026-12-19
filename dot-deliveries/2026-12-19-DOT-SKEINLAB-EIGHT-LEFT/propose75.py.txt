@@ -1,0 +1,63 @@
+"""Untrusted proposals for the two frozen eight-city costs only."""
+from itertools import combinations,permutations,product
+from collections import Counter
+from time import perf_counter_ns
+from fractions import Fraction as Q
+import numpy as np
+from scipy.optimize import linprog
+from check75 import E,M,N,V,idx,tour
+
+def norm(xs):
+    xs=tuple(xs);j=xs.index(0);a=xs[j:]+xs[:j]
+    return min(a,a[:1]+a[:0:-1])
+
+def neighbors(c,t,k):
+    """Complete one k-edge-move class. Return candidates and reconnection enumeration work."""
+    _,mask=tour(c,t)
+    result={}
+    trials=0
+    for cuts in combinations(V,k):
+        a=cuts[0]+1
+        rot=t[a:]+t[:a]
+        bounds=(0,)+tuple(j+1-a for j in cuts[1:])+(N,)
+        parts=[rot[x:y] for x,y in zip(bounds,bounds[1:])]
+        for perm in permutations(range(1,k)):
+            for turn in product((False,True),repeat=k-1):
+                trials+=1
+                z=list(parts[0])
+                for p,b in zip(perm,turn):
+                    z.extend(parts[p][::-1] if b else parts[p])
+                z=norm(z)
+                if z not in result:
+                    val,mm=tour(c,z)
+                    if (mm^mask).bit_count()==2*k:
+                        result[z]=val
+    return result,trials
+
+def improve(c,t):
+    t=norm(t);h=tour(c,t)[0];log=[]
+    for k in (2,3,4):
+        st=perf_counter_ns();out,trials=neighbors(c,t,k)
+        win=min((v,x) for x,v in out.items())
+        log.append({"k":k,"trials":trials,"count":len(out),"best":win[0],
+                    "ns":perf_counter_ns()-st})
+        if win[0]<h:return win[0],win[1],log
+    return h,t,log
+
+D=np.asarray([[int(i in e) for e in E] for i in V],dtype=np.int64)
+def rational(x):
+    return Q(float(x)).limit_denominator(65536)
+def sparse(x):
+    return [[i,str(q)] for i,q in enumerate(map(rational,x)) if q]
+def box(c,mark):
+    # Floating point is an untrusted proposer only; acceptance uses check75.
+    A=np.vstack((D,np.eye(M,dtype=np.int64)[mark]))
+    b=[2]*N+[1]
+    out=linprog(c,A_eq=A,b_eq=b,bounds=(0,1),method="highs-ds",options={"time_limit":2.0})
+    if not out.success:return None, f"OPEN_HIGHS_{out.status}"
+    return {"x":sparse(out.x),"y":sparse(out.eqlin.marginals),"u":sparse(out.upper.marginals),
+            "z":[],"comb":[],"lb":str(sum(Q(v)*c[i] for i,v in sparse(out.x)))}, "PROPOSED"
+
+def dual(o):
+    return {k:v for k,v in o.items() if k!="x"}
+

@@ -1,0 +1,84 @@
+"""Post-freeze descriptive join. No model, threshold, significance or target tuning."""
+from collections import defaultdict,Counter
+import csv,json,sys
+from pathlib import Path
+from hashlib import sha256
+import numpy as np
+from prepare75 import ID,load,dump
+def col_join(out):
+    out=Path(out); M=load("MATCHES.json"); members=M["selected"]; seq=M["indices"]
+    X=np.load(out/"FEATURES.npy",allow_pickle=False).astype(np.float64)
+    st=load(out/"FEATURE-COLUMNS.json")
+    meta=load(out/"FEATURE-EMITTER.json")
+    assert list(X.shape)==st["shape"]==[len(seq),28,1122]
+    assert meta["cost_input_sha256"]==M["cost_only_sha256"]
+    assert sha256((out/"FEATURES.npy").read_bytes()).hexdigest()==meta["features_sha256"]
+    arms=("same","cross")
+    def take(key):
+        a,b=key
+        return X[seq[a],ID[b]]
+    A=np.asarray([take(m["miss"]) for m in members])
+    limits={}
+    deltas={}
+    for arm in arms:
+        B=np.asarray([take(m[arm]) for m in members])
+        tp=np.maximum(1,np.maximum(np.abs(A),np.abs(B)))*1e-7
+        d=A-B
+        limits[arm]=np.where(np.isfinite(d),np.where(d>tp,1,np.where(d<-tp,-1,0)),9)
+        deltas[arm]=d
+    def stat(arm,j):
+        y=limits[arm][:,j]; vals=deltas[arm][:,j][y!=9]
+        return (int((y==-1).sum()),int((y==0).sum()),int((y==1).sum()),
+                int((y==9).sum()),float(np.median(vals)) if len(vals) else None)
+    agg=defaultdict(Counter); lines=[]; overlaps=[]
+    target=tuple(sorted({seq[m["miss"][0]] for m in members}))
+    all_sets={arm:[] for arm in arms}
+    with (out/"MATCHED-COLUMNS.tsv").open("w",newline="") as f:
+        wr=csv.writer(f,delimiter="\t",lineterminator="\n")
+        wr.writerow(("column","family","case_constant","same_neg","same_eq","same_pos","same_na","same_median",
+                     "cross_neg","cross_eq","cross_pos","cross_na","cross_median"))
+        for i,col in enumerate(st["names"]):
+            family=st["families"][col]; z=agg[family]
+            y=X[list(target),:,i]
+            if np.isfinite(y).all():
+                rnge=np.ptp(y,axis=1); sc=np.maximum(1,np.max(np.abs(y),axis=1))
+                constant=bool((rnge<=1e-7*sc).all())
+            else:constant=False
+            s,t=(stat(b,i) for b in arms)
+            z["columns"]+=1
+            z["within_case_constant"]+=int(constant)
+            def direction(k):
+                if k[0]==8:return "-"
+                if k[2]==8:return "+"
+                return ""
+            for arm,k in zip(arms,(s,t)):
+                z[arm+"_pair_negative"]+=k[0];z[arm+"_pair_equal"]+=k[1];z[arm+"_pair_positive"]+=k[2];z[arm+"_pair_missing"]+=k[3]
+                z[arm+"_complete_columns"]+=int(k[3]==0)
+                z[arm+"_all_8_equal"]+=int(k[1]==8)
+                z[arm+"_all_8_positive"]+=int(k[2]==8)
+                z[arm+"_all_8_negative"]+=int(k[0]==8)
+                q=direction(k)
+                if q:all_sets[arm].append([col,q])
+            u,v=direction(s),direction(t)
+            if u and u==v:
+                z["both_arms_same_strict_direction"]+=1
+                overlaps.append([col,u])
+            show=lambda q: ("NA" if q is None else format(q,".9g"))
+            wr.writerow((col,family,int(constant),*s[:4],show(s[4]),*t[:4],show(t[4])))
+    with (out/"MATCHED-FAMILIES.tsv").open("w",newline="") as f:
+        wr=csv.writer(f,delimiter="\t",lineterminator="\n")
+        cols=sorted(set().union(*(set(a) for a in agg.values())))
+        wr.writerow(("family",*cols))
+        for name,a in sorted(agg.items()):wr.writerow((name,*(a[k] for k in cols)))
+    dump(out/"FEATURE-DIAGNOSTICS.json",{"matrix_count":len(seq),"family_count":len(agg),
+        "same_strict_all8":all_sets["same"],"cross_strict_all8":all_sets["cross"],"shared_strict_all8":overlaps,
+        "comparable_columns":{b:sum(v[b+"_complete_columns"] for v in agg.values()) for b in arms},
+        "missing_pairs":{b:sum(v[b+"_pair_missing"] for v in agg.values()) for b in arms},
+        "either_missing_columns":int(((limits["same"]==9)|(limits["cross"]==9)).any(axis=0).sum()),
+        "constant_2_graph_columns":sum(v["within_case_constant"] for v in agg.values()),
+        "reused_controls":{arm:len({tuple(m[arm]) for m in members}) for arm in arms},
+        "columns_sha256":sha256((out/"MATCHED-COLUMNS.tsv").read_bytes()).hexdigest()})
+    print("matched families",len(agg),"; shared strict directions",overlaps)
+if __name__=="__main__":
+    col_join(sys.argv[1])
+

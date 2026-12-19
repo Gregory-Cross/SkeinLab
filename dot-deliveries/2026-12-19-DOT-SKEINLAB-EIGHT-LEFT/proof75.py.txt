@@ -1,0 +1,221 @@
+"""Card 0075 old rung replay and new deliberately small proof battery."""
+from collections import Counter
+from copy import deepcopy
+from fractions import Fraction as Q
+from itertools import permutations
+from time import perf_counter_ns
+from pathlib import Path
+from hashlib import sha256
+import sys
+import numpy as np
+from check75 import E,M,N,V,idx,mat,tour,rows,check_lp,lower_tree,reprice_proof,dp
+from prepare75 import P,LOCKED,ID,dump,load
+from propose75 import improve,dual,box
+import rungs73 as old
+
+ORDER=("RC","TREE0","TREE_POOL","BOX","SEC")
+def enum(c):
+    p=[(0,)+x for x in permutations(V[1:]) if x[0]<x[-1]]
+    z=[tour(c,t) for t in p]
+    assert len(z)==2520 and len({r[1] for r in z})==2520
+    return p,np.asarray([x[0] for x in z],dtype=np.int64),np.asarray([x[1] for x in z],dtype=np.uint32)
+def exchange_lit(w,m):
+    dist=np.bitwise_count(m[:,None]^m)
+    assert np.all((dist&1)==0)
+    # np.int64 values already bounded by 8 * 64. Sentinel beats any possible cost.
+    ans=[]
+    for k in (4,6):
+        together=(dist>=4)&(dist<=k)
+        values=np.where(together,w,4097)
+        best=values.argmin(axis=1)
+        ans.append((best,w-w[best]))
+    return ans
+def prop_cert(c,p):
+    p0=p["inc"]["u"]
+    a,r=check_lp(c,None,p["lp"],True)
+    fail=[]
+    z=p["screen"]
+    for k,(rr,tc,stage) in enumerate(z):
+        rc=a+r[k]
+        lb=lower_tree(c,k,tc)
+        assert rc==Q(rr)
+        assert stage==("RC" if rc>p0 else "TREE0" if lb>p0 else "-")
+    trail=old.state_trace(z);removed,required=old.prop_check(z,trail)
+    req=set(required);omitted=set(removed);live=set(range(M))-omitted
+    for v in V:
+        adj={j for j in live if v in E[j]}
+        assert len(adj)>2 or adj<=req
+        assert len(adj&req)<2 or adj<=req
+    # At a fixed point no optional edge may close a short forced path.
+    adj={v:[] for v in V}
+    for j in req:
+        a,b=E[j];adj[a].append(b);adj[b].append(a)
+    for j in live-req:
+        a,b=E[j]
+        if len(adj[a])!=1 or len(adj[b])!=1:continue
+        path=[a]
+        while True:
+            jump=[v for v in adj[path[-1]] if v not in path]
+            if not jump:break
+            assert len(jump)==1
+            path.append(jump[0])
+        assert path[-1]!=b or len(path)==N
+    return trail,sorted(omitted-{i for i,x in enumerate(z) if x[-1]!="-"}),len(omitted),required
+
+def run():
+    start=perf_counter_ns()
+    if sha256(Path("CASE-INPUT75.json").read_bytes()).hexdigest()!=load("MATCHES.json")["cost_only_sha256"]:
+        raise ValueError("cost-only matched cohort seal")
+    C={x["id"]:x["c"] for x in load(P/"CASES.json")}
+    PP=load(P/"PANEL.json")
+    assert sha256((P/"CASES.json").read_bytes()).hexdigest()==PP["cost_sha256"]
+    # Only these documented primal tours, not the oracle, enter improve().
+    pp={p["id"]:p for p in PP["cases"]}
+    targets=tuple(dict.fromkeys(x["miss"][0] for x in load("MATCHES.json")["selected"]))
+    assert set(targets)=={x[0] for x in LOCKED}
+    inc={}
+    for case in targets:
+        c=C[case];p=pp[case]
+        assert tour(c,p["inc"]["tour"])[0]==p["inc"]["u"]
+        h,t,work=improve(c,p["inc"]["tour"])
+        inc[case]={"tour":t,"cost":h,"old":p["inc"],"improve":work}
+
+    L=load(P/"LADDER.json")
+    assert sha256((P/"PANEL.json").read_bytes()).hexdigest()==L["panel_sha256"]
+    assert list(old.ORDER)==L["order"]
+    graphs={g["id"]:g for g in L["graphs"]}
+    results=[];proofs=[];time_rows=[];graphs_out={};box_full={}
+    for case in targets:
+        clock=perf_counter_ns()
+        c=C[case]; d=mat(c);p=pp[case]; g=graphs[case];rs={r["k"]:r for r in g["rows"]}
+        wins=inc[case]; h,t=wins["cost"],wins["tour"]
+        assert h<wins["old"]["u"]
+        T,W,L0=enum(c)
+        if len(wins["improve"])>0:
+            old_mask=tour(c,wins["old"]["tour"])[1]
+            cnt=np.bitwise_count(L0^old_mask)
+            for arm in wins["improve"]:
+                ind=cnt==2*arm["k"]
+                assert int(ind.sum())==arm["count"] and W[ind].min()==arm["best"]
+                if arm["best"]<wins["old"]["u"]:
+                    assert T[int(np.flatnonzero(ind&(W==h))[0])]==t
+        cutA,cutB=exchange_lit(W,L0)
+        tr,new_removed,excluded_count,req=prop_cert(c,p)
+        assert tr==g["prop_trace"] and new_removed==g["prop_marks"]
+        cases_a=[];cases_f=[];oracle=p["oracle"]; opt=int(W.min())
+        for j in range(M):
+            yes=(L0>>j)&1!=0
+            assert int(yes.sum())==720
+            cases_a.append(int(W[~yes].min()))
+            cases_f.append(int(W[yes].min()))
+        labels=["E" if b>opt else "R" if a>opt else "O" for a,b in zip(cases_a,cases_f)]
+        assert (opt,cases_a,cases_f,labels)==(oracle["opt"],oracle["avoid"],oracle["force"],oracle["labels"])
+        assert all(labels[j]=="E" for j,s in enumerate(p["screen"]) if s[-1]!="-")
+        graph_out={"all_tours":len(T),"protected_R_or_O":sum(x!="E" for x in labels),
+                   "prop_events":tr,"initial_cheap_exclusions":excluded_count-len(new_removed),
+                   "prop_new_exclusions":new_removed,"prop_required":req,"opt":opt,"c":c}
+        graphs_out[case]=graph_out
+        for k,name in enumerate("".join(map(str,e)) for e in E):
+            if (case,name) not in LOCKED:continue
+            entry=rs[k]; rs0=entry["rungs"]
+            A,F=dp(c,k);U=wins["old"]["u"]
+            assert (A,F)==(cases_a[k],cases_f[k]) and F==U and A==opt and F>A
+            assert entry["first"]=="-" and entry["overall"]=="INCUMBENT_CEILING" and all(not x["proof"] for x in rs0.values())
+            for kind in ("JV","MAX3"):
+                z,n=old.star_rung(d,k,kind)
+                assert z is None and rs0[kind]["check"] is None and n==rs0[kind]["probes"]
+            checked,pool=old.tree_pool(c,k,p["lp"])
+            assert checked==rs0["TREE"]["cert"] and pool==rs0["TREE"]["pool"]
+            tree=lower_tree(c,k,checked)
+            assert tree==Q(rs0["TREE"]["lb"])
+            slp,_=check_lp(c,k,rs0["SEC"]["cert"],True)
+            assert slp==Q(rs0["SEC"]["lb"])==F
+            # A valid marked optimum tour is primal-feasible for every valid
+            # comb inequality. Adding any of the combs cannot lower SEC.
+            assert rs0["COMB"]["status"]=="EXACT" and rs0["COMB"]["same"] and rs0["COMB"]["cert"] is None
+            assert rs0["COMB"]["rounds"]==0 and Q(rs0["COMB"]["lb"])==slp
+            assert any(W[j]==slp and (int(mm)>>k&1) for j,mm in enumerate(L0))
+            assert k not in new_removed and p["screen"][k][-1]=="-"
+            xx={}
+            for arm,(jumps,gaps) in zip(("X2","X3"),(cutA,cutB)):
+                yes=np.flatnonzero(((L0>>k)&1)!=0)
+                i=int(yes[int(gaps[yes].argmin())])
+                j=int(jumps[i]);mn=int(gaps[i])
+                assert rs0[arm]["coverage"]==["LOCAL_MIN",i,mn] and mn<=0
+                xx[arm]={"marked_index":i,"marked_tour":T[i],"marked_cost":int(W[i]),
+                         "best_move_index":j,"best_move":T[j],"best_move_cost":int(W[j]),"margin":mn}
+            up=tour(c,t)
+            assert up[0]==h and not (up[1]>>k)&1
+            if h!=A: print("Good valid bound incumbent is not control optimum",case,name,h,A)
+            large_start=perf_counter_ns()
+            bb,bst=box(c,k)
+            solve_ns=perf_counter_ns()-large_start
+            box_check_start=perf_counter_ns()
+            if bb is not None:
+                try:
+                    check_lp(c,k,bb,False)
+                    bst="EXACT"
+                except ValueError as ex:
+                    bb=None;bst=f"OPEN_RECONSTRUCTION:{ex}"
+            box_check_ns=perf_counter_ns()-box_check_start
+            if bb is not None:box_full[f"{case}/{name}"]=bb
+            candidates={"RC":dual(p["lp"]),"TREE0":p["screen"][k][1],"TREE_POOL":checked,
+                        "BOX":None if bb is None else dual(bb),"SEC":dual(rs0["SEC"]["cert"])}
+            before={x:str(Q(rs0[x]["lb"])) for x in ("TREE","SEC","COMB")}
+            rc0=Q(p["screen"][k][0])
+            root0=Q(p["screen"][k][1][-1])
+            values={"RC":rc0,"TREE0":root0,"TREE_POOL":tree,
+                    "BOX":None if bb is None else Q(bb["lb"]),"SEC":slp}
+            checks={};first=None;first_t=0;covered=[]
+            for a0 in ORDER:
+                if values[a0] is None:
+                    checks[a0]=[None,False,bst,0,None]
+                    if first is None and a0=="BOX": first_t+=solve_ns+box_check_ns
+                    continue
+                rec={"case":case,"edge":name,"mark":k,"cost":h,"lb":str(values[a0]),
+                     "kind":a0,"tour":t,"receipt":candidates[a0]}
+                ts=perf_counter_ns()
+                try:
+                    assert reprice_proof(c,rec)==values[a0]
+                    success=True;status="STRICT"
+                except ValueError as ex:
+                    if str(ex)!="not strictly more than the incumbent" or values[a0]>h:raise
+                    success=False;status="NONSTRICT"
+                dt=perf_counter_ns()-ts
+                dsize=(N if a0.startswith("TREE") else sum(len(rec["receipt"][j]) for j in ("y","u","z")))
+                checks[a0]=[str(values[a0]),success,status,dt,dsize]
+                if first is None:
+                    first_t+=dt+(solve_ns+box_check_ns if a0=="BOX" else 0)
+                if success:
+                    covered.append(a0)
+                    if first is None:
+                        first=a0
+                        proofs.append(rec)
+            assert first is not None, "optional finite remainder tests would be needed; do not claim closure"
+            results.append({"case":case,"edge":name,"mark":k,
+                "old_opt":opt,"U":U,"force":F,"avoid":A,"new_U":h,"new_tour":t,
+                "old_bound":before,"old_cheap":[str(rc0),str(root0)],
+                "U_minus_old_LB":{a:str(U-Q(b)) for a,b in before.items()},
+                "old_LB_minus_opt":{a:str(Q(b)-opt) for a,b in before.items()},
+                "probes":[rs0[a]["probes"] for a in ("JV","MAX3")],
+                "exchange":xx,"prop":False,"BOX_status":bst,"first":first,
+                "certificate_count":checks[first][-1],"old_CUT_rows":len(rs0["SEC"]["cert"]["z"]),
+                "rungs":{a:[v,flag,why,m] for a,(v,flag,why,dt,m) in checks.items()}})
+            time_rows.append({"case":case,"edge":name,"check_ns":{a:checks[a][3] for a in ORDER},
+                            "boxing_propose_ns":solve_ns,"boxing_fullcheck_ns":box_check_ns,
+                            "first_prefix_ns":first_t,"candidate_stage_ns":perf_counter_ns()-large_start})
+        graph_out["elapsed_ns"]=perf_counter_ns()-clock
+    assert len(proofs)==8 and all(r["old_opt"]==r["avoid"] and r["new_U"]==r["avoid"] for r in results)
+    timing={"per_graph":{x:graphs_out[x].pop("elapsed_ns") for x in targets},
+            "improve":{x:[r.pop("ns") for r in inc[x]["improve"]] for x in targets},
+            "per_edge":time_rows,"total_ns":perf_counter_ns()-start}
+    dump("PROOF-RESULTS.json",{"graphs":graphs_out,"incumbents":inc,"rows":results})
+    dump("PROOF-RECEIPTS.json",{"proofs":proofs,"degree_box_optimality":box_full})
+    dump("PROOF-TIMES.json",timing)
+    for r in results:
+        print(r["case"],r["edge"],r["avoid"],r["force"],r["probes"],r["first"],
+              " ".join(f"{z}:{r['rungs'][z][0]}" for z in ORDER))
+
+if __name__=="__main__":
+    run()
+

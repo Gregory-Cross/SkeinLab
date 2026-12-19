@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "features75.py", line 100, in <module>
+    call(*sys.argv[1:])
+  File "features75.py", line 62, in call
+    assert set(cols)==set(family) and len(cols)==len(set(cols))==1155
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

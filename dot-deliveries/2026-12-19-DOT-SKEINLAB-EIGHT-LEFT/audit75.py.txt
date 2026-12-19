@@ -1,0 +1,101 @@
+"""Independent replay of the delivery receipts and named refusal controls."""
+from copy import deepcopy
+from fractions import Fraction as Q
+from pathlib import Path
+from itertools import permutations
+import json
+from check75 import N,M,V,E,mat,tour,rows,check_lp,reprice_proof,dp,lower_tree
+def read(p):return json.loads(Path(p).read_text())
+def main():
+    result=read("PROOF-RESULTS.json")
+    receipts=read("PROOF-RECEIPTS.json")
+    costs={k:tuple(x["c"]) for k,x in result["graphs"].items()}
+    ledger={(r["case"],r["edge"]):r for r in result["rows"]}
+    ps=receipts["proofs"]
+    cases={(p["case"],p["edge"]) for p in ps}
+    assert len(cases)==len(ps)==len(ledger)==8 and cases==set(ledger)
+    rc=[]; which={}
+    for p in ps:
+        key=p["case"],p["edge"]; r=ledger[key]; c=costs[key[0]]
+        assert p["edge"]=="".join(map(str,E[p["mark"]]))
+        mat(c);v=reprice_proof(c,p)
+        a,f=dp(c,p["mark"])
+        assert a==r["avoid"] and f==r["force"] and f>=v>p["cost"]>=a
+        if r["BOX_status"]=="EXACT":
+            box=receipts["degree_box_optimality"]["/".join(key)]
+            b,_=check_lp(c,p["mark"],box,False)
+            assert b==Q(r["rungs"]["BOX"][0])
+        which[key]=p
+    assert len(receipts["degree_box_optimality"])==8
+    print("8 first receipts replayed from delivered data only; 8 degree/box optima independently validated")
+    r=which["B00","56"];c=costs["B00"];key=r["mark"]
+    def choose(f):
+        for path in permutations(V[1:]):
+            if path[0]>path[-1]:continue
+            x=(0,)+path;z,b=tour(c,x)
+            if f(z,b):return x,z
+        raise ValueError("no positive refusal fixture")
+    tied,price=choose(lambda z,b:z==Q(r["lb"]) and not (b>>key)&1)
+    forced,pf=choose(lambda z,b:z==Q(r["lb"]) and (b>>key)&1)
+    test=[]
+    def trial(label,change,why,template=None,cc=c):
+        d=deepcopy(r if template is None else template)
+        change(d)
+        try:reprice_proof(cc,d)
+        except ValueError as ex:assert why in str(ex),(label,str(ex))
+        else:raise ValueError("accepted deliberate bad receipt "+label)
+        test.append(label)
+    def a(d):
+        d["tour"]=tied;d["cost"]=price
+    trial("ties are not excluded",a,"not strictly")
+    def a(d):
+        d["tour"]=forced;d["cost"]=pf
+    trial("forced edge in avoiding witness",a,"avoiding")
+    trial("incomplete tour",lambda d:d["tour"].pop(),"tour must visit")
+    trial("wrong listed tour price",lambda d:d.update(cost=d["cost"]-1),"avoiding")
+    trial("forged bound objective",lambda d:d["receipt"].update(lb=str(Q(d["lb"])+1)),"dual objective")
+    trial("forged outer quoted value",lambda d:d.update(lb=str(Q(d["lb"])+1)),"not strictly")
+    def alter(d,amount,which,i):
+        dual=d["receipt"];q=dict(dual[which]);q[i]=str(Q(q.get(i,"0"))+amount)
+        dual[which]=[list(x) for x in sorted(q.items())]
+        # All callers below alter a unit-RHS coordinate.
+        d["lb"]=dual["lb"]=str(Q(dual["lb"])+amount)
+    trial("forced column violation",lambda d:alter(d,1,"y",N),"dual column")
+    trial("negative cut price",lambda d:d["receipt"].update(z=[[0,"-1"]]),"dual sign")
+    trial("positive BOX upper price",lambda d:d["receipt"].update(u=[[0,"1"]]),"dual sign")
+    trial("identity reuse in sparse vector",lambda d:d["receipt"].update(y=[[0,"0"],[0,"0"]]),"sparse identity")
+    trial("BOX cannot hide proper cuts",lambda d:d.update(kind="BOX"),"BOX contains")
+    trial("unknown proof class",lambda d:d.update(kind="OTHER"),"unknown strict certificate")
+    trial("wrong one-tree payload",lambda d:d.update(kind="TREE_POOL",receipt=[0,[0]*8,list(range(8)),"0"]),
+          "forced tree identities")
+    trial("zero-price shortcut wrong root",lambda d:d.update(kind="TREE0",receipt=[1,[0]*8,list(range(8)),"0"]),
+          "wrong zero-pool")
+    trial("using same mark data on another instance",lambda d:None,
+          "avoiding",cc=costs["G03"])
+    d=deepcopy(receipts["degree_box_optimality"]["B00/56"])
+    d["x"]=[]
+    try:check_lp(c,key,d,False)
+    except ValueError as e:assert "primal box/forced" in str(e)
+    else:raise ValueError("bad degree/box primal certification accepted")
+    test.append("forced LP primal omitted")
+    p=deepcopy(r);p["tour"]=tied;p["cost"]=price
+    base=Path(__file__).resolve().with_name("check75.py").read_text()
+    trials=[("strict-to-nonstrict", "value<=actual","value<actual",p),
+            ("unchecked announced tour price"," or actual!=row[\"cost\"]","",dict(r,cost=r["cost"]-1))]
+    # Move the marked multiplier on a tight forced column; the false changed
+    # objective then passes every other condition if column domination is lost.
+    p=deepcopy(r);alter(p,1,"y",N)
+    trials.append(("no column domination","if any(x<0 for x in rc):","if False:",p))
+    for label,a,b,d in trials:
+        assert base.count(a)==1
+        try: reprice_proof(c,d)
+        except ValueError:pass
+        else:raise ValueError("mutation fixture passes intact checker")
+        tmp={}
+        exec(compile(base.replace(a,b),"<local deliberate mutation>","exec"),tmp)
+        tmp["reprice_proof"](c,d)
+        print("caught live condition weakening:",label)
+    for q in test:print("refused",q)
+    print(len(test),"named refusals; 3 isolated weakened conditions exposed")
+if __name__=="__main__":main()
+

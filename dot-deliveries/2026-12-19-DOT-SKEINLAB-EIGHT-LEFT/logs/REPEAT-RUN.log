@@ -1,0 +1,41 @@
+Repeat start: 2026-12-19T22:36:57.457221934Z
+FREEZE.md: OK
+cost-only 4 matrices; arity (4, 28, 1122) finite 125449
+matched families 100 ; shared strict directions []
+FEATURES.npy: byte-identical
+FEATURE-COLUMNS.json: byte-identical
+MATCHED-COLUMNS.tsv: byte-identical
+MATCHED-FAMILIES.tsv: byte-identical
+FEATURE-DIAGNOSTICS.json: byte-identical
+G03 01 46 48 [9, 10] RC RC:48 TREE0:44 TREE_POOL:47 BOX:46 SEC:48
+G03 06 46 48 [6, 6] RC RC:48 TREE0:44 TREE_POOL:47 BOX:46 SEC:48
+G03 45 46 48 [6, 9] BOX RC:46 TREE0:44 TREE_POOL:45 BOX:48 SEC:48
+G03 47 46 48 [6, 6] BOX RC:46 TREE0:46 TREE_POOL:46 BOX:48 SEC:48
+B00 02 73 74 [8, 13] RC RC:74 TREE0:72 TREE_POOL:72 BOX:74 SEC:74
+B00 17 73 74 [6, 7] BOX RC:73 TREE0:71 TREE_POOL:71 BOX:74 SEC:74
+B00 23 73 74 [7, 9] BOX RC:73 TREE0:73 TREE_POOL:73 BOX:74 SEC:74
+B00 56 73 74 [7, 6] SEC RC:73 TREE0:72 TREE_POOL:72 BOX:72 SEC:74
+8 first receipts replayed from delivered data only; 8 degree/box optima independently validated
+caught live condition weakening: strict-to-nonstrict
+caught live condition weakening: unchecked announced tour price
+caught live condition weakening: no column domination
+refused ties are not excluded
+refused forced edge in avoiding witness
+refused incomplete tour
+refused wrong listed tour price
+refused forged bound objective
+refused forged outer quoted value
+refused forced column violation
+refused negative cut price
+refused positive BOX upper price
+refused identity reuse in sparse vector
+refused BOX cannot hide proper cuts
+refused unknown proof class
+refused wrong one-tree payload
+refused zero-price shortcut wrong root
+refused using same mark data on another instance
+refused forced LP primal omitted
+16 named refusals; 3 isolated weakened conditions exposed
+PROOF-RESULTS.json: byte-identical
+PROOF-RECEIPTS.json: byte-identical
+Repeat end: 2026-12-19T22:37:01.698033770Z

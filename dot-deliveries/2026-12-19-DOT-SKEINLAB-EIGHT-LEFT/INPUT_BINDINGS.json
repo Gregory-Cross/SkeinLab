@@ -1,0 +1,47 @@
+{
+  "pointer_sha256": "180a7f3187ed683ac63f3fb144f8f69ff8b29a9b3058f5e009e5db8bb8394580",
+  "card_sha256": "4c45a77c163bb65bb724f45c8a4580e8fae1f1c97f053f70badd70ac6ff2a58f",
+  "direction_record_sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+  "inputs": [
+    {
+      "name": "inputs/owner-record-2026-12-19-skeinlab-b2-direction.json",
+      "sha256": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6"
+    },
+    {
+      "name": "owner-lines/owner-record-2026-12-19-skeinlab-b2-direction.jsonl",
+      "sha256": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d"
+    },
+    {
+      "name": "inputs/owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400"
+    },
+    {
+      "name": "2026-12-19-CLAUDE-A-DOT-QUEUE-RULES-R3/DOT-QUEUE-RULES-R3.md",
+      "sha256": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707"
+    },
+    {
+      "name": "2026-12-18-CLAUDE-A-DOT-CARDS-3/DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "sha256": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-PROOF-REASON-PANEL/REPORT.md",
+      "sha256": "a5095fc574da20f9224c46183c334c167451ef9571f3f0d82971478bdad87139"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/REPORT.md",
+      "sha256": "b52a638ec0f299c95c121b00b36d8539acdbd6e08879f346e2058d7944a91de4"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/REPORT.md",
+      "sha256": "8e7566cf2278ea5cb48b253684f506ab971fa81bb8476d25f945b29c3cf4c8d7"
+    },
+    {
+      "name": "2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/REPORT.md",
+      "sha256": "763896eba81f226af4e284c4703d1bd45bd34a18a5780afef261db55bf49406b"
+    }
+  ]
+}

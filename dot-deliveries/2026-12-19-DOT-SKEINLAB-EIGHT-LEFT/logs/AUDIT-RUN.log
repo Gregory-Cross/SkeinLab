@@ -1,0 +1,21 @@
+8 first receipts replayed from delivered data only; 8 degree/box optima independently validated
+caught live condition weakening: strict-to-nonstrict
+caught live condition weakening: unchecked announced tour price
+caught live condition weakening: no column domination
+refused ties are not excluded
+refused forced edge in avoiding witness
+refused incomplete tour
+refused wrong listed tour price
+refused forged bound objective
+refused forged outer quoted value
+refused forced column violation
+refused negative cut price
+refused positive BOX upper price
+refused identity reuse in sparse vector
+refused BOX cannot hide proper cuts
+refused unknown proof class
+refused wrong one-tree payload
+refused zero-price shortcut wrong root
+refused using same mark data on another instance
+refused forced LP primal omitted
+16 named refusals; 3 isolated weakened conditions exposed

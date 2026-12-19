@@ -1,0 +1,101 @@
+"""Feature emitter: the CLI accepts a sealed anonymous cost vector list, never a label tape."""
+from pathlib import Path
+from hashlib import sha256
+import json,sys,subprocess,csv,warnings,os
+from time import perf_counter_ns
+import numpy as np
+from scipy import __version__ as scipy_version
+import features73,emit71
+sys.path.insert(0,str(Path(__file__).resolve().parent/"legacy"))
+import run25,whole25
+
+def load(p):return json.loads(Path(p).read_text())
+def write(p,x):
+    Path(p).write_text(json.dumps(x,sort_keys=True,separators=(",",":"))+"\n")
+def call(s,sh,out):
+    s,sh,out=map(Path,(s,sh,out))
+    body=s.read_bytes()
+    if sha256(body).hexdigest()!=sh.read_text().split()[0]:raise ValueError("anonymous costs seal")
+    z=json.loads(body); data=z["rows"]
+    if set(z)!={"schema","rows"} or z["schema"]!="0075.cost-only.v1" or not 2<=len(data)<=10:raise ValueError("cost list schema")
+    E=features73.E; N=8
+    old_base=load("inputs/0070/SCHEMA.json")
+    old_names=old_base["old_columns"]
+    new70={x["name"]:x["family"] for x in old_base["new_columns"]}
+    source73=load("inputs/0073/FEATURE-SCHEMA.json")
+    source71=load("inputs/0071/SCHEMA71.json")
+    arrays=[]; rows=[]; whole={k:b for b,vs in whole25.BLOCKS.items() for k in vs}; info=[]
+    if tuple(source71["columns"])!=tuple(emit71.COLUMNS):raise ValueError("0071 column schema changed")
+    with (out/"KERNEL-COSTS.txt").open("w") as f:
+        for seq,row in enumerate(data):
+            if set(row)!={"seq","c"} or row["seq"]!=seq:raise ValueError("row schema")
+            c=row["c"]
+            if type(c) is not list or len(c)!=28 or any(type(v) is not int or not 1<=v<=64 for v in c):raise ValueError("cost schema")
+            d=np.zeros((8,8),dtype="<i8")
+            for p,(u,v) in enumerate(E):d[u,v]=d[v,u]=c[p]
+            if any(d[u,v]>=d[u,w]+d[w,v] for u,v in E for w in range(8) if w not in (u,v)):
+                raise ValueError("non-strict metric")
+            h=sha256(bytes((2,))+N.to_bytes(4,"little")+d.tobytes()).hexdigest()
+            f.write(f"{N} {int(h[:16],16)} "+" ".join(map(str,c))+"\n")
+            rows.append((d,h))
+    st=perf_counter_ns()
+    subprocess.run([str(Path("kernel71").resolve()),str(out/"KERNEL-COSTS.txt"),str(out/"KERNEL.bin"),
+                    str(out/"KERNEL-TIMES.csv")],check=True,timeout=30)
+    dt=perf_counter_ns()-st
+    k=np.fromfile(out/"KERNEL.bin",dtype="<f4")
+    if len(k)!=len(data)*28*36:raise ValueError("bad proximity/landscape matrix shape")
+    k=k.reshape(len(data),28,36)
+    family={}
+    for key in old_names:
+        xs=key.split("__")
+        if xs[0]=="whole":f=whole[xs[1]]
+        elif xs[0]=="control":f="controls"
+        else:f=xs[1]
+        family["0025/"+key]="0025/"+xs[0]+"/"+f if f!="controls" else "0025/controls"
+    for block,ids in source73["blocks"].items():
+        for i in ids:
+            key=source73["names"][i]
+            family["0073/"+key]="0070/"+new70[key] if key in new70 else "0073/"+block
+    for key in emit71.COLUMNS:
+        family["0071/"+key]="0071/"+"/".join(key.split(".")[:2])
+    cols=["0025/"+n for n in old_names]+["0073/"+n for n in source73["names"]]+["0071/"+n for n in emit71.COLUMNS]
+    assert set(cols)==set(family) and len(cols)==len(set(cols))==1122
+    for seq,(d,h) in enumerate(rows):
+        tm={}
+        s=perf_counter_ns()
+        with warnings.catch_warnings(record=True) as ws:
+            warnings.simplefilter("always")
+            n0,old,Z,advisory,t0,wa=run25._fields(d,None,schema=old_names)
+        tm["0025_ns"]=perf_counter_ns()-s
+        alive=[str(w.message) for w in ws]
+        assert list(n0)==old_names
+        s=perf_counter_ns()
+        blocks,n1,t1=features73.emit_cost(data[seq]["c"])
+        assert n1==source73["names"]
+        core=np.column_stack(tuple(blocks.values()))
+        tm["0073_ns"]=perf_counter_ns()-s
+        s=perf_counter_ns()
+        c=tuple(tuple(int(v) for v in r) for r in d)
+        ss,B,t2=emit71.symmetry(c)
+        dd,t3=emit71.distances(c,B)
+        newest=np.column_stack((k[seq],ss,dd)).astype("<f4")
+        tm["0071_python_ns"]=perf_counter_ns()-s
+        assert old.shape==(28,1000) and core.shape==(28,52) and newest.shape==(28,70)
+        full=np.column_stack((old.astype("<f4"),core.astype("<f4"),newest))
+        if np.isinf(full).any():raise ValueError("infinite feature output")
+        arrays.append(full)
+        info.append({"seq":seq,"content":h,"timings":tm,"warnings":alive,
+                     "finite":[int(np.isfinite(q).sum()) for q in (old,core,newest)],
+                     "0070_status":t1["kinds70"],"0071_symmetry":t2,"0071_distance":t3})
+    out_arr=np.asarray(arrays,dtype="<f4")
+    np.save(out/"FEATURES.npy",out_arr,allow_pickle=False)
+    write(out/"FEATURE-COLUMNS.json",{"names":cols,"families":family,"shape":list(out_arr.shape)})
+    write(out/"FEATURE-EMITTER.json",{"cost_input_sha256":sha256(body).hexdigest(),
+        "features_sha256":sha256((out/"FEATURES.npy").read_bytes()).hexdigest(),
+        "python":sys.version.split()[0],"numpy":np.__version__,"scipy":scipy_version,
+        "thread_environment":{p:os.environ.get(p) for p in ("OPENBLAS_NUM_THREADS","OMP_NUM_THREADS","PYTHONHASHSEED")},
+        "kernel_total_ns":dt,"matrices":info})
+    print("cost-only",len(data),"matrices; arity",out_arr.shape,"finite",int(np.isfinite(out_arr).sum()))
+if __name__=="__main__":
+    call(*sys.argv[1:])
+

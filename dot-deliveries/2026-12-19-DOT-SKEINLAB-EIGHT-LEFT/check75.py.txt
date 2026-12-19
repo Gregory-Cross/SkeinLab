@@ -1,0 +1,160 @@
+"""Independent exact rechecker for Card 0075's fixed two eight-city graphs."""
+from itertools import combinations
+from fractions import Fraction as Q
+
+N=8
+V=tuple(range(N))
+E=tuple(combinations(V,2))
+ED={x:i for i,x in enumerate(E)}
+M=len(E)
+ALL=(1<<N)-1
+SHORES=tuple(range(2,ALL,2))
+def idx(a,b):
+    if not (type(a) is type(b) is int and 0<=a<N and 0<=b<N and a!=b):
+        raise ValueError("edge endpoint")
+    return ED[(min(a,b),max(a,b))]
+
+def mat(c):
+    if len(c)!=M or any(type(q) is not int or not 0<q<=64 for q in c):
+        raise ValueError("fixed positive eight-city costs")
+    d=[[0]*N for _ in V]
+    for j,(a,b) in enumerate(E):
+        d[a][b]=d[b][a]=c[j]
+    if not all(d[a][b]<d[a][x]+d[x][b] for a,b in E for x in V if x not in (a,b)):
+        raise ValueError("strict metric required")
+    return d
+
+def tour(c,t):
+    if len(t)!=N or any(type(v) is not int for v in t) or sorted(t)!=list(V):
+        raise ValueError("tour must visit each city exactly once")
+    ids=tuple(idx(a,b) for a,b in zip(t,t[1:]+t[:1]))
+    return sum(c[j] for j in ids),sum(1<<j for j in ids)
+
+def fractions(rows,sz):
+    out=[Q(0)]*sz;seen=set()
+    if type(rows) is not list: raise ValueError("sparse fields")
+    for row in rows:
+        if type(row) is not list or len(row)!=2: raise ValueError("sparse pair")
+        k,v=row
+        if type(k) is not int or not 0<=k<sz or k in seen or type(v) is not str or not v or len(v)>64:
+            raise ValueError("sparse identity")
+        seen.add(k);out[k]=Q(v)
+    return out
+
+def rows(c,mark,receipt,primal):
+    if mark is not None and not (type(mark) is int and 0<=mark<M):
+        raise ValueError("mark id")
+    needed={"y","u","z","lb","comb"} | ({"x"} if primal else set())
+    if set(receipt)!=needed or receipt["comb"]!=[]: raise ValueError("only SEC or degree/box")
+    y=fractions(receipt["y"],N+(mark is not None))
+    u=fractions(receipt["u"],M)
+    z=fractions(receipt["z"],len(SHORES))
+    if any(q>0 for q in u) or any(q<0 for q in z):
+        raise ValueError("dual sign")
+    zz=[(s,q) for s,q in zip(SHORES,z) if q]
+    coeff=[y[a]+y[b]+u[j]+(y[-1] if mark==j else 0)+sum(q for s,q in zz if ((s>>a)^(s>>b))&1)
+           for j,(a,b) in enumerate(E)]
+    rc=[cost-d for cost,d in zip(c,coeff)]
+    if any(x<0 for x in rc):raise ValueError("dual column")
+    val=2*sum(y[:N])+(y[-1] if mark is not None else 0)+sum(u)+2*sum(z)
+    if val!=Q(receipt["lb"]):raise ValueError("dual objective")
+    if primal:
+        x=fractions(receipt["x"],M)
+        if any(not 0<=q<=1 for q in x) or (mark is not None and x[mark]!=1):
+            raise ValueError("primal box/forced")
+        if any(sum(x[j] for j,e in enumerate(E) if a in e)!=2 for a in V):
+            raise ValueError("primal degree")
+        # All SEC rows tested for an SEC recipe even if optimal dual z is zero.
+        # Degree/box certificate carries no cuts; caller models this explicitly.
+        return val,rc,x
+    return val,rc
+
+def check_lp(c,mark,receipt,sec):
+    val,rc,x=rows(c,mark,receipt,True)
+    if sec:
+        if any(sum(x[j] for j,(a,b) in enumerate(E) if ((s>>a)^(s>>b))&1)<2 for s in SHORES):
+            raise ValueError("primal subtour")
+    elif receipt["z"]:
+        raise ValueError("degree-box using subtour")
+    if sum(a*b for a,b in zip(c,x))!=val: raise ValueError("primal/dual equality")
+    return val,rc
+
+def lower_tree(c,k,record):
+    r,p,js,ob=record
+    if type(r) is not int or r not in V or len(p)!=N or len(js)!=N or len(set(js))!=N or k not in js:
+        raise ValueError("forced tree identities")
+    if any(type(j) is not int or not 0<=j<M for j in js): raise ValueError("forced tree edge")
+    p=tuple(Q(w) for w in p)
+    w=tuple(c[j]-p[a]-p[b] for j,(a,b) in enumerate(E))
+    root=[j for j in js if r in E[j]]
+    inside=[j for j in js if r not in E[j]]
+    if len(root)!=2 or len(inside)!=N-2: raise ValueError("one-tree form")
+    alternatives=[w[j] for j in range(M) if r in E[j] and j not in root]
+    if any(w[j]>min(alternatives) for j in root if j!=k):
+        raise ValueError("root arcs not cheapest conditional")
+    adj={a:[] for a in V if a!=r}
+    for j in inside:
+        a,b=E[j];adj[a].append((b,j));adj[b].append((a,j))
+    def paths(s):
+        out={s:()}
+        todo=[s]
+        for a in todo:
+            for b,j in adj[a]:
+                if b not in out:
+                    out[b]=out[a]+(j,);todo.append(b)
+        return out
+    if len(paths(next(iter(adj))))!=N-1: raise ValueError("tree not spanning")
+    for j,(a,b) in enumerate(E):
+        if r in (a,b) or j in inside:continue
+        pth=paths(a)[b]
+        # Ignoring the contracted forced edge gives the usual cycle test.
+        if any(w[q]>w[j] for q in pth if q!=k): raise ValueError("forced MST exchange")
+    value=sum(w[j] for j in js)+2*sum(p)
+    if value!=Q(ob): raise ValueError("one-tree objective")
+    return value
+
+def reprice_proof(c,row):
+    k=row["mark"];z=row["kind"];obj=row["receipt"];p=row["tour"]
+    actual,mask=tour(c,p)
+    if type(k) is not int or k not in range(M) or mask>>k&1 or actual!=row["cost"]:
+        raise ValueError("avoiding tour receipt")
+    if z=="RC":
+        lb,rr=rows(c,None,obj,False);value=lb+rr[k]
+    elif z in ("TREE0","TREE_POOL"):
+        if z=="TREE0" and (obj[0]!=0 or any(Q(x) for x in obj[1])):
+            raise ValueError("wrong zero-pool tree")
+        value=lower_tree(c,k,obj)
+    elif z in ("BOX","SEC"):
+        value,_=rows(c,k,obj,False)
+        if z=="BOX" and obj["z"]:raise ValueError("BOX contains cut price")
+    else:
+        raise ValueError("unknown strict certificate class")
+    if value!=Q(row["lb"]) or value<=actual:
+        raise ValueError("not strictly more than the incumbent")
+    return value
+
+def dp(c,k):
+    """Independent subset recurrence with mark-seen bit, including return edge."""
+    d=mat(c)
+    dp={ (1,0,0):0 }
+    for s in range(1,1<<N,2):
+        for u in V:
+            for j in (0,1):
+                p=(s,u,j)
+                if p not in dp: continue
+                for v in V[1:]:
+                    if s>>v&1:continue
+                    q=s|(1<<v),v,j|int(idx(u,v)==k)
+                    val=dp[p]+d[u][v]
+                    if q not in dp or val<dp[q]: dp[q]=val
+    out=[None,None]
+    for v in V[1:]:
+        for j in (0,1):
+            p=(ALL,v,j)
+            if p not in dp:continue
+            k2=j|int(idx(v,0)==k)
+            z=dp[p]+d[v][0]
+            if out[k2] is None or z<out[k2]:out[k2]=z
+    if any(x is None for x in out):raise ValueError("conditional mindp")
+    return tuple(out)
+

@@ -1,0 +1,13 @@
+{
+  "archive": {
+    "filename": "0075-exact-matched-evidence.zip",
+    "bytes": 210128,
+    "sha256": "b0b876de4539773719565f119782d1d3a19d06eb5c36b50bc8cd692aecc1afad"
+  },
+  "matched_feature_member": {
+    "filename": "MATCHED-FEATURES.npy.gz",
+    "bytes": 138349,
+    "sha256": "f1c62f7a5f2195ef74184a19e41cbdd78fbf285cdd62d899df87fd91664e4450"
+  },
+  "note": "Owner-private replay archive; the numeric tape is not included in this public folder."
+}

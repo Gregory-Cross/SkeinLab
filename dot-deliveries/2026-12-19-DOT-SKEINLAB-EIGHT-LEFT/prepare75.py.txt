@@ -1,0 +1,73 @@
+"""Bind eight reported failures and pick locked controls, before any feature call."""
+from pathlib import Path
+from collections import Counter
+from hashlib import sha256
+import json,csv
+from check75 import E,idx,mat
+
+P=Path("inputs/0073")
+PUB=Path("inputs/0070/SCHEMA.json")
+LOCKED={("G03", e) for e in ("01","06","45","47")}|{("B00", e) for e in ("02","17","23","56")}
+ID={str(a)+str(b):j for j,(a,b) in enumerate(E)}
+def dump(p,a):
+    Path(p).write_text(json.dumps(a,sort_keys=True,separators=(",",":"))+"\n")
+def load(p):
+    return json.loads(Path(p).read_text())
+def distance(a,b):
+    return sum(abs(x-y) for x,y in zip(a,b,strict=True))
+
+def match():
+    C={x["id"]:x for x in load(P/"CASES.json")}
+    candidate=list(csv.DictReader((P/"RUNG-TAGS.tsv").open(),delimiter="\t"))
+    cases={(r["case"],r["edge"]):r for r in candidate}
+    assert len(cases)==len(candidate)
+    count=Counter(r["case"] for r in candidate)
+    selected=[z for z,r in cases.items() if r["label"]=="E" and r["proof_mask"]=="00000000" and
+              r["first_proof"]=="-" and r["all_fail_reason"]=="INCUMBENT_CEILING"]
+    assert set(selected)==LOCKED
+    controls=[z for z,r in cases.items() if r["label"]=="E" and r["first_proof"]!="-" and
+              r["proof_mask"]!="00000000" and r["all_fail_reason"]=="PROVED"]
+    graph_cost={g:tuple(sorted(d["c"])) for g,d in C.items()}
+    def cov(z):
+        c=C[z[0]]["c"]; i=ID[z[1]]
+        ranks=[];ties=[]
+        for v in E[i]:
+            q=[c[j] for j,uv in enumerate(E) if v in uv and j!=i]
+            ranks.append(sum(x<c[i] for x in q))
+            ties.append(sum(x==c[i] for x in q))
+        return c[i],tuple(sorted(ranks)),tuple(sorted(ties))
+    M={z:cov(z) for z in selected+controls}
+    def ed(a,b):
+        x,r,t=M[a];y,s,w=M[b]
+        return abs(x-y),distance(r,s),distance(t,w)
+    def cross_dist(a,b):
+        x=a[0];y=b[0]
+        return distance(graph_cost[x],graph_cost[y]),abs(count[x]-count[y])
+    out=[];used=set();counts={}
+    for z in selected:
+        G=C[z[0]]["family"]
+        local=[q for q in controls if q[0]==z[0]]
+        cross=[q for q in controls if C[q[0]]["family"]==G and q[0]!=z[0]]
+        counts[z[0]]=[len(local),len(cross)]
+        here=min(local,key=lambda q:(ed(q,z),q))
+        there=min(cross,key=lambda q:(cross_dist(z,q),ed(q,z),q))
+        used.update((z[0],here[0],there[0]))
+        out.append({"miss":z,"same":here,"cross":there,"same_distance":ed(z,here),
+                    "cross_distance":cross_dist(z,there)+ed(z,there),"miss_covars":M[z],
+                    "same_covars":M[here],"cross_covars":M[there],
+                    "same_proof":cases[here]["first_proof"],"cross_proof":cases[there]["first_proof"]})
+    assert len(used)<=10
+    ids={z:i for i,z in enumerate(sorted(used))}
+    # Anonymous tape definitions. The emitter's invocation receives only this
+    # file plus public historical column schemas, not this join mapping.
+    dump("CASE-INPUT75.json",{"schema":"0075.cost-only.v1",
+        "rows":[{"seq":i,"c":C[z]["c"]} for z,i in ids.items()]})
+    dump("MATCHES.json",{"cost_only_sha256":sha256(Path("CASE-INPUT75.json").read_bytes()).hexdigest(),
+         "indices":ids,"selected":out,"eligible_counts":counts,"total_table_rows":len(candidate)})
+    print("labels restricted to matching historical public E rows; matches frozen from costs/ranks only")
+    for x in out:
+        print(x["miss"],x["same"],x["same_distance"],x["cross"],x["cross_distance"])
+
+if __name__=="__main__":
+    match()
+

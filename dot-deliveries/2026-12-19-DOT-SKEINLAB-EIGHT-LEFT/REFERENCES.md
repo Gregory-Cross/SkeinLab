@@ -1,0 +1,16 @@
+# References and provenance
+
+**SOURCE (pinned project implementation and evidence; read 2026-12-19 UTC):**
+
+- [SkeinLab card 0073, proof-reason panel](https://github.com/Gregory-Cross/SkeinLab/tree/f2a6882acd161a0bb796ceb2d9cc19dae6065903/dot-deliveries/2026-12-19-DOT-SKEINLAB-PROOF-REASON-PANEL). In particular RUNG-TAGS.tsv, REPORT.md, CASES.json, FEATURE-SCHEMA.json, the exact replay postimages, and TAPE-MANIFEST.json. The bound/propagation inputs PANEL.json and LADDER.json were read as separately sealed members of the named owner-private historical tape. Only the pinned cost table and newly computed selected case evidence cross into this delivery.
+- [SkeinLab card 0068, JV and MAX3 rules](https://github.com/Gregory-Cross/SkeinLab/tree/8c1880fc2d771b98f40e579aba27e17b5fdcca0d/dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE). Exact rule implementation, separate checker and results; only the original witness/refusal computations are reused.
+- [SkeinLab card 0070, polyhedral/tropical/algebraic features](https://github.com/Gregory-Cross/SkeinLab/tree/db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed/dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1). SCHEMA.json binds the 1,000 historical columns and 33 new columns. SOURCE_BINDINGS.json pins original 0025 modules individually. Only the matrices-to-features path was invoked here, not any of those cards' model fitting, test-data paths or truth loaders.
+- [SkeinLab card 0071, proximity/landscape/symmetry/ordered fit](https://github.com/Gregory-Cross/SkeinLab/tree/8be6e6331408983a5253614b2f363facef7a9b24/dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2). Same SCHEMA71, C++ kernel and symmetry/distance emitters; the 4 anonymous case costs are the inputs for this card, not 0071's historical experiment.
+- [Source hashes and repository paths](SOURCE_BINDINGS.json). Each used public input is bound to its predecessor manifest and SHA-256; the separately pinned 0025 library source files also have individual Git blob IDs and byte counts.
+
+**SOURCE (primary published method context; accessed 2026-12-19 UTC):**
+
+- Held and Karp (1970), [The Traveling-Salesman Problem and Minimum Spanning Trees](https://pubsonline.informs.org/doi/10.1287/opre.18.6.1138), *Operations Research* 18(6):1138–1162, abstract. “A 1-tree is a tree together with an additional vertex connected to the tree by two edges.” The abstract explains the penalty reweighting and lower bounds. This card verifies the forced variant at a named finite list of penalties, not global penalty optimization.
+- Lancia and Dalpasso (2024), [Algorithmic strategies for a fast exploration of the TSP 4-OPT neighborhood](https://link.springer.com/article/10.1007/s10732-023-09523-w), *Journal of Heuristics* 30:109–144, abstract and §1. “4-OPT moves change a tour into another by replacing four of its edges.” Card 0075 uses exhaustive reconnections at fixed n=8 and does not implement or benchmark that paper's algorithm.
+- Dantzig, Fulkerson and Johnson (1954), [Solution of a Large-Scale Traveling-Salesman Problem](https://pubsonline.informs.org/doi/10.1287/opre.2.4.393), *Journal of the Operations Research Society of America* 2(4):393–410. Read landing page and abstract for historical context, not as the source of any specific check row. The precise sufficient cut and dual arguments used here are written in the report.
+

@@ -1,0 +1,139 @@
+{
+  "audit": "Pinned public OUTPUT_BINDINGS fetched via GitHub connector, and actual used file SHA-256s verified during staging. 0073 tape is read-only and verified under public TAPE-MANIFEST. 0025 runtime snippets follow the per-file pinned commits in 0070 SOURCE_BINDINGS; do not load any withheld code or exact-label generators for feature emission.",
+  "legacy_0025_exact_source_files": {
+    "lib/bounds18.py": {
+      "blob": "076f8ab217375f4fe5164d221c98e4e6c241926a",
+      "bytes": 15678,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18.py.txt",
+      "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff"
+    },
+    "lib/bounds18_check.py": {
+      "blob": "c04d86a408e6051c0fddf9ca2e8657f534e29b31",
+      "bytes": 8126,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf"
+    },
+    "lib/feature21.py": {
+      "blob": "578c6fad69f17f112d574d13851a8bedb38d42e7",
+      "bytes": 8764,
+      "commit": "82457890015df80034237feacc2a69232a0d276c",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/postimage/author/feature21.py.txt",
+      "sha256": "164095fb6fa5ad6e9f5df21af66628f997435471b05bb743c89651761e86fd00"
+    },
+    "lib/fit19.py": {
+      "blob": "39d8c9fe71f3c7f5729e28f9bd585910fad802d4",
+      "bytes": 27767,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/fit19.py.txt",
+      "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe"
+    },
+    "lib/fits17.py": {
+      "blob": "63e1c07d9a3b0c0e80a48786355d34eac62d204b",
+      "bytes": 16211,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/author/fits.py.txt",
+      "sha256": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6"
+    },
+    "lib/geom18.py": {
+      "blob": "7fccaf3207c23c837dab9837b08dcb69f70ef6fe",
+      "bytes": 12809,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/geom18.py.txt",
+      "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2"
+    },
+    "lib/graph18.py": {
+      "blob": "36bb90d2fa15dd0277437a3fdae77652a00d2c88",
+      "bytes": 16151,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/graph18.py.txt",
+      "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7"
+    },
+    "lib/struct18.py": {
+      "blob": "85e2fcd2f7363e5cdf126271a271bdf986b7a0d3",
+      "bytes": 15148,
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/struct18.py.txt",
+      "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06"
+    },
+    "lib/vocab20.py": {
+      "blob": "77bfd2e75fb88ab2f76c5e329632ca4f6b37b9ca",
+      "bytes": 10542,
+      "commit": "e79d6077b547524aece676ca3bfebef9ab6116ef",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OBSTRUCTIONS/postimage/skeinlab/vocab20.py.txt",
+      "sha256": "36c161128a3c6b069d198ec7e4500ab08d1144052894f4c09706646a862fb5ad"
+    },
+    "run25.py": {
+      "blob": "9fda58285d050877e64817ffa9d3209a74588fcf",
+      "bytes": 13615,
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/run25.py.txt",
+      "sha256": "e3ee69520a2623d3049cadd43d70196d145827aa8220536e410087831812b494"
+    },
+    "whole25.py": {
+      "blob": "d1a352ead34a00023973edd89dc783f4c7c2db47",
+      "bytes": 11025,
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/whole25.py.txt",
+      "sha256": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87"
+    }
+  },
+  "public": {
+    "0068": {
+      "commit": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+      "files": {
+        "REPORT.md": "b52a638ec0f299c95c121b00b36d8539acdbd6e08879f346e2058d7944a91de4",
+        "check68.py.txt": "270dfa8ce8eb37a1819fa2a2be7427b9ef5628e5e022399f7a1b76ce6b1b0afb",
+        "star68.py.txt": "1d793b09cc7d436bf34f7faa5dadcfa8c384862c52aa2b1e835593900c84921d"
+      },
+      "manifest_gitblob": "8b7eac053bc0f5aab70dc09cb025723c6e62194a",
+      "manifest_path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/OUTPUT_BINDINGS.json",
+      "prefix": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/"
+    },
+    "0070": {
+      "commit": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+      "files": {
+        "REPORT.md": "8e7566cf2278ea5cb48b253684f506ab971fa81bb8476d25f945b29c3cf4c8d7",
+        "SCHEMA.json": "3787c39f8d9ce9af26905708930f5ead1f3d0bb1c5b7f7bfa752a39d99dd838d",
+        "SOURCE_BINDINGS.json": "711ff52ad119d837ecbf7ceff60bc9585c46183f2af15417a35d27425397d768",
+        "postimage/kinds70.py.txt": "e2606d4e26ab46765be9f736fe9d16697912efc6b9a7c65d62b460fd48aa857a"
+      },
+      "manifest_gitblob": "c0080765e448679742ea67d6cc4bfb0037a71065",
+      "manifest_path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/OUTPUT_BINDINGS.json",
+      "prefix": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/"
+    },
+    "0071": {
+      "commit": "8be6e6331408983a5253614b2f363facef7a9b24",
+      "files": {
+        "REPORT.md": "763896eba81f226af4e284c4703d1bd45bd34a18a5780afef261db55bf49406b",
+        "SCHEMA71.json": "f18f713bc56b8f3f03f4c95b0290ab034a238a7db6d1c2c775a5b157765725c6",
+        "emit71.py.txt": "3c744f83ea9927213a84255dc3895b8062de4e2e8911575043e90ec97804db36",
+        "kernel71.cc.txt": "69a4d3d549002a36f5c03d058db8a8a012e2ca5e42682d9baef3b43d21b2a705"
+      },
+      "manifest_gitblob": "5a265aa0ebfe185b6f136e8e45a833c5b0311313",
+      "manifest_path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/OUTPUT_BINDINGS.json",
+      "prefix": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-2/"
+    },
+    "0073": {
+      "commit": "f2a6882acd161a0bb796ceb2d9cc19dae6065903",
+      "files": {
+        "CASES.json": "cd62973e07909a670f73f8b9b51e03b5d600d9ee80be18f3943bd7bdf7ec844a",
+        "FEATURE-SCHEMA.json": "0e8ce7975104dd536826f88c74cb3640d978a52afc2a872449fb96699c4a8137",
+        "PANEL.sha256": "e80b34c2db9b319453152e0ec1fb6016f975f88b741f6df22a00ff390ffddc2e",
+        "REPORT.md": "a5095fc574da20f9224c46183c334c167451ef9571f3f0d82971478bdad87139",
+        "RUNG-TAGS.tsv": "5589e13eef07a3913fbef8a9d82554dec9dee0039a49c9fa2dc2ad6252cdfa87",
+        "SOURCE_BINDINGS.json": "44c739c6aa8dfb5954aa4bcb97037ebd16be1a6ea7d413d29af035dee5fcb75a",
+        "TAPE-MANIFEST.json": "8a274d17460915f338f35d52a1e613663802643f5e753729f4bf3add286acf10",
+        "features73.py.txt": "350d060aa82591de4433f326f7a1a421990cc1a2c36e54e405b384780e305010",
+        "fixed73.py.txt": "3157922c01440d026c22cd61b022faa99872287a4f1468fdbe62a0d5402662b1",
+        "lp73.py.txt": "d368eefa1d94f21e1ce163f44f2c7f50ee3c571ba78312932a69f6614aa7c9ef",
+        "rungs73.py.txt": "8ecfcc7ee74eeb93a75da596f2ee89a2ef2bb26d51b276ce685e23560cb60516"
+      },
+      "manifest_gitblob": "a838e1cd84193bbe4eafaa242032a6e89197fe87",
+      "manifest_path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROOF-REASON-PANEL/OUTPUT_BINDINGS.json",
+      "prefix": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROOF-REASON-PANEL/"
+    }
+  },
+  "repository": "https://github.com/Gregory-Cross/SkeinLab"
+}
