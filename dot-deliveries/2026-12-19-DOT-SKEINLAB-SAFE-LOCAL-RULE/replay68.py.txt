@@ -1,0 +1,383 @@
+"""Finite Card 0068 replay. Exported as text; materialize alongside star68/check68."""
+from datetime import datetime, timezone
+from collections import defaultdict
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations, permutations
+from pathlib import Path
+from random import Random
+from time import perf_counter_ns
+import json, sys
+from star68 import edges, matrix, jv, max3, stars
+from check68 import check, criterion_jv, criterion_max, validate, skeletons
+
+CACHE={}
+CAP=180_000_000_000
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+def rawjson(item):
+    return json.dumps(item, sort_keys=True, separators=(",",":"), ensure_ascii=False)
+
+def dump(path,item):
+    path.write_text(rawjson(item)+"\n", encoding="utf-8")
+
+def digest(item):
+    return sha256(rawjson(item).encode("utf-8")).hexdigest()
+
+def nums(raw):
+    q=[Fraction(x) for x in raw]
+    if not q:
+        raise ValueError("bad cost vector")
+    d=1
+    for x in q:
+        a,b=d,x.denominator
+        while b:
+            a,b=b,a%b
+        d=(d//a)*x.denominator
+    return tuple(x.numerator*(d//x.denominator) for x in q),d
+
+def oracle(c,n):
+    """Subset route DP on positive or signed integer costs; intersections over all optimal prefixes."""
+    if n not in CACHE:
+        bit=[[0]*n for _ in range(n)]
+        for i,(a,b) in enumerate(edges(n)):
+            bit[a][b]=bit[b][a]=1<<i
+        end=(1<<n)-2
+        def vs(m):
+            return tuple(i for i in range(1,n) if m & (1<<i))
+        verts={m:vs(m) for m in range(2,end+1,2)}
+        CACHE[n]=(bit,end,verts)
+    bit,end,verts=CACHE[n]
+    d=matrix(n,c)
+    tab={}
+    for m,vs in verts.items():
+        for j in vs:
+            h=m^(1<<j)
+            if not h:
+                tab[m,j]=(d[0][j],bit[0][j],bit[0][j],1,(0,j))
+                continue
+            low=None
+            for i in verts[h]:
+                t,anymask,allmask,z,path=tab[h,i]
+                v=t+d[i][j]
+                if low is None or v<low:
+                    low=v
+                    orr=anymask|bit[i][j]; andd=allmask|bit[i][j]; count=z; tour=path+(j,)
+                elif v==low:
+                    orr|=anymask|bit[i][j]; andd&=allmask|bit[i][j]; count+=z
+            tab[m,j]=low,orr,andd,count,tour
+    low=None
+    for j in verts[end]:
+        v,anymask,allmask,z,path=tab[end,j]
+        v+=d[j][0]
+        if low is None or v<low:
+            low=v
+            orr=anymask|bit[j][0]; andd=allmask|bit[j][0]; count=z; tour=path
+        elif v==low:
+            orr|=anymask|bit[j][0]; andd&=allmask|bit[j][0]; count+=z
+    if count%2:
+        raise ValueError("symmetric optimum cardinality")
+    labels="".join("R" if andd>>i&1 else "O" if orr>>i&1 else "E" for i in range(len(c)))
+    return low,labels,count//2,tour
+
+def enum(n,c,edge):
+    """Independent exact literal, one orientation; used only on marked controls and the LP contrast."""
+    m=matrix(n,c); a,b=edge
+    mins=[None,None]; ct=[0,0]; bes=[None,None]
+    for p in permutations(range(1,n)):
+        if p[0]>=p[-1]:
+            continue
+        z=(0,)+p+(0,)
+        w=sum(m[u][v] for u,v in zip(z,z[1:]))
+        k=int(any((u,v) in ((a,b),(b,a)) for u,v in zip(z,z[1:])))
+        if mins[k] is None or w<mins[k]:
+            mins[k]=w; ct[k]=1; bes[k]=z
+        elif w==mins[k]:
+            ct[k]+=1
+    return mins[1],mins[0],ct[1],ct[0],bes[1],bes[0]
+
+def independent_enum_full(n,c):
+    """All literal tours for pairing every small historical corpus row with its DP labels."""
+    d=matrix(n,c); ix={e:i for i,e in enumerate(edges(n))}
+    low=None; inc=[0]*len(c); tot=0
+    for p in permutations(range(1,n)):
+        if p[0]>p[-1]:
+            continue
+        z=(0,)+p+(0,)
+        w=sum(d[i][j] for i,j in zip(z,z[1:]))
+        if low is None or w<low:
+            low=w; inc=[0]*len(c); tot=0
+        if w==low:
+            tot+=1
+            for i,j in zip(z,z[1:]):
+                inc[ix[min(i,j),max(i,j)]]+=1
+    return low,"".join("R" if x==tot else "O" if x else "E" for x in inc),tot
+
+def propose(c,n,kind,timer):
+    d=matrix(n,c)
+    call=jv if kind=="JV" else max3
+    h0=perf_counter_ns()
+    rows=[]; pcount=0
+    for a,b in edges(n):
+        if perf_counter_ns()>timer:
+            raise TimeoutError(kind)
+        q,k=call(d,a,b)
+        rows.append(q)
+        pcount+=k
+    h1=perf_counter_ns()
+    for (a,b),q in zip(edges(n),rows,strict=True):
+        if q:
+            if perf_counter_ns()>timer:
+                raise TimeoutError(kind)
+            r,g=q; check(n,(a,b),r,stars(d,a,b,r),g,kind)
+    return rows,(h1-h0,perf_counter_ns()-h1,pcount)
+
+def degree(n,c,edge):
+    d=matrix(n,c);a,b=edge
+    terms=[]
+    for u in range(n):
+        s=sorted((d[u][v],v) for v in range(n) if v!=u)
+        if u in edge:
+            v=b if u==a else a
+            r=next((w,k) for w,k in s if k!=v)
+            terms.append(((v,r[1]),d[u][v]+r[0]))
+        else:
+            terms.append(((s[0][1],s[1][1]),s[0][0]+s[1][0]))
+    return sum(x[1] for x in terms),terms
+
+def historical_schedule():
+    """Literal rederivation from exact generation in 0045 reproduce, not imported runner."""
+    rng=Random(4501); shifts=Random(4501^0x45)
+    for k in range(240):
+        if k<160:
+            c=tuple(rng.randint(0,20 if k<80 else 3) for _ in edges(10))
+        else:
+            coords=rng.sample(range(49),10)
+            c=tuple(abs(coords[a]//7-coords[b]//7)+abs(coords[a]%7-coords[b]%7) for a,b in edges(10))
+        p=[(0,)*10]
+        for z in range(1,9):
+            p.append(tuple(shifts.randint(-3,3)*(2 if z<=4 else 1) for _ in range(10)))
+        yield k,c,p
+
+def historical_41(controls):
+    for role,seed in (("discovery",4141),("test",4142)):
+        g=Random(seed)
+        for n,end in ((5,40),(6,36)):
+            for j in range(end):
+                c=tuple(g.randrange(13 if not j%2 else 4) for _ in edges(n))
+                yield f"{role}-{n}-{j:02}",n,c
+    for i,q in enumerate(controls,1):
+        c,d=nums(q["costs"])
+        if d!=1:
+            raise ValueError("nonintegral named permanent")
+        yield f"permanent-{i}",q["n"],c
+
+def learn_read(path):
+    return json.loads(path.read_text("utf-8"))
+
+def witness(stuff):
+    rows=[]
+    j4=[]
+    cases={s[0]:(s[1],s[2]) for s in historical_41(stuff["permanent41"])}
+    for w in stuff["named"]+[dict(name="0041/invariant any-08 test-6-27",n=6,costs=cases["test-6-27"][1],target=[3,5],label="R",opt_pair=["3","6"],source="0041 REPORT and public seed")]:
+        n=w["n"]; a,b=w["target"]; c,d=nums(w["costs"])
+        ix=edges(n).index((a,b))
+        mat=matrix(n,c)
+        r1,_=jv(mat,a,b); r2,_=max3(mat,a,b)
+        low,labels,count,_=oracle(c,n)
+        mf,ma,cf,ca,tf,ta=enum(n,c,(a,b))
+        e="R" if mf<ma else "O" if mf==ma else "E"
+        if min(mf,ma)!=low or e!=labels[ix]:
+            raise ValueError("witness oracle mismatch: "+w["name"])
+        if e in "RO" and (r1 or r2):
+            raise ValueError("protected witness firing: "+w["name"])
+        if "label" in w and w["label"] != e:
+            raise ValueError("source label disagreement: "+w["name"])
+        pair=[str(Fraction(v,d)) for v in (mf,ma)]
+        if w.get("opt_pair") is not None and pair!=w["opt_pair"]:
+            raise ValueError("source optima disagreement: "+w["name"])
+        if min(mf,ma)==mf:
+            opt_w=cf
+        else:
+            opt_w=0
+        if cf*(mf==low)+ca*(ma==low)!=count:
+            raise ValueError("witness cardinality disagreement")
+        if "count" in w and w["count"] != count:
+            raise ValueError("source optimum count disagreement: "+w["name"])
+        if r1:
+            check(n,(a,b),r1[0],stars(mat,a,b,r1[0]),r1[1],"JV")
+        if r2:
+            check(n,(a,b),r2[0],stars(mat,a,b,r2[0]),r2[1],"MAX3")
+        rows.append(dict(name=w["name"],source=w["source"],n=n,edge=(a,b),label=e,forced=pair[0],avoiding=pair[1],
+                         optimal_count=count,optimal_with=opt_w,JV=r1,MAX3=r2,kind=w.get("kind","literal")))
+    for tag,n,c in historical_41(stuff["permanent41"]):
+        deadline=perf_counter_ns()+CAP
+        low,lab,count,_=oracle(c,n)
+        if independent_enum_full(n,c)!=(low,lab,count):
+            raise ValueError("0041 independent enum mismatch")
+        j,_=propose(c,n,"JV",deadline)
+        x,_=propose(c,n,"MAX3",deadline)
+        if any((u and not v) or (v and z in "OR") for u,v,z in zip(j,x,lab)):
+            raise ValueError("0041 protected fire or lost JV coverage")
+        j4.append((tag,n,lab,sum(bool(p) for p in j),sum(bool(p) for p in x)))
+    return rows,j4
+
+def check_controls():
+    tested=0
+    for q in (1,2,3):
+        c=(2,2,2,2,2,q)
+        A=matrix(4,c);W=stars(A,0,1,2)
+        if (jv(A,0,1)[0] is not None)!=(q==3) or (max3(A,0,1)[0] is not None)!=(q==3):
+            raise ValueError("K4 endpoint-view control failed")
+        if enum(4,c,(0,1))[:2]!=(6+q,8):
+            raise ValueError("K4 labels incorrect")
+        if q==3:
+            for arm in ("JV","MAX3"):
+                if check(4,(0,1),2,W,1,arm)!=1:
+                    raise ValueError("correct control")
+                U=stars(matrix(4,(2,2,2,2,2,2)),0,1,2)
+                for exp,n,e,r,rows,g,typ in (
+                    ("WITNESS",4,(0,1),0,W,1,arm),
+                    ("MARK",4,(1,0),2,W,1,arm),
+                    ("COVERAGE",4,(0,1),2,W[:2],1,arm),
+                    ("COVERAGE",4,(0,1),2,[W[0][:-1],W[1],W[2]],1,arm),
+                    ("EXACT",4,(0,1),2,[W[0][:3]+[False],W[1],W[2]],1,arm),
+                    ("SYMMETRY",4,(0,1),2,[[0,3,2,2],W[1],W[2]],1,arm),
+                    ("BINDING",4,(0,1),2,W,2,arm),
+                    ("NOT_STRICT",4,(0,1),2,U,0,arm),
+                    ("KIND",4,(0,1),2,W,1,"TYPO")
+                ):
+                    try:
+                        check(n,e,r,rows,g,typ)
+                    except ValueError as err:
+                        if str(err)!=exp:
+                            raise
+                        tested+=1
+                    else:
+                        raise ValueError("negative control accepted")
+    return tested
+
+def run(stuff,out):
+    if not out.is_dir():
+        raise ValueError("make the output directory explicitly")
+    print("begin",utc(),flush=True)
+    good=check_controls()
+    skeletons(10)
+    print("checker negative controls passed =",good,utc(),flush=True)
+    wit,W41=witness(stuff)
+    dump(out/"WITNESSES.json",wit)
+    print("known witness records and whole 0041 panel",len(wit),len(W41),utc(),flush=True)
+    with (out/"REPRO-0041.tsv").open("w",encoding="utf-8") as f:
+        f.write("instance\tn\tEOR_lex_order\tJV_E\tMAX3_E\tprotected_false\n")
+        for r in W41:
+            f.write("\t".join(map(str,(*r,0)))+"\n")
+    E=edges(10)
+    cohort_names=("ordinary","tie-rich","Manhattan")
+    stats=defaultdict(lambda:defaultdict(int))
+    st={k:[] for k in ("JV base","JV legal","MAX3 base","MAX3 spot")}
+    hashes=sha256()
+    arm_tape=sha256()
+    contrasts={}
+    q60=tuple(stuff["q60_costs"])
+    q54=tuple(stuff["q54_costs"])
+    same60=[]
+    panel=[]; deadlines={k:perf_counter_ns()+CAP for k in ("JV","MAX3")}
+    for k,base,potentials in historical_schedule():
+        cohort=cohort_names[k//80]
+        opt,label,ic,tour=oracle(base,10)
+        p,pt=propose(base,10,"JV",deadlines["JV"])
+        q,qt=propose(base,10,"MAX3",deadlines["MAX3"])
+        st["JV base"].append(pt)
+        st["MAX3 base"].append(qt)
+        M,S=stats["all"],stats[cohort]
+        n0=sum(bool(x) for x in p); n1=sum(bool(x) for x in q)
+        for j,x in enumerate(label):
+            if (p[j] and not q[j]) or ((p[j] or q[j]) and x in "OR"):
+                raise ValueError("0045 protected firing or lost JV coverage")
+        L=set()
+        for j,e in enumerate(E):
+            A,T=degree(10,base,e)
+            if A<=2*opt:
+                continue
+            if label[j]!="E":
+                raise ValueError("forced degree gave false exclusion")
+            L.add(j)
+            for kind,certs in (("JV",p),("MAX3",q)):
+                if not certs[j] and kind not in contrasts:
+                    mf,ma,cf,ca,tf,ta=enum(10,base,e)
+                    if ma!=opt or mf<=opt:
+                        raise ValueError("LP contrast failed")
+                    contrasts[kind]=dict(i=k,cohort=cohort,edge=e,integer_costs=base,opt=opt,
+                         forced=mf,avoiding=ma,forced_min_tour=tf,avoiding_min_tour=ta,
+                         opt_tour=tour,sum_vertex_bounds=A,terms=T)
+        for y in (M,S):
+            for key,v in (("base",1),("base_E",label.count("E")),("base_O",label.count("O")),("base_R",label.count("R")),("base_JV",n0),
+                          ("base_MAX3",n1),("base_LPdegree",len(L)),("base_LPdegree_not_JV",sum(not p[i] for i in L)),
+                          ("base_LPdegree_not_MAX3",sum(not q[i] for i in L)),
+                          ("base_JV_not_LPdegree",sum(x and i not in L for i,x in enumerate([bool(v) for v in p]))),
+                          ("base_MAX3_not_LPdegree",sum(x and i not in L for i,x in enumerate([bool(v) for v in q])))):
+                y[key]+=v
+        legal=0
+        for z,vec in enumerate(potentials):
+            w=tuple(2*cost+vec[a]+vec[b] for cost,(a,b) in zip(base,E,strict=True))
+            if any(w[i]-2*base[i]!=vec[a]+vec[b] for i,(a,b) in enumerate(E)):
+                raise ValueError("transport identity")
+            if w==tuple(2*c for c in q60):
+                same60.append((k,z))
+            if (k,z)==(54,0) and (w!=q54 or opt!=37 or label[E.index((0,6))]!="R"):
+                raise ValueError("named 0054 source did not match schedule")
+            hashes.update((rawjson([k,z,w,min(w)>=0])+"\n").encode("utf-8"))
+            if k in (0,54,80,160) and z in (1,4,8):
+                h,ht=propose(w,10,"MAX3",deadlines["MAX3"])
+                st["MAX3 spot"].append(ht)
+                if h!=[(x[0],2*x[1]) if x else None for x in q]:
+                    raise ValueError("MAX3 explicit orbit check")
+            if min(w)<0:
+                for y in (M,S):
+                    y["refused"]+=1
+                continue
+            legal+=1
+            Z,zt=propose(w,10,"JV",deadlines["JV"])
+            st["JV legal"].append(zt)
+            if Z!=[(x[0],2*x[1]) if x else None for x in p]:
+                raise ValueError("JV complete orbit check")
+            for y in (M,S):
+                for key,v in (("legal",1),("legal_E",label.count("E")),("legal_O",label.count("O")),("legal_R",label.count("R")),("legal_JV",n0),("legal_MAX3",n1)):
+                    y[key]+=v
+        panel.append((k,cohort,opt,ic,legal,label,n0,n1,len(L)))
+        arm_tape.update((rawjson([k,opt,ic,label,p,q,sorted(L)])+"\n").encode("utf-8"))
+    if [stats["all"][k] for k in ("legal","refused","legal_E","legal_O","legal_R")] != [607,1553,19136,3731,4448]:
+        raise ValueError("historical 0045 mass disagreement")
+    with (out/"PANEL.tsv").open("w",encoding="utf-8") as f:
+        f.write("k\tcohort\topt\toptimal_tours\tlegal_images\tlex_EOR\tJV_E\tMAX3_E\tforced_degree_E\n")
+        for row in panel:
+            f.write("\t".join(map(str,row))+"\n")
+    R=dict(status="complete",derived_budget="fixed predeclared panel; no caps hit",controls=good,known=len(wit),
+           full_0041_rows=len(W41),full_0041_protected=sum(row[2].count("O")+row[2].count("R") for row in W41),
+           full_0041_JV=sum(row[3] for row in W41),full_0041_MAX3=sum(row[4] for row in W41),
+           thirtysix_exact=sum(x["name"].startswith("0036/")and x["kind"]=="literal" for x in wit),
+           thirtysix_transported=sum(x["name"].startswith("0036/")and x["kind"]!="literal" for x in wit),
+           exposed_masses=stats,schedule_sha256=hashes.hexdigest(),decision_tape_sha256=arm_tape.hexdigest(),
+           matched_exact_0060_schedule_rows=same60,contrasts=contrasts,false=0)
+    dump(out/"EVIDENCE.json",R)
+    time_summary={}
+    for arm,v in st.items():
+        def med(xs):
+            t=sorted(xs)
+            return (t[(len(t)-1)//2]+t[len(t)//2])//2
+        time_summary[arm]=dict(rows=len(v),proposal_ns_total=sum(r[0] for r in v),checker_ns_total=sum(r[1] for r in v),
+              median_combined_ns=med([r[0]+r[1] for r in v]),max_combined_ns=max(r[0]+r[1] for r in v),
+              probes_total=sum(r[2] for r in v),time_per_matrix_ns=[r[0]+r[1] for r in v])
+    dump(out/"TIMINGS.json",time_summary)
+    print(rawjson(R))
+    print("end",utc(),flush=True)
+
+if __name__=="__main__":
+    src=Path(sys.argv[1]); out=Path(sys.argv[2])
+    try:
+        run(learn_read(src),out)
+    except TimeoutError as exc:
+        print("CAPPED",str(exc),utc(),flush=True)
+        raise

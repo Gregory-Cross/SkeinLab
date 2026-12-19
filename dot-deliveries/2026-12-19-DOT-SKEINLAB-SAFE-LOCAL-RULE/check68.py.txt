@@ -1,0 +1,94 @@
+"""Independent checker: only three incident stars, never a full cost matrix."""
+from itertools import combinations, permutations, product
+
+SKELETONS={}
+
+def validate(n,mark,r,rows,claimed):
+    if type(n) is not int or not 4<=n<=10:
+        raise ValueError("N")
+    if len(mark)!=2 or any(type(x) is not int for x in mark) or not 0<=mark[0]<mark[1]<n:
+        raise ValueError("MARK")
+    if type(r) is not int or not 0<=r<n or r in mark:
+        raise ValueError("WITNESS")
+    if len(rows)!=3 or any(len(s)!=n for s in rows):
+        raise ValueError("COVERAGE")
+    if any(type(x) is not int for s in rows for x in s) or type(claimed) is not int:
+        raise ValueError("EXACT")
+    A=tuple(mark)+(r,)
+    for i,x in enumerate(A):
+        if rows[i][x] or any(rows[i][y]!=rows[j][x] for j,y in enumerate(A)):
+            raise ValueError("SYMMETRY")
+    return A
+
+def criterion_jv(n,mark,r,rows):
+    a,b=mark
+    u,v,w=rows
+    g=min(min(u[b]+w[k]-u[r]-v[k],u[b]+w[k]-v[r]-u[k]) for k in range(n) if k not in (a,b,r))
+    return g
+
+def blocks_check(n):
+    R=tuple(range(3,n))
+    count=len(R)
+    if count==1:
+        yield ((3,3),)
+    else:
+        for p in combinations(R,2):
+            yield (p,)
+    if count==2:
+        yield ((3,3),(4,4))
+    for x,y,z in combinations(R,3):
+        for a,p in ((x,(y,z)),(y,(x,z)),(z,(x,y))):
+            yield ((a,a),p)
+    for x,y,z,w in combinations(R,4):
+        yield ((x,y),(z,w))
+        yield ((x,z),(y,w))
+        yield ((x,w),(y,z))
+
+def skeletons(n):
+    if n in SKELETONS:
+        return SKELETONS[n]
+    out=[]
+    for P in blocks_check(n):
+        hit,other=set(),set()
+        for q in permutations(range(1,3+len(P))):
+            if q[0]>q[-1]:
+                continue
+            t=(0,)+q+(0,)
+            trans=tuple(zip(t,t[1:]))
+            if any(u>=3 and v>=3 for u,v in trans):
+                continue
+            for choices in product((0,1),repeat=len(P)):
+                a=[]
+                for u,v in trans:
+                    uu=u if u<3 else P[u-3][1-choices[u-3]]
+                    vv=v if v<3 else P[v-3][choices[v-3]]
+                    p,h=sorted((uu,vv))
+                    if p>=3 or p==h:
+                        raise ValueError("BAD COMPRESSION")
+                    a.append(p*n+h)
+                (hit if (0,1) in trans or (1,0) in trans else other).add(tuple(sorted(a)))
+        if not hit or not other:
+            raise ValueError("MISSING FIBER ARM")
+        out.append((tuple(sorted(hit)),tuple(sorted(other))))
+    SKELETONS[n] = tuple(out)
+    return SKELETONS[n]
+
+def criterion_max(n,mark,r,rows):
+    ordered=tuple(mark)+(r,)+tuple(x for x in range(n) if x not in (*mark,r))
+    d=tuple(row[x] for row in rows for x in ordered)
+    return min(min(sum(d[k] for k in es) for es in hit) - min(sum(d[k] for k in es) for es in other)
+               for hit,other in skeletons(n))
+
+def check(n,mark,r,rows,claimed,kind):
+    validate(n,mark,r,rows,claimed)
+    if kind=="JV":
+        g=criterion_jv(n,mark,r,rows)
+    elif kind=="MAX3":
+        g=criterion_max(n,mark,r,rows)
+    else:
+        raise ValueError("KIND")
+    if g<=0:
+        raise ValueError("NOT_STRICT")
+    if g!=claimed:
+        raise ValueError("BINDING")
+    return g

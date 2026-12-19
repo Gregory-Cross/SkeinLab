@@ -1,0 +1,56 @@
+"""Card 0068 independent controls: compare endpoint patterns to uncompressed literal fibers."""
+from itertools import permutations
+from fractions import Fraction
+from pathlib import Path
+from time import perf_counter_ns
+import sys
+from star68 import edges, matrix, jv, max3, stars
+from check68 import criterion_max, skeletons
+from replay68 import historical_41, learn_read, utc
+
+def literal(n,d,a,b,r):
+    S={a,b,r}; ec=(a,b)
+    v={}
+    for p in permutations(range(1,n)):
+        if p[0]>p[-1]:
+            continue
+        t=(0,)+p+(0,)
+        z=tuple((min(x,y),max(x,y)) for x,y in zip(t,t[1:]))
+        h=tuple(sorted((x,y) for x,y in z if not (x in S or y in S)))
+        k=int(ec in z)
+        cost=sum(d[x][y] for x,y in z if x in S or y in S)
+        q=v.setdefault(h,{})
+        q[k]=min(cost,q.get(k,cost))
+    if any(1 in q and 0 not in q for q in v.values()):
+        raise ValueError("marked fiber without avoiding mate")
+    return min(q[1]-q[0] for q in v.values() if 1 in q)
+
+def check41(src):
+    stuff=learn_read(src)
+    seen=0;tested=0
+    for _,n,c in historical_41(stuff["permanent41"]):
+        if n>6:
+            continue
+        d=matrix(n,c);seen+=1
+        for a,b in edges(n):
+            all_w=[]
+            for r in range(n):
+                if r in (a,b):
+                    continue
+                v=literal(n,d,a,b,r)
+                if criterion_max(n,(a,b),r,stars(d,a,b,r))!=v:
+                    raise ValueError("compressed checker disagrees with literal fibers")
+                all_w.append((r,v))
+                tested+=1
+            u=next(((r,v) for r,v in all_w if v>0),None)
+            if max3(d,a,b)[0]!=u:
+                raise ValueError("proposer and literal fibers disagree")
+    # The cold setup figure follows a fixed single call, not averaged into each matrix.
+    at=perf_counter_ns(); q=skeletons(10); cold=perf_counter_ns()-at
+    print("literal hidden-fiber controls",seen,tested,"all agree")
+    print("n=10 independent skeleton cache cold",len(q),cold,"ns")
+    p=(0,1)
+    if any(jv(matrix(4,(2,)*6),*p)[0] for p in edges(4)):
+        raise ValueError("global tie unexpectedly fires")
+if __name__=="__main__":
+    print("start",utc());check41(Path(sys.argv[1]));print("end",utc())

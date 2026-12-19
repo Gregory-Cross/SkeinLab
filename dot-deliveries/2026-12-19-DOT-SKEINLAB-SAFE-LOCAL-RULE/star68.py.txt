@@ -1,0 +1,93 @@
+"""Card 0068 proposer: exact three-star rules. No tour labels or incumbent."""
+from itertools import combinations
+
+EDGE_CACHE = {}
+PAT_CACHE = {}
+
+def edges(n):
+    if n not in EDGE_CACHE:
+        EDGE_CACHE[n] = tuple(combinations(range(n), 2))
+    return EDGE_CACHE[n]
+
+def matrix(n, c):
+    d = [[0]*n for _ in range(n)]
+    for w, (i,j) in zip(c, edges(n), strict=True):
+        if type(w) is not int:
+            raise ValueError("noninteger coefficient")
+        d[i][j] = d[j][i] = w
+    return d
+
+def stars(d, a, b, r):
+    return [list(d[i]) for i in (a,b,r)]
+
+def jv(d, a, b):
+    n = len(d)
+    probes = 0
+    for r in range(n):
+        if r in (a,b):
+            continue
+        least = None
+        for x in range(n):
+            if x in (a,b,r):
+                continue
+            probes += 1
+            g = d[a][b] + d[r][x] - max(d[a][r] + d[b][x], d[a][x] + d[b][r])
+            if g <= 0:
+                break
+            least = g if least is None else min(least,g)
+        else:
+            return (r,least),probes
+    return None,probes
+
+def patterns(n):
+    """Canonical star roles 0,1,2; hidden vertices 3..n-1."""
+    if n in PAT_CACHE:
+        return PAT_CACHE[n]
+    R = tuple(range(3,n))
+    B = list(combinations(R,2)) + [(x,x) for x in R]
+    P = [((x,y),) for x,y in B if x != y or len(R) == 1]
+    for i,p in enumerate(B):
+        for q in B[i+1:]:
+            sp, sq = set(p),set(q)
+            if sp.isdisjoint(sq) and (len(sp | sq) == len(R) or len(sp)==2 or len(sq)==2):
+                P.append((p,q))
+    PAT_CACHE[n] = (B,tuple(P))
+    return PAT_CACHE[n]
+
+def gap_mins(v,w,ab,br,ra):
+    if w is None:
+        return br+ra+v[0], min(ra+ab+v[1],ab+br+v[2])
+    m0 = min(v[1]+w[2], w[1]+v[2]) + ab
+    m1 = min(min(v[0]+w[2],w[0]+v[2])+br,min(v[0]+w[1],w[0]+v[1])+ra)
+    return m1,m0
+
+def max3(d, a, b):
+    n = len(d)
+    B,P = patterns(n)
+    ab = d[a][b]
+    probes = 0
+    for r in range(n):
+        if r in (a,b):
+            continue
+        labels = (a,b,r) + tuple(z for z in range(n) if z not in (a,b,r))
+        br,ra = d[b][r],d[r][a]
+        att = {}
+        for p in B:
+            x,y = map(labels.__getitem__,p)
+            ax,ay = d[a][x],d[a][y]
+            bx,by = d[b][x],d[b][y]
+            rx,ry = d[r][x],d[r][y]
+            att[p] = (min(ax+by,ay+bx), min(bx+ry,by+rx), min(rx+ay,ry+ax))
+        least=None
+        for blocks in P:
+            probes += 1
+            v=att[blocks[0]]
+            w=None if len(blocks)==1 else att[blocks[1]]
+            without,with_mark=gap_mins(v,w,ab,br,ra)
+            g=with_mark-without
+            if g <= 0:
+                break
+            least=g if least is None else min(least,g)
+        else:
+            return (r,least),probes
+    return None,probes

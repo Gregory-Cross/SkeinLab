@@ -1,0 +1,307 @@
+{
+  "repo": "Gregory-Cross/SkeinLab",
+  "sources": [
+    {
+      "pin": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REPORT.md",
+      "blob": "5fe3f39f6e3b1c0dfbef89ac79ac61b71cb2875b",
+      "sha256": "c43735eadd87b1e89551b287b7a4ca3312cbb7555ae0909bf755ac4a51f0ac7d",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/EVIDENCE.json",
+      "blob": "85cab6a0fed197e52f6838785293a28c12eb1a46",
+      "sha256": "cd2164ce4bde73e9d64c1b315bb96baf61ac4360bdd3c4ef4bc8d1293395b590",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REFERENCES.md",
+      "blob": "8b78f777c50d7685a6b3f0fb822ea6babaca5d09",
+      "sha256": "72393e5ed9bfb0626b74c40d94a66754a8cb2971920b8418df0f9d78e9372dbe",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/replay64.py.txt",
+      "blob": "86194b6b14aad2a8e9e22dcf1c91b14d438abd24",
+      "sha256": "30d0f90c7bc242a8adeb3f0d39b6b8423acc20d9fa6dcab7f60c7d06bb2bfb7b",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/REPORT.md",
+      "blob": "d6b273fa1c24bfc3656cd70c4f7be245ee100e42",
+      "sha256": "43f752edfc3feb2575c96cc770ac33eac644d865cb87bdbf7ced8a994133af35",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/EVIDENCE.json",
+      "blob": "715f8d23243af62087768744f093475d67ef3eed",
+      "sha256": "33e25d35b2fbe0638d3df40f15d28ff456ebb787ea68456d99614e66ac98e633",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/CASE54.json",
+      "blob": "eaad705d526ec3c67d9faa31d8066ab4f8ffd8dc",
+      "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/historical_controls60.py.txt",
+      "blob": "c65451116ee1d17a10b89272909c548ae06ef6a0",
+      "sha256": "28fa735b22d62f0bc2dbd3a3e31cebc857d93c9d7957b605d9ec49960f4abd9b",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/historical-controls.log",
+      "blob": "9a8421dcb19bf3d6ef4cef0b5ff1d976c60f7c8d",
+      "sha256": "5d987e3627291dabcd8c30599f0b0be5fe93a44ab0ca8d63966455fa38ae5797",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/REPORT.md",
+      "blob": "8577e3dd61c2a7ed046afc04131562d864ad8451",
+      "sha256": "a29a7b6b2cd30c7375b96c163c56ae1e7a496c088a454e6825b173e9ae774f87",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/CASE.json",
+      "blob": "eaad705d526ec3c67d9faa31d8066ab4f8ffd8dc",
+      "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/CERTIFICATE.json",
+      "blob": "ad3cbb5a77b40dab946a44b088495037648f0aca",
+      "sha256": "dbdff71e8b439364ae39aed3487c1322a8e74b562b2b66b8118dfd8d2b6682c4",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/REPORT.md",
+      "blob": "b9d5d44d190fe485842ac9539387eb8819f88abe",
+      "sha256": "c035b2a6f69de327dbe390d4e3ca3f0381e2aa5f6b10f9ff7164691adaccb308",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/FREEZE.md",
+      "blob": "3ce3742a5e9b8626d5c29f5f2fef3e1d0b183d7d",
+      "sha256": "93841a67d4f5b31126e6875f375cbb65c07817d932313cd9eed0b31bcf7f536d",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/EVIDENCE.json",
+      "blob": "ab05ff7fb5b4949ec15c8c8a49bfe3b57024eda0",
+      "sha256": "5949fd5f1a6e2b39969a3a72ec4065061e789bd9ed921e79bf597dfba83e0a8a",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/summary.json",
+      "blob": "6bd327fdb24c81e4cb3c9cd862027a53cc587fe1",
+      "sha256": "3e12c572dced343275f1425623b7c3e2c24da52f18bc6d5ccbaf1e31f70b07dc",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/witness45.log",
+      "blob": "96399da7c7aa9895085f06ac5d28a83cc6b48afd",
+      "sha256": "679ba55d45fbacaf26dc65d12d8404a05930c30ce904f014d9ee4c77504535e2",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/run45.py.txt",
+      "blob": "81927e33313c1adc5d1cef88fa735fcceede6ccc",
+      "sha256": "035b246a7487912b47179bd81b23e8d08040fbde09596f611b1a1a577771f7fc",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/replay_rounded45.py.txt",
+      "blob": "2beb50bb73d1157f2cbacc235de1745cc9879654",
+      "sha256": "d4e81733a293ed5a14b91de673aa78bc798cea0d55d138e392157670cc1ad7a1",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/REPORT.md",
+      "blob": "b8cad885325bbf29a5af9348fc056f9736329cc2",
+      "sha256": "8c7fbe5d8434144749f5772c16cdd1c54c13f51795ca5cbe4c97e1d8072dce49",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/EVIDENCE.json",
+      "blob": "5c93ae738f8cbb08df6bf8f9ec8af23d30dbe2a6",
+      "sha256": "e38ddd784c87383a25c2facca75b2a6b9100c12a39dad012b0b12ec499b794fd",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/logs/PERMANENT-NEGATIVES.jsonl",
+      "blob": "3bf5f56529ce727ac597c04ba283c1f9b50ef23d",
+      "sha256": "d848babcc567cb96f286aeeef432261da46825c31f01eb9a1c6f0aa4a84c0a96",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/logs/LOCKED-RECONCILIATION.json",
+      "blob": "599cb35a19bc7d4ab3f900817d96c7e0e0203a4a",
+      "sha256": "e71c0b5a961c06205ed543e8ce064aa23af28587d1e75c0421dd4d4f8b445f28",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/logs/EXPANDED-GATE.json",
+      "blob": "e63a6609ef8e19bbc3f9c9eddb48cdd0001f617e",
+      "sha256": "122891b0ff18901dbbf56d3cc611e7e851a4c276a423d4379fa53862a8001b09",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/logs/BASE-GATE.json",
+      "blob": "5c9bd482d290827705a7d087364d481bfb8b9547",
+      "sha256": "8f1670afb2f782ac3a773ec2490dbaf9d2af61911a7a503e0bc232b74522190d",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/BASE-07-EXACT.jsonl",
+      "blob": "284d84eac1666926b0f018011c3c4d117a20af08",
+      "sha256": "4cdeb8ccb25425a9b263de7c7cf94e6736e6ee87edc85ceb7619015b554b88a3",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/BASE-07-MIN.jsonl",
+      "blob": "95729a4729582355428319570c305896ddd59e60",
+      "sha256": "824db54015674a912a8a000290c326d61709af2968446ee98f8a5b64bd60bf36",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/BASE-POTENTIAL-MIN.jsonl",
+      "blob": "63f2fff7633a55d6b0a5deecc40e445711a4793e",
+      "sha256": "17a1f9cd3ee86f5aa7cf186ec75bd0a37c833da7f844dab239e5f04cf6f313e4",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/REPORT.md",
+      "blob": "71cf9b828fed10ab4e05137abd4ae803def0669a",
+      "sha256": "2ac70811ce74644195a86c80725c179368e26b484aece9aa6a89e191bc6d349f",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/FREEZE.md",
+      "blob": "0e6510758ec75878e13713b59fde6901b80d6228",
+      "sha256": "6468512035019920b4d4bc2f2479d1a78110b312721be5e1ea0056919a4948d7",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/reproduce41.py.txt",
+      "blob": "f6be3ae33f18eeebe0f4ed9c088514a36d3e2055",
+      "sha256": "d9bfec341dba122250dbaac70b24fa1630f49037f712ff75f7c52d3cb047157d",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/package41.py.txt",
+      "blob": "2fe4d4cca41f26fa1f217656758c7d5ef4380734",
+      "sha256": "39adbb1c4d64f589b1b8694856bff529d5f99ff6aa50b597f9f97cd570ee95b5",
+      "via": "git blob readback"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/FIXED.jsonl",
+      "blob": "ca5f4ea6c39916bdfacf4ba8efcd62c4c23bb6f1",
+      "via": "connector"
+    },
+    {
+      "pin": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T2/logs/base/falsification.json",
+      "blob": "220ef4af8be0e008d5842f73b9d61cc9af980a0e",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/HUNT.jsonl",
+      "blob": "e1f5747b0ceade1670ee0f6dcd0f6d1d04fc8a25",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/BASE-POTENTIAL-AUDIT.jsonl",
+      "blob": "322ed73552d0cf536b3fc842c7308cec01cd29d8",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/NUMERIC-01-AUDIT.jsonl",
+      "blob": "86fb9618307fd6102c66f21c518ccc9c84a3aa66",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/NUMERIC-07-AUDIT.jsonl",
+      "blob": "599c5ef6a81897272c87b5261e070ed149dd1f19",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/controls/logs/EXPANDED-GATE-AUDIT.jsonl",
+      "blob": "1cd3f22489229c201363fdb7d14c2f2478a30886",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/logs/FULL-EXPANDED-HIT-CHECK.json",
+      "blob": "8b3e45c3f6c724362cdf8da59213a5e28b37c3d2",
+      "via": "connector"
+    },
+    {
+      "pin": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "handoffs/TRACKB-EXACT.md",
+      "blob": "345c2092c6a9ec8e612acf2bd86a61b98bcfa13b",
+      "via": "connector"
+    },
+    {
+      "pin": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "skeinlab/exchange_check.py",
+      "blob": "46a86029707d1a923cc109f1850384c9e801c396",
+      "via": "connector"
+    },
+    {
+      "pin": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "skeinlab/exchange.py",
+      "blob": "897b65d3922739246d3f925bbb1c7f1ec55cbb72",
+      "via": "connector"
+    },
+    {
+      "pin": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/LEMMA.md",
+      "blob": "5e634118c5e49a27e4ce888760158c512157d034",
+      "via": "connector"
+    },
+    {
+      "pin": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/postimage/replay/build_panels36.py.txt",
+      "blob": "86f6fe2fdc0381989829b0e462f7a1c7ab74bb2d",
+      "via": "connector"
+    }
+  ]
+}

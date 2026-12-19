@@ -1,0 +1,47 @@
+"""Reconstruct an exact 0036 orbit representative from the published cost-ID encoding."""
+from itertools import combinations, product
+from hashlib import sha256
+from pathlib import Path
+from random import Random
+from struct import pack
+import json
+import sys
+
+def identifier(n,c,E):
+    a=[0]*(n*n)
+    for w,(i,j) in zip(c,E,strict=True):
+        a[n*i+j]=a[n*j+i]=w
+    return sha256(bytes((2,))+pack("<I",n)+pack("<"+"q"*(n*n),*a)).hexdigest()
+
+def recover(case):
+    possible=[]
+    seen=0
+    for n in (7,8):
+        E=tuple(combinations(range(n),2)); r=Random(30000+n)
+        for q in (3,20):
+            for k in range(128):
+                c=[r.randint(1,q) for _ in E]; seen+=1
+                if identifier(n,c,E)==case:
+                    possible.append((n,c,k,"random",seen))
+    for n,q in ((5,3),(6,2)):
+        E=tuple(combinations(range(n),2))
+        for i,rev in enumerate(product(range(1,q+1),repeat=len(E))):
+            c=tuple(reversed(rev)); seen+=1
+            if identifier(n,c,E)==case:
+                possible.append((n,c,i,"tiny",seen))
+    if len(possible)!=1:
+        raise ValueError("No unique public reconstruction for 0036 cost ID")
+    return possible[0]
+
+def main():
+    src=Path(sys.argv[1]); dst=Path(sys.argv[2])
+    a=json.loads(src.read_text("utf-8"))
+    for row in a["named"]:
+        if "case_sha" in row:
+            n,c,k,f,seen=recover(row["case_sha"])
+            row.update(n=n,costs=list(map(str,c)),recovered_draw=k,recovered_family=f,matched_at=seen)
+            print("reconstructed",row["name"],f,n,k,case if (case:=row["case_sha"]) else "",flush=True)
+    dst.write_text(json.dumps(a,sort_keys=True,separators=(",",":"))+"\n","utf-8")
+
+if __name__=="__main__":
+    main()
