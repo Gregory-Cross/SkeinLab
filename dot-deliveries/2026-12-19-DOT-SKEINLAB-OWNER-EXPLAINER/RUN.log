@@ -1,0 +1,5 @@
+Start of clocked public Git audit: 2026-12-19T22:01:53Z
+Staging and reference validation: 2026-12-19T22:08:37Z
+Read 52 public pin/path pairs through GitHub; exact Git blob handles in SOURCE_BINDINGS.json.
+Checks: every reference ID resolves to a pinned public source; no unresolved placeholders; no private path in the document package.
+No new solver run, training, pull request, main change, or installation.

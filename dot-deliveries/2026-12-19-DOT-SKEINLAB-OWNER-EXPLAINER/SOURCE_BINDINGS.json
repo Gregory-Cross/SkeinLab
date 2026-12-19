@@ -1,0 +1,473 @@
+{
+  "scope": "public source audit and synthesis only",
+  "sources": [
+    {
+      "reference": "plan",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "PLAN.md",
+      "github_blob": "8c393e84c13871eeb746df4d0966589895590ab3",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "readme",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "README.md",
+      "github_blob": "f052bab17c468e5002cf0e08f064131efc27bc95",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "0025",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/RESULTS.md",
+      "github_blob": "d65e2da685032b53a04327f71dac0cce887525c9",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T04:46:20Z"
+    },
+    {
+      "reference": "0033",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "e9b2c88c583195f3ed526226c0f27a002175d35a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-ROUND-2/REPORT.md",
+      "github_blob": "30ac7495848c2703efd27c46753652ac4fd3ad1d",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T11:10:50Z"
+    },
+    {
+      "reference": "mainbexact",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+      "path": "handoffs/TRACKB-EXACT.md",
+      "github_blob": "345c2092c6a9ec8e612acf2bd86a61b98bcfa13b",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "0052",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "4a9753f7517fa2d93dedb6a5081a377482b04b87",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-STATUS-MAP/REPORT.md",
+      "github_blob": "b4e338b5d8d2342a16d33564affd63f6380a9f67",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T20:17:32Z"
+    },
+    {
+      "reference": "0012",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/RESULTS.md",
+      "github_blob": "8b93078aee1d94dee364a9011c796a11ffd68ba8",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T00:34:51Z"
+    },
+    {
+      "reference": "025fits",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/FITS.md",
+      "github_blob": "b055e2643687444da747cf266097045d203f113e",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "027audit",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ATTRIBUTION/AUDIT-RESULTS.md",
+      "github_blob": "6f778448468c40f33cafd95c478887925b604e52",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "0030t0",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T0/REPORT.md",
+      "github_blob": "23f72e99d584caff9ea480fd279b72b60a9e643f",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T09:58:41Z"
+    },
+    {
+      "reference": "0013",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "2f37d08607f0de8b8e63d7d0fac475b9612f90db",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDER-EXCHANGE/RESULTS.md",
+      "github_blob": "6b94f4eb5f0e3e8c3059a15d9aaa31594f9a84be",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T00:47:54Z"
+    },
+    {
+      "reference": "0014",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "66223387298d504ea0df7b81ce2cdef71bff4574",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ONE-OBLIGATION/RESULTS.md",
+      "github_blob": "8191e1f92000e1f57274210f34baed361801f351",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T00:58:10Z"
+    },
+    {
+      "reference": "0015",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "9236d8b17534bcbb810bdffba5dd49527524e400",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FORCED-EDGE-BOUNDS/RESULTS.md",
+      "github_blob": "eb9e54c6393d134116cd11b4521fa2433ef3a31a",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T01:14:13Z"
+    },
+    {
+      "reference": "0016",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "3306a723d4619aa48ca616c7c32fb9c6f6fe52ee",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PIPELINE/RESULTS.md",
+      "github_blob": "53b42ebe7ab67efa2874a4817d5416fcf9ed0b47",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T01:26:53Z"
+    },
+    {
+      "reference": "0017",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "a88d838cd9e69fdbfe338c7da337d08dd87a3d1b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/RESULTS.md",
+      "github_blob": "b65c09fc1adcb0478f83f86b4aac5b5018d5d096",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T01:44:03Z"
+    },
+    {
+      "reference": "0020",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "e79d6077b547524aece676ca3bfebef9ab6116ef",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OBSTRUCTIONS/RESULTS.md",
+      "github_blob": "4982c2a07b5217246e42d4da21233941e94f2d90",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T02:50:48Z"
+    },
+    {
+      "reference": "0018",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "6146a20060eaf7062fdb69d0acd975b55779202f",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/RESULTS.md",
+      "github_blob": "5877e29a8a32d8bf7df70c563b4dcc56584c23dc",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T02:16:56Z"
+    },
+    {
+      "reference": "0019",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/RESULTS.md",
+      "github_blob": "766374f84d99a076c30c6d8f60e76da43130b541",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T03:22:34Z"
+    },
+    {
+      "reference": "0021",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "82457890015df80034237feacc2a69232a0d276c",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/RESULTS.md",
+      "github_blob": "51c60b0e8ea0b8eed1924e53de739049d27357c2",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T03:41:31Z"
+    },
+    {
+      "reference": "025stats",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/STATS.md",
+      "github_blob": "83ce9d64f4639f2825cc05ff453f2b3f4c2732c4",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    },
+    {
+      "reference": "0027",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "4efe3a35dffbffd2cb762767569d917d78a12adb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ATTRIBUTION/RESULTS.md",
+      "github_blob": "93d1615b91fc2152e444a5dfc47c57235f47d6e9",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T06:16:25Z"
+    },
+    {
+      "reference": "0022",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "13b0146e8b1e43e04745c6750f87595b0eabd60d",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-BOUNDARY-STATES/RESULTS.md",
+      "github_blob": "36285fb1de165e2a4b75c3f555691817ec5d52a3",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T03:42:26Z"
+    },
+    {
+      "reference": "0023",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "0a6bffb0f049b511fc55241db40e98735b1620c8",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-BOUNDARY-WIDTH/RESULTS.md",
+      "github_blob": "c7d627d3f82abed26d68403e4bc8053710612b2f",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T04:25:04Z"
+    },
+    {
+      "reference": "0026",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "352ca1d92b61448e8af8341456c1026c091771a9",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FEASIBILITY-DECOMPOSITION/RESULTS.md",
+      "github_blob": "ec54a28392d9b846f7c94710c0f4e38d12d464c5",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T05:19:03Z"
+    },
+    {
+      "reference": "0031",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/REPORT.md",
+      "github_blob": "28ad5c1d3f5e8524a84a9dd936141d647d8ed9f5",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T10:42:34Z"
+    },
+    {
+      "reference": "0044",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "d177d692a40abe440e7912bbd05b6a9415e0b63a",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DEFICIENCY-BY-CUT/REPORT.md",
+      "github_blob": "ff28fb37aa8fa53d9a5def7e4f692a301b926d26",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:43:00Z"
+    },
+    {
+      "reference": "0056",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "cca0b595fc295e5f64aa33dda3af5e9bb7c8e8b4",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SELECTOR-GEOMETRY/REPORT.md",
+      "github_blob": "0b7cfd302ca00cf41584e216aec06a7f8426761b",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:30:19Z"
+    },
+    {
+      "reference": "0062",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "185c3e6d459ddd9f126a1cb260a4cd517d8a273e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SELECTOR-SUPPORT/REPORT.md",
+      "github_blob": "b51ce07c610b7cdc4e575fd001e98840f4abe1a1",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:52:45Z"
+    },
+    {
+      "reference": "0057",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "47adad6c9ee574f5b57b7f9c75df8cd4b281caa7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETABLE-SEED/REPORT.md",
+      "github_blob": "091a5e30d608ea3d129eb09e9e28928d68420413",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:31:53Z"
+    },
+    {
+      "reference": "0059",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/REPORT.md",
+      "github_blob": "9c8c0e1393e81cba0208732506f00be37de7b471",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:42:57Z"
+    },
+    {
+      "reference": "0065",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/REPORT.md",
+      "github_blob": "9b80be06a61fe0c3b4c3d4ccb3b737b1e2773081",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:51:17Z"
+    },
+    {
+      "reference": "0067",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "255e286e0e89fb989dcc149fa934b4cfab1f0ea0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDTH-12-ISOLATE/REPORT.md",
+      "github_blob": "5c5e8aff88264abc5fe36ff8f775727fe269461a",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T22:03:30Z"
+    },
+    {
+      "reference": "0030t3",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-B2-T3/RESULTS.md",
+      "github_blob": "ccf6d01b41a55ad306070307e7220bee428399a3",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T09:58:41Z"
+    },
+    {
+      "reference": "0036",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-POTENTIAL-GATE/REPORT.md",
+      "github_blob": "b8cad885325bbf29a5af9348fc056f9736329cc2",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T12:22:16Z"
+    },
+    {
+      "reference": "0041",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-RULES/REPORT.md",
+      "github_blob": "71cf9b828fed10ab4e05137abd4ae803def0669a",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:09:01Z"
+    },
+    {
+      "reference": "0045",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-N10-GATE/REPORT.md",
+      "github_blob": "b9d5d44d190fe485842ac9539387eb8819f88abe",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:43:02Z"
+    },
+    {
+      "reference": "0054",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/REPORT.md",
+      "github_blob": "8577e3dd61c2a7ed046afc04131562d864ad8451",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:31:52Z"
+    },
+    {
+      "reference": "0060",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/REPORT.md",
+      "github_blob": "d6b273fa1c24bfc3656cd70c4f7be245ee100e42",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:42:57Z"
+    },
+    {
+      "reference": "0035",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "c831e9cfad31bf0313c1021ad55085efbece349d",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-VS-DUAL/REPORT.md",
+      "github_blob": "1f7f8a269456e8dfcadcfce4119776b5c074a56f",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T11:58:06Z"
+    },
+    {
+      "reference": "0038",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "4860e4d650c31fb4b6d933124545caed54433b4e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/REPORT.md",
+      "github_blob": "9df3fcf900f68fd7f8553ac47b629797774cba93",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T13:24:21Z"
+    },
+    {
+      "reference": "0046",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/REPORT.md",
+      "github_blob": "083c3fe25338dea4ad318b3a913ba0f66f6f4b15",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:44:39Z"
+    },
+    {
+      "reference": "0055",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "2f703ab4d59058e8d0e100491c858c95982671d4",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SIX-CITY-DELETION/REPORT.md",
+      "github_blob": "430b1032426ed4e7bbb6931f7385b4572a5de33f",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:32:14Z"
+    },
+    {
+      "reference": "0061",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "bfd18091b26d57e1a97db094f7a86118471a7dfc",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SEVEN-CITY-NOTE/REPORT.md",
+      "github_blob": "5eabdd4abde126d311edddfda045c11ebe77b0f7",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:41:22Z"
+    },
+    {
+      "reference": "0042",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "9a94e80baef4459b6e5e6d211ed6f903c6f6f3e4",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-LOCALITY-CHECK/REPORT.md",
+      "github_blob": "55da9f5a71e5682f9d7af7c300f0d6e34afaacaf",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:40:17Z"
+    },
+    {
+      "reference": "0047",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "a30300099eaa6fc35085ea7b18cef2536757e315",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-ADJACENT-SHARE-TWO/REPORT.md",
+      "github_blob": "69f750bb28475c99e7154e147486f58bd018d5d4",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:48:58Z"
+    },
+    {
+      "reference": "0053",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "bda8fe60b4ba6a4bfe5c86d8e71b5df383c614df",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXACT-NEIGHBOURHOOD-NOTE/NOTE.md",
+      "github_blob": "c1886f4391fa2c20c315d46fc37a22a4105ccf1b",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T20:16:52Z"
+    },
+    {
+      "reference": "0043",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REPORT.md",
+      "github_blob": "3f357bf9a48088682ca5448914186db7427af0ac",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T19:43:04Z"
+    },
+    {
+      "reference": "0058",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/REPORT.md",
+      "github_blob": "94ffc90cdb56d98483b1e0ac9fa945a065944590",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:36:06Z"
+    },
+    {
+      "reference": "0063",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "5e8e684d18fb1e380fabf1f2355781d2cff33fa9",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-LAST-NO-ARC/REPORT.md",
+      "github_blob": "809c3b78166e8dd71c42443865d4b31030bd6dea",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:50:04Z"
+    },
+    {
+      "reference": "0066",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "daa1132e51cd559bac4209e43c40f68ebd4edc26",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-PANEL/REPORT.md",
+      "github_blob": "9d1b1bde197bc590c74a73587730dbb01af7de45",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T22:00:12Z"
+    },
+    {
+      "reference": "0064",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REPORT.md",
+      "github_blob": "5fe3f39f6e3b1c0dfbef89ac79ac61b71cb2875b",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": "2026-12-19T21:51:57Z"
+    },
+    {
+      "reference": "012lemma",
+      "repository": "Gregory-Cross/SkeinLab",
+      "commit": "903d8d04b73c7e9a61c64da509f82ec823c08730",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-EXCHANGE-CHECK/LEMMA.md",
+      "github_blob": "5e634118c5e49a27e4ce888760158c512157d034",
+      "accessed_utc": "2026-12-19",
+      "delivery_commit_clock": null
+    }
+  ]
+}
