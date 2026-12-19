@@ -1,0 +1,12 @@
+skeinlab/exchange.py f464e7cd1c7ea635a31479ce5d759a7b8e68e49fc42c0eb29769e4c08175cd53
+skeinlab/exchange_check.py 4ca4080907a123a00f1f5feae8ca94390579edaca67a9e986eac464669b7a753
+tests/test_exchange.py 943d5df28adeeaa3dbc84fe9c062e2e8e4d66963afc85aee63badc32f0ecaf57
+['skeinlab/__init__.py', 'skeinlab/exchange_check.py']
+('cbf0919c56652c823c18c6c7b1cdfde29eba4c3e8325a2184172bb2ea1e6d915', ['base:skeinlab.exchange_check.ExchangeRefused:0', 'outside:builtins.ValueError', 'outside:fractions.Fraction', 'skeinlab.exchange_check.ExchangeRefused', 'skeinlab.exchange_check.check_exclusion'])
+('7ed9d282871193522687607bf5e0fa1df8dd820adf9b6795d4ac34b9b487ffb7', ['skeinlab.exchange.propose_exclusion', 'skeinlab.exchange.propose_partners'])
+3.14.8 (tags/v3.14.8:8e6e75d, Sep 30 2026, 18:19:33) [MSC v.1944 64 bit (AMD64)]
+......s............................................
+----------------------------------------------------------------------
+Ran 51 tests in 8.691s
+
+OK (skipped=1)

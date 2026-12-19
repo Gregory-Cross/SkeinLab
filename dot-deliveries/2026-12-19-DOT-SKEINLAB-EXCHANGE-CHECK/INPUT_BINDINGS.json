@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "card": "0012",
+  "pc": "acer1; SHA-256 checked before reading",
+  "records": [
+    {
+      "input": "Card 0011 local output manifest",
+      "sha256": "ed1d9deed1663e003e3ac167d430eb0f69ade46e8f017b70d78768e9229c948c",
+      "verified_bundle_members": 12
+    },
+    {
+      "input": "owner-record-2026-12-19-two-tiers-dot-rerun-decisions-2-3.json",
+      "sha256": "fdd554bec47d4a79f5c4b11733250f8f7832db2d45d60a6c3f3523b482b15d47"
+    },
+    {
+      "input": "owner-record-2026-12-18-dot-track-b-five-leans.json",
+      "sha256": "268a6605cda9e43420fc2ee1e1529985b52dba02d4b0318347926b039a3ca190"
+    },
+    {
+      "input": "SkeinRev KR-Q R1 review output manifest",
+      "sha256": "cc9049a90d38ac1553d0f5771bf19487fdb632ed244bcdb7f6e2bd9a91ac1617",
+      "verified_bundle_members": 23
+    },
+    {
+      "input": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "scope": "Local owner-record text and unrelated review material not published. EXPECTED-26.json is the public B1 identifiers, witness cities and numeric minima from the bound Card 0011 AUDIT-RESULTS.json.",
+  "repository": {
+    "commit": "986fabba382541a142f3b2c0cd36958b99de8cd7",
+    "tree": "5a6f671ff6bf7188b963adf4be1bf474172584ab",
+    "data_sha256": {
+      "results/b1/census.json.gz": "f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f",
+      "results/b1/certificates.json.gz": "09e9caeb5b31d924cb02fa1764ed2ad3a9fc95a4de1ea3976f2ae6b69e066d00",
+      "results/b1/gaps.json.gz": "cfd9defbf8347bc25c7e52076eb0f879b75bfe5fae017013f31693a26660190c",
+      "results/claims/B1.jsonl": "bad761d3180eabc4175492921f4235587721a1f8e0eea1f49153e251f9b5d507"
+    }
+  },
+  "freeze": {
+    "commit": "08520ca51dfa28a26695345903673829a6023c93",
+    "tree": "0497f39f2b1b6c55df24210b7abd1d93ae49717c"
+  }
+}

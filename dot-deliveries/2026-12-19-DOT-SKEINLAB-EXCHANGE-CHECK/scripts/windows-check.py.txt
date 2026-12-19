@@ -1,0 +1,32 @@
+from pathlib import Path
+import hashlib, io, os, subprocess, sys, tarfile, tempfile, unittest
+root=Path(r"C:\LoomBuild\dot\0012")
+dest=root/"scratch"
+dest.mkdir()
+pin="986fabba382541a142f3b2c0cd36958b99de8cd7"
+raw=subprocess.check_output(["git","-C",r"C:\SkeinLab","archive",pin,"skeinlab","tests","run_all.py"])
+with tarfile.open(fileobj=io.BytesIO(raw)) as tf:
+    for member in tf.getmembers():
+        p=Path(member.name)
+        assert (p.parts[0] in ("tests","skeinlab","run_all.py") and not p.is_absolute() and ".." not in p.parts and (member.isfile() or member.isdir()))
+    tf.extractall(dest,filter="data")
+for name in ("skeinlab/exchange.py","skeinlab/exchange_check.py","tests/test_exchange.py"):
+    src=(root/Path(name+".txt").name).read_bytes()
+    with (dest/name).open("xb") as f: f.write(src)
+    print(name,hashlib.sha256(src).hexdigest(),flush=True)
+sys.path[:0]=[str(dest),str(dest/"tests")]
+os.chdir(dest)
+tempfile.tempdir=str(root/"temp")
+Path(tempfile.tempdir).mkdir()
+from skeinlab.exchange_check import check_exclusion
+from skeinlab.stagekit import source_digest
+from skeinlab.util import module_closure
+assert "skeinlab.exchange" not in sys.modules
+print(module_closure(str(dest),["skeinlab/exchange_check.py"]),flush=True)
+print(source_digest([check_exclusion]),flush=True)
+from skeinlab.exchange import propose_exclusion
+print(source_digest([propose_exclusion]),flush=True)
+print(sys.version,flush=True)
+suite=unittest.defaultTestLoader.loadTestsFromNames(("test_exchange","test_float_guard","test_s1.ImportClosure","test_s1.SourceFollowerRefusals","test_s1r2.ModuleWalk","test_s1r2.SourceWalk","test_s1r3.SourceWalk","test_s1r5.ModuleWalker"))
+r=unittest.TextTestRunner(verbosity=1).run(suite)
+raise SystemExit(0 if r.wasSuccessful() else 1)

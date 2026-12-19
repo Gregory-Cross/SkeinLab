@@ -1,0 +1,3 @@
+['skeinlab/__init__.py', 'skeinlab/exchange_check.py']
+check: ('cbf0919c56652c823c18c6c7b1cdfde29eba4c3e8325a2184172bb2ea1e6d915', ['base:skeinlab.exchange_check.ExchangeRefused:0', 'outside:builtins.ValueError', 'outside:fractions.Fraction', 'skeinlab.exchange_check.ExchangeRefused', 'skeinlab.exchange_check.check_exclusion'])
+proposer: ('7ed9d282871193522687607bf5e0fa1df8dd820adf9b6795d4ac34b9b487ffb7', ['skeinlab.exchange.propose_exclusion', 'skeinlab.exchange.propose_partners'])

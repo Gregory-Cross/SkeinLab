@@ -1,0 +1,6 @@
+Verified remote freeze: 08520ca51dfa28a26695345903673829a6023c93
+freeze_at=2026-12-18T18:32:18-06:00 freeze_tree=0497f39f2b1b6c55df24210b7abd1d93ae49717c
+Comparison started: 2026-12-18T18:32:59-06:00
+Python 3.13.5
+Command: python3.13 -B ../delivery/scripts/compare.py.txt ../repo ../delivery/EXPECTED-26.json
+Comparison ended: 2026-12-18T18:33:02-06:00

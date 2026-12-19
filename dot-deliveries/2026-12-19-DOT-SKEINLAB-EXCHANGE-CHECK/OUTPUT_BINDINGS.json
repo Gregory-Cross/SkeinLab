@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "card": "0012",
+  "sealed": "2026-12-18T18:34:34.362832-06:00",
+  "files": [
+    {
+      "path": "EXPECTED-26.json",
+      "bytes": 3957,
+      "sha256": "84099c435ea408e92f93323a96f0a22942fe636a39b0317fd6b89e9b3c230337"
+    },
+    {
+      "path": "FREEZE.md",
+      "bytes": 3235,
+      "sha256": "7ccd2a27d7f12f6b091429dbcfac3b68098ac51a1ee488dc5e8880d54479c013"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 3045,
+      "sha256": "df737337a1037e56ee6398eb01779ed85e975f66d347301d6e06d1a4c75a90a4"
+    },
+    {
+      "path": "INPUT_BINDINGS.json",
+      "bytes": 1869,
+      "sha256": "5d81375c2736e0d04a901aefed7bc38ae48c80fb04c7e772276e0fbfc0482623"
+    },
+    {
+      "path": "LEMMA.md",
+      "bytes": 4079,
+      "sha256": "364684f05a36c6654486e25a7249fec755872456598ad2acf3735134538ac024"
+    },
+    {
+      "path": "RESULTS.md",
+      "bytes": 5454,
+      "sha256": "be6f1224f67e04ed929fba1412bb2deb6a11410927ae677f9e1ae24c11d82b78"
+    },
+    {
+      "path": "logs/comparison-run.txt",
+      "bytes": 353,
+      "sha256": "b8738c56d461f65fc7763712d58e2ef26ae8f04d22f9bc379ae884161979b759"
+    },
+    {
+      "path": "logs/comparison.json",
+      "bytes": 9392,
+      "sha256": "b6b114f0dea28de764a471fa270e21d6b9e1fced4bade7c05b1721ee06b62809"
+    },
+    {
+      "path": "logs/guard-command.txt",
+      "bytes": 1990,
+      "sha256": "e5e0b1e5fbd20087d6d5bda1a289321e0d5418c72e6e2628330432cda089e9d1"
+    },
+    {
+      "path": "logs/guards-and-tests.txt",
+      "bytes": 162,
+      "sha256": "55a54110b1ef097950318b539e8b42e26e13abcba6ac9f80a5f9f9ce6511285d"
+    },
+    {
+      "path": "logs/mutations.txt",
+      "bytes": 664,
+      "sha256": "41d59f4ce189639306c28124e6c17e39852c9f9ba5f27f20255a495b839cd981"
+    },
+    {
+      "path": "logs/source-binding.txt",
+      "bytes": 488,
+      "sha256": "f56d3ce26fa36b87466a37ca5f259b584cc405c5126d5bc929ff2d69283b5af8"
+    },
+    {
+      "path": "logs/windows-guards.txt",
+      "bytes": 980,
+      "sha256": "ba22d6786b436f1fefc7b0a258ed1b01e10fae5a5aa921f8cd598b42ede00ec4"
+    },
+    {
+      "path": "postimage/skeinlab/exchange.py.txt",
+      "bytes": 983,
+      "sha256": "f464e7cd1c7ea635a31479ce5d759a7b8e68e49fc42c0eb29769e4c08175cd53"
+    },
+    {
+      "path": "postimage/skeinlab/exchange_check.py.txt",
+      "bytes": 2053,
+      "sha256": "4ca4080907a123a00f1f5feae8ca94390579edaca67a9e986eac464669b7a753"
+    },
+    {
+      "path": "postimage/tests/test_exchange.py.txt",
+      "bytes": 4793,
+      "sha256": "943d5df28adeeaa3dbc84fe9c062e2e8e4d66963afc85aee63badc32f0ecaf57"
+    },
+    {
+      "path": "scripts/compare.py.txt",
+      "bytes": 10400,
+      "sha256": "45a412481a6ae594e51677e46307a7bd54296611f77bf7f48f21e7ac68b412b4"
+    },
+    {
+      "path": "scripts/mutate.py.txt",
+      "bytes": 1730,
+      "sha256": "20d21a510e7d9c646c51a482b0473394982b0271f56c9715b23647c763ea1840"
+    },
+    {
+      "path": "scripts/windows-check.py.txt",
+      "bytes": 1772,
+      "sha256": "8ea352cc49e778bf26b1e9a1ae3bccf0ba8830835240e5af6cf8e319e0ecf5e3"
+    }
+  ]
+}
