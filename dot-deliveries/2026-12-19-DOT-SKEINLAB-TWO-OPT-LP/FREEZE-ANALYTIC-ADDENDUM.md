@@ -1,0 +1,3 @@
+# Analytic witness addendum
+
+SOURCE: The original freeze remains unchanged. The n=30 proof was independently checked. Subsequent hand derivation shrank the witness via the triangular prism; no numerical search was used for that derivation. Independently check the fixed eight-vertex metric witness only, not a search: exact distances, 127 nonduplicated subtour shores, all 2,520 tours, all 720 tours containing the target, and strict 2-opt improvement dropping it. Also independently enumerate the 24 directed paths with opposite prism endpoints fixed in the cheap base. No smaller instance claim. The later replay used a superset of the prospectively chosen 0035 X2 sample; separate the six prespecified rows from supplementary rows. No budget is being changed after results.
