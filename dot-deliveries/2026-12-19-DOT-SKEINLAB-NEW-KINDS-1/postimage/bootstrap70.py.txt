@@ -1,0 +1,46 @@
+"""Read only pinned public dev sources, into a new legacy replay directory."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+BASE="https://github.com/Gregory-Cross/SkeinLab"
+p=argparse.ArgumentParser()
+p.add_argument("source_bindings",type=Path)
+p.add_argument("new_directory",type=Path)
+a=p.parse_args()
+r=a.new_directory.resolve()
+r.mkdir(parents=True,exist_ok=False)
+o=json.loads(a.source_bindings.read_text())
+if o["repository"] != BASE:
+    raise ValueError("only the pinned public source repository is admitted")
+B=o["legacy_bundle"]
+if set(B) != {"SCHEMA.json","run25.py","whole25.py","study/generate25.py","study/labels25.py",
+    *("lib/"+f+".py" for f in "bounds18 bounds18_check concorde fits17 geom18 graph18 struct18 gen19 label19 fit19 vocab20 feature21".split())}:
+    raise ValueError("dependency binding changed")
+obj=r/"objects"
+obj.mkdir()
+def git(*x, read=False):
+    if read:
+        return subprocess.check_output(["git","-C",str(obj),*x])
+    subprocess.run(["git","-C",str(obj),*x],check=True)
+git("init","-q")
+pins=sorted({v["commit"] for v in B.values()})
+if not all(len(c)==40 and all(i in "0123456789abcdef" for i in c) for c in pins):
+    raise ValueError("public commit not pinned")
+git("fetch","-q","--depth=1","--filter=blob:none",BASE,*pins)
+for name,b in B.items():
+    path=b["path"]
+    if not path.startswith("dot-deliveries/") or any(q in path.casefold() for q in ("private","heldout","held-out","withheld","..")):
+        raise ValueError("inadmissible extra source")
+    v=git("show",b["commit"]+":"+path,read=True)
+    h=hashlib.sha256(v).hexdigest()
+    if h!=b["sha256"] or len(v)!=b["bytes"]:
+        raise ValueError("public bytes changed: "+name)
+    dest=r/name
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    dest.write_bytes(v)
+(r/"CODE-LOCK.json").write_text(json.dumps({"commit":B["run25.py"]["commit"],
+    "files":{f:v["sha256"] for f,v in B.items()}},indent=2)+"\n")
+print("only the seventeen pinned development source files were materialized")

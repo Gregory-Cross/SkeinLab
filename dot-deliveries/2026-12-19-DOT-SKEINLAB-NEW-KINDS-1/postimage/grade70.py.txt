@@ -1,0 +1,397 @@
+"""Join an immutable development slab to the exact 0025 rows; fixed ridge/AP."""
+import argparse
+from collections import Counter, defaultdict
+import csv
+import gzip
+from hashlib import sha256
+import json
+from itertools import permutations
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+from scipy.linalg import solve
+
+import kinds70 as k70
+
+EXPECTED_OLD = {"X.npy":"41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+                "targets.npy":"eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"}
+BATCH = 2048
+RIDGE = .01
+BAR = .10
+SALT = 25001
+NBOOT = 2000
+
+
+def sha(path):
+    h = sha256()
+    with Path(path).open("rb") as f:
+        for s in iter(lambda: f.read(1 << 20), b""):
+            h.update(s)
+    return h.hexdigest()
+
+
+def save(p, obj):
+    with p.open("w") as f:
+        json.dump(obj, f, indent=2, sort_keys=True, allow_nan=False)
+        f.write("\n")
+
+
+def hsplit(row):
+    key = "\x1f".join(map(str, ("split25", SALT, row["id"]))).encode()
+    return sha256(key).digest()[:16]
+
+
+def folds(groups):
+    bins = defaultdict(list)
+    for j, r in enumerate(groups):
+        if r["n"] <= 14:
+            bins[r["family"],r["n"]].append(j)
+    test = set()
+    for ids in bins.values():
+        ordered = sorted(ids, key=lambda j:(hsplit(groups[j]),j))
+        test.update(ordered[:len(ordered)//5])
+    return ["stretch" if r["n"] > 14 else "compare" if j in test else "train"
+            for j, r in enumerate(groups)]
+
+
+def oracle_bare(C):
+    n = len(C)
+    edges = [(i,j) for i in range(n) for j in range(i+1,n)]
+    eidx = {e:j for j,e in enumerate(edges)}
+    tally = [0]*len(edges)
+    best = None
+    count = 0
+    for O in permutations(range(1,n)):
+        if O[0] > O[-1]:
+            continue
+        Q = (0,) + O + (0,)
+        w = sum(C[i][j] for i,j in zip(Q, Q[1:]))
+        if best is None or w < best:
+            best, count = w, 0
+            tally = [0]*len(edges)
+        if w == best:
+            count += 1
+            for i,j in zip(Q, Q[1:]):
+                tally[eidx[min(i,j),max(i,j)]] += 1
+    return best, [2 if a == count else 1 if a else 0 for a in tally]
+
+
+def join(inputs, new, old, out):
+    M = json.loads((inputs/"ROWS.json").read_text())
+    fam_groups = M["groups"]
+    O = json.loads((old/"index.json").read_text())
+    assert len(fam_groups) == len(O["groups"]) == 6360 and M["rows"] == O["rows"] == 375180
+    for r, s in zip(fam_groups, O["groups"], strict=True):
+        if any(s[a] != b for a,b in r.items()):
+            raise ValueError("historical feature row key differs")
+    keys = O["names"]
+    if len(keys) != 1000 or len(set(keys)) != 1000:
+        raise ValueError("legacy catalogue arity changed")
+    timing = []
+    with gzip.open(new/"TIMES.jsonl.gz", "rt") as t:
+        for row, r in zip(t, fam_groups, strict=True):
+            a = json.loads(row)
+            if (a["id"], a["n"]) != (r["id"],r["n"]):
+                raise ValueError("new feature block not bound to old")
+            timing.append(a)
+    Z = np.load(new/"NEW.npy", allow_pickle=False, mmap_mode="r")
+    X = np.load(old/"X.npy", allow_pickle=False, mmap_mode="r")
+    Y = np.load(old/"targets.npy", allow_pickle=False, mmap_mode="r")
+    if (Z.shape != (375180,len(k70.NAMES)) or X.shape != (375180,1000)
+            or Y.shape != (375180,3) or X.dtype != np.float32 or Z.dtype != np.float32
+            or Y.dtype != np.int8):
+        raise ValueError("array format drift")
+    if json.loads((new/"ADMISSION.json").read_text())["input_sha256"] != sha(inputs/"DEV-COSTS.jsonl.gz"):
+        raise ValueError("cost-only tape changed")
+    assignment = folds(fam_groups)
+    mask = np.empty((len(Y), 2), dtype=np.uint8)
+    sums = Counter()
+    checked = set()
+    with gzip.open(inputs/"DEV-COSTS.jsonl.gz", "rt") as f:
+        for row, fold, cost in zip(fam_groups, assignment, f, strict=True):
+            C = json.loads(cost)["matrix"]
+            Cr = np.asarray(C, dtype="<i8")
+            ID = sha256(bytes([Cr.ndim])+len(Cr).to_bytes(4,"little")+Cr.tobytes()).hexdigest()
+            if ID != row["id"]:
+                raise ValueError("cost matrix changed")
+            with gzip.open(old/"receipts"/(row["id"]+".json.gz"), "rt") as ff:
+                q = json.load(ff)
+            b,e = row["start"], row["end"]
+            y = np.asarray(q["label"]["labels"], dtype=np.int8)
+            close = np.asarray(q["cheap"], dtype=bool)
+            assert q["id"] == ID and len(y) == len(close) == e-b
+            assert np.isin(y, (0,1,2)).all() and not np.any(close & (y != 0))
+            zz = np.column_stack((np.where(close,-1,y==0),~close,
+                                 np.where(close | (y==0),-1,y==1))).astype(np.int8)
+            if not np.array_equal(zz, Y[b:e]):
+                raise ValueError("checked truth or cheap-open mask disagrees")
+            mask[b:e,0] = y
+            mask[b:e,1] = close
+            if row["n"] == 8 and row["family"] not in checked:
+                best, lab = oracle_bare(C)
+                assert best == q["label"]["opt"] and lab == y.tolist()
+                checked.add(row["family"])
+            for tag, value in (("cases", 1),("edges", e-b),("cheap_closed", int(close.sum())),
+                ("hard_E", int((~close & (y==0)).sum())),("protected", int((y>0).sum())),
+                ("required",int((y==2).sum())),("optional",int((y==1).sum())),
+                ("excluded",int((y==0).sum()))):
+                sums[(fold,tag)] += value
+    timing_statuses = Counter(a["status"] for a in timing)
+    for j, r in enumerate(fam_groups):
+        b,e = r["start"],r["end"]
+        p = Z[b:e,:11]
+        rest = Z[b:e,11:]
+        if not np.isfinite(rest).all() or (timing[j]["status"]=="ok" and not np.isfinite(p).all())                 or (timing[j]["status"]!="ok" and not np.isnan(p).all()):
+            raise ValueError("LP missing-value tags do not match features")
+    np.save(out/"TRUTH.npy", mask, allow_pickle=False)
+    save(out/"FOLDS.json", {"salt":SALT, "folds":assignment})
+    save(out/"JOIN.json", {"old_array_digests":{n:{"observed":sha(old/n),"historical":h}
+                for n,h in EXPECTED_OLD.items()},
+        "legacy_index_sha":sha(old/"index.json"), "new_array_sha":sha(new/"NEW.npy"),
+        "cost_only_sha":sha(inputs/"DEV-COSTS.jsonl.gz"), "row_manifest_sha":sha(inputs/"ROWS.json"),
+        "exact_oracle_n8_controls":sorted(checked),"rows":len(Y),
+        "counts":{f:{tag:sums[f,tag] for ff,tag in sums if ff==f}
+                  for f in ("train","compare","stretch")},
+        "new_polyhedral_statuses":dict(timing_statuses)})
+    keys_t = list(timing[0]["time_ns"]) + ["total"]
+    cols = {f:[a["total_ns"] if f=="total" else a["time_ns"][f] for a in timing] for f in keys_t}
+    with (out/"FEATURE-COSTS.csv").open("w",newline="") as ff:
+        wr=csv.writer(ff)
+        wr.writerow(["size","family","graphs","median_ms","p95_ms","sum_seconds"])
+        for n in (0,8,10,12,14,16,18):
+            ids = [j for j,r in enumerate(fam_groups) if n==0 or n==r["n"]]
+            for f, ts in cols.items():
+                v=np.asarray([ts[j] for j in ids])
+                wr.writerow([n or "all",f,len(v),f"{np.median(v)/1e6:.8f}",f"{np.quantile(v,.95)/1e6:.8f}",f"{v.sum()/1e9:.8f}"])
+    return fam_groups, assignment, keys, X, Z, Y[:,0]
+
+
+def ap(y, z):
+    o = np.argsort(-z, kind="stable")
+    y = y[o]
+    s = z[o]
+    boundaries = np.r_[np.flatnonzero(s[1:] != s[:-1]), len(s)-1]
+    tp = np.cumsum(y)[boundaries]
+    gained = np.diff(np.r_[0,tp])
+    return float(((tp/(boundaries+1))*gained).sum()/y.sum())
+
+
+def test_ap():
+    from sklearn.metrics import average_precision_score
+    cases = [([1,0,1,0],[2,2,1,0]),([1,1,0,0],[5,4,4,1]),
+             ([1,0,0,1],[0,0,0,0]),([1,0,1,0],[1,2,3,4])]
+    for y,z in cases:
+        assert abs(ap(np.asarray(y),np.asarray(z)) - average_precision_score(y,z)) < 3e-16
+
+
+def training(groups, fd, X, Z, Y, out):
+    arrays, weights, target = [], [], []
+    validation = []
+    no_class = defaultdict(Counter)
+    for i,(g,f) in enumerate(zip(groups,fd,strict=True)):
+        if f == "stretch":
+            continue
+        l,r = g["start"],g["end"]
+        y = Y[l:r]
+        b = np.flatnonzero(y >= 0)
+        if len(b) == 0:
+            no_class[f]["empty"] += 1
+        elif not np.any(y[b]==0):
+            no_class[f]["only_positive"] += 1
+        elif not np.any(y[b]==1):
+            no_class[f]["only_negative"] += 1
+        elif f == "train":
+            arrays.append(b+l)
+            target.append(y[b].astype(float))
+            weights.append(np.full(len(b),1/len(b)))
+        else:
+            validation.append((i,b+l,np.asarray(y[b],dtype=np.int8)))
+    ii=np.concatenate(arrays)
+    yy=np.concatenate(target)
+    ww=np.concatenate(weights)/len(arrays)
+    p = X.shape[1]+Z.shape[1]
+    A = np.lib.format.open_memmap(out/"working-train.npy", mode="w+", dtype=np.float32,
+                                  shape=(p,len(ii)))
+    for b in range(0,len(ii),BATCH):
+        c=slice(b,b+BATCH)
+        A[:X.shape[1],c]=X[ii[c]].T
+        A[X.shape[1]:,c]=Z[ii[c]].T
+    A.flush()
+    return A, yy, ww, validation, no_class, len(arrays)
+
+
+def coefficients(A, w, y, names):
+    P,N = A.shape
+    loc, sd = np.zeros(P), np.zeros(P)
+    constant, aliases = [], {}
+    reps = {}
+    for q,z in enumerate(A):
+        finite = np.isfinite(z)
+        if not finite.any():
+            constant.append(q)
+            continue
+        t = z[finite].astype(float)
+        wf = w[finite]
+        loc[q]=np.dot(wf,t)/wf.sum()
+        sd[q]=np.sqrt(np.dot(wf,(t-loc[q])**2))
+        if sd[q] <= 1e-12 or t.min() == t.max():
+            constant.append(q)
+            continue
+        u = np.array(z, dtype="<f4")
+        u[np.isnan(u)] = np.float32(np.nan)
+        u[u==0] = 0
+        key=sha256(u.tobytes()).digest()
+        if key in reps:
+            v=reps[key]
+            if not np.array_equal(z,A[v],equal_nan=True):raise ValueError("alias digest disagreement")
+            aliases[q]=v
+        else:
+            reps[key]=q
+    if len(constant) == P:
+        raise ValueError("no train signal")
+    cov = np.zeros((P,P))
+    grad = np.zeros(P)
+    intercept=float(np.dot(w,y))
+    for b in range(0,N,BATCH):
+        u=slice(b,b+BATCH)
+        S = np.array(A[:,u].T,dtype=float,order="C")
+        S = (np.where(np.isfinite(S),S,loc)-loc)/np.where(sd>1e-12,sd,1)
+        V=w[u,None]*S
+        cov += V.T @ S
+        grad += V.T @ (y[u]-intercept)
+    constant=np.asarray(constant,dtype=int)
+    cov[constant,:]=0;cov[:,constant]=0;grad[constant]=0
+    cov=(cov+cov.T)/2
+    # Standardized weighted data have unit variance for nonconstant columns.
+    if np.max(abs(np.diag(cov)[np.diag(cov)>0]-1)) > 5e-8:
+        raise ValueError("variance mismatch")
+    return loc, sd, cov, grad, intercept, set(map(int,constant)), aliases
+
+
+def redundancy(cov, names, O, const, alias):
+    P=len(names)
+    parents=list(range(P))
+    def root(i):
+        while parents[i]!=i:
+            parents[i]=parents[parents[i]]
+            i=parents[i]
+        return i
+    for u,v in np.argwhere(np.triu(np.abs(cov) >= .98,1)):
+        u,v=root(int(u)),root(int(v))
+        if u!=v:
+            parents[max(u,v)]=min(u,v)
+    components=defaultdict(list)
+    for i in range(P):
+        if i not in const:
+            components[root(i)].append(i)
+    near=set()
+    rows=[]
+    for i in range(O,P):
+        a=abs(cov[i,:O])
+        j=int(a.argmax())
+        if i not in const and a[j] >= .98:
+            near.add(i)
+        if i in const:
+            rows.append({"new":names[i], "constant":True, "nearest_old":None})
+        else:
+            rows.append({"new":names[i], "constant":False, "train_alias":names[alias[i]] if i in alias else None,
+                         "nearest_old":names[j], "rho":float(cov[i,j]),
+                         "cluster_has_old":any(x<O for x in components[root(i)])})
+    return near, {"threshold_abs":.98, "nearest":rows, "new_const":sum(i>=O for i in const),
+        "old_const":sum(i<O for i in const), "old_aliases":sum(i<O for i in alias),
+        "new_aliases":sum(i>=O for i in alias),
+        "new_to_old_aliases":sum(i>=O and j<O for i,j in alias.items()),
+        "clusters":[[names[i] for i in x] for x in components.values() if len(x)>1],
+        "distinct_new_only_clusters":sum(all(i>=O for i in x) for x in components.values())}
+
+
+def run(inputs, new, old, out):
+    test_ap()
+    out.mkdir(parents=True,exist_ok=False)
+    T=perf_counter()
+    G, fd, old_names, X, Z, Y=join(inputs,new,old,out)
+    print("verified legacy/new rows and all label receipts",round(perf_counter()-T,3),flush=True)
+    A,y,w,V,noc,nt=training(G,fd,X,Z,Y,out)
+    names=old_names+list(k70.NAMES)
+    M=len(old_names)
+    loc,sd,C,v,intercept,constant,aliases=coefficients(A,w,y,names)
+    near,red=redundancy(C,names,M,constant,aliases)
+    save(out/"CORRELATIONS.json",red)
+    print("train and redundancy built",nt,len(y),len(V),round(perf_counter()-T,3),flush=True)
+    new_cols={f:list(range(M+a,M+b)) for f,(a,b) in k70.SLICES.items()}
+    old_cols=list(range(M))
+    arms={"controls20":[q for q,k in enumerate(old_names) if k.startswith("control__")], "old1000":old_cols}
+    for f in new_cols: arms["+"+f]=old_cols+new_cols[f]
+    for kind in ("poly","trop","alg"):
+        arms["+"+kind]=old_cols+[c for f,z in new_cols.items() if f.startswith(kind+".") for c in z]
+    arms["+all"]=list(range(len(names)))
+    arms["+all-prune98"]=[i for i in range(len(names)) if i not in near]
+    starts=np.r_[0,np.cumsum([len(inds) for _,inds,_ in V])]
+    ids=np.concatenate([inds for _,inds,_ in V])
+    Vy=np.concatenate([t for _,_,t in V])
+    Sz=np.column_stack([X[ids],Z[ids]]).astype(float)
+    Sz=(np.where(np.isfinite(Sz),Sz,loc)-loc)/np.where(sd>1e-12,sd,1)
+    rng=np.random.default_rng(7001)
+    Ty=np.concatenate([rng.permutation(y) for _,_,y in V])
+    all_ap={}
+    all_score=[]
+    save(out/"SCORE-SCHEMA.json",{"arms":list(arms),"target":"TRUTH plus cheap-open",
+        "scores_rows":"in order ids from validation, both-class, lex edge", "higher_scores":"hard E",
+        "comparisons":[G[i]["id"] for i,_,_ in V]})
+    with (out/"MODELS.jsonl").open("w") as fm:
+        for tag, cols in arms.items():
+            tic=perf_counter()
+            kept=[]
+            found=set()
+            for j in cols:
+                same=aliases.get(j,j)
+                if j not in constant and same not in found:
+                    found.add(same);kept.append(j)
+            U=C[np.ix_(kept,kept)]+RIDGE*np.eye(len(kept))
+            b=solve(U,v[kept],assume_a="pos")
+            beta=np.zeros(len(names));beta[kept]=b
+            pred=intercept+Sz@beta
+            all_score.append(pred)
+            aps=np.asarray([ap(Vy[r:s],pred[r:s]) for r,s in zip(starts,starts[1:])])
+            all_ap[tag]=aps
+            fm.write(json.dumps({"arm":tag,"names":[names[j] for j in kept],"columns":kept,
+                        "intercept":intercept,"center":loc[kept].tolist(),"sd":sd[kept].tolist(),
+                        "beta":b.tolist()},separators=(",",":"),allow_nan=False)+"\n")
+            print("arm",tag,len(kept),f"{aps.mean():.12f}",f"{perf_counter()-tic:.3f}",flush=True)
+    np.save(out/"VALIDATION-SCORES.npy", np.column_stack(all_score), allow_pickle=False)
+    np.save(out/"VALIDATION-ROWIDS.npy",ids,allow_pickle=False)
+    base=all_ap["old1000"]; B=float(base.mean())
+    H=1-B
+    null=[ap(Ty[r:s],all_score[1][r:s]) for r,s in zip(starts,starts[1:])]
+    rgen=np.random.default_rng(7002)
+    by=defaultdict(list)
+    for jj,(i,_,_) in enumerate(V):
+        by[G[i]["family"],G[i]["n"]].append(jj)
+    boot=[rgen.choice(vv,size=(NBOOT,len(vv)),replace=True) for _,vv in sorted(by.items())]
+    summary={}
+    for tag,a in all_ap.items():
+        delta=a-base
+        ll,uu=np.quantile(sum(np.sum(delta[x],axis=1) for x in boot)/len(V),(.025,.975))
+        d=float(delta.mean())
+        summary[tag]={"AP":float(a.mean()),"delta":d,"lower95":float(ll),"upper95":float(uu),
+                      "headroom_share":d/H if H>0 else None,"pass":bool(H>0 and d/H>=BAR and ll>0)}
+    save(out/"METRICS.json",{"train_both_class_graphs":nt,"train_rows":len(y),
+        "compare_both_class_graphs":len(V),"compare_rows":int(starts[-1]),"no_class":{k:dict(v) for k,v in noc.items()},
+        "compare_graph_weighted_label_prevalence":float(np.mean([q.mean() for _,_,q in V])),
+        "old_shuffled_AP":float(np.mean(null)),"headroom":H,"bar_headroom":BAR,"results":summary})
+    with (out/"PER-GRAPH-AP.csv").open("w",newline="") as ff:
+        wr=csv.writer(ff);wr.writerow(["id","family","n","scored","positive"]+list(arms))
+        for j,(i,r,t) in enumerate(V):
+            wr.writerow([G[i]["id"],G[i]["family"],G[i]["n"],len(r),int(t.sum())]+[f"{all_ap[f][j]:.15g}" for f in arms])
+    print("evaluation finished in seconds",round(perf_counter()-T,3),flush=True)
+
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("cost_inputs",type=Path)
+    p.add_argument("new_features",type=Path)
+    p.add_argument("legacy_dev",type=Path)
+    p.add_argument("out",type=Path)
+    a=p.parse_args()
+    run(a.cost_inputs,a.new_features,a.legacy_dev,a.out)

@@ -1,0 +1,20 @@
+{
+  "all_multicolumn_components": 165,
+  "distinct_new_only_clusters": 31,
+  "new_aliases": 1,
+  "new_const": 0,
+  "new_to_old_aliases": 0,
+  "old_aliases": 236,
+  "old_const": 60,
+  "threshold_abs": 0.98,
+  "with_new_multicolumn_components": [
+    [
+      "w5_70__poly__primal__x",
+      "w5_70__poly__primal__upper_proximity"
+    ],
+    [
+      "w5_70__poly__cut__tight_share",
+      "w5_70__poly__cut__near_share"
+    ]
+  ]
+}

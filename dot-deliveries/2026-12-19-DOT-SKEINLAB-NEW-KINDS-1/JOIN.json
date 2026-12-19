@@ -1,0 +1,69 @@
+{
+  "cost_only_sha": "e9c33cb2e51abf8f63337d9729e94e6786474f994ea4b046950ee64210e863b0",
+  "counts": {
+    "compare": {
+      "cases": 1200,
+      "cheap_closed": 48284,
+      "edges": 69000,
+      "excluded": 53218,
+      "hard_E": 4934,
+      "optional": 4217,
+      "protected": 15782,
+      "required": 11565
+    },
+    "stretch": {
+      "cases": 120,
+      "cheap_closed": 12334,
+      "edges": 16380,
+      "excluded": 13856,
+      "hard_E": 1522,
+      "optional": 774,
+      "protected": 2524,
+      "required": 1750
+    },
+    "train": {
+      "cases": 5040,
+      "cheap_closed": 204240,
+      "edges": 289800,
+      "excluded": 224290,
+      "hard_E": 20050,
+      "optional": 16725,
+      "protected": 65510,
+      "required": 48785
+    }
+  },
+  "exact_oracle_n8_controls": [
+    "circle",
+    "clustered",
+    "drill",
+    "gaussian",
+    "grid",
+    "kalmanson",
+    "metric",
+    "nonmetric",
+    "obstacle",
+    "road",
+    "sphere",
+    "supnick",
+    "tie-rich",
+    "torus",
+    "uniform"
+  ],
+  "legacy_index_sha": "d85ae717fc47ae2fab531fb40fe05840861aa9c485a6962976c6a246c9398b7b",
+  "new_array_sha": "b0b521d682200aaef6304e7289f67d78eadbf6fe3ae47ccbc6533fcda1e4771f",
+  "new_polyhedral_statuses": {
+    "ok": 6360
+  },
+  "old_array_digests": {
+    "X.npy": {
+      "historical": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab",
+      "observed": "41e169f54ee509285cf659e5fd0b8340383688f69e8c83f42ae2bc9247e8feab"
+    },
+    "targets.npy": {
+      "historical": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5",
+      "observed": "eb66f497b56202ee22b0e0d5d26843aac085962733d6641db81f307c910f7bb5"
+    }
+  },
+  "row_manifest_sha": "aab9779df309c4f3593f5454c4d024cad14de7e07977c5812732e8dd72f3dca9",
+  "rows": 375180
+}

@@ -1,0 +1,49 @@
+"""Deterministic feature readback controls, using only the development costs."""
+import argparse
+import gzip
+from itertools import combinations
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import linprog
+
+import kinds70
+
+p=argparse.ArgumentParser()
+p.add_argument("input",type=Path)
+p.add_argument("new",type=Path)
+a=p.parse_args()
+R=json.loads((a.input/"ROWS.json").read_text())["groups"]
+X=np.load(a.new/"NEW.npy",mmap_mode="r",allow_pickle=False)
+seen=set(); degrees_tested=0; maxerr=0
+with gzip.open(a.input/"DEV-COSTS.jsonl.gz","rt") as f:
+    for line,r in zip(f,R,strict=True):
+        key=(r["family"], r["n"])
+        if key in seen:
+            continue
+        seen.add(key)
+        C=np.asarray(json.loads(line)["matrix"])
+        F, s=kinds70.emit(C)
+        original=X[r["start"]:r["end"]]
+        assert np.array_equal(F,original,equal_nan=True), key
+        if len(C)==8:
+            n=len(C)
+            E=list(combinations(range(n),2))
+            D=[[int(v in e) for e in E] for v in range(n)]
+            tab=[]
+            for h in (3,4,5):
+                for e in combinations(range(1,n),h-1):
+                    W={0,*e}
+                    tab.append([-int((i in W)!=(j in W)) for i,j in E])
+            cost=np.array([C[i,j] for i,j in E])
+            assert s["status"]=="ok"
+            full=linprog(cost,A_eq=D,b_eq=[2]*n,A_ub=tab,b_ub=[-2]*len(tab),bounds=(0,1),method="highs")
+            assert full.success
+            hit=abs(float(full.fun)-(cost@F[:,0]))
+            assert hit<1e-4, (key,hit)
+            maxerr=max(maxerr,hit)
+            degrees_tested+=1
+print(json.dumps({"result":"pass","case_slabs_exactly_reproduced_in_single_process":len(seen),
+    "full_subtour_lp_objective_checks_n8":degrees_tested,"comparative_tolerance_cost_units":1e-4,
+    "largest_difference_in_original_cost_units":maxerr},sort_keys=True))

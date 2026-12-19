@@ -1,0 +1,260 @@
+"""Label-blind advisory cost representations for the 0070 development study."""
+from functools import lru_cache
+from itertools import permutations
+from time import perf_counter_ns
+
+import numpy as np
+from scipy.optimize import linprog
+
+TOL = 2e-7
+CUT_BATCH = 16
+CUT_ROUNDS = 24
+FIELDS = {
+    "poly.primal": ("x", "fractionality", "upper_proximity"),
+    "poly.dual": ("lower_marginal", "upper_penalty", "endpoint_sum", "endpoint_abs_diff"),
+    "poly.cut": ("min_slack", "tight_share", "near_share", "dual_price"),
+    "trop.landmark": ("r2_residual", "r4_residual", "r2_minus_r4"),
+    "trop.envelope": ("r3_residual", "r3_orientation_gap", "r3_runnerup_gap"),
+    "trop.minor": ("cert_order", "unique3_share", "unique4_share", "max_assignment_gap"),
+    "alg.svd": ("r1_signed", "r2_abs", "r4_abs", "r2_minus_r4"),
+    "alg.gauge": ("offdiag_residual", "r2_signed", "r4_abs", "r2_minus_r4"),
+    "alg.nmf": ("r2_abs", "r4_abs", "r2_minus_r4", "r4_orientation_gap"),
+}
+NAMES = tuple("w5_70__" + f.replace(".", "__") + "__" + v
+              for f, vs in FIELDS.items() for v in vs)
+SLICES = {}
+_offset = 0
+for f, vs in FIELDS.items():
+    SLICES[f] = (_offset, _offset + len(vs))
+    _offset += len(vs)
+
+
+def valid_cost(raw):
+    C = np.asarray(raw)
+    if (C.ndim != 2 or C.shape[0] != C.shape[1] or not 8 <= len(C) <= 18
+            or C.dtype.kind not in "iu" or np.max(C) > 10**8 or np.min(C) < 0
+            or not np.array_equal(C, C.T) or np.any(np.diag(C))):
+        raise ValueError("expected one complete symmetric integer cost matrix n=8..18")
+    return C.astype(np.int64, copy=False)
+
+
+@lru_cache(maxsize=12)
+def layout(n):
+    aa, bb = np.triu_indices(n, 1)
+    adeg = np.zeros((n, len(aa)))
+    adeg[aa, np.arange(len(aa))] = adeg[bb, np.arange(len(aa))] = 1
+    h = np.arange(1, 1 << n, 2, dtype=np.int32)
+    z = (h[:, None] & (1 << np.arange(n))) != 0
+    k = z.sum(axis=1)
+    ok = (k >= 3) & (k <= n-3)
+    return aa, bb, adeg, h[ok], z[ok], z[ok].astype(float)
+
+
+def slacks(x, aa, bb, Z):
+    X = np.zeros((Z.shape[1], Z.shape[1]))
+    X[aa, bb] = X[bb, aa] = x
+    y = Z @ X
+    return (y * (1-Z)).sum(axis=1) - 2
+
+
+def poly_root(c, aa, bb, D, masks, cut, Z):
+    active = []
+    seen = set()
+    cfill = c[aa, bb]
+    for j in range(1, CUT_ROUNDS + 1):
+        R = (cut[active][:, aa] != cut[active][:, bb]).astype(float) if active else None
+        ans = linprog(cfill, A_ub=-R if active else None,
+                      b_ub=np.full(len(active), -2.0) if active else None,
+                      A_eq=D, b_eq=np.full(len(c), 2.0), bounds=(0, 1),
+                      method="highs", options={"maxiter": 10000})
+        if ans.status == 1:
+            return "solver-capped", None, j, len(active)
+        if not ans.success:
+            return "solver-failed-" + str(ans.status), None, j, len(active)
+        x = ans.x
+        if (not np.isfinite(x).all() or np.max(abs(D @ x - 2)) > TOL
+                or np.min(x) < -TOL or np.max(x) > 1+TOL):
+            return "primal-refused", None, j, len(active)
+        ss = slacks(x, aa, bb, Z)
+        bad = np.flatnonzero(ss < -TOL)
+        if not len(bad):
+            return "ok", (ans, ss, R), j, len(active)
+        order = bad[np.lexsort((masks[bad], ss[bad]))]
+        new = [int(i) for i in order if int(i) not in seen][:CUT_BATCH]
+        if not new:
+            return "cut-residual-refused", None, j, len(active)
+        active.extend(new)
+        seen.update(new)
+    return "round-capped", None, CUT_ROUNDS, len(active)
+
+
+def cut_fields(ss, cut, aa, bb, R, dual):
+    mn = np.full(len(aa), np.inf)
+    tight = np.zeros(len(aa), dtype=np.int64)
+    near = tight.copy()
+    total = tight.copy()
+    for b in range(0, len(ss), 4096):
+        k = slice(b, b+4096)
+        cc = cut[k][:, aa] != cut[k][:, bb]
+        ssb = ss[k, None]
+        mn = np.minimum(mn, np.where(cc, ssb, np.inf).min(axis=0))
+        total += cc.sum(axis=0)
+        tight += (cc & (ssb <= TOL)).sum(axis=0)
+        near += (cc & (ssb <= .25)).sum(axis=0)
+    price = np.zeros(len(aa)) if R is None else (-dual) @ R
+    if not np.all(total > 0):
+        raise ArithmeticError("absent proper cut per edge")
+    return np.maximum(mn, 0), tight/total, near/total, price
+
+
+def landmarks(C, r):
+    l = [int(C.sum(axis=1).argmin())]
+    d = C[:, l[0]].copy()
+    while len(l) < r:
+        d[l] = -1
+        l.append(int(d.argmax()))
+        d = np.minimum(d, C[:, l[-1]])
+    return l
+
+
+@lru_cache(maxsize=3)
+def perm(k):
+    return np.asarray(list(permutations(range(k))), dtype=np.int64)
+
+
+def tropical_minors(C, aa, bb):
+    n = len(C)
+    m = len(aa)
+    I = np.r_[aa, bb]
+    J = np.r_[bb, aa]
+    ranks = np.argsort(C, axis=1, kind="stable")
+    endmask = (np.arange(n)[None, :] == I[:, None]) | (np.arange(n)[None, :] == J[:, None])
+    first = np.arange(2*m)[:, None]
+    ev = {}
+    for k in (2, 3, 4):
+        gaps = []
+        for far in (False, True):
+            iorder = ranks[J, ::-1] if far else ranks[J]
+            jorder = ranks[I, ::-1] if far else ranks[I]
+            rr = iorder[first, np.argsort(endmask[first, iorder], axis=1, kind="stable")][:, :k-1]
+            ex = endmask.copy()
+            ex[first, rr] = True
+            cc = jorder[first, np.argsort(ex[first, jorder], axis=1, kind="stable")][:, :k-1]
+            rows = np.column_stack((I, rr))
+            cols = np.column_stack((J, cc))
+            small = C[rows[:, :, None], cols[:, None, :]]
+            scores = small[:, np.arange(k)[None, :], perm(k)].sum(axis=2)
+            b = np.partition(scores, 1, axis=1)[:, :2]
+            g = b[:, 1] - b[:, 0]
+            gaps.extend((g[:m], g[m:]))
+        ev[k] = np.asarray(gaps)
+    lower = np.ones(m, dtype=np.int64)
+    for k in (2, 3, 4):
+        lower[np.any(ev[k] > 0, axis=0)] = k
+    return lower, (ev[3] > 0).mean(axis=0), (ev[4] > 0).mean(axis=0), np.maximum.reduce(
+        [a.max(axis=0) for a in ev.values()])
+
+
+def svd_residuals(c, rr):
+    U, sig, V = np.linalg.svd(c, full_matrices=False)
+    return [c - (U[:, :r]*sig[:r]) @ V[:r, :] for r in rr]
+
+
+def nmf_fit(c, r):
+    rng = np.random.default_rng(700300 + len(c)*10 + r)
+    W = rng.uniform(.1, 1.0, (len(c), r))
+    H = rng.uniform(.1, 1.0, (r, len(c)))
+    for _ in range(40):
+        H *= (W.T @ c) / np.maximum(W.T @ W @ H, 1e-12)
+        W *= (c @ H.T) / np.maximum(W @ H @ H.T, 1e-12)
+    return W @ H
+
+
+def emit(raw):
+    C = valid_cost(raw)
+    n = len(C)
+    aa, bb, D, masks, cut, Z = layout(n)
+    m = len(aa)
+    E = aa, bb
+    pos = C[E][C[E] > 0]
+    scale = max(1, float(np.median(pos))) if len(pos) else 1.0
+    c = C / scale
+    cols = {}
+    times = {}
+    mark = perf_counter_ns()
+    status, result, rounds, active = poly_root(c, aa, bb, D, masks, cut, Z)
+    times["poly.shared_solve"] = perf_counter_ns() - mark
+    if status != "ok":
+        for f in ("poly.primal", "poly.dual", "poly.cut"):
+            cols[f] = tuple(np.full(m, np.nan) for _ in FIELDS[f])
+            times[f] = 0
+    else:
+        ans, ss, R = result
+        mark = perf_counter_ns()
+        x = np.clip(ans.x, 0, 1)
+        cols["poly.primal"] = (x, np.minimum(x, 1-x), 1-x)
+        times["poly.primal"] = perf_counter_ns() - mark
+        mark = perf_counter_ns()
+        d = ans.eqlin.marginals
+        cols["poly.dual"] = (np.maximum(ans.lower.marginals, 0), np.maximum(-ans.upper.marginals, 0),
+                            d[aa] + d[bb], abs(d[aa] - d[bb]))
+        times["poly.dual"] = perf_counter_ns() - mark
+        mark = perf_counter_ns()
+        cols["poly.cut"] = cut_fields(ss, cut, aa, bb, R, ans.ineqlin.marginals)
+        times["poly.cut"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    lm = landmarks(C, 4)
+    z = C[:, lm, None] + C[lm, :][None, :, :]
+    d2 = (z[:, :2, :].min(axis=1)[E]-C[E])/scale
+    d4 = (z.min(axis=1)[E]-C[E])/scale
+    cols["trop.landmark"] = (d2, d4, d2-d4)
+    times["trop.landmark"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    U = C[:, landmarks(C, 3)]
+    for _ in range(4):
+        B = (C[:, None, :]-U[:, :, None]).max(axis=0)
+        U = (C[:, None, :]-B[None, :, :]).max(axis=2)
+    B = (C[:, None, :]-U[:, :, None]).max(axis=0)
+    P = np.partition(U[:, :, None]+B[None, :, :], 1, axis=1)
+    Zfit = P[:, 0, :] - C
+    if np.min(Zfit) < 0:
+        raise ArithmeticError("residuation violated upper envelope")
+    gap = P[:, 1, :]-P[:, 0, :]
+    cols["trop.envelope"] = ((Zfit+Zfit.T)[E]/(2*scale), abs(Zfit-Zfit.T)[E]/scale,
+                             (gap+gap.T)[E]/(2*scale))
+    times["trop.envelope"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    a, b, g, w = tropical_minors(C, aa, bb)
+    cols["trop.minor"] = (a, b, g, w/scale)
+    times["trop.minor"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    r1, r2, r4 = svd_residuals(c, (1, 2, 4))
+    r1e, r2e, r4e = ((M+M.T)[E]/2 for M in (r1, r2, r4))
+    cols["alg.svd"] = (r1e, abs(r2e), abs(r4e), abs(r2e)-abs(r4e))
+    times["alg.svd"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    U = c.sum(axis=1)
+    u = (U-U.sum()/(2*(n-1)))/(n-2)
+    R = c - u[:, None] - u[None, :]
+    np.fill_diagonal(R, 0)
+    g2, g4 = svd_residuals(R, (2, 4))
+    d2, d4 = ((M+M.T)[E]/2 for M in (g2, g4))
+    cols["alg.gauge"] = (R[E], d2, abs(d4), abs(d2)-abs(d4))
+    times["alg.gauge"] = perf_counter_ns() - mark
+
+    mark = perf_counter_ns()
+    a, b = (c - nmf_fit(c, k) for k in (2, 4))
+    d2 = (abs(a)+abs(a.T))[E]/2
+    d4 = (abs(b)+abs(b.T))[E]/2
+    cols["alg.nmf"] = (d2, d4, d2-d4, abs(b-b.T)[E])
+    times["alg.nmf"] = perf_counter_ns() - mark
+
+    A = np.column_stack([x for k in FIELDS for x in cols[k]]).astype(np.float32)
+    if A.shape != (m, len(NAMES)) or np.isinf(A).any():
+        raise ArithmeticError("invalid feature slab")
+    return A, {"status":status, "rounds":rounds, "cuts_added":active, "time_ns":times}

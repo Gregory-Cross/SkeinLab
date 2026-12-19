@@ -1,0 +1,56 @@
+"""Recompute development AP from independent scikit-learn tie handling."""
+from argparse import ArgumentParser
+import bisect
+import json
+from pathlib import Path
+from statistics import fmean
+
+import numpy as np
+from sklearn.metrics import average_precision_score
+
+
+def replay(rows_path, grade):
+    group = json.loads(rows_path.read_text())["groups"]
+    sc = json.loads((grade/"SCORE-SCHEMA.json").read_text())
+    truth = np.load(grade/"TRUTH.npy",allow_pickle=False)
+    rids = np.load(grade/"VALIDATION-ROWIDS.npy",allow_pickle=False)
+    z = np.load(grade/"VALIDATION-SCORES.npy",allow_pickle=False)
+    fds = json.loads((grade/"FOLDS.json").read_text())["folds"]
+    met = json.loads((grade/"METRICS.json").read_text())
+    starts = [r["start"] for r in group]
+    assert len(np.unique(rids)) == len(rids) == len(z) == met["compare_rows"]
+    assert len(sc["arms"]) == z.shape[1]
+    buckets = {}
+    for idx, i in enumerate(rids):
+        k = bisect.bisect_right(starts,int(i))-1
+        assert fds[k] == "compare" and truth[i,1] == 0 and group[k]["start"] <= i < group[k]["end"]
+        buckets.setdefault(k,[]).append(idx)
+    assert [group[k]["id"] for k in buckets] == sc["comparisons"]
+    vals = [[] for _ in sc["arms"]]
+    for k,b in buckets.items():
+        g = group[k]
+        expected = (np.flatnonzero(truth[g["start"]:g["end"],1]==0)+g["start"]).tolist()
+        assert rids[b].tolist() == expected
+        y = truth[rids[b],0] == 0
+        assert y.any() and not y.all()
+        for j in range(z.shape[1]):
+            vals[j].append(float(average_precision_score(y,z[b,j])))
+    result = {arm:fmean(v) for arm,v in zip(sc["arms"],vals,strict=True)}
+    for arm,res in result.items():
+        assert abs(res - met["results"][arm]["AP"]) < 5e-14, (arm,res)
+        d = res-result["old1000"]
+        assert abs(d-met["results"][arm]["delta"]) < 5e-14
+        H=met["headroom"]
+        if H>0:
+            assert abs(d/H-met["results"][arm]["headroom_share"]) < 5e-12
+    return {"verdict":"pass", "validated_comparison_graphs":len(buckets),
+            "compared_arms":len(sc["arms"]), "compared_graph_arm_values":len(buckets)*len(sc["arms"]),
+            "scored_rows":len(rids), "macro_AP":result}
+
+
+if __name__ == "__main__":
+    p=ArgumentParser()
+    p.add_argument("rows",type=Path)
+    p.add_argument("grade",type=Path)
+    a=p.parse_args()
+    print(json.dumps(replay(a.rows,a.grade),indent=2,sort_keys=True))

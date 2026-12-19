@@ -1,0 +1,198 @@
+"""Development-only row manifest, cost-only emitter, and feature self-tests."""
+import argparse
+import ast
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
+import gzip
+from hashlib import sha256
+import importlib.util
+import io
+import json
+from pathlib import Path
+from time import perf_counter_ns
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+DEV_SEED = "skein-25-dev-v1"
+ALLOWED = {"functools", "itertools", "time", "numpy", "scipy.optimize"}
+BANNED = {"load", "save", "loadtxt", "savetxt", "memmap", "fromfile", "tofile",
+          "savez", "savez_compressed", "__import__", "eval", "exec", "open",
+          "read_text", "read_bytes", "write_text", "write_bytes"}
+
+
+def jline(x):
+    return json.dumps(x, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+
+
+@contextmanager
+def gzout(p):
+    with Path(p).open("wb") as f:
+        with io.TextIOWrapper(gzip.GzipFile(fileobj=f, mode="wb", filename="", mtime=0), encoding="utf-8") as g:
+            yield g
+
+
+def digest(p):
+    h = sha256()
+    with Path(p).open("rb") as f:
+        for d in iter(lambda: f.read(1 << 20), b""):
+            h.update(d)
+    return h.hexdigest()
+
+
+def matrix_id(C):
+    C = np.asarray(C, dtype="<i8")
+    return sha256(bytes([C.ndim]) + len(C).to_bytes(4, "little") + C.tobytes()).hexdigest()
+
+
+def make_inputs(generate_path, out):
+    spec = importlib.util.spec_from_file_location("pinned_generate25", generate_path)
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    out.mkdir(parents=True, exist_ok=False)
+    rows, seen = [], set()
+    b = 0
+    with gzout(out/"DEV-COSTS.jsonl.gz") as wr:
+        for f, n, j in g.specs("dev"):
+            C, _ = g.generate(DEV_SEED, "dev", f, n, j)
+            sig = g.fingerprint(C)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            m = n*(n-1)//2
+            rows.append({"family":f, "n":n, "i":j, "id":matrix_id(C), "start":b, "end":b+m})
+            wr.write(jline({"matrix":C}))
+            b += m
+    if len(rows) != 6360 or b != 375180:
+        raise ValueError("corpus shape changed")
+    (out/"ROWS.json").write_text(jline({"rows":b, "groups":rows}))
+    print("dev-only", len(rows), b, digest(out/"ROWS.json"), digest(out/"DEV-COSTS.jsonl.gz"), flush=True)
+
+
+def guard_emitter(path):
+    t = ast.parse(Path(path).read_text())
+    imports = set()
+    for a in ast.walk(t):
+        if isinstance(a, ast.Import):
+            imports.update(x.name for x in a.names)
+        if isinstance(a, ast.ImportFrom):
+            if a.level:
+                raise ValueError("relative dependency refused")
+            imports.add(a.module)
+        if isinstance(a, ast.Attribute) and a.attr in BANNED or isinstance(a, ast.Name) and a.id in BANNED:
+            raise ValueError("emitters cannot access files, model evaluation or dynamic imports")
+    if imports != ALLOWED:
+        raise ValueError("unexpected emitter dependency " + str(imports - ALLOWED))
+    return sorted(imports)
+
+
+def matrix_record(line):
+    r = json.loads(line)
+    if type(r) is not dict or set(r) != {"matrix"}:
+        raise ValueError("feature stream accepts matrix only; metadata or labels refused")
+    return r["matrix"]
+
+
+def one(C):
+    import kinds70
+    t = perf_counter_ns()
+    A, r = kinds70.emit(C)
+    return A, {**r, "n":len(C), "id":matrix_id(C), "total_ns":perf_counter_ns()-t}
+
+
+def features(costs, out, jobs):
+    imports = guard_emitter(ROOT/"kinds70.py")
+    import kinds70
+    out.mkdir(parents=True, exist_ok=False)
+    (out/"ADMISSION.json").write_text(jline({"pure_emitter_static_imports":imports,
+        "driver_input":"only matrix rows", "input_sha256":digest(costs),
+        "feature_module_sha256":digest(ROOT/"kinds70.py"),"workers":jobs}))
+    X = np.lib.format.open_memmap(out/"NEW.npy", mode="w+", dtype=np.float32,
+                                  shape=(375180, len(kinds70.NAMES)))
+    off = groups = 0
+    # This process has no path or handle to any target, original feature table or label oracle.
+    with gzip.open(costs, "rt", encoding="utf-8") as src, gzout(out/"TIMES.jsonl.gz") as wr:
+        with ProcessPoolExecutor(max_workers=jobs) as ex:
+            # Explicit chunks keep input and in-flight outputs small.
+            chunk = []
+            def commit(ys, off, groups):
+                for A, r in ys:
+                    X[off:off+len(A), :] = A
+                    wr.write(jline(r))
+                    groups += 1
+                    off += len(A)
+                    if groups % 300 == 0:
+                        print("features", groups, off, flush=True)
+                return off, groups
+            for ln in src:
+                chunk.append(matrix_record(ln))
+                if len(chunk) == 96:
+                    off, groups = commit(ex.map(one, chunk, chunksize=4), off, groups)
+                    chunk = []
+            off, groups = commit(ex.map(one, chunk, chunksize=4), off, groups)
+    if (off, groups) != (375180, 6360):
+        raise ValueError("incomplete feature generator")
+    X.flush()
+    del X
+    print("new features completed", groups, off, digest(out/"NEW.npy"), flush=True)
+
+
+def tests():
+    import kinds70 as k
+    imports = guard_emitter(ROOT/"kinds70.py")
+    for bad in ('{"matrix":[],"labels":[]}', '{"matrix":[],"exact":[]}', '[]'):
+        try:
+            matrix_record(bad)
+        except ValueError:
+            continue
+        raise AssertionError("invalid data accepted")
+    pristine = np.ones((8, 8), dtype=np.int64)-np.eye(8,dtype=np.int64)
+    for bad in (pristine.astype(float), pristine[:-1], pristine+np.eye(8,dtype=int)):
+        try:
+            k.emit(bad)
+        except ValueError:
+            continue
+        raise AssertionError("invalid matrix accepted")
+    A, a = k.emit(pristine)
+    B, b = k.emit(pristine)
+    assert np.array_equal(A, B) and a["status"] == b["status"] == "ok"
+    assert len(k.NAMES) == len(set(k.NAMES)) == 33
+    assert np.all(A[:, k.SLICES["trop.minor"][0]] == 1)
+    assert float(np.max(np.abs(A[:, k.SLICES["alg.gauge"][0]]))) < 1e-10
+    C = pristine.copy()
+    C[:4,4:] = C[4:,:4] = 10
+    aa,bb,D,m,cut,Z = k.layout(8)
+    st,p,j,v = k.poly_root(C.astype(float),aa,bb,D,m,cut,Z)
+    assert st == "ok" and abs(p[0].fun - 26) < k.TOL and j >= 2 and v > 0
+    # Dense space with an inexpensive exact permutation on a disjoint 4x4 block.
+    w = np.full((8,8),20,dtype=np.int64)
+    np.fill_diagonal(w,0)
+    for i in range(4):
+        w[i,i+4] = w[i+4,i] = 1+i
+    from itertools import permutations
+    scores = sorted(sum(int(w[i,4+p[i]]) for i in range(4)) for p in permutations(range(4)))
+    assert scores[0] == 10 and scores[1] > 10
+    a, b, g, h = k.tropical_minors(w,aa,bb)
+    assert np.any(a >= 3) and np.max(h) > 0 and np.max(g) > 0
+    print("checks: matrix-only guard and invalid inputs refused; "
+          "stable clean emit; rank control; 26-bound split-cluster LP; independent cost-only shape", imports)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    s = p.add_subparsers(dest="action", required=True)
+    g = s.add_parser("dev-inputs")
+    g.add_argument("generate", type=Path)
+    g.add_argument("out", type=Path)
+    f = s.add_parser("emit")
+    f.add_argument("costs", type=Path)
+    f.add_argument("out", type=Path)
+    f.add_argument("--jobs", type=int, choices=(1,2,3), default=2)
+    s.add_parser("test")
+    a = p.parse_args()
+    if a.action == "dev-inputs":
+        make_inputs(a.generate, a.out)
+    elif a.action == "emit":
+        features(a.costs, a.out, a.jobs)
+    else:
+        tests()

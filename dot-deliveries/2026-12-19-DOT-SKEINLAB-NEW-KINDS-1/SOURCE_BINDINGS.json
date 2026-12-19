@@ -1,0 +1,124 @@
+{
+  "repository": "https://github.com/Gregory-Cross/SkeinLab",
+  "legacy_bundle": {
+    "SCHEMA.json": {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/SCHEMA.json",
+      "blob": "3a08dfb4d237521e384b37eac722d24bf6866b99",
+      "sha256": "bcee2de68391ca87de0eccb47298825eb0399919480e27cecf0cbaf8ebd02bfa",
+      "bytes": 29394
+    },
+    "lib/bounds18.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18.py.txt",
+      "blob": "076f8ab217375f4fe5164d221c98e4e6c241926a",
+      "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff",
+      "bytes": 15678
+    },
+    "lib/bounds18_check.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/bounds18_check.py.txt",
+      "blob": "c04d86a408e6051c0fddf9ca2e8657f534e29b31",
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf",
+      "bytes": 8126
+    },
+    "lib/concorde.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/concorde.py.txt",
+      "blob": "3dc8dac2b7bd9f86700106edf30f45ede54b4c24",
+      "sha256": "8f09539ecab3890bad0eedea52caf85d60b1409f6d71faff0e454a641300fd10",
+      "bytes": 4835
+    },
+    "lib/feature21.py": {
+      "commit": "82457890015df80034237feacc2a69232a0d276c",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OPTIONAL-REQUIRED/postimage/author/feature21.py.txt",
+      "blob": "578c6fad69f17f112d574d13851a8bedb38d42e7",
+      "sha256": "164095fb6fa5ad6e9f5df21af66628f997435471b05bb743c89651761e86fd00",
+      "bytes": 8764
+    },
+    "lib/fit19.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/fit19.py.txt",
+      "blob": "39d8c9fe71f3c7f5729e28f9bd585910fad802d4",
+      "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe",
+      "bytes": 27767
+    },
+    "lib/fits17.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-RULE-DISCOVERY/author/fits.py.txt",
+      "blob": "63e1c07d9a3b0c0e80a48786355d34eac62d204b",
+      "sha256": "7b649f6b244b353705fe5a59524d27a6bb4943ea159e11a39d45fba2106e24b6",
+      "bytes": 16211
+    },
+    "lib/gen19.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/gen19.py.txt",
+      "blob": "4413ddc7a0905e1d3a6c2e5a3f58cce4d996b5df",
+      "sha256": "e96edd6bf26e3840a1c8762046b055c06f81edcade21c8bc3352ceeb2986b468",
+      "bytes": 5972
+    },
+    "lib/geom18.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/geom18.py.txt",
+      "blob": "7fccaf3207c23c837dab9837b08dcb69f70ef6fe",
+      "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2",
+      "bytes": 12809
+    },
+    "lib/graph18.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/graph18.py.txt",
+      "blob": "36bb90d2fa15dd0277437a3fdae77652a00d2c88",
+      "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7",
+      "bytes": 16151
+    },
+    "lib/label19.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS/scripts/label19.py.txt",
+      "blob": "d8bfa902d2ca02cc2223ca78d4131276fdf8eaab",
+      "sha256": "a5b7e56eaf5db17413e8845a57e2158346b8efc3b7ccba0b3457ec394764ad5b",
+      "bytes": 18655
+    },
+    "lib/struct18.py": {
+      "commit": "2f3b328eb2790997efc613cfca0108219057e6b0",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FITS-AT-SCALE/author/struct18.py.txt",
+      "blob": "85e2fcd2f7363e5cdf126271a271bdf986b7a0d3",
+      "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06",
+      "bytes": 15148
+    },
+    "lib/vocab20.py": {
+      "commit": "e79d6077b547524aece676ca3bfebef9ab6116ef",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-OBSTRUCTIONS/postimage/skeinlab/vocab20.py.txt",
+      "blob": "77bfd2e75fb88ab2f76c5e329632ca4f6b37b9ca",
+      "sha256": "36c161128a3c6b069d198ec7e4500ab08d1144052894f4c09706646a862fb5ad",
+      "bytes": 10542
+    },
+    "run25.py": {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/run25.py.txt",
+      "blob": "9fda58285d050877e64817ffa9d3209a74588fcf",
+      "sha256": "e3ee69520a2623d3049cadd43d70196d145827aa8220536e410087831812b494",
+      "bytes": 13615
+    },
+    "study/generate25.py": {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/generate25.py.txt",
+      "blob": "86f63ad5201b12f3910c8ddafd2c818d3da17b85",
+      "sha256": "74c1381d9407c8cd3bbb83411aecdf11f1b28ac883bb9462097f348875f4b56f",
+      "bytes": 14710
+    },
+    "study/labels25.py": {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/study/labels25.py.txt",
+      "blob": "cf49888c609ce8f09685b64f7458d845a9537f3f",
+      "sha256": "8f68c86823ff24d811b1472ad2473534405b913688e3919ec77188cb80a8185d",
+      "bytes": 4690
+    },
+    "whole25.py": {
+      "commit": "f4b9c2e12dc2b16a7cebd99ee40a37e03100a9c2",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-FULL-CATALOGUE/postimage/author/whole25.py.txt",
+      "blob": "d1a352ead34a00023973edd89dc783f4c7c2db47",
+      "sha256": "603a2e38f8be40d738c265dac1cb98dcfca22cdc42c3a2bd66e892ef71275a87",
+      "bytes": 11025
+    }
+  }
+}
