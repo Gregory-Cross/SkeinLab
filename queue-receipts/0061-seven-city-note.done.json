@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0061-seven-city-note",
+  "head": "bfd18091b26d57e1a97db094f7a86118471a7dfc",
+  "status": "SEALED",
+  "summary": "Seven is the exact minimum for strict direct deletion without forced-LP exclusion; both the equality and strict-underbid metric witnesses replayed exactly.",
+  "done_at": "2026-12-19T21:41:33.364894993Z"
+}
