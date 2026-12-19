@@ -21,10 +21,12 @@ def base():
 def refusals():
     c,e,z=base(); d=matrix(4)
     return {
+        "DOMAIN":(list(c),e,(*z[:3],"F",(13,(0,2,1,3)))),
+        "TOUR_DATA":(c,e,(*z[:3],"F",(13,[0,2,1,3]))),
         "ENVELOPE":(c,e,list(z)),
         "VERSION":(c,e,(True,*z[1:])),
         "TARGET":(c,e,(*z[:2],(0,2),*z[3:])),
-        "MATRIX_BIND":(c,e,(1,matrix_id(d),*z[2:])),
+        "MATRIX_BIND":(c,e,(1,matrix_id(matrix(4,(1,2))),*z[2:])),
         "PAYLOAD":(c,e,(*z[:4],list(z[4]))),
         "LP_SHAPE":(c,e,(*z[:3],"L",(0,(),[0]*4,(),10,(0,2,1,3)))),
         "FORCED_VALUE":(c,e,(*z[:3],"F",(14,(0,2,1,3)))),
@@ -36,7 +38,7 @@ class PipelineTests(unittest.TestCase):
     def test_refusals(self):
         for b,args in refusals().items():
             with self.subTest(tag=b):
-                if b=="LP_SHAPE":
+                if b in ("LP_SHAPE","DOMAIN","TOUR_DATA"):
                     # The underlying checker would also refuse the non-tuple vector.
                     from skeinlab.forced_bounds_check import BoundRefused
                     err=(PipelineRefused,BoundRefused)

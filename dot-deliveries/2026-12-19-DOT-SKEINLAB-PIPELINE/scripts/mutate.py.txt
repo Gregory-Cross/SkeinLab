@@ -43,7 +43,7 @@ for tag,line in sorted(defs,key=lambda x:x[1]):
 for tag,a,b in (
     ("version_bool","type(version) is not int or version!=1","version!=1"),
     ("target_value","target!=e or ",""),
-    ("binding_value","key!=matrix_id(c)","len(key)!=64"),
+    ("binding_value","key!=matrix_id(c)","len(key)!=len(matrix_id(c))"),
     ("payload_tuple","type(p) is not tuple or ",""),
     ("threshold_tie","if L<=U:","if L<U:"),
     ("exact_force","or forced_min(c,e)!=L","or forced_min(c,e)>L"),

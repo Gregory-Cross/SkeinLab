@@ -1,7 +1,7 @@
 """Label-blind original-cost tour search and certificate-proposal pipeline."""
 from fractions import Fraction
 from itertools import combinations
-from time import perf_counter_ns
+import time
 from .forced_bounds import Basis,Instance,close,coeff,rhs,tree_bound
 from .forced_bounds_check import audit_tree
 from .exchange import propose_exclusion
@@ -220,11 +220,11 @@ def run(c,pi,stored,p,plans):
     counts={}
     proof={}
     status={}
-    ts=perf_counter_ns()
+    ts=time.perf_counter_ns()
     choices=starts(c)
     tour0=choices[0]
     U=_cost(c,tour0)
-    times["nn"]=perf_counter_ns()-ts
+    times["nn"]=time.perf_counter_ns()-ts
     mu=tuple(y for m,y in stored)
     rows=tuple((m,()) for m,y in stored)
     T0={}
@@ -234,7 +234,7 @@ def run(c,pi,stored,p,plans):
         if verify(c,e,z)!=e or e in proof:
             raise ArithmeticError("checker failed or duplicate")
         proof[e]=(stage,z)
-    ts=perf_counter_ns()
+    ts=time.perf_counter_ns()
     for e in E:
         L=_lp_value(c,e,rows,pi,mu)
         L0[e]=L
@@ -245,8 +245,8 @@ def run(c,pi,stored,p,plans):
             T0[e]=T
             if T>U:
                 issue(e,"cheap-tree","T",(p,T,tour0))
-    times["cheap"]=perf_counter_ns()-ts
-    ts=perf_counter_ns()
+    times["cheap"]=time.perf_counter_ns()-ts
+    ts=time.perf_counter_ns()
     loc=[]
     moves=0
     for t in choices[:3]:
@@ -254,12 +254,12 @@ def run(c,pi,stored,p,plans):
         loc.append(r)
         moves+=nm
     tour1=min(loc,key=lambda x:(_cost(c,x),x))
-    times["local"]=perf_counter_ns()-ts
-    ts=perf_counter_ns()
+    times["local"]=time.perf_counter_ns()-ts
+    ts=time.perf_counter_ns()
     tour,nodes,capped=improve(c,tour1)
     U=priced(c,tour)
-    times["bnb"]=perf_counter_ns()-ts
-    ts=perf_counter_ns()
+    times["bnb"]=time.perf_counter_ns()-ts
+    ts=time.perf_counter_ns()
     for e in E:
         if e in proof:
             continue
@@ -267,12 +267,12 @@ def run(c,pi,stored,p,plans):
             issue(e,"rerun-lp","L",(1,rows,pi,mu,L0[e],tour))
         elif T0[e]>U:
             issue(e,"rerun-tree","T",(p,T0[e],tour))
-    times["reprice"]=perf_counter_ns()-ts
+    times["reprice"]=time.perf_counter_ns()-ts
     I=root=None
     for e in E:
         if e in proof:
             continue
-        ts=perf_counter_ns()
+        ts=time.perf_counter_ns()
         if I is None:
             I,root=root_solution(c)
         M=root.fork(e)
@@ -284,39 +284,39 @@ def run(c,pi,stored,p,plans):
         status["G_cap"]=status.get("G_cap",0)+(not ok)
         if L>U:
             issue(e,"G","L",(0,r,a,y,L,tour))
-        times["G"]=times.get("G",0)+perf_counter_ns()-ts
+        times["G"]=times.get("G",0)+time.perf_counter_ns()-ts
         if e in proof:
             continue
-        ts=perf_counter_ns()
+        ts=time.perf_counter_ns()
         for r0 in seed_cuts(I,stored):
             M.add(r0)
         st,*_=close(M,False,384,28,0)
         r,a,y,z,L=M.values()
         S=L
         status["S_cap"]=status.get("S_cap",0)+(st!="optimal")
-        times["S"]=times.get("S",0)+perf_counter_ns()-ts
+        times["S"]=times.get("S",0)+time.perf_counter_ns()-ts
         if st=="optimal":
-            ts=perf_counter_ns()
+            ts=time.perf_counter_ns()
             hp=optimal_tree_penalties(n,r,a,y)
             assert audit_tree(c,e,hp,L,tour)==(L,U)
             status["H_equal"]=status.get("H_equal",0)+1
             if L>U:
                 issue(e,"S/H-opt","T",(hp,L,tour))
-            times["H_extract_check"]=times.get("H_extract_check",0)+perf_counter_ns()-ts
+            times["H_extract_check"]=times.get("H_extract_check",0)+time.perf_counter_ns()-ts
         elif L>U:
             issue(e,"S-bound","L",(1,r,a,y,L,tour))
         if e in proof:
             continue
-        ts=perf_counter_ns()
+        ts=time.perf_counter_ns()
         st,*_=close(M,True,384,28,16)
         r,a,y,z,L=M.values()
         status["P_cap"]=status.get("P_cap",0)+(st!="optimal")
         if L>U:
             issue(e,"P","L",(2,r,a,y,L,tour))
-        times["P"]=times.get("P",0)+perf_counter_ns()-ts
+        times["P"]=times.get("P",0)+time.perf_counter_ns()-ts
         if e not in proof:
             status[e]=(str(G),str(S),str(L),st)
-    ts=perf_counter_ns()
+    ts=time.perf_counter_ns()
     for e in E:
         if e in proof:
             continue
@@ -341,7 +341,7 @@ def run(c,pi,stored,p,plans):
         d=propose_d(c,e,plans)[0]
         if d:
             issue(e,"0014-D","RD",d)
-    times["exchange"]=perf_counter_ns()-ts
+    times["exchange"]=time.perf_counter_ns()-ts
     for stage,z in proof.values():
         counts[stage]=counts.get(stage,0)+1
     diag=tuple((e,*status[e]) for e in E if e not in proof)
@@ -352,22 +352,22 @@ def run(c,pi,stored,p,plans):
 
 def timing_control(c,stored,tour):
     e=(0,1)
-    s=perf_counter_ns()
+    s=time.perf_counter_ns()
     state,val,p,rows,piv=cold_hk(c,e)
     assert audit_tree(c,e,p,val,tour)[0]==val
-    cold=perf_counter_ns()-s
-    s=perf_counter_ns()
+    cold=time.perf_counter_ns()-s
+    s=time.perf_counter_ns()
     I,root=root_solution(c)
     M=root.fork(e)
     for r in seed_cuts(I,stored):
         M.add(r)
     st,it,a,b=close(M,False,384,28,0)
     r,pi,mu,z,L=M.values()
-    s_ns=perf_counter_ns()-s
-    x=perf_counter_ns()
+    s_ns=time.perf_counter_ns()-s
+    x=time.perf_counter_ns()
     opt=optimal_tree_penalties(len(c),r,pi,mu)
     assert audit_tree(c,e,opt,L,tour)[0]==L
-    extract=perf_counter_ns()-x
+    extract=time.perf_counter_ns()-x
     if state=="optimal" and st=="optimal":
         assert val==L
     return state,str(val),cold,rows,piv,st,str(L),s_ns,extract
