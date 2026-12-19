@@ -1,0 +1,61 @@
+{
+  "direct": [
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "_relay\\inputs\\owner-record-2026-12-18-concorde-and-more-fits.json",
+      "sha256": "482f2c538dcc0193349f8595122025329ecec9a779381ee463a60d80a61ba611"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "_relay\\inputs\\owner-lines\\owner-record-2026-12-18-concorde-and-more-fits.jsonl",
+      "sha256": "b9d200d40a815a8c3992b3c1bcd42a41ed2f6b797399fe26b6f2f2477a216793"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "_relay\\inputs\\owner-record-2026-12-18-track-b-rule-discovery.json",
+      "sha256": "eae03c76d196fccf705b2f93dfcc85a4d49108405b2f89e9a5b5bc0b8558d01e"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0017\\OUTPUT_BINDINGS.json",
+      "sha256": "a5f95b5696acb08b4b1e29b6b75ddb4e920c4da0778f782ea460e0b0b198c7d8"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0011\\OUTPUT_BINDINGS.json",
+      "sha256": "90a7cd910236cbca63ca0d9d100dc6bd80968436d730aa8b311fe83cb9a47b9b"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-18-CLAUDE-A-DOT-CARDS-3\\DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "git": {
+    "data_freeze": "b026d1ec9bc58f54da5b1aff503684627110fa9f",
+    "parent": "a88d838cd9e69fdbfe338c7da337d08dd87a3d1b",
+    "tree": "00804bf98c9cc773dc366c36828d0febe4ec17a0"
+  },
+  "manifest_members": [
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0017\\DOT-CARD-0017-RULE-DISCOVERY.md",
+      "sha256": "c67df44a734eb8ce33e3b3198d2855341b7cdfbaab1d07d68c5e0e2d1500d6e5"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0017\\HANDOFF.md",
+      "sha256": "48f4a589d231e73aeb79f53e98b09c1fe67221cf8750556abb18dccbd52928bc"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0011\\DOT-CARD-0011-TRACK-B-R1-TWO-TIERS.md",
+      "sha256": "ca0369755d81ed45b5c1fdb0f2ef718fec6b9cffefacd6cf72478b655f0c914e"
+    },
+    {
+      "method": "Get-FileHash SHA256 read-only on acer1, matched",
+      "path": "2026-12-19-CLAUDE-A-DOT-CARD-0011\\HANDOFF.md",
+      "sha256": "217fa3602f9f13df33e01832c676fdb4aaa116102ecb28ef28da7c9205c90a31"
+    }
+  ]
+}

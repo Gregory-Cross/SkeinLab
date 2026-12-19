@@ -1,0 +1,118 @@
+"""Synthetic exact-oracle and malformed-receipt controls for card 0018."""
+from copy import deepcopy
+from itertools import permutations
+import unittest
+
+import numpy as np
+from bounds18 import analyze, _assignment, _opt_hk
+from bounds18_check import D, dual_values, edge_order, forced_tree_value, tree_values, verify
+
+
+def enumerate_tours(c):
+    n=len(c)
+    tours=[]
+    for y in permutations(range(1,n)):
+        if y[0]>y[-1]:
+            continue
+        t=(0,*y)
+        tours.append((sum(c[i,j] for i,j in zip(t,t[1:]+t[:1])),t))
+    return tours
+
+
+def forced_prices(c,tours):
+    u,v=edge_order(len(c))
+    ix={(int(i),int(j)):k for k,(i,j) in enumerate(zip(u,v))}
+    best=np.full(len(ix),1<<50,dtype=np.int64)
+    for v,t in tours:
+        for a,b in zip(t,t[1:]+t[:1]):
+            j=ix[tuple(sorted((a,b)))]
+            best[j]=min(best[j],v)
+    return best
+
+
+class BoundsTest(unittest.TestCase):
+    def test_synthetic_exhaustive(self):
+        r=np.random.default_rng(18137)
+        runs=0
+        for n in (4,5,6,7,8):
+            for i in range(3):
+                s=r.integers(0,17,size=(n,n))
+                c=np.triu(s,1)+np.triu(s,1).T
+                tours=enumerate_tours(c)
+                U,t=min(tours)
+                F=forced_prices(c,tours)
+                a=analyze(c,t)
+                b=verify(c,t,a["receipts"])
+                np.testing.assert_array_equal(a["closed"],b["closed"])
+                self.assertTrue(np.all(F[a["closed"]]>U))
+                self.assertTrue(np.all(a["cheap_bound"]<=F*D))
+                self.assertTrue(np.all(a["alpha"]>=0))
+                u,v=edge_order(n)
+                # Independently contract each candidate edge in the MST for a
+                # single pass. Unconstrained path-maximum exact checker and
+                # forced Kruskal must return identical fixed-p optima.
+                base,alpha=tree_values(c,a["receipts"]["p"])
+                for j in range(len(v)):
+                    p=a["receipts"]["p"]
+                    # 1 proposer iteration => supplied p unchanged.
+                    f,_,_=_opt_hk(c,u,v,[p],1,force=j)
+                    self.assertEqual(f,base+alpha[j])
+                A,rc=_assignment(c)
+                self.assertLessEqual(A,U)
+                self.assertTrue(np.all(rc[~np.eye(n,dtype=bool)]>=0))
+                # No Concorde cost or membership is a model input: check
+                # bytes/status of features repeated against an inferior tour.
+                d=analyze(c,max(tours)[1],target_budget=0)
+                for key in a["features"]:
+                    np.testing.assert_array_equal(a["features"][key],d["features"][key])
+                runs+=1
+        print(f"Exact exhaustive proof audit and feature-isolation controls on {runs} synthetic instances.")
+
+    def test_ties_and_malformed(self):
+        n=6
+        c=np.ones((n,n),dtype=np.int64)-np.eye(n,dtype=np.int64)
+        t=tuple(range(n))
+        a=analyze(c,t)
+        self.assertFalse(a["closed"].any())
+        b=deepcopy(a["receipts"])
+        b["forced"]=[{"j":0,"tag":"forced_hk","p":b["p"]}]
+        with self.assertRaisesRegex(ValueError,"strict"):
+            verify(c,t,b)
+        b=deepcopy(a["receipts"])
+        b["lp"]["mu"]=[-1]
+        b["lp"]["rows"]=[[[1],[0]]]
+        with self.assertRaisesRegex(ValueError,"multiplier"):
+            verify(c,t,b)
+        b["lp"]["mu"]=[1]
+        b["lp"]["rows"]=[[[1],[0,1]]]
+        with self.assertRaisesRegex(ValueError,"odd crossing"):
+            verify(c,t,b)
+        b["lp"]["rows"]=[[[1],[1]]]
+        with self.assertRaisesRegex(ValueError,"odd crossing"):
+            verify(c,t,b)
+        d=c.copy()
+        d[0,1]=d[1,0]=2
+        with self.assertRaisesRegex(ValueError,"another domain"):
+            verify(d,t,a["receipts"])
+        with self.assertRaisesRegex(ValueError,"another incumbent"):
+            verify(c,t[::-1],a["receipts"])
+
+    def test_odd_parity_rule(self):
+        # Test a signed row across a proper, nontrivial shore for every tour.
+        n=6
+        u,v=edge_order(n)
+        S={1,2,3}
+        js=np.flatnonzero(np.isin(u,list(S))!=np.isin(v,list(S)))
+        T=[int(j) for j in js[:3]]
+        chk={(int(u[j]),int(v[j])):(-1 if j in T else 1) for j in js}
+        c=np.zeros((n,n),dtype=np.int64)
+        for _,t in enumerate_tours(c):
+            val=sum(chk.get(tuple(sorted((i,j))),0) for i,j in zip(t,t[1:]+t[:1]))
+            self.assertGreaterEqual(val,1-len(T))
+        b,rc,x=dual_values(c,{"pi":[0]*n,"mu":[7],"rows":[[sorted(S),T]]})
+        self.assertTrue(b<=0)
+        self.assertTrue(np.all(b+np.maximum(rc,0)<=0))
+
+
+if __name__=="__main__":
+    unittest.main()

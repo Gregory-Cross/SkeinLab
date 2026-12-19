@@ -1,0 +1,438 @@
+"""Track B scale-up: label-blind structured-matrix and tree feature proposals."""
+from functools import lru_cache
+from itertools import combinations
+from time import perf_counter_ns
+
+import numpy as np
+from scipy.cluster.hierarchy import cophenet, linkage
+from scipy.optimize import linprog, nnls
+from scipy.sparse import coo_matrix, vstack
+from scipy.spatial.distance import squareform
+
+
+Q = 1 << 26
+LP_PIVOTS = 4000
+LP_LIMIT_N = 64
+TREE_STEPS = 100
+
+
+@lru_cache(maxsize=12)
+def constraint_system(n, kind):
+    ei, ej = np.triu_indices(n, 1)
+    m = len(ei)
+    eno = np.full((n, n), -1, dtype=int)
+    eno[ei, ej] = eno[ej, ei] = np.arange(m)
+    loc_i, loc_j = np.triu_indices(n-1, 2)
+    block = np.array([eno[loc_i, loc_j], eno[loc_i+1, loc_j+1],
+                      eno[loc_i, loc_j+1], eno[loc_i+1,loc_j]]).T
+    if kind == 'kalmanson':
+        j = np.arange(1,n-2)
+        extra = np.array([eno[j,n-1], eno[j+1,0], eno[j,0], eno[j+1,n-1]]).T
+        idx = np.vstack((block[:,[2,3,0,1]], extra[:,[2,3,0,1]]))
+    elif kind == 'supnick':
+        j = np.arange(1,n-2)
+        extra=np.array([eno[j-1,j], eno[j+1,j+2], eno[j-1,j+1], eno[j,j+2]]).T
+        idx = np.vstack((block,extra))
+    elif kind == 'demidenko':
+        idx = None
+    else:
+        raise ValueError('unknown cone')
+    count_aux = n-3 if kind=='demidenko' else 0
+    length = m + count_aux + 1
+    if idx is not None:
+        g=coo_matrix((np.tile([1,1,-1,-1],len(idx)),
+                       (np.repeat(np.arange(len(idx)),4), idx.ravel())),shape=(len(idx),length))
+    else:
+        inds = []
+        for j in range(1,n-2):
+            loc=m+j-1
+            inds += [(eno[i,j],eno[i,j+1],loc) for i in range(j)]
+            inds += [(loc,eno[l,j],eno[l,j+1]) for l in range(j+2,n)]
+        g=coo_matrix((np.tile([1,-1,-1],len(inds)),
+                      (np.repeat(np.arange(len(inds)),3),np.asarray(inds).ravel())),
+                      shape=(len(inds),length)).tolil()
+        # Right-side rows are theta-c(j,l)+c(j+1,l)<=0.
+        row=0
+        for j in range(1,n-2):
+            row+=j
+            for l in range(j+2,n):
+                g[row,eno[l,j+1]]=1
+                row+=1
+        g=g.tocoo()
+    row=np.r_[np.arange(m),np.arange(m),np.arange(m,2*m),np.arange(m,2*m)]
+    col=np.r_[np.arange(m),np.full(m,length-1),np.arange(m),np.full(m,length-1)]
+    costs=coo_matrix((np.r_[np.ones(m),-np.ones(3*m)],(row,col)),shape=(m*2,length))
+    return vstack((g,costs),format='csc'), g.shape[0], idx
+
+
+def _neg_slack(M,kind):
+    n=len(M)
+    if kind!='demidenko':
+        idx=constraint_system(n,kind)[2]
+        v=M[np.triu_indices(n,1)]
+        return v[idx[:,:2]].sum(axis=1)-v[idx[:,2:]].sum(axis=1)
+    return np.array([np.max(M[:j,j]-M[:j,j+1])
+                    -np.min(M[j,j+2:]-M[j+1,j+2:])
+                    for j in range(1,n-2)])
+
+
+def verify_membership(M,kind):
+    """All fixed-order inequalities, via equivalent quadratic-size checks."""
+    V=np.asarray(M)
+    return bool(np.array_equal(V,V.T) and (V>=0).all() and
+                (V.diagonal()==0).all() and (_neg_slack(V,kind)<=0).all())
+
+
+def _ray(n,kind):
+    x=np.arange(n,dtype=np.int64)
+    d=np.abs(x[:,None]-x)
+    if kind=='kalmanson':
+        return d*(n-d)
+    if kind=='supnick':
+        return d*d
+    return d
+
+
+def _repair(x,kind):
+    M=np.rint(np.maximum(x,0)*Q).astype(np.int64)
+    if not verify_membership(M,kind):
+        slack=int(max(0,np.max(_neg_slack(M,kind))))
+        R=_ray(len(M),kind)
+        assert (_neg_slack(R,kind)<=-2).all()
+        M+=((slack+1)//2)*R
+    assert verify_membership(M,kind)
+    return M
+
+
+def _basis(d,kind,xy):
+    n=len(d)
+    phi=np.arange(n,dtype=float)
+    dist=np.abs(phi[:,None]-phi)
+    cols=[dist]
+    if kind=='kalmanson':
+        cols=[dist*(n-dist), np.minimum(dist,n-dist)]
+        if xy is not None:
+            angle=xy[:,1]
+            arc=np.abs(angle[:,None]-angle)
+            cols.append(np.minimum(arc,2*np.pi-arc))
+    elif kind=='supnick':
+        cols+=[dist**2]
+        if xy is not None:
+            dist=np.abs(xy[:,0,None]-xy[:,0])
+            cols += [dist,dist**2]
+    else:
+        cols+=[dist**2,dist*(n-dist),np.minimum(dist,n-dist)]
+        if xy is not None:
+            dist=np.abs(xy[:,0,None]-xy[:,0])
+            cols += [dist,dist**2]
+    return np.column_stack([x[np.triu_indices(n,1)]/max(float(x.max()),1e-12) for x in cols])
+
+
+def _fit(d,kind,xy):
+    n=len(d)
+    E=np.triu_indices(n,1)
+    v=d[E]
+    if (_neg_slack(d,kind)<=0).all():
+        return _repair(d,kind), 1, 0, 0
+    status,pivots = -1,0          # NOT RUN (deterministic size cap)
+    if n<=LP_LIMIT_N:
+        A, c, _ = constraint_system(n,kind)
+        # Positive fixed-order cone: minimize max_{uv}|x_uv - d_uv| on off-diagonal entries.
+        rhs=np.r_[np.zeros(c),v,-v]
+        obj=np.zeros(A.shape[1]);obj[-1]=1
+        bounds=[(0,None)]*len(v) + [(None,None)]*(A.shape[1]-len(v)-1) + [(0,None)]
+        sol=linprog(obj,A_ub=A,b_ub=rhs,bounds=bounds,method='highs-ds',
+                    options={'maxiter':LP_PIVOTS})
+        status,pivots=int(sol.status),int(sol.nit)
+        if sol.success and np.isfinite(sol.x).all():
+            x=np.zeros_like(d)
+            x[E]=sol.x[:len(v)];x[(E[1],E[0])]=x[E]
+            return _repair(x,kind), 1, status, pivots
+
+    # Optimisation concession: feasible nonnegative star + class-specific templates.
+    # Alternating block updates have a fixed cap; this is not a global nearest fit.
+    z=_basis(d,kind,xy)
+    pred=np.zeros(len(v))
+    for _ in range(3):
+        x=np.zeros_like(d)
+        x[E]=v-pred; x[(E[1],E[0])]=x[E]
+        r=x.sum(axis=1)
+        w=np.maximum((r-r.sum()/(2*(n-1)))/(n-2),0)
+        star=w[E[0]]+w[E[1]]
+        try:
+            moments,_=nnls(z,v-star,maxiter=100)
+        except (RuntimeError,np.linalg.LinAlgError):
+            moments=np.maximum(0,np.linalg.lstsq(z,v-star,rcond=None)[0])
+        pred=z@moments
+    candidate=pred+star
+    # Fallback minimizes neither the full cone objective nor the permuted objective.
+    # Constant midrange is always feasible and is an L-infinity comparator.
+    constant=(v.max()+v.min())/2
+    if np.max(np.abs(v-candidate))>np.max(np.abs(v-constant)):
+        candidate=np.full(len(v),constant)
+    x=np.zeros_like(d)
+    x[E]=candidate; x[(E[1],E[0])]=candidate
+    return _repair(x,kind), 0, status, pivots
+
+
+def pyramidal(M):
+    """Shortest pyramidal order. DP stores cheapest two paths from city 0."""
+    n=len(M)
+    prior=[0]*n
+    cost=[int(M[0,1])]
+    for j in range(1,n-1):
+        x=j+1
+        alt = min(range(j),key=lambda k: (cost[k]+int(M[k,x]),k))
+        prior[j]=alt
+        extra=cost[alt]+int(M[alt,x])
+        common=int(M[j,x])
+        cost=[c+common for c in cost]+[extra]
+    k=min(range(n-1),key=lambda t:(cost[t]+int(M[t,n-1]),t))
+    es=[(k,n-1)]
+    for j in range(n-1,1,-1):
+        if k==j-1:
+            k=prior[k]
+            es.append((k,j))
+        else:
+            es.append((j-1,j))
+    es.append((0,1))
+    N=[[] for _ in range(n)]
+    for a,b in es:
+        N[a].append(b);N[b].append(a)
+    t=[0]
+    for _ in range(n-1):
+        t.append(next(z for z in N[t[-1]] if len(t)==1 or z!=t[-2]))
+    assert len(set(t))==n and 0 in N[t[-1]]
+    return np.asarray(t)
+
+
+def _ordering(d,coords):
+    n=len(d)
+    if coords is None:
+        D=d**2
+        G=-0.5*(D-D.mean(axis=1)[:,None]-D.mean(axis=0)+D.mean())
+        vals,X=np.linalg.eigh(G)
+        X=X[:,-2:][:,::-1]*np.sqrt(np.maximum(vals[-2:][::-1],0))
+    else:
+        X=np.asarray(coords,dtype=float)
+        X=X-X.mean(axis=0)
+        _,_,Qv=np.linalg.svd(X,full_matrices=False)
+        X=X@Qv.T
+    for j in range(2):
+        pivot=int(np.argmax(np.abs(X[:,j])))
+        if X[pivot,j]<0: X[:,j]*=-1
+    angle=np.arctan2(X[:,1],X[:,0])
+    rho=np.sqrt((X*X).sum(axis=1))
+    idx=np.arange(n)
+    order1=np.lexsort((idx,rho,angle))
+    order2=np.lexsort((idx,X[:,1],X[:,0]))
+    return order1,order2,np.c_[X[:,0],angle]
+
+
+def _mst(d):
+    n=len(d)
+    E=np.triu_indices(n,1)
+    order=np.argsort(d[E],kind='stable')
+    piv=list(range(n))
+    G=[[] for _ in range(n)]
+    in_tree=np.zeros(d.shape,dtype=np.int8)
+    def find(x):
+        y=x
+        while piv[y]!=y:
+            y=piv[y]
+        while piv[x]!=x:
+            parent=piv[x]
+            piv[x]=y
+            x=parent
+        return y
+    m=0
+    for i in order:
+        a,b=int(E[0][i]),int(E[1][i])
+        aa,bb=find(a),find(b)
+        if aa==bb:
+            continue
+        piv[aa]=bb
+        w=float(d[a,b])
+        G[a].append((b,w));G[b].append((a,w))
+        in_tree[a,b]=in_tree[b,a]=1
+        m+=1
+        if m==n-1:
+            break
+    path=np.zeros(d.shape)
+    bottleneck=np.zeros(d.shape)
+    hops=np.zeros(d.shape,dtype=np.int64)
+    for src in range(n):
+        stack=[(src,-1)]
+        while stack:
+            v,p=stack.pop()
+            for u,val in G[v]:
+                if u==p:
+                    continue
+                path[src,u]=path[src,v]+val
+                bottleneck[src,u]=max(bottleneck[src,v],val)
+                hops[src,u]=hops[src,v]+1
+                stack.append((u,v))
+    return path,bottleneck,hops,in_tree
+
+
+def _nj(d):
+    n=len(d); next_node=n
+    X=d.copy()
+    active=np.arange(n,dtype=int)
+    kids=[[] for _ in range(2*n-2)]
+    x0=np.zeros(2*n-2)
+    while len(active)>3:
+        m=len(active)
+        a=X.sum(axis=1)
+        q=(m-2)*X-a[:,None]-a
+        ii,jj=np.triu_indices(m,1)
+        k=np.argmin(q[ii,jj])
+        i,j=int(ii[k]),int(jj[k])
+        p,r=int(active[i]),int(active[j])
+        half=0.5*(float(X[i,j])+(a[i]-a[j])/(m-2))
+        x0[p],x0[r]=max(half,0),max(float(X[i,j])-half,0)
+        kids[next_node]=[p,r]
+        new=0.5*(X[i]+X[j]-X[i,j])
+        keep=np.delete(np.arange(m),[i,j])
+        nxt=np.zeros((m-1,m-1))
+        nxt[:-1,:-1]=X[np.ix_(keep,keep)]
+        nxt[:-1,-1]=nxt[-1,:-1]=new[keep]
+        X=nxt
+        active=np.r_[active[keep],next_node]
+        next_node+=1
+    kids[next_node]=list(map(int,active))
+    for i in range(3):
+        j,k=(i+1)%3,(i+2)%3
+        x0[active[i]]=max(0,0.5*(X[i,j]+X[i,k]-X[j,k]))
+    return kids,x0
+
+
+def _treefit(d):
+    n=len(d)
+    children,x0=_nj(d)
+    root=len(children)-1
+    order=[]
+    prefix=np.zeros((len(children),len(children)),dtype=np.int16)
+    index=np.zeros((len(children),2),dtype=int)
+    LCA=np.zeros((n,n),dtype=int)
+    def visit(i,anc):
+        prefix[i,anc]=1
+        a=len(order)
+        if not children[i]:
+            order.append(i)
+            LCA[a,a]=i
+        else:
+            for j in children[i]:
+                visit(j,anc+[j])
+            for j,k in combinations(children[i],2):
+                S=slice(*index[j])
+                T=slice(*index[k])
+                LCA[S,T]=LCA[T,S]=i
+        index[i]=(a,len(order))
+    visit(root,[])
+    order=np.asarray(order)
+    X=d[np.ix_(order,order)]
+    left,right=index.T
+    def evaluate(w):
+        depth=prefix@w
+        raw=depth[order]
+        return raw[:,None]+raw-2*depth[LCA]
+    def gradient(R):
+        cross=np.pad(R,( (1,0),(1,0) )).cumsum(axis=0).cumsum(axis=1)
+        rs=np.r_[0,R.sum(axis=1).cumsum()]
+        sum_inside=cross[right,right]-cross[left,right]-cross[right,left]+cross[left,left]
+        return rs[right]-rs[left]-sum_inside
+    gamma=max(1.,float(gradient(evaluate(np.ones_like(x0))).max()))
+    w=x0.copy(); v=w.copy(); f=1.
+    for _ in range(TREE_STEPS):
+        trial=np.maximum(v-gradient(evaluate(v)-X)/gamma,0)
+        ft=(1+np.sqrt(1+4*f*f))/2
+        v=trial+(f-1)/ft*(trial-w)
+        w,f=trial,ft
+    inv=np.argsort(order)
+    return (np.maximum(evaluate(w)[np.ix_(inv,inv)],0),
+            evaluate(np.ones_like(x0))[np.ix_(inv,inv)])
+
+
+def features(c,coords=None,timings=None):
+    """Stable column dictionary for lexicographic unordered edges."""
+    raw=np.asarray(c,dtype=float)
+    n=len(raw)
+    if n<4 or raw.shape!=(n,n) or not np.isfinite(raw).all() or not np.array_equal(raw,raw.T) or (raw<0).any() or (raw.diagonal()!=0).any():
+        raise ValueError("complete finite symmetric nonnegative costs required")
+    if coords is not None and np.asarray(coords).shape!=(n,2):
+        coords=None
+    E=np.triu_indices(n,1)
+    scale=max(1.,float(raw.max()))
+    d=raw/scale
+    target=d[E]
+    denom=max(1e-20,np.sum(target**2))
+    out={}
+    def put(key,arr):
+        arr=np.asarray(arr,dtype=float)
+        if arr.ndim==0:
+            arr=np.full(len(target),arr)
+        if arr.shape!=(len(target),) or not np.isfinite(arr).all():
+            raise ArithmeticError('invalid feature '+key)
+        out[key]=arr
+    def ranks(mat,tol):
+        return np.array([np.searchsorted(np.sort(np.delete(mat[i],i)),
+                                         mat[i]-tol,side='left') for i in range(n)])/(n-2)
+    rawrank=ranks(raw,0)
+    def report(g,mat):
+        pred=mat[E]
+        err=target-pred
+        put(g+'_d',pred)
+        put(g+'_res',err)
+        put(g+'_absres',np.abs(err))
+        put(g+'_stress',np.sqrt(np.sum(err**2)/denom))
+        put(g+'_max_absres',float(np.max(np.abs(err))))
+        rr=ranks(mat,1e-12*max(1.,float(mat.max())))
+        rev=(E[1],E[0])
+        put(g+'_rank_min',np.minimum(rr[E],rr[rev]))
+        put(g+'_rank_max',np.maximum(rr[E],rr[rev]))
+        diff=rr-rawrank
+        put(g+'_rank_shift_min',np.minimum(diff[E],diff[rev]))
+        put(g+'_rank_shift_max',np.maximum(diff[E],diff[rev]))
+    def tick(g,started):
+        if timings is not None:
+            timings[g]=timings.get(g,0)+perf_counter_ns()-started
+    start=perf_counter_ns()
+    circ,lin,axis=_ordering(d,coords)
+    tick('ordered_cones_ordering',start)
+    for kind,order in (('kalmanson',circ),('supnick',lin),('demidenko',lin)):
+        start=perf_counter_ns()
+        z=d[np.ix_(order,order)]
+        fitted,solved,status,pivots=_fit(z,kind,axis[order])
+        if kind=='kalmanson': t=np.arange(n)
+        elif kind=='supnick': t=np.r_[np.arange(0,n,2),np.arange(1,n,2)[::-1]]
+        else: t=pyramidal(fitted)
+        inv=np.argsort(order)
+        report(kind+'__fit',fitted[np.ix_(inv,inv)]/Q)
+        B=np.zeros((n,n),dtype=int)
+        cycle=order[t]
+        B[cycle,np.roll(cycle,-1)]=B[np.roll(cycle,-1),cycle]=1
+        put(kind+'__tour',B[E])
+        put(kind+'__tour_raw_mean',np.mean(d[cycle,np.roll(cycle,-1)]))
+        put(kind+'__lp_success',solved)
+        put(kind+'__lp_status',status)
+        put(kind+'__lp_pivots',pivots)
+        r=np.abs(inv[E[0]]-inv[E[1]])
+        put(kind+'__order_separation',(np.minimum(r,n-r) if kind=='kalmanson' else r)/(n-1))
+        tick(kind,start)
+    start=perf_counter_ns()
+    pr,bot,hop,in_tree=_mst(d)
+    report('mst__path',pr)
+    put('mst__hops',hop[E]/(n-1))
+    put('mst__direct_edge',in_tree[E])
+    tick('mst',start)
+    start=perf_counter_ns()
+    report('ultrametric__single_link',bot)
+    report('ultrametric__average_link',squareform(cophenet(linkage(target,method='average'))))
+    tick('ultrametric',start)
+    start=perf_counter_ns()
+    tree,tree_hops=_treefit(d)
+    report('additive_tree__nj_fista',tree)
+    put('additive_tree__hops',tree_hops[E]/(2*n-3))
+    tick('additive_tree',start)
+    return out

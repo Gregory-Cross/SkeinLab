@@ -1,0 +1,108 @@
+"""Outside-labelling Concorde driver; never import into the exact pipeline."""
+from decimal import Decimal, InvalidOperation
+import operator
+from pathlib import Path
+import re
+import subprocess
+import time
+
+EXE = Path(__file__).resolve().parent / "solver-build/source/concorde/TSP/concorde"
+_OPTIMAL = re.compile(rb"^Optimal Solution: ([0-9]+(?:\.[0-9]+)?)\s*$", re.M)
+
+
+def _normalize(c):
+    rows = tuple(tuple(operator.index(x) for x in r) for r in c)
+    n = len(rows)
+    if n < 4 or any(len(r) != n for r in rows):
+        raise ValueError("complete square matrix with n>=4 required")
+    for i in range(n):
+        if rows[i][i] != 0:
+            raise ValueError("nonzero diagonal")
+        for j in range(i):
+            if not 0 <= rows[i][j] == rows[j][i] or rows[i][j] > 1_000_000_000 // n:
+                raise ValueError("unsupported cost magnitude, sign or asymmetry")
+    return rows
+
+
+def _edges(tour):
+    return tuple(tuple(sorted((a, b))) for a, b in zip(tour, tour[1:] + tour[:1]))
+
+
+def solve(c, workdir, allowed=None, *, seed=1800, timeout=45, executable=None):
+    """Solve a complete input or its permitted subgraph and independently price the tour.
+
+    If allowed is given, replace each missing cost by M=n*max(c)+1 internally. Any
+    permitted tour costs at most M-1; therefore a proved minimum using a
+    missing edge certifies no Hamilton cycle on the permitted subgraph.
+    status: "optimal", "infeasible" (restriction only), "timeout", or "error".
+    No unproved result carries a tour or cost.
+    """
+    c = _normalize(c)
+    n = len(c)
+    permitted = None
+    d = c
+    penalty = None
+    if allowed is not None:
+        permitted = frozenset(tuple(sorted((operator.index(a), operator.index(b)))) for a,b in allowed)
+        if any(not (0 <= a < b < n) for a,b in permitted):
+            raise ValueError("permitted edge outside the vertex set")
+        penalty = n*max(map(max, c))+1
+        if penalty>1_000_000_000//n:
+            raise ValueError("penalized matrix exceeds the frozen safe range")
+        d = tuple(tuple(c[i][j] if i==j or tuple(sorted((i,j))) in permitted else penalty
+                        for j in range(n)) for i in range(n))
+    seed=operator.index(seed)
+    if not 0 <= seed < 2**31:
+        raise ValueError("invalid solver seed")
+    p = Path(workdir).resolve()
+    p.mkdir(parents=True, exist_ok=True)
+    fname=p/"instance.tsp"
+    sol=p/"solution.tour"
+    log=p/"concorde.log"
+    with fname.open("x", encoding="ascii", newline="\n") as f:
+        f.write(f"NAME: instance\nTYPE: TSP\nDIMENSION: {n}\nEDGE_WEIGHT_TYPE: EXPLICIT\nEDGE_WEIGHT_FORMAT: LOWER_DIAG_ROW\nEDGE_WEIGHT_SECTION\n")
+        for i,row in enumerate(d):
+            f.write(' '.join(str(v) for v in row[:i+1])+'\n')
+        f.write("EOF\n")
+    argv=[str(Path(executable).resolve() if executable else EXE),"-s",str(seed),"-o",sol.name,fname.name]
+    start=time.perf_counter()
+    state={"status":"error","tour":None,"cost":None,"seconds":None,"log":str(log),"penalty":penalty,"reason":None}
+    run = None
+    with log.open("xb") as f:
+        try:
+            run=subprocess.run(argv,cwd=p,stdout=f,stderr=subprocess.STDOUT,timeout=timeout,check=False)
+        except subprocess.TimeoutExpired:
+            state.update(status="timeout",reason="wall-time limit")
+        except OSError as exc:
+            state.update(reason="process unavailable: "+str(exc))
+    state["seconds"]=time.perf_counter()-start
+    if run is None:
+        return state
+    content=log.read_bytes()
+    matches=_OPTIMAL.findall(content)
+    if run.returncode or not (matches and sol.is_file() and b"Total Running Time:" in content):
+        state.update(reason="missing normal exact termination or tour (exit %d)"%run.returncode)
+        return state
+    try:
+        tokens=tuple(int(s) for s in sol.read_text(encoding="ascii").split())
+        reported=Decimal(matches[-1].decode("ascii"))
+    except (UnicodeError,ValueError,InvalidOperation):
+        state.update(reason="invalid result encoding")
+        return state
+    if tokens[:1]!=(n,) or len(tokens)!=n+1 or sorted(tokens[1:])!=list(range(n)):
+        state.update(reason="invalid solver permutation")
+        return state
+    tour=tokens[1:]
+    i=tour.index(0); tour=tour[i:]+tour[:i]
+    tour=min(tour,(0,)+tour[:0:-1])
+    ring=_edges(tour)
+    internal=sum(d[a][b] for a,b in ring)
+    if internal != reported:
+        state.update(reason="reported optimum differs from exact input tour cost")
+        return state
+    if permitted is not None and any(e not in permitted for e in ring):
+        assert internal>=penalty
+        state.update(status="infeasible",reason="proved penalized optimum reaches forbidden-edge floor")
+        return state
+    state.update(status="optimal",tour=tour,cost=sum(c[a][b] for a,b in ring))
+    return state

@@ -1,0 +1,232 @@
+"""Card 0018: deterministic graph generation and leakage-separated dataset build."""
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+import json
+from math import isqrt
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+
+import numpy as np
+
+NAMES=('uniform','clustered','gridtsplib','randommetric','torus')
+SIZES=(50,100,150,200)
+
+
+def key(*xs):
+    return int.from_bytes(sha256(json.dumps(xs,separators=(',',':'),ensure_ascii=True).encode()).digest()[:16],'big')
+
+
+def matrix(fam,n,seed,i):
+    rng=np.random.Generator(np.random.PCG64(key('inst18',seed,fam,n,i)))
+    native=None
+    if fam=='randommetric':
+        c=np.full((n,n),10**7,dtype=np.int64)
+        np.fill_diagonal(c,0)
+        for u in range(n):
+            for v in [(u+1)%n,*map(int,rng.choice(n,size=4,replace=False))]:
+                if v==u:
+                    continue
+                w=int(rng.integers(1,10001))
+                c[u,v]=c[v,u]=min(w,c[u,v])
+        for v in range(n):
+            c=np.minimum(c,c[:,v,None]+c[None,v,:])
+    else:
+        if fam in ('uniform','torus'):
+            xy=rng.integers(0,10000,size=(n,2),dtype=np.int64)
+        elif fam=='clustered':
+            centers=rng.integers(1000,9000,size=(5,2),dtype=np.int64)
+            xy=centers[rng.integers(0,5,size=n)]+rng.integers(-600,601,size=(n,2),dtype=np.int64)
+        elif fam=='gridtsplib':
+            side=isqrt(n-1)+1
+            lattice=np.asarray([(u,v) for u in range(side) for v in range(side)],dtype=np.int64)
+            xy=700*lattice[rng.choice(len(lattice),size=n,replace=False)]+rng.integers(-200,201,size=(n,2),dtype=np.int64)
+        else:
+            raise ValueError(fam)
+        x=np.abs(xy[:,None,:]-xy[None,:,:])
+        if fam=='torus':
+            x=np.minimum(x,10000-x)
+        sq=(x*x).sum(axis=2)
+        c=np.zeros((n,n),dtype=np.int64)
+        for u in range(n):
+            for v in range(u):
+                w=int(sq[u,v])
+                r=isqrt(w)
+                if fam=='gridtsplib':
+                    r+=int(4*w >= (2*r+1)**2)
+                else:
+                    r+=int(r*r<w)
+                c[u,v]=c[v,u]=r
+        if fam!='torus':
+            native=xy
+    p=rng.permutation(n)
+    out=c[np.ix_(p,p)]
+    if native is not None:
+        native=native[p]
+    return out,native
+
+
+def hash_matrix(c):
+    return sha256(np.asarray(c,dtype='<i8').tobytes()).hexdigest()
+
+
+def relabel_hash(c):
+    x=np.sort(c,axis=1)
+    return sha256(np.asarray(sorted(map(tuple,x)),dtype='<i8').tobytes()).hexdigest()
+
+
+def edge_ring(t):
+    return {tuple(sorted((a,b))) for a,b in zip(t,t[1:]+t[:1])}
+
+
+def audit_tour(c,t):
+    t=tuple(int(x) for x in t)
+    if len(t)!=len(c) or set(t)!=set(range(len(c))):
+        raise ValueError('Concorde tour is not a permutation')
+    return t,sum(int(c[a,b]) for a,b in zip(t,t[1:]+t[:1]))
+
+
+def feat(c,native,times,b):
+    import geom18,graph18,struct18
+    blocks=dict(b)
+    for fit in (geom18.features,graph18.features,struct18.features):
+        p=fit(c,coords=native,timings=times)
+        if set(p)&set(blocks):
+            raise ValueError('overlapping feature names')
+        blocks.update(p)
+    n=len(c)
+    u,v=np.triu_indices(n,1)
+    a=c[u,v]
+    scale=max(1.,float(np.mean(a)))
+    ranks=np.empty_like(c,dtype=np.float32)
+    for i in range(n):
+        other=np.arange(n)!=i
+        sorted_vals=np.sort(c[i,other])
+        ranks[i]=np.searchsorted(sorted_vals,c[i],side='left')/max(1,n-2)
+    blocks['control__n']=np.full(len(u),n,np.float32)
+    blocks['control__cost_norm']=a/scale
+    blocks['control__knn_min']=np.minimum(ranks[u,v],ranks[v,u])
+    blocks['control__knn_max']=np.maximum(ranks[u,v],ranks[v,u])
+    return blocks
+
+
+def one(job):
+    from concorde import solve
+    from bounds18 import analyze
+    from bounds18_check import verify
+    mode,seed,fam,n,i,base=job
+    paths=Path(base)/'out'/mode/(f'{fam}-{n}-{i}')
+    paths.mkdir(exist_ok=True,parents=True)
+    c,native=matrix(fam,n,seed,i)
+    ident=hash_matrix(c)
+    state={'id':ident,'fingerprint':relabel_hash(c),'family':fam,'n':n,'i':i,'mode':mode}
+    sol=solve(c.tolist(),paths/'full',seed=1+key('concert',ident)%2147483646,timeout=45)
+    state['solver']={k:v for k,v in sol.items() if k!='tour'}
+    tour=None
+    if sol['status']=='optimal':
+        tour,U=audit_tour(c,sol['tour'])
+        assert U==sol['cost']
+        state['U']=U
+        state['tour']=tour
+    else:
+        state['U']=None
+        state['tour']=None
+        (paths/'case.json').write_text(json.dumps(state,sort_keys=True)+'\n')
+        return state
+    tick=perf_counter_ns()
+    ob=analyze(c.tolist(),tour,target_budget=4,forced_cut_rounds=4,subtour_rounds=25)
+    wall_bounds=perf_counter_ns()-tick
+    run=verify(c.tolist(),tour,ob['receipts'])
+    cheap=np.asarray(ob['cheap'],dtype=bool)
+    closed=np.asarray(ob['closed'],dtype=bool)
+    assert np.array_equal(closed,run['closed']) and np.array_equal(cheap,run['cheap'])
+    assert np.all(~cheap|closed)
+    u,v=np.triu_indices(n,1)
+    T=edge_ring(tour)
+    membership=np.fromiter(((int(x),int(y)) in T for x,y in zip(u,v)),np.bool_,count=len(u))
+    assert not np.any(closed&membership)
+    y=np.where(closed,0,np.where(membership,1,-1)).astype(np.int8)
+    h=(~cheap).astype(np.int8)
+    state['counts']={k:int(mask.sum()) for k,mask in [('checked_excluded',closed),('one_optimum',membership),('unknown',y<0),('cheap',cheap),('open',h),('edge_count',y>=-1)]}
+    state['rungs']={str(k):int(w) for k,w in zip(*np.unique(np.asarray(ob['rungs']).astype(str),return_counts=True))}
+    state['bounds_times_ns']=ob['times']
+    state['bounds_stats']=ob['stats']
+    state['bounds_outer_ns']=wall_bounds
+    state['receipt_sha256']=sha256((json.dumps(ob['receipts'],sort_keys=True,separators=(',',':'))+'\n').encode()).hexdigest()
+    (paths/'receipts.json').write_text(json.dumps(ob['receipts'],sort_keys=True,separators=(',',':'))+'\n')
+    names_block=feat(c,native,times:={},b=ob['features'])
+    names=np.array(sorted(names_block))
+    X=np.column_stack([names_block[k] for k in names]).astype(np.float32)
+    assert X.shape==(len(u),len(names)) and np.isfinite(X).all()
+    rng=np.random.Generator(np.random.PCG64(key('edge_sample',ident)))
+    ix=np.sort(rng.choice(len(y),size=min(3072,len(y)),replace=False))
+    np.savez(paths/'sample.npz',X=X[ix],names=names,y=y[ix],hard=h[ix],u=u[ix],v=v[ix],
+             groups=np.full(len(ix),ident),families=np.full(len(ix),fam),sizes=np.full(len(ix),n,dtype=np.int16))
+    if mode=='secret':
+        # Retain every edge's features for cutoff side study. The tour is NOT a feature.
+        np.savez(paths/'all.npz',X=X,names=names,alpha=np.asarray(ob['alpha']),c=c)
+    state['fit_times_ns']=times
+    state['sample_edges']=int(len(ix))
+    (paths/'case.json').write_text(json.dumps(state,sort_keys=True)+'\n')
+    return state
+
+
+def pool(base,mode,jobs):
+    (base/'out').mkdir(exist_ok=True)
+    if mode=='dev':
+        seed='dot-0018-public-v1'
+        count=6
+        seen=set()
+    else:
+        reveal=(base/'seed.private').read_bytes()
+        expected=(base/'delivery'/'SEED-COMMITMENT.sha256').read_text().split()[0]
+        assert sha256(reveal).hexdigest()==expected
+        seed='dot-0018-concealed-v1:'+reveal.decode('ascii').strip()
+        count=2
+        seen=set(json.loads((base/'out'/'dev-fingerprints.json').read_text()))
+    instances=[]
+    dropped=[]
+    for fam in NAMES:
+        for n in SIZES:
+            for i in range(count):
+                c,_=matrix(fam,n,seed,i)
+                f=relabel_hash(c)
+                if f in seen:
+                    dropped.append([fam,n,i,f])
+                    continue
+                seen.add(f)
+                instances.append((mode,seed,fam,n,i,str(base)))
+    (base/'out'/f'{mode}-fingerprints.json').write_text(json.dumps(sorted(seen))+'\n')
+    (base/'out'/f'{mode}-duplicate.json').write_text(json.dumps(dropped)+'\n')
+    records=[]
+    amp=[]
+    with ProcessPoolExecutor(max_workers=jobs) as ex:
+        for state in ex.map(one,instances):
+            records.append(state)
+            print(mode,state['family'],state['n'],state['i'],state['solver']['status'],state.get('counts'),flush=True)
+            if state['solver']['status']=='optimal':
+                amp.append(base/'out'/mode/(f"{state['family']}-{state['n']}-{state['i']}")/'sample.npz')
+    (base/'out'/f'{mode}-cases.json').write_text(json.dumps(records,sort_keys=True,indent=1)+'\n')
+    arr={}
+    for p in amp:
+        with np.load(p,allow_pickle=False) as v:
+            for k in v.files:
+                if k=='names':
+                    if k in arr:
+                        assert np.array_equal(arr[k],v[k])
+                    else:
+                        arr[k]=v[k]
+                else:
+                    arr.setdefault(k,[]).append(v[k])
+    full={k:(v if k=='names' else np.concatenate(v,axis=0)) for k,v in arr.items()}
+    np.savez(base/'out'/f'{mode}.npz',**full)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('mode',choices=('dev','secret'))
+    p.add_argument('--base',default=Path.cwd(),type=Path)
+    p.add_argument('--jobs',default=3,type=int)
+    a=p.parse_args()
+    pool(a.base,a.mode,a.jobs)

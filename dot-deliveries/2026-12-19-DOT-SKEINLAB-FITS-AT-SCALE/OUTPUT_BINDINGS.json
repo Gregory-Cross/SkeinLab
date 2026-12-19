@@ -1,0 +1,181 @@
+{
+  "scope": "public aggregate release only; gated private logs excluded",
+  "files": {
+    "DATA.md": {
+      "sha256": "3c06c6eecec4954d13e4eb8abf93c8b316330db2c4b8dce42e9f1e075d47604a",
+      "bytes": 6592
+    },
+    "FITS.md": {
+      "sha256": "6774840218949697913e47acb1c286e69a95db87d7d750a7dbb4a123351e989d",
+      "bytes": 2572
+    },
+    "HANDOFF.md": {
+      "sha256": "c3cbc773304683f53aadb0b67ecd633be28c3129f3312f8a4bebf045bc2de5db",
+      "bytes": 3854
+    },
+    "INEXACT.md": {
+      "sha256": "5bcd1ff7e788f4d96071cd4b8ec59c6ec3278c990c866f0808ce1dbded72a703",
+      "bytes": 2523
+    },
+    "INPUT_BINDINGS.json": {
+      "sha256": "f33e098c67170a000da2b470f18061923b0d6ca181857830779016ca29a5b464",
+      "bytes": 2652
+    },
+    "METHOD-BOUNDS.md": {
+      "sha256": "f6ab2414c8ec17956188a5317ed0a0ff09f47e4480df8963f250f14c4e359600",
+      "bytes": 6773
+    },
+    "METHOD-GEOMETRY.md": {
+      "sha256": "5163b01dcc9ee95d891df5d81dc03cfe410c12adeae634b9b08cc923925fc797",
+      "bytes": 6225
+    },
+    "METHOD-GRAPH.md": {
+      "sha256": "414a93031ac4fc45975a36a8b521a18faa8c6f14ec3fa2331b0584af640ae764",
+      "bytes": 8184
+    },
+    "METHOD-STRUCT.md": {
+      "sha256": "1f86a646f21c758d4c517420422e948986e7d083f2e9568d4ec6c12c1eac9197",
+      "bytes": 9079
+    },
+    "MODEL-FREEZE.json": {
+      "sha256": "d9a29e220e8fd8fb211da9395261d74f1a2a970a771df7217a8cd9fe7d359d69",
+      "bytes": 2326
+    },
+    "REPLAY.md": {
+      "sha256": "09bb6521cfd7f96687e35c5afe50b9637f4567434672bc2bf93b24ac638339cf",
+      "bytes": 3239
+    },
+    "RESULTS.md": {
+      "sha256": "55d7db33f9ede74e1bae8b2993fc7f0f9f6f4c6b83e7ec8e3396c6494137025f",
+      "bytes": 3438
+    },
+    "SEED-COMMITMENT.sha256": {
+      "sha256": "de9a18830060d5c7039177f53eda6c90ed1a1ce675643b9ec99e29b3240a5203",
+      "bytes": 82
+    },
+    "SOLVER-QA.md": {
+      "sha256": "012da50e8ee74cd51021935e1011f66fe498a3c02717af98fbff5420825e2d68",
+      "bytes": 1240
+    },
+    "STATS.md": {
+      "sha256": "91d2c4f341d898d1fe09f81040354d20814e1173e05ac3a21a532567bfd3ad6b",
+      "bytes": 9573
+    },
+    "TOOLS.md": {
+      "sha256": "d8113cd8066134e19ec8e67d80db34192563e843828cf37a40d0dea6a97ea1c5",
+      "bytes": 5150
+    },
+    "author/audit18.py.txt": {
+      "sha256": "53f0616d14123b7f182d56a281bf0df57f7136130d03912acbbc7e08cb51221d",
+      "bytes": 3290
+    },
+    "author/bounds18.py.txt": {
+      "sha256": "94a784d418d6cdb9222681ed99362bcfbee8d161f5210a0007c149544d51ecff",
+      "bytes": 15678
+    },
+    "author/bounds18_check.py.txt": {
+      "sha256": "25ec74c7bfd5ec82670866d5e93ddf52b516a5019a0c4339f6243266654c6fbf",
+      "bytes": 8126
+    },
+    "author/build-solver18.sh.txt": {
+      "sha256": "77d24eb87dcbc1e42589236f03e14dadec6b86f5758c410e586c97a71bc5ae1c",
+      "bytes": 2277
+    },
+    "author/concorde.py.txt": {
+      "sha256": "8f09539ecab3890bad0eedea52caf85d60b1409f6d71faff0e454a641300fd10",
+      "bytes": 4835
+    },
+    "author/data18.py.txt": {
+      "sha256": "b673e54be4ae51b3dd2c7b5feae028e769d3d0d02478d2aebe9abfdbd251d263",
+      "bytes": 9261
+    },
+    "author/finish18.py.txt": {
+      "sha256": "bdb7b4b355d7e0434bd05c5dbc940964b17aa331e9799824ed2505d4068078c6",
+      "bytes": 14184
+    },
+    "author/geom18.py.txt": {
+      "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2",
+      "bytes": 12809
+    },
+    "author/graph18.py.txt": {
+      "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7",
+      "bytes": 16151
+    },
+    "author/side18.py.txt": {
+      "sha256": "4d141e43ff4324bd513f6c06caad413b412180cd1cfeea97a930297482f87327",
+      "bytes": 2722
+    },
+    "author/solverqa18.py.txt": {
+      "sha256": "5a46d2260859bd166c8a1d0063a193e6797d2a1d1705bf549b2e3a7d2c493fc6",
+      "bytes": 2910
+    },
+    "author/stats18.py.txt": {
+      "sha256": "1fc10d44b82e3fd16f17d6e7f53357862bf34461dcf7fb05156c4bc4372805ef",
+      "bytes": 24726
+    },
+    "author/stats18_sensitivity.py.txt": {
+      "sha256": "f2f016b0821b56d67dedcb74688895c02f64bf25a60a06e3d46011287efb1ff3",
+      "bytes": 2143
+    },
+    "author/struct18.py.txt": {
+      "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06",
+      "bytes": 15148
+    },
+    "author/test_bounds18.py.txt": {
+      "sha256": "755c19446dbad8c3fc55cccd4045d482e50b07e1498d13a727af98badc61e65a",
+      "bytes": 4667
+    },
+    "author/test_geom18.py.txt": {
+      "sha256": "3dd923b775549dd755d89cfe351a1cddc0e90b80b302c97b0f762df5f6fd4a75",
+      "bytes": 3662
+    },
+    "author/test_graph18.py.txt": {
+      "sha256": "ba9c05e130cf248e79d505d3d600655711856ad9b7899397edac01a1eca39932",
+      "bytes": 2952
+    },
+    "author/test_struct18.py.txt": {
+      "sha256": "7428ae672e60cf0e9509c1bff32169ea39072027c46dae937c9cd597f1eeb799",
+      "bytes": 2099
+    },
+    "logs/AGGREGATE-AUDIT.json": {
+      "sha256": "9357990591d20bed12fcc961b78a2e6d2d011c3564330a4508c19cd64e2614ec",
+      "bytes": 7140
+    },
+    "logs/bounds18-tests.txt": {
+      "sha256": "8c788a53946f3852888b132e956bb8890dce2e0fe148e2992c3dcb80a716088b",
+      "bytes": 429
+    },
+    "logs/geom18-tests.log": {
+      "sha256": "b3f1d3c29d66a120dd57da605c917663b3fde2d26d580f62fe0e4e83a1f3df33",
+      "bytes": 534
+    },
+    "logs/graph18-tests.log": {
+      "sha256": "8914a9120ff924f52d75906a5e0afe9a92cd252b5fcf2a1473b1ef21c2b9219c",
+      "bytes": 86
+    },
+    "logs/replay.json": {
+      "sha256": "b85b9c56d44d797da10e704500740dc12709bb2574afd4b606e874dbafde6d38",
+      "bytes": 590
+    },
+    "logs/solver-smoke.json": {
+      "sha256": "68fd036d265baccd5d3d69dc0a2f78c8922157715d88cb9ecfc2a31cf86eaf05",
+      "bytes": 1687
+    },
+    "logs/stats-dev.log": {
+      "sha256": "e6f6d9b55915a259079b69f2fa545651822520e53f5b962231f090a4e8f2b66e",
+      "bytes": 554
+    },
+    "logs/stats-secret.log": {
+      "sha256": "4db721d29a152ec7c962944433e7d1d88b12041182452cf522622693b3b7d799",
+      "bytes": 412
+    },
+    "logs/struct-test.log": {
+      "sha256": "7d47f120040ee7baeec2ebc2a3b46e965a285bb834d9544cf0e53c1deb11ba61",
+      "bytes": 1571
+    },
+    "logs/study-code.sha256": {
+      "sha256": "0932ddfc565abb2bb0f070a304428be9c1c1b19c4532fba7344486fc4cbf152b",
+      "bytes": 700
+    }
+  }
+}

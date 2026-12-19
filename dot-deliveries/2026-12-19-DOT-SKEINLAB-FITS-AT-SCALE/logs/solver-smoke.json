@@ -1,0 +1,100 @@
+{
+  "n10": {
+    "full": {
+      "brute": 38,
+      "cost": 38,
+      "penalty": null,
+      "reason": null,
+      "seconds": 0.007899638000026243,
+      "status": "optimal",
+      "tour": [
+        0,
+        1,
+        7,
+        2,
+        9,
+        3,
+        8,
+        6,
+        4,
+        5
+      ]
+    },
+    "path": {
+      "brute": null,
+      "cost": null,
+      "penalty": 141,
+      "reason": "proved penalized optimum reaches forbidden-edge floor",
+      "seconds": 0.007801611000104458,
+      "status": "infeasible",
+      "tour": null
+    },
+    "ring": {
+      "brute": 50,
+      "cost": 50,
+      "penalty": 141,
+      "reason": null,
+      "seconds": 0.0036040299999058334,
+      "status": "optimal",
+      "tour": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  },
+  "n8": {
+    "full": {
+      "brute": 38,
+      "cost": 38,
+      "penalty": null,
+      "reason": null,
+      "seconds": 0.0029469710000284977,
+      "status": "optimal",
+      "tour": [
+        0,
+        1,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2
+      ]
+    },
+    "path": {
+      "brute": null,
+      "cost": null,
+      "penalty": 105,
+      "reason": "proved penalized optimum reaches forbidden-edge floor",
+      "seconds": 0.004828614999951242,
+      "status": "infeasible",
+      "tour": null
+    },
+    "ring": {
+      "brute": 38,
+      "cost": 38,
+      "penalty": 105,
+      "reason": null,
+      "seconds": 0.0016893710001113504,
+      "status": "optimal",
+      "tour": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  }
+}

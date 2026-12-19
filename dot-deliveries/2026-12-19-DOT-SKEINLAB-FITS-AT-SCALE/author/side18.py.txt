@@ -1,0 +1,64 @@
+"""Inexact edge sparsification; restricted optimum checked by Concorde."""
+from concurrent.futures import ProcessPoolExecutor
+import json
+from pathlib import Path
+
+import numpy as np
+
+from concorde import solve
+from data18 import audit_tour,edge_ring,key
+from stats18 import load_model,score_matrix
+
+
+def rankings(n,values,k):
+    u,v=np.triu_indices(n,1)
+    w=np.full((n,n),np.inf)
+    w[u,v]=w[v,u]=values
+    order=np.argsort(w,axis=1,kind='stable')
+    return {tuple(sorted((i,int(j)))) for i in range(n) for j in order[i,:min(k,n-1)]}
+
+
+def case(state):
+    if state['solver']['status']!='optimal':
+        return []
+    n=state['n']
+    path=Path('out/secret')/(state['family']+f"-{n}-{state['i']}")
+    with np.load(path/'all.npz',allow_pickle=False) as q:
+        c=q['c']; alpha=q['alpha']
+        save_model=load_model(Path('out/model18.pkl'))
+        score=np.asarray(score_matrix(save_model,q['X'],q['names']),dtype=float).reshape(-1)
+    u,v=np.triu_indices(n,1)
+    assert score.shape==(len(u),) and np.isfinite(score).all()
+    U=state['U']
+    tour=tuple(state['tour'])
+    results=[]
+    keep_score={'model':-score,'nearest':c[u,v],'alpha':alpha}
+    for k in (6,12,24):
+        for label,scores in keep_score.items():
+            keep=rankings(n,scores,k)
+            prior_survives=edge_ring(tour)<=keep
+            seed=1+key('side18',state['id'],k)%2147483646
+            sol=solve(c.tolist(),path/f'side-{k}-{label}',allowed=keep,seed=seed,timeout=18)
+            status=sol['status']
+            price=None
+            if status=='optimal':
+                bounded,price=audit_tour(c,sol['tour'])
+                assert edge_ring(bounded)<=keep and price==sol['cost'] and price>=U
+                assert not prior_survives or price==U
+            elif status=='infeasible':
+                assert not prior_survives
+            results.append({'id':state['id'],'n':n,'family':state['family'],'k':k,'strategy':label,
+                'edges_kept':len(keep),'reference_tour_survives':prior_survives,'status':status,
+                'optimum_survives':(None if status not in ('optimal','infeasible') else (status=='optimal' and price==U)),
+                'full_opt':U,'restricted_opt':price,'gap':None if price is None else price-U,'solve_seconds':sol['seconds']})
+    return results
+
+
+if __name__=='__main__':
+    states=json.loads(Path('out/secret-cases.json').read_text())
+    with Path('out/side.jsonl').open('w') as f, ProcessPoolExecutor(max_workers=3) as p:
+        for rows in p.map(case,states):
+            for row in rows:
+                f.write(json.dumps(row,sort_keys=True)+'\n')
+            f.flush()
+            if rows: print(rows[0]['family'],rows[0]['n'],rows[0]['id'],flush=True)

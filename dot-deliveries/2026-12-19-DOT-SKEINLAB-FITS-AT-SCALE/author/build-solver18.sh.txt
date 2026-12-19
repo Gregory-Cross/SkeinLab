@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Offline replay recipe: verified official source archives already present in a
+# fresh solver-build/source directory. This script never publishes or installs.
+set -euo pipefail
+cd "${1:?fresh solver-build directory}"
+root=$PWD
+cd source
+printf '%s\n' 'c3650a59c8d57e0a00e81c1288b994a99c5aa03e5d96a314834c2d8f9505c724  co031219.tgz' '5949c65a8528fc170371d6f99461280f79313da91b1bc6d71d792c51601fa6bb  QSex090408.tgz' | sha256sum -c -
+python3 - <<'PY'
+from pathlib import Path,PurePosixPath
+from tarfile import open
+assert not Path('concorde').exists() and not Path('QSex090408').exists()
+for name in ('co031219.tgz','QSex090408.tgz'):
+    with open(name) as tf:
+        assert all(not PurePosixPath(t.name).is_absolute() and '..' not in PurePosixPath(t.name).parts
+                   and (t.isdir() or t.isfile()) for t in tf.getmembers())
+        tf.extractall('.',filter='data')
+PY
+# The original QSopt_ex GMP private macro is obsolete. This only modernizes the
+# name used to interpret the bits carried per limb on this GNU/Linux machine.
+sed -i 's/__GMP_BITS_PER_MP_LIMB/GMP_NUMB_BITS/g' QSex090408/EG/eg_lpnum.c
+(
+    cd QSex090408
+    make -f Makefile.template
+    make -j6 -f Makefile.library lib/QSopt_ex.a obj/dbl_solver.o obj/esolver.o
+)
+gcc -o "$root/qsopt-double" QSex090408/obj/dbl_solver.o QSex090408/lib/QSopt_ex.a -lgmp -lm
+gcc -o "$root/qsopt-rational" QSex090408/obj/esolver.o QSex090408/lib/QSopt_ex.a -lgmp -lm
+mkdir "$root/qscompat"
+ln -s ../source/QSex090408/lib/QSopt_ex.a "$root/qscompat/qsopt.a"
+ln -s ../source/QSex090408/include/QSopt_ex.h "$root/qscompat/QSopt_ex.h"
+python3 - <<'PY'
+import re
+from pathlib import Path
+api=Path('concorde/LP/lpqsopt.c').read_text()
+names=set(re.findall(r'\bQS[a-z][^\W]+(?=\s*\()',api))|{'QSbas','QSprob'}
+Path('../qscompat/qsopt.h').write_text('#include "QSopt_ex.h"\n'+''.join(f'#define {x} dbl_{x}\n' for x in sorted(names)))
+PY
+cd concorde
+# This ancient GNU config.sub does not yet recognize native x86_64.
+sed -i '174s/vax-\*/x86_64-* | vax-*/' config.sub
+CFLAGS='-O2 -std=gnu89 -fcommon' LIBS='-lgmp -lm' ./configure --host=x86_64-pc-linux-gnu --with-qsopt="$root/qscompat"
+make -j6
+sha256sum TSP/concorde concorde.a "$root/qsopt-double" "$root/qsopt-rational" ../QSex090408/lib/QSopt_ex.a

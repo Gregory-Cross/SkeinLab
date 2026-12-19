@@ -1,0 +1,451 @@
+"""Card 0018 label-blind proximity, persistent-topology and graph features."""
+from time import perf_counter_ns
+
+import numpy as np
+from scipy.linalg import eigh
+from scipy.optimize import linear_sum_assignment
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import shortest_path
+from scipy.spatial import ConvexHull, Delaunay, QhullError
+
+
+KNN = (2, 4, 8, 16)
+DELTA_SAMPLES = 12
+DELTA_SEED = 180718
+RIPS_TRIANGLE_CAP = 500_000
+RIPS_XOR_CAP = 1_000_000
+PROX_CHUNK = 512
+
+
+def _forest(n, a, b, order):
+    """Greedy merge marks and components just before the edge."""
+    parent = list(range(n))
+    size = [1] * n
+    merges = np.zeros(len(a), dtype=bool)
+    smaller = np.zeros(len(a), dtype=np.int64)
+    larger = np.zeros(len(a), dtype=np.int64)
+
+    def get(v):
+        while parent[v] != v:
+            parent[v] = parent[parent[v]]
+            v = parent[v]
+        return v
+
+    for q in order:
+        x, y = get(int(a[q])), get(int(b[q]))
+        if x == y:
+            continue
+        if size[x] < size[y]:
+            x, y = y, x
+        smaller[q], larger[q] = size[y], size[x]
+        parent[y] = x
+        size[x] += size[y]
+        merges[q] = True
+    return merges, smaller, larger
+
+
+def _rips(d, edge, timeline, forest, tri_cap=RIPS_TRIANGLE_CAP, xor_cap=RIPS_XOR_CAP):
+    """Edge-indexed H1 persistence over F₂, with exact conservative censoring."""
+    n = len(d)
+    a, b = edge
+    m = len(a)
+    adjacency = [0] * n
+    codes = [[0] * n for _ in range(n)]
+    deaths = np.full(m, -1, dtype=np.int64)
+    arrived = np.zeros(m, dtype=bool)
+    ids = []
+    basis = []
+    active = triangles = xors = 0
+    last_full = -1
+    stopped = False
+    for t, q in enumerate(timeline):
+        u, v = int(a[q]), int(b[q])
+        weight = int(d[u, v])
+        bit_u, bit_v = 1 << u, 1 << v
+        previous_common = adjacency[u] & adjacency[v]
+        adjacency[u] |= bit_v
+        adjacency[v] |= bit_u
+        if forest[q]:
+            # A merge edge cannot have a common previous neighbour.
+            assert not previous_common
+        else:
+            bit = 1 << len(basis)
+            arrived[q] = True
+            codes[u][v] = codes[v][u] = bit
+            basis.append(0)
+            ids.append(q)
+            active += 1
+            while previous_common and active:
+                if triangles >= tri_cap:
+                    stopped = True
+                    break
+                wbit = previous_common & -previous_common
+                w = wbit.bit_length() - 1
+                previous_common ^= wbit
+                column = bit ^ codes[u][w] ^ codes[v][w]
+                triangles += 1
+                while column:
+                    high = column.bit_length() - 1
+                    prev = basis[high]
+                    if not prev:
+                        basis[high] = column
+                        deaths[ids[high]] = weight
+                        active -= 1
+                        break
+                    if xors >= xor_cap:
+                        stopped = True
+                        break
+                    column ^= prev
+                    xors += 1
+                if stopped:
+                    break
+            if stopped:
+                break
+        if t == m - 1 or d[a[timeline[t+1]], b[timeline[t+1]]] > weight:
+            last_full = weight
+    if not stopped:
+        assert active == 0 and np.all(arrived == ~forest)
+    return deaths, arrived, last_full, not stopped, triangles, xors
+
+
+def _rank_features(d, edge, put):
+    n = len(d)
+    a, b = edge
+    rank = np.zeros_like(d, dtype=np.int64)
+    tie_count = np.zeros_like(rank)
+    ids = np.arange(n, dtype=np.int64)
+    orders = np.zeros((n, n-1), dtype=np.int64)
+    for v in range(n):
+        ix = ids != v
+        q = np.lexsort((ids[ix], d[v, ix]))
+        js = ids[ix][q]
+        y = d[v, js]
+        orders[v] = js
+        lo = np.searchsorted(y, y, side="left")
+        hi = np.searchsorted(y, y, side="right")
+        rank[v, js] = lo
+        tie_count[v, js] = hi-lo
+    lo = np.minimum(rank[a,b],rank[b,a])
+    hi = np.maximum(rank[a,b],rank[b,a])
+    put('proximity__strict_rank_min',lo/(n-2))
+    put('proximity__strict_rank_max',hi/(n-2))
+    put('proximity__max_tied_neighbours',np.maximum(tie_count[a,b],tie_count[b,a])/(n-1))
+    for k in KNN:
+        put(f'proximity__knn_union_k{k}',lo<k)
+        put(f'proximity__knn_mutual_k{k}',hi<k)
+    return orders
+
+
+def _rank2(d):
+    scale = max(1., float(d.max()))
+    s = (d / scale) ** 2
+    means = np.mean(s, axis=1)
+    g = -.5 * (s-means[:,None]-means[None,:]+np.mean(means))
+    n = len(d)
+    val, evec = eigh(g, subset_by_index=(max(n-3,0), n-1), check_finite=False)
+    if val[-2] <= 1e-12 or (n>2 and val[-2]-val[-3] <= 1e-10*max(1.,abs(val[-1]))):
+        return None
+    vec = evec[:, -2:].copy()
+    for j in range(2):
+        ix = np.argmax(np.abs(vec[:,j]))
+        if vec[ix,j] < 0:
+            vec[:,j] *= -1
+    x = vec * np.sqrt(val[-2:])
+    residual = _lengths(x[:, None, :] - x[None, :, :]) - (d / scale)
+    rmse = np.sqrt(np.sum(residual ** 2) / max(float(s.sum()),1e-30))
+    return x if rmse <= .12 else None
+
+
+def _lengths(x):
+    return np.sqrt(np.sum(x*x,axis=-1))
+
+
+def _hindex(x,y,bits=10):
+    """Integer two-dimensional Hilbert index in one fixed orientation."""
+    q = 0
+    side = 1 << bits
+    stride = side >> 1
+    while stride:
+        rx = int(bool(x & stride))
+        ry = int(bool(y & stride))
+        q += stride*stride*((3*rx)^ry)
+        if not ry:
+            if rx:
+                x, y = stride - 1 - x, stride - 1 - y
+            x,y = y,x
+        stride >>= 1
+    return q
+
+
+def _onion(x):
+    n = len(x)
+    depth = np.full(n,-1,dtype=int)
+    active = np.arange(n)
+    level = 0
+    while active.size:
+        pts = x[active]
+        if len(pts) < 3 or np.linalg.matrix_rank(pts-pts.mean(axis=0),tol=1e-11)<2:
+            depth[active] = level
+            break
+        hull = ConvexHull(pts)
+        # Include vertices on flat sides, not just Qhull's extreme vertices.
+        boundary = np.max(pts @ hull.equations[:, :2].T + hull.equations[:, 2], axis=1)>=-1e-10
+        assert np.any(boundary)
+        depth[active[boundary]] = level
+        active = active[~boundary]
+        level += 1
+    assert np.min(depth)>=0
+    return depth
+
+
+def _proximity(d, edge, coords, put):
+    n = len(d)
+    a, b = edge
+    m = len(a)
+    order = _rank_features(d, edge, put)
+    native = coords is not None
+    xy = np.asarray(coords,dtype=float) if native else _rank2(d)
+    if xy is not None and (xy.shape != (n,2) or np.any(~np.isfinite(xy))):
+        raise ValueError('optional native coords must be finite n×2')
+    xy_ok = False
+    de_ok = False
+    onion_ok = False
+    hilbert_ok = False
+    delaunay = np.zeros((n,n),dtype=bool)
+    gab = np.zeros(m)
+    gab_margin = np.zeros(m)
+    beta15 = np.zeros(m)
+    beta20 = np.zeros(m)
+    rng = np.zeros(m)
+    onion = np.zeros(n)
+    hi = np.zeros(n,dtype=np.int64)
+    city = np.arange(n)
+    # Metric relative-neighbourhood predicate; defined directly on costs.
+    for l in range(0,m,PROX_CHUNK):
+        sl = slice(l,l+PROX_CHUNK)
+        u,v = a[sl],b[sl]
+        mask = (city[None,:] != u[:,None]) & (city[None,:] != v[:,None])
+        rng[sl] = ~np.any(mask & (np.maximum(d[u,:],d[v,:]) < d[u,v,None]),axis=1)
+    if xy is not None:
+        xy = xy-xy.min(axis=0)
+        extent = float(xy.max())
+        if extent>0:
+            xy = xy/extent
+            grid = np.floor(xy * 1023).astype(np.int64)
+            h0 = np.asarray([_hindex(int(u),int(v)) for u,v in grid])
+            hi[np.lexsort((city,h0))] = city
+            hilbert_ok = True
+        dup = np.unique(xy,axis=0).shape[0] != n
+        xy_ok = bool(extent>0 and not dup and np.linalg.matrix_rank(xy-xy.mean(axis=0),tol=1e-10)==2)
+        if xy_ok:
+            try:
+                cc = Delaunay(xy)
+                for tri in cc.simplices:
+                    x,y,z = (int(t) for t in tri)
+                    delaunay[x,y] = delaunay[y,x] = delaunay[x,z] = delaunay[z,x] = delaunay[y,z] = delaunay[z,y] = True
+                de_ok = True
+            except QhullError:
+                pass
+            try:
+                onion = _onion(xy) / max(1,n-1)
+                onion_ok = True
+            except QhullError:
+                pass
+            for l in range(0,m,PROX_CHUNK):
+                sl=slice(l,l+PROX_CHUNK)
+                u,v=a[sl],b[sl]
+                lxy,rxy=xy[u],xy[v]
+                delta=rxy-lxy
+                dsq=np.sum(delta*delta,axis=1)
+                mask=(city[None,:] != u[:,None]) & (city[None,:] != v[:,None])
+                for beta, target in ((1.,gab),(1.5,beta15),(2.,beta20)):
+                    c1=lxy+(.5*beta)*delta
+                    c2=rxy-(.5*beta)*delta
+                    r2=(.25*beta*beta)*dsq
+                    f1=np.sum((xy[None,:,:]-c1[:,None,:])**2,axis=2)
+                    f2=f1 if beta==1. else np.sum((xy[None,:,:]-c2[:,None,:])**2,axis=2)
+                    gap=np.maximum(f1,f2)-r2[:,None]
+                    best=np.where(mask,gap,np.inf).min(axis=1)
+                    target[sl]=(best>=-1e-12)
+                    if beta==1.:
+                        gab_margin[sl]=best / np.maximum(dsq,1e-16)
+    put('proximity__cost_relative_neighbourhood',rng)
+    put('proximity__planar_available',xy_ok)
+    put('proximity__native_geometry',native)
+    put('proximity__mds_geometry',bool(xy is not None and not native))
+    put('proximity__gabriel',gab)
+    put('proximity__gabriel_margin',gab_margin)
+    put('proximity__beta15',beta15)
+    put('proximity__beta20',beta20)
+    put('proximity__delaunay_available',de_ok)
+    put('proximity__delaunay',delaunay[a,b])
+    put('proximity__onion_available',onion_ok)
+    put('proximity__onion_min',np.minimum(onion[a],onion[b]))
+    put('proximity__onion_max',np.maximum(onion[a],onion[b]))
+    put('proximity__hilbert_available',hilbert_ok)
+    gap=np.abs(hi[a]-hi[b])
+    put('proximity__hilbert_rank_gap',gap/(n-1))
+    put('proximity__hilbert_cycle_adjacent',hilbert_ok & ((gap==1)|(gap==n-1)))
+    return order
+
+
+def _curvature(d, edge, directed_order, put):
+    n=len(d)
+    a,b=edge
+    ids=np.arange(n)
+    k=min(8,n-1)
+    closest=directed_order[:,:k]
+    adj=np.zeros((n,n),dtype=bool)
+    adj[ids[:,None],closest]=True
+    adj |= adj.T
+    live=adj[a,b]
+    degree=adj.sum(axis=1)
+    form=4-degree[a]-degree[b]
+    put('curvature__knn_edge',live)
+    put('curvature__forman',np.where(live,form,0))
+    dist=shortest_path(csr_matrix(adj),directed=False,unweighted=True)
+    setk=np.column_stack([ids,closest])
+    values=np.zeros(len(a))
+    acc=np.zeros(n)
+    for q in np.flatnonzero(live):
+        u,v=a[q],b[q]
+        table=dist[setk[u,:,None],setk[v,None,:]]
+        ix,jx=linear_sum_assignment(table)
+        w1=table[ix,jx].sum()/(k+1)
+        values[q]=1-w1
+        acc[u]+=values[q]
+        acc[v]+=values[q]
+    put('curvature__ollivier',values)
+    avg=acc/np.maximum(degree,1)
+    put('curvature__ollivier_node_min',np.minimum(avg[a],avg[b]))
+    put('curvature__ollivier_node_max',np.maximum(avg[a],avg[b]))
+    avg_form=np.where(adj,4-degree[:,None]-degree[None,:],0).sum(axis=1)/np.maximum(degree,1)
+    put('curvature__forman_node_min',np.minimum(avg_form[a],avg_form[b]))
+    put('curvature__forman_node_max',np.maximum(avg_form[a],avg_form[b]))
+    put('curvature__degree_min',np.minimum(degree[a],degree[b])/(n-1))
+    put('curvature__degree_max',np.maximum(degree[a],degree[b])/(n-1))
+    return adj
+
+
+def _graph(d, edge, adj, mst, put):
+    n=len(d)
+    a,b=edge
+    graph=adj.copy()
+    graph[a[mst],b[mst]]=graph[b[mst],a[mst]]=True
+    dx=d[graph]
+    diff=dx[dx>0]
+    med=float(np.median(diff)) if len(diff) else 1.
+    W=np.where(graph,np.exp(-np.minimum(12.,(d/med)**2)),0.)
+    D=W.sum(axis=1)
+    L=np.diag(D)-W
+    val,Q=eigh(L,check_finite=False)
+    if val[1]<=0:
+        raise ArithmeticError('connected positive weighted graph lost spectral rank')
+    Z=Q[:,1:]/np.sqrt(val[1:])[None,:]
+    res=np.empty(len(a))
+    for l in range(0,len(a),PROX_CHUNK):
+        sl=slice(l,l+PROX_CHUNK)
+        z=Z[a[sl]]-Z[b[sl]]
+        res[sl]=np.sum(z*z,axis=1)
+    put('spectralgraph__resistance',res)
+    put('spectralgraph__commute',res*D.sum())
+    S=W/(np.sqrt(D[:,None])*np.sqrt(D[None,:]))
+    # Lazy instead of retaining potentially negative modes from a bipartite graph.
+    vals,P=eigh((S+np.eye(n))*.5,subset_by_index=(max(0,n-7),n-1),check_finite=False)
+    put('spectralgraph__diffusion_gap',1-vals[-2])
+    put('spectralgraph__weight',W[a,b])
+    put('spectralgraph__degree_min',np.minimum(D[a],D[b]))
+    put('spectralgraph__degree_max',np.maximum(D[a],D[b]))
+    for k in (2,4,6):
+        h=min(k,n-1)
+        coords=P[:,-1-h:-1] * (vals[-1-h:-1]**2) / np.sqrt(D[:,None])
+        dd=_lengths(coords[a]-coords[b])
+        put(f'spectralgraph__diffusion2_dim{k}',dd)
+
+
+def _delta(d, edge, scale, put):
+    n=len(d)
+    a,b=edge
+    r=np.random.default_rng(DELTA_SEED+n)
+    aa=a[:,None]
+    bb=b[:,None]
+    x=r.integers(0,n-2,size=(len(a),DELTA_SAMPLES))
+    y=r.integers(0,n-3,size=x.shape)
+    y += (y>=x)
+    x += (x>=aa)
+    x += (x>=bb)
+    y += (y>=aa)
+    y += (y>=bb)
+    s=np.stack([d[aa,bb]+d[x,y],d[aa,x]+d[bb,y],d[aa,y]+d[bb,x]],axis=-1)
+    s.sort(axis=-1)
+    delta=(s[:,:,-1]-s[:,:,-2])/(2*scale)
+    put('hyperdelta__mean12',np.mean(delta,axis=1))
+    put('hyperdelta__max12',np.max(delta,axis=1))
+    put('hyperdelta__nonzero_fraction12',np.mean(delta>0,axis=1))
+    put('hyperdelta__graph_mean_sample',float(np.mean(delta)))
+    dm=d.astype(np.int64)
+    metric=not any(np.any(dm>dm[:,i,None]+dm[i,None,:]) for i in range(n))
+    put('hyperdelta__metric_triangle_check',metric)
+
+
+def features(c,coords=None,timings=None):
+    """Finite label-blind arrays in lex undirected edge order, prefixed by block."""
+    d=np.asarray(c)
+    if (d.ndim!=2 or d.shape[0]!=d.shape[1] or not 4<=len(d)<=200
+        or not np.issubdtype(d.dtype,np.integer) or np.any(d<0)
+        or np.max(d)>=2**60 or np.any(d.diagonal()) or np.any(d!=d.T)):
+        raise ValueError('expected n=4..200 integer symmetric nonnegative offdiagonal costs')
+    d=d.astype(np.int64,copy=False)
+    n=len(d)
+    e=np.triu_indices(n,1)
+    a,b=e
+    m=len(a)
+    out={}
+    values=d[e]
+    pos=values[values>0]
+    scale=max(1.,float(np.median(pos))) if len(pos) else 1.
+    now=perf_counter_ns()
+    def tick(name):
+        nonlocal now
+        t=perf_counter_ns()
+        if timings is not None:
+            timings[name]=timings.get(name,0)+t-now
+        now=t
+    def put(name,v):
+        z=np.asarray(v,dtype=float)
+        if z.ndim==0:
+            z=np.full(m,z)
+        if z.shape!=(m,) or not np.all(np.isfinite(z)):
+            raise ArithmeticError(f'nonfinite or misordered feature: {name}')
+        out[name]=z
+    nearest=_proximity(d,e,coords,put)
+    tick('proximity')
+    timeline=np.lexsort((b,a,values))
+    mst,small,large=_forest(n,a,b,timeline)
+    ds,arrived,full_scale,complete,triangles,xors=_rips(d,e,timeline,mst)
+    resolved=ds>=0
+    put('rips__edge_filtration',values/scale)
+    put('rips__h0_merge',mst)
+    put('rips__h0_death_if_merge',np.where(mst,values,0)/scale)
+    put('rips__h0_component_small',small/n)
+    put('rips__h0_component_large',large/n)
+    put('rips__h1_generator',~mst)
+    put('rips__h1_birth',np.where(~mst,values,0)/scale)
+    put('rips__h1_exact_death',np.where(resolved,ds,0)/scale)
+    put('rips__h1_death_observed',resolved)
+    put('rips__h1_right_censored',arrived & ~resolved)
+    put('rips__h1_generator_not_reached',~mst & ~arrived)
+    put('rips__h1_lifetime',np.where(resolved,ds-values,0)/scale)
+    put('rips__h1_graph_positive_pairs',np.sum(resolved & (ds>values))/max(1,m-n+1))
+    put('rips__h1_complete',complete)
+    put('rips__h1_highest_complete_threshold',full_scale/scale)
+    put('rips__h1_triangle_work',triangles)
+    put('rips__h1_xor_work',xors)
+    tick('rips')
+    adj=_curvature(d,e,nearest,put)
+    tick('curvature')
+    _graph(d,e,adj,mst,put)
+    tick('spectralgraph')
+    _delta(d,e,scale,put)
+    tick('hyperdelta')
+    return out

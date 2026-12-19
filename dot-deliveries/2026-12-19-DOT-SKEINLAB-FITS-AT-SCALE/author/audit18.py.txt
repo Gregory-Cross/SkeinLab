@@ -1,0 +1,71 @@
+"""Reconstruct costs from seeds and independently replay every retained receipt."""
+from collections import Counter
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import numpy as np
+
+from bounds18_check import verify,D
+from data18 import audit_tour, hash_matrix, matrix, relabel_hash, edge_ring
+
+def raw(p):
+    return json.loads(Path(p).read_text())
+
+def audit():
+    base=Path('out')
+    out={}
+    receipts=Path('delivery/logs')
+    receipts.mkdir(exist_ok=True)
+    token=Path('delivery/SEED-REVEAL.txt').read_bytes()
+    assert sha256(token).hexdigest()==Path('delivery/SEED-COMMITMENT.sha256').read_text().split()[0]
+    for mode,seed in [('dev','dot-0018-public-v1'),('secret','dot-0018-concealed-v1:'+token.decode().strip())]:
+        source=raw(base/f'{mode}-cases.json')
+        hits=Counter()
+        proofs={}
+        stripped=[]
+        manifest=[]
+        opt_dir=base/mode
+        for q in source:
+            n=q['n']; f=q['family']; i=q['i']
+            c,_=matrix(f,n,seed,i)
+            assert relabel_hash(c)==q['fingerprint'] and hash_matrix(c)==q['id']
+            hits[q['solver']['status']]+=1
+            path=opt_dir/f'{f}-{n}-{i}'
+            log=(path/'full'/'concorde.log').read_bytes()
+            rr=dict(q)
+            info={k:v for k,v in q['solver'].items() if k!='log'}
+            info['log_sha256']=sha256(log).hexdigest()
+            info['conclusion']=[l for l in log.decode(errors='replace').splitlines() if any(w in l.lower() for w in ('optimal solution','total running time','infeasible','branch-and-bound','fatal error','invalid next size','sleeping'))][-8:]
+            rr['solver']=info
+            stripped.append(rr)
+            if b'FATAL ERROR' in log:
+                hits['solver_fatal_diagnostic']+=1
+            if q['solver']['status']!='optimal':
+                hits['edges_in_unsolved_instances']+=n*(n-1)//2
+                continue
+            assert audit_tour(c,q['tour'])[1]==q['U']
+            rp=(path/'receipts.json').read_bytes()
+            assert sha256(rp).hexdigest()==q['receipt_sha256']
+            x=json.loads(rp)
+            pr=verify(c,q['tour'],x)
+            if max(pr['base_lp'],pr['base_hk'])>(q['U']-1)*D:
+                hits['independent_root_certificate_equals_U']+=1
+            opt=edge_ring(tuple(q['tour'])); vs=np.triu_indices(n,1)
+            closure=pr['closed']
+            for k in np.flatnonzero(closure):
+                assert (int(vs[0][k]),int(vs[1][k])) not in opt
+            assert int(closure.sum())==q['counts']['checked_excluded']
+            assert int(pr['cheap'].sum())==q['counts']['cheap']
+            hits['checked_excluded']+=q['counts']['checked_excluded']
+            hits['cheap']+=q['counts']['cheap']
+            hits['known_tour_edges']+=len(opt)
+            hits['unknown_on_solved']+=q['counts']['unknown']
+            proofs[q['id']]=x
+        out[mode]=hits
+        for name, obj in ((f'{mode}-author-audit.json.gz',stripped),(f'{mode}-receipts.json.gz',proofs)):
+            (receipts/name).write_bytes(gzip.compress((json.dumps(obj,sort_keys=True,separators=(',',':'))+'\n').encode(),mtime=0))
+    Path('delivery/logs/replay.json').write_text(json.dumps(out,sort_keys=True,indent=2)+'\n')
+    print(out)
+
+if __name__=='__main__': audit()

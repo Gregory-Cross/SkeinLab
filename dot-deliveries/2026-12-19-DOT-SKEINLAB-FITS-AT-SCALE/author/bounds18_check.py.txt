@@ -1,0 +1,209 @@
+"""Outside-study certificate replay; no numerical proposer and no solver import.
+
+Concorde's checked tour permutation is merely the feasible upper bound here.
+All graph sizes, multipliers, and costs are verified anew against the original
+complete integer symmetric input. Every accepted edge meets the strict test.
+"""
+from hashlib import sha256
+import numpy as np
+
+D = 262144
+
+
+def matrix(c):
+    a = np.asarray(c)
+    if not (a.ndim == 2 and a.shape[0] == a.shape[1] and 4 <= len(a) <= 200 and a.dtype.kind in "iu"):
+        raise ValueError("invalid symmetric integer matrix domain")
+    if np.any(a < 0) or np.any(a > 10**9) or not np.array_equal(a, a.T) or np.any(np.diag(a)):
+        raise ValueError("invalid symmetric integer matrix values")
+    return a.astype(np.int64, copy=False)
+
+
+def edge_order(n):
+    return np.triu_indices(n, 1)
+
+
+def signature(c):
+    return sha256(c.astype("<i8", copy=False).tobytes()).hexdigest()
+
+
+def tour_price(c, tour):
+    if tour is None:
+        return None
+    t = tuple(tour)
+    if any(not isinstance(x,(int,np.integer)) or isinstance(x,(bool,np.bool_)) for x in t):
+        raise ValueError("invalid tour vertex")
+    if sorted(t) != list(range(len(c))):
+        raise ValueError("not a Hamiltonian permutation")
+    return sum(int(c[i,j]) for i,j in zip(t,t[1:]+t[:1]))
+
+
+def dual_values(c, dual):
+    """Verify arbitrary proposed dual rows and reconstruct exact residual bound.
+
+    For each row S, if teeth empty the row is x(delta S)>=2. Otherwise
+    R=x(delta S without T)-x(T)>=1-|T| because |delta S intersect tour|
+    is even and T is odd, hence at least one disagreement. The box dual
+    pricing is pi*degrees + mu*rhs + sum min(0,residual).
+    """
+    n = len(c)
+    u,v = edge_order(n)
+    m = len(u)
+    pi = dual["pi"]
+    mu = dual["mu"]
+    rows = dual["rows"]
+    if not (type(pi) is list and type(mu) is list and type(rows) is list and len(pi)==n and len(mu)==len(rows)):
+        raise ValueError("dual dimensions")
+    if any(type(t) is not int for t in pi+mu) or any(t<0 for t in mu):
+        raise ValueError("non-exact/nonpositive multiplier")
+    # A worst-case integer envelope checked before any machine-width arithmetic.
+    M = D*int(c.max()) + sum(abs(x) for x in pi) + sum(mu)
+    if (m+4*n+8)*max(1,M) + 2*sum(abs(x) for x in pi) + (m+2)*sum(mu) >= 1<<62:
+        raise ValueError("unsafe integer envelope")
+    ya = np.array(pi,dtype=np.int64)
+    residual = D*c[u,v] - ya[u] - ya[v]
+    cut_price = np.zeros(m,dtype=np.int64)
+    base = 2*sum(pi)
+    for row,w in zip(rows,mu):
+        if type(row) is not list or len(row)!=2:
+            raise ValueError("invalid row record")
+        S,T = row
+        if type(S) is not list or type(T) is not list:
+            raise ValueError("invalid shore/teeth")
+        if not S or len(S)>=n or any(type(k) is not int or not 0<=k<n for k in S) or sorted(set(S))!=S:
+            raise ValueError("invalid cut shore")
+        side = np.zeros(n,dtype=bool)
+        side[S]=True
+        cross = side[u]!=side[v]
+        if T and (len(T)%2!=1 or any(type(k) is not int or not 0<=k<m or not cross[k] for k in T) or sorted(set(T))!=T):
+            raise ValueError("invalid odd crossing set")
+        cut_price[cross] += w
+        if T:
+            cut_price[T] -= 2*w
+        base += w*(1-len(T) if T else 2)
+    residual -= cut_price
+    lower = base + int(np.minimum(residual,0).sum(dtype=np.int64))
+    return lower, residual, cut_price
+
+
+def _split_tree(c,p):
+    n=len(c)
+    if type(p) is not list or len(p)!=n or any(type(a) is not int for a in p):
+        raise ValueError("invalid one-tree potentials")
+    H = D*int(c.max()) + 2*max(abs(a) for a in p)
+    if (5*n+4)*max(1,H) + 2*sum(abs(a) for a in p) >= 1<<62:
+        raise ValueError("unsafe 1-tree integer envelope")
+    q=np.array(p,dtype=np.int64)
+    w = D*c + q[:,None] + q[None,:]
+    return w, 2*sum(p)
+
+
+def _independent_prim(w):
+    n = len(w)
+    open_ = np.ones(n,dtype=bool)
+    open_[:2] = False
+    parent=np.ones(n,dtype=int)
+    best=w[1].copy()
+    adj=[[] for _ in range(n)]
+    total=0
+    for k in range(n-2):
+        i=int(np.argmin(np.where(open_,best,1<<62)))
+        j=int(parent[i])
+        a=int(best[i])
+        total+=a
+        adj[i].append((j,a))
+        adj[j].append((i,a))
+        open_[i]=False
+        improves=w[i]<best
+        parent[improves]=i
+        best=np.minimum(best,w[i])
+    return total,adj
+
+
+def tree_values(c,p):
+    """Exact all-edge forced 1-tree prices via Prim and the cycle property."""
+    n=len(c)
+    u,v=edge_order(n)
+    w,shift=_split_tree(c,p)
+    total,adj=_independent_prim(w)
+    # Along an MST path P between x,y, replacing its heaviest edge by xy
+    # gives a minimum tree constrained to contain xy (standard cycle exchange).
+    B=np.zeros((n,n),dtype=np.int64)
+    for s in range(1,n):
+        frontier=[(s,0,-(1<<62))]
+        while frontier:
+            x,par,mx=frontier.pop()
+            B[s,x]=mx
+            for j,a in adj[x]:
+                if j!=par:
+                    frontier.append((j,x,max(mx,a)))
+    if np.any(w[u[u>0],v[u>0]] < B[u[u>0],v[u>0]]):
+        raise ValueError("reconstructed MST fails cycle certificate")
+    k1,k2=sorted(range(1,n),key=lambda i:(int(w[0,i]),i))[:2]
+    root=int(w[0,k1])+int(w[0,k2])
+    alpha=np.empty(len(u),dtype=np.int64)
+    J=u!=0
+    alpha[J]=w[u[J],v[J]]-B[u[J],v[J]]
+    alpha[~J]=w[0,v[~J]]+np.where(v[~J]==k1,w[0,k2],w[0,k1])-root
+    return total+root-shift,alpha
+
+
+def forced_tree_value(c,p,e):
+    # Since targeted optimization may return distinct p per edge, recompute
+    # exactly against that p; tree_values does not use a proposer or labels.
+    u,v=edge_order(len(c))
+    base,alpha=tree_values(c,p)
+    if type(e) is not int or not 0<=e<len(u):
+        raise ValueError("invalid forced edge index")
+    return base+int(alpha[e])
+
+
+def verify(c,tour,receipts):
+    """Return independent masks; proof author cannot supply a bound value."""
+    c=matrix(c)
+    n=len(c)
+    U=tour_price(c,tour)
+    u,v=edge_order(n)
+    if receipts.get("matrix")!=signature(c) or receipts.get("version")!=1 or receipts.get("D")!=D:
+        raise ValueError("receipt bound to another domain/matrix")
+    if receipts.get("tour")!=(None if tour is None else [int(i) for i in tour]):
+        raise ValueError("receipt bound to another incumbent")
+    base,rc,_=dual_values(c,receipts["lp"])
+    B,alpha=tree_values(c,receipts["p"])
+    L=base+np.maximum(rc,0)
+    T=B+alpha
+    rungs=np.full(len(u),"unknown",dtype="<U24")
+    if U is not None:
+        rungs[T>U*D]="cheap_hk"
+        rungs[L>U*D]="cheap_lp"
+    cheap=rungs!="unknown"
+    used=set()
+    for f in receipts["forced"]:
+        j=f["j"]
+        tag=f["tag"]
+        if type(j) is not int or not 0<=j<len(rungs) or j in used or cheap[j]:
+            raise ValueError("invalid or repeated target")
+        used.add(j)
+        if tag=="forced_hk":
+            l=forced_tree_value(c,f["p"],j)
+        elif tag in ("forced_g","forced_s","forced_p"):
+            b,r,_=dual_values(c,f["dual"])
+            if tag=="forced_g" and f["dual"]["rows"]:
+                raise ValueError("G receipt is not degree-only")
+            if tag=="forced_s" and any(T for S,T in f["dual"]["rows"]):
+                raise ValueError("S receipt used a parity row")
+            if tag=="forced_p" and not any(T for S,T in f["dual"]["rows"]):
+                raise ValueError("P receipt needs a parity row")
+            l=b+max(0,int(r[j]))
+        else:
+            raise ValueError("unknown forced rung")
+        if U is None or l<=U*D:
+            raise ValueError("not a strict original-tour exclusion")
+        rungs[j]=tag
+    if U is not None:
+        selected={tuple(sorted((i,j))) for i,j in zip(tour,tuple(tour)[1:]+tuple(tour)[:1])}
+        hit=np.flatnonzero(rungs!="unknown")
+        if any((int(u[j]),int(v[j])) in selected for j in hit):
+            raise ValueError("checked incumbent contradicted")
+    return {"cheap":cheap,"closed":rungs!="unknown","rungs":rungs,"cheap_bound":np.maximum(L,T),"alpha_exact":alpha,
+            "base_lp":base,"base_hk":B,"tour_cost":U}

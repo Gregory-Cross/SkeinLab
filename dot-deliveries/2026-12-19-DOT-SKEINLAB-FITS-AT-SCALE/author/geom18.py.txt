@@ -1,0 +1,362 @@
+"""Card 0018 deterministic geometric fits; offline author evidence only.
+
+Feature columns are float32 in lexicographic unordered-edge order, optionally
+subselected by fixed edge indices. No model inputs, fitted features, or
+approximate distances authorize the deletion of an original graph edge.
+"""
+from time import perf_counter_ns
+
+import numpy as np
+from scipy.linalg import eigh
+from scipy.optimize import nnls
+from scipy.spatial.distance import cdist
+
+_MAX_DIM = 8
+_METRIC_DIMS = (2, 4, 8)
+_CURVED_DIMS = (2, 3, 5, 8)
+_RADII = (.35, .55, .85, 1.30)
+_PERIODS = (.85, 1.15, 1.55, 2.10)
+_EPS = 1e-12
+
+
+def _validate(c):
+    a = np.asarray(c, dtype=np.float64)
+    if (a.ndim != 2 or a.shape[0] < 3 or a.shape[1] != a.shape[0]
+            or not np.all(np.isfinite(a)) or np.any(a < 0)
+            or not np.array_equal(a, a.T) or np.any(np.diag(a) != 0)):
+        raise ValueError("expected nonnegative finite symmetric costs, zero diagonal, n>=3")
+    return a
+
+
+def _normal(a):
+    s = a[np.triu_indices(len(a), 1)]
+    q = s[s > 0]
+    return a / (float(np.median(q)) if q.size else 1.0)
+
+
+def _width(x, dim):
+    return np.pad(x, ((0, 0), (0, max(0, dim-x.shape[1]))))[:, :dim]
+
+
+def _coords(a):
+    # Classical MDS: Gram matrix with double-centred squared distances.
+    z = a**2
+    l = z.mean(axis=1)
+    g = -.5 * (z - l[:, None] - l[None, :] + l.mean())
+    ev, vec = eigh(g, check_finite=False, driver="evd")
+    eig = ev[::-1]
+    k = min(_MAX_DIM, len(a))
+    x = vec[:, -k:][:, ::-1] * np.sqrt(np.maximum(eig[:k], 0))
+    return _width(x, _MAX_DIM), eig
+
+
+def mds_chart(c, dim=2):
+    """Use the same native-cost MDS rule as the geometry catalogue."""
+    if not 1 <= dim <= _MAX_DIM:
+        raise ValueError("dim")
+    x, _ = _coords(_normal(_validate(c)))
+    return x[:, :dim]
+
+
+def _fit_scale(pred, truth):
+    norm = float(np.dot(pred, pred))
+    return (max(0.0, float(np.dot(pred, truth))/norm) if norm > _EPS else 0.0)
+
+
+def _stress(pred, truth):
+    err = truth - pred
+    den = float(np.dot(truth, truth))
+    return float(np.sqrt(float(np.dot(err, err))/(den if den > _EPS else 1.0)))
+
+
+def _ranks(a, tolerance=0.0):
+    n = len(a)
+    off = ~np.eye(n, dtype=bool)
+    sorted_off = np.sort(a[off].reshape(n, n-1), axis=1)
+    out = np.empty_like(a)
+    for i in range(n):
+        out[i, :] = np.searchsorted(sorted_off[i], a[i, :]-tolerance, side="left")
+    return out / (n-2)
+
+
+def _routes(a, k):
+    # A symmetric, inclusive-tie k-NN graph plus one deterministic Prim tree.
+    n = len(a)
+    q = a.copy()
+    np.fill_diagonal(q, np.inf)
+    thresholds = np.partition(q, min(k, n-1)-1, axis=1)[:, min(k, n-1)-1]
+    mask = q <= thresholds[:, None]
+    mask |= mask.T
+    seen = np.zeros(n, dtype=bool)
+    seen[0] = True
+    w = a[0].copy()
+    parents = np.zeros(n, dtype=int)
+    added = 0
+    for _ in range(n-1):
+        j = int(np.argmin(np.where(seen, np.inf, w)))
+        i = int(parents[j])
+        added += int(not mask[i, j])
+        mask[i, j] = mask[j, i] = True
+        seen[j] = True
+        improve = ~seen & (a[j] < w)
+        parents[improve] = j
+        w[improve] = a[j, improve]
+    path = np.where(mask, a, np.inf)
+    np.fill_diagonal(path, 0)
+    for j in range(n):
+        np.minimum(path, path[:, j, None] + path[None, j, :], out=path)
+    return path, added
+
+
+def _anchor_coords(a):
+    # Farthest-first landmark chart after deterministic max-total-distance start.
+    n = len(a)
+    active = [int(np.argmax(a.sum(axis=1)))]
+    d = a[active[0]].copy()
+    for _ in range(min(_MAX_DIM, n)-1):
+        d[active] = -1.0
+        x = int(np.argmax(d))
+        active.append(x)
+        d = np.minimum(d, a[x])
+    return _width(a[:, active], _MAX_DIM)
+
+
+def _l1(a, edge, truth):
+    # NNLS chooses positive coordinate weights; this is a genuine L1 distance
+    # modulo coincident points. No claim of the nearest embedding globally.
+    delta = np.abs(a[edge[0]] - a[edge[1]])
+    live = np.any(delta > _EPS, axis=0)
+    if not np.any(live):
+        return np.zeros((len(a), len(a)))
+    w = np.zeros(delta.shape[1])
+    try:
+        w[live] = nnls(delta[:, live], truth, maxiter=100)[0]
+    except RuntimeError:
+        w[live] = _fit_scale(np.sum(delta[:, live], axis=1), truth)
+    return cdist(a*w, a*w, metric="cityblock")
+
+
+def _linf(a, edge, truth):
+    pred = cdist(a, a, metric="chebyshev")
+    return _fit_scale(pred[edge], truth)*pred
+
+
+def _select_metric(charts, edge, truth, fit):
+    candidates = [fit(c, edge, truth) for c in charts]
+    z = min(range(len(candidates)), key=lambda i: (_stress(candidates[i][edge], truth), i))
+    return candidates[z], z
+
+
+def _spheres(a, edge):
+    truth = a[edge]
+    extent = max(float(np.max(truth)), 1.0)
+    best = {}
+    for ratio in _RADII:
+        r = ratio*extent
+        eig, bases = eigh(np.cos(a/r), check_finite=False, driver="evd")
+        for d in _CURVED_DIMS:
+            k = min(d+1, len(a))
+            x = bases[:, -k:] * np.sqrt(np.maximum(eig[-k:], 0))
+            length = np.linalg.norm(x, axis=1)
+            zero = length <= _EPS
+            x[zero, :] = 0
+            x[zero, 0] = 1
+            length[zero] = 1
+            x /= length[:, None]
+            y = r*np.arccos(np.clip(x@x.T, -1, 1))
+            np.fill_diagonal(y, 0.0)
+            s = _stress(y[edge], truth)
+            if d not in best or (s, ratio) < best[d][:2]:
+                best[d] = s, ratio, y
+    return best
+
+
+def _hyperboloids(a, edge):
+    truth = a[edge]
+    extent = max(float(np.max(truth)), 1.0)
+    best = {}
+    for ratio in _RADII:
+        r = ratio*extent
+        eig, bases = eigh(np.cosh(a/r), check_finite=False, driver="evd")
+        for d in _CURVED_DIMS:
+            k = min(d, len(a))
+            space = bases[:, :k]*np.sqrt(np.maximum(-eig[:k], 0))
+            t = np.sqrt(1.0 + np.einsum("ij,ij->i", space, space))
+            y = r*np.arccosh(np.maximum(1, t[:, None]*t[None, :]-space@space.T))
+            np.fill_diagonal(y, 0.0)
+            s = _stress(y[edge], truth)
+            if d not in best or (s, ratio) < best[d][:2]:
+                best[d] = s, ratio, y
+    return best
+
+
+def _periodic(x, edge, truth, torus):
+    dif = np.abs(x[:, None, :]-x[None, :, :])
+    ranges = np.maximum(np.ptp(x, axis=0), _EPS)
+    best = None
+    axes = ([0, 1],) if torus else ([0], [1])
+    for axis in axes:
+        # A finite chart/period search: both sets of axis periods are explored
+        # in the torus; the non-periodic cylinder axis is left untouched.
+        second = _PERIODS if torus else (1.0,)
+        for ratio0 in _PERIODS:
+            for ratio1 in second:
+                periods = ranges*np.array([ratio0, ratio1]) if torus else ranges*ratio0
+                tmp = dif.copy()
+                q = np.remainder(tmp[:, :, axis], periods[axis])
+                tmp[:, :, axis] = np.minimum(q, periods[axis]-q)
+                pred = np.hypot(tmp[:, :, 0], tmp[:, :, 1])
+                scale = _fit_scale(pred[edge], truth)
+                pred *= scale
+                key = (_stress(pred[edge], truth), tuple(axis), ratio0, ratio1)
+                if best is None or key < best[0]:
+                    best = key, pred
+    return best
+
+
+def _product(factors, edge, truth):
+    d = np.column_stack([m[edge]**2 for m in factors])
+    nonzero = np.any(d > _EPS, axis=0)
+    w = np.zeros(d.shape[1])
+    if np.any(nonzero):
+        try:
+            w[nonzero] = nnls(d[:, nonzero], truth**2, maxiter=100)[0]
+        except RuntimeError:
+            w[nonzero] = _fit_scale(d[:, nonzero].sum(axis=1), truth**2)
+    return np.sqrt(np.sum([k*m**2 for k, m in zip(w, factors, strict=True)], axis=0))
+
+
+def _angles(x, a, edge):
+    # Endpoint angle to each nearest originally-adjacent, non-target witness.
+    # For tied nearest costs average the cosines, ignoring collapsed geometry.
+    n, d = x.shape
+    dif = x[None, :, :] - x[:, None, :]
+    leng = np.linalg.norm(dif, axis=2)
+    dd = a.copy()
+    np.fill_diagonal(dd, np.inf)
+    mn = np.min(dd, axis=1)
+    first = dd == mn[:, None]
+    rest = np.where(first, np.inf, dd)
+    second = rest == np.min(rest, axis=1)[:, None]
+    unit = np.divide(dif, leng[:, :, None], out=np.zeros_like(dif), where=leng[:, :, None]>_EPS)
+    ok = leng > _EPS
+    a1, b1 = (unit*first[:, :, None]).sum(axis=1), (first&ok).sum(axis=1)
+    a2, b2 = (unit*second[:, :, None]).sum(axis=1), (second&ok).sum(axis=1)
+    left, right = edge
+    def angle(i, j):
+        choose2 = first[i,j] & (first.sum(axis=1)[i] == 1)
+        sum1 = a1[i]-unit[i,j]*(first[i,j]&ok[i,j])[:,None]
+        count1 = b1[i]-(first[i,j]&ok[i,j])
+        v = np.where(choose2[:,None], a2[i], sum1)
+        count = np.where(choose2, b2[i], count1)
+        return np.clip(np.einsum("ij,ij->i", v, unit[i,j])/np.maximum(count, 1), -1, 1)
+    p, q = angle(left, right), angle(right, left)
+    return np.minimum(p,q), np.maximum(p,q)
+
+
+def features(c, coords=None, timings=None, edge_indices=None):
+    """Fit the original matrix, then return fixed named edge-feature arrays.
+
+    `coords` is deliberately ignored: all fitted metrics derive from costs.
+    Optional edge_indices selects rows only after the labels-blind fits.
+    Each timing key accumulates wall ns for its complete feature block.
+    """
+    t0 = perf_counter_ns()
+    raw = _validate(c)
+    a = _normal(raw)
+    edge = np.triu_indices(len(a), 1)
+    truth = a[edge]
+    if edge_indices is None:
+        ix = slice(None)
+        length = len(truth)
+    else:
+        ix = np.asarray(edge_indices, dtype=np.int64)
+        if ix.ndim != 1 or np.any(ix<0) or np.any(ix>=len(truth)):
+            raise ValueError("edge_indices")
+        length = len(ix)
+    subset = edge[0][ix], edge[1][ix]
+    rawrank = _ranks(raw)
+    out = {}
+    def tick(key):
+        nonlocal t0
+        t1 = perf_counter_ns()
+        if timings is not None:
+            timings[key] = timings.get(key, 0) + t1-t0
+        t0 = t1
+    def put(name, values):
+        if np.ndim(values) == 0:
+            z = np.full(length, values, dtype=np.float32)
+        else:
+            z = np.asarray(values, dtype=np.float32)
+        if z.shape != (length,) or not np.all(np.isfinite(z)):
+            raise ValueError("bad feature: "+name)
+        out[name] = z
+    def summary(name, pred):
+        y = pred[subset]
+        rank = _ranks(pred, tolerance=_EPS*max(1., float(pred.max())))
+        u,v = subset
+        l, r = rank[u,v]-rawrank[u,v], rank[v,u]-rawrank[v,u]
+        put(name+"_d", y)
+        put(name+"_res", a[subset]-y)
+        put(name+"_rank_shift_min", np.minimum(l,r))
+        put(name+"_rank_shift_max", np.maximum(l,r))
+        put(name+"_stress", _stress(pred[edge], truth))
+
+    x, spec = _coords(a)
+    put("mds__negative_energy_fraction", np.maximum(-spec, 0).sum()/max(_EPS, np.abs(spec).sum()))
+    for d in range(1, _MAX_DIM+1):
+        z = x[:, :d]
+        summary("mds__d"+str(d), cdist(z, z))
+        if d in (2, 4, 8):
+            l, r = _angles(z, raw, subset)
+            put("mds__d"+str(d)+"_angle_cos_min", l)
+            put("mds__d"+str(d)+"_angle_cos_max", r)
+    tick("mds")
+
+    geod, bridges = _routes(a, 8)
+    q, _ = _coords(geod)
+    put("isomap__mst_bridges", bridges)
+    for d in range(1, _MAX_DIM+1):
+        pred = cdist(q[:, :d], q[:, :d])
+        summary("isomap__d"+str(d), pred * _fit_scale(pred[edge], truth))
+    tick("isomap")
+
+    f = _anchor_coords(a)
+    for group, fit in (("l1", _l1), ("linf", _linf)):
+        for d in _METRIC_DIMS:
+            pred, method = _select_metric([x[:, :d], f[:, :d]], edge, truth, fit)
+            summary(group+"__d"+str(d), pred)
+            put(group+"__d"+str(d)+"_landmarks", method)
+        tick(group)
+
+    sphere = _spheres(a, edge)
+    for d, (_, radius, pred) in sphere.items():
+        summary("sphere__d"+str(d), pred)
+        put("sphere__d"+str(d)+"_radius_ratio", radius)
+    tick("sphere")
+
+    hyper = _hyperboloids(a, edge)
+    for d, (_, radius, pred) in hyper.items():
+        summary("hyperbolic__d"+str(d), pred)
+        put("hyperbolic__d"+str(d)+"_radius_ratio", radius)
+    tick("hyperbolic")
+
+    results = {}
+    for torus, name in ((False,"cylinder"), (True,"torus")):
+        (s,axes,r0,r1), pred = _periodic(x[:,:2], edge, truth, torus)
+        summary(name+"__wrapped", pred)
+        put(name+"__period_ratio_1", r0)
+        put(name+"__period_ratio_2", r1)
+        put(name+"__axis", axes[0])
+        results[name] = pred
+        tick(name)
+
+    euclidean = cdist(x[:, :2], x[:, :2])
+    for name, factors in (
+            ("sphere_euclidean", (sphere[2][2], euclidean)),
+            ("hyperbolic_euclidean", (hyper[2][2], euclidean)),
+            ("torus_hyperbolic", (results["torus"], hyper[2][2]))):
+        pred = _product(factors, edge, truth)
+        summary("product__"+name, pred)
+    tick("product")
+    return out

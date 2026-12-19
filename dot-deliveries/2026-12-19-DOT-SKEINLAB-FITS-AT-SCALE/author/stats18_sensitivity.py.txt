@@ -1,0 +1,52 @@
+"""Descriptive fixed-model views; not another training run or a claim gate."""
+import argparse
+from pathlib import Path
+import json
+import numpy as np
+from threadpoolctl import threadpool_limits
+from stats18 import dataset, load_model, _safe_score, _sample, _metrics, _bca_pair, _file_sha256
+
+
+def audit(d,m):
+    if tuple(d['names'])!=tuple(m['names']):
+        raise ValueError('model/dataset feature mismatch')
+    tm=m['targets']['exclusion']
+    selected=tm['choices']
+    cand=sorted(set(selected.values()))
+    group=range(len(d['gids']))
+    known=d['y']>=0
+    hard=d['hard']==1
+    result={}
+    for name, mask,want in (
+        ('exclusion_on_cheap_open_labelled',known&hard,0),
+        ('known_optimum_edge_on_all_labelled',known,1),
+        ('known_optimum_edge_on_cheap_open_labelled',known&hard,1),
+    ):
+        y=(d['y']==want).astype(np.int8)
+        idx,w=_sample(d,group,mask,y,'sensitivity',capped=False)
+        if not len(idx):
+            result[name]={'status':'NOT RUN: no eligible rows'}
+            continue
+        scores=_safe_score(d,{**tm,'arms':{k:tm['arms'][k] for k in cand}},idx)
+        if want==1:
+            scores={k:1-p for k,p in scores.items()}
+        result[name]={
+            'metrics':{k:_metrics(d,idx,y[idx],w,p) for k,p in scores.items()},
+            'fit_minus_control':_bca_pair(d,idx,y[idx],w,scores[selected['fit']],scores[selected['controls']]),
+        }
+    return {'descriptive_only':True,'selected_on_development':selected,'analyses':result,
+       'note':'No fitting, threshold search or model/stratum selection. Unknown is never counted as protected.'}
+
+
+if __name__=='__main__':
+    q=argparse.ArgumentParser(description=__doc__)
+    for k in ('input','model','output'):
+        q.add_argument(k)
+    a=q.parse_args()
+    with threadpool_limits(limits=1),dataset(a.input) as d:
+        m=load_model(a.model)
+        assert not (set(d['gids']) & set(m['train_ids']))
+        r=audit(d,m)
+        r['input_sha256']=_file_sha256(a.input)
+        r['model_sha256']=_file_sha256(a.model)
+        Path(a.output).write_text(json.dumps(r,sort_keys=True,indent=2,allow_nan=False)+'\n')

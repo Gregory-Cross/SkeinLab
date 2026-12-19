@@ -1,0 +1,19 @@
+# COMPLETE, AUTHOR NEGATIVE — no material fit lift
+
+**SOURCE (RESULTS.md).** Neither prespecified target met the fit-lift criterion on the concealed instance pool. Symbolic tier NOT RUN, as specified for a negative gate. The reduced-graph side study is inexact and separate. No statistical score supplies an elimination certificate.
+
+**SOURCE — Commits and environment.** Data/seed hash freeze b026d1ec9bc58f54da5b1aff503684627110fa9f; selected model/solver QA freeze c17a03714dac69a336bbd4fefe86644587cbf81b; parent card a88d838cd9e69fdbfe338c7da337d08dd87a3d1b. Recorded times below are UTC. Read-only SHA-256 preflight on acer1 verified all six direct inputs and four named manifest members. Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0, scikit-learn 1.8.0, and Git 2.56.1. One BLAS/OMP thread, 3 GiB per author process address-space cap; up to four case workers. Native build versions and exact build hashes in TOOLS.md.
+
+**SOURCE — Agent roles.** scale_solver (Max) built Concorde/QSopt_ex, validated provenance, independently replayed small exact controls and checked the branch-path diagnostic; scale_geom (Ultra) developed metric/manifold families and independently checked the data, original-cost bounds and restricted solver contract; scale_topology (Ultra) handled proximity, graph and Rips catalogue; scale_struct (Ultra) handled solvable cones and tree fits; scale_bounds (Max) implemented relaxation proposer and separate exact verifier; scale_stats (Max) implemented model fitting, grouped evaluation and the sensitivity study. All are private subagents, not Work tasks. Root froze decisions, generated instances, executed and audited all experiment stages, and bound the delivery.
+
+**SOURCE — Limits.** The concealed seed is same-executor discovery custody. This is not independent validation, a new theorem, external benchmarking or accepted integration. All abnormal Concorde full runs stayed unlabelled and all normal multi-node reference optima were separately corroborated on the same build under the documented alternative DFS flags (see aggregate audit). No claim that this fixes the legacy defect, no full branch proof independently replayed. No gate, run_all.py, KR-Q log or exact SkeinLab module touched. No Concorde source or binary committed. The reduced cutoff decision is heuristic even when the optimum of the resulting graph is determined exactly.
+
+**SOURCE — Publication boundary.** Public branch contains aggregate result/QA logs and methods only. Detailed audit/receipt bundles and seed reveal were not published because the GitHub tool rejected that concealed-data payload. They are separate from all public result digests other than the already committed seed commitment. A private receipt package is available on approval.
+
+**Lessons:** Scaling removed the small-n objection but not the label-selection ceiling. More than 1.29 million certified exclusions by these proofs make conditional exclusion ranking almost trivial; the hard-edge comparison and censored denominator are more informative. α-nearness is a necessary inexact comparator, not an optional baseline.
+
+**New ideas:** For exact progress, preselect a random, family- and size-balanced sample of cheap-open unknowns for independently corroborated forced solves (not just the highest bound). For advisory pruning, compare learned and α rankings at identical retained-edge budgets and matched solver/proof work, with confidence about unknown edges measured on the new sample, not inferred from known labels.
+
+**SOURCE — Times:** started 2026-12-19T02:01:59Z; first public work 2026-12-19T02:04:07Z; development pool completed 2026-12-19T02:07:27Z; verified concealed reveal 2026-12-19T02:10:44Z; concealed pool completed 2026-12-19T02:11:57Z.
+
+**SOURCE — End:** side study finished 2026-12-19T02:15:56Z; final packaging 2026-12-19T02:15:58Z.

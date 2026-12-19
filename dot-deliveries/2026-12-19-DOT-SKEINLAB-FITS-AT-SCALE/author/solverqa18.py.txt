@@ -1,0 +1,59 @@
+"""Defensive alternative-branch optimum agreement; no training labels changed."""
+from concurrent.futures import ProcessPoolExecutor
+from decimal import Decimal
+import json
+from pathlib import Path
+import re
+import sys
+
+from concorde import solve,EXE
+from data18 import audit_tour, matrix, key
+
+WRAPPER=Path('out/concorde-dfs-wrapper').resolve()
+
+def per(task):
+    mode,seed,state=task
+    n=state['n']; i=state['i']; f=state['family']; gid=state['id']
+    if state['solver']['status']!='optimal': return None
+    log=Path(state['solver']['log']).read_text(errors='replace')
+    numbers=re.findall(r'Number of bbnodes:\s+(\d+)',log)
+    if not numbers or int(numbers[-1])<=1:
+        return None
+    c,_=matrix(f,n,seed,i)
+    d=Path('out')/mode/(f'{f}-{n}-{i}')/'qa-dfs'
+    if (d/'instance.tsp').exists():
+        # A duplicate orchestration hit the exclusive-create guard. Do not erase
+        # or overwrite any completed replay; reprice its independent receipt.
+        lp=d/'concorde.log'
+        content=lp.read_text(errors='replace') if lp.is_file() else ''
+        match=re.findall(r'Optimal Solution:\s*([0-9.]+)',content)
+        z={'status':'unresolved', 'cost':None, 'seconds':None, 'log':str(lp)}
+        if match and 'Total Running Time:' in content and (d/'solution.tour').is_file():
+            a=tuple(map(int,(d/'solution.tour').read_text().split()))
+            assert len(a)==n+1 and a[0]==n
+            t,price=audit_tour(c,a[1:])
+            assert Decimal(match[-1])==price
+            z.update(status='optimal',cost=price,tour=t)
+    else:
+        z=solve(c.tolist(),d,seed=1+key('concert',gid)%2147483646,
+                 executable=WRAPPER,timeout=15)
+    result={'id':gid,'family':f,'n':n,'i':i,'previous_nodes':int(numbers[-1]),'prior_cost':state['U'],
+            'qa_status':z['status'],'qa_cost':z['cost'],'seconds':z['seconds']}
+    if z['status']=='optimal':
+        assert audit_tour(c,z['tour'])[1]==z['cost']
+        if z['cost']!=state['U']: result['disagrees']=True
+    if Path(z['log']).is_file() and b'FATAL ERROR' in Path(z['log']).read_bytes():result['fatal']=True
+    return result
+
+if __name__=='__main__':
+    mode=sys.argv[1]
+    if not WRAPPER.exists():
+        WRAPPER.write_text(f'#!/bin/sh\nexec "{EXE}" -d -y -U "$@"\n')
+        WRAPPER.chmod(0o700)
+    seed=('dot-0018-public-v1' if mode=='dev' else 'dot-0018-concealed-v1:'+Path('delivery/SEED-REVEAL.txt').read_text().strip())
+    states=json.loads(Path(f'out/{mode}-cases.json').read_text())
+    with ProcessPoolExecutor(max_workers=3) as p:
+        result=[r for r in p.map(per,((mode,seed,s) for s in states)) if r is not None]
+    Path(f'out/{mode}-dfs-qa.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+    print(mode,len(result),sum(r['qa_status']=='optimal' for r in result),sum(r.get('disagrees',False) for r in result))
+    assert not any(r.get('disagrees') for r in result)

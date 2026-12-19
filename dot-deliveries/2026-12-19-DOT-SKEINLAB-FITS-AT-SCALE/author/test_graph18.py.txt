@@ -1,0 +1,73 @@
+"""Independent tiny fixtures for graph18 (no study instances)."""
+from itertools import combinations
+import numpy as np
+from graph18 import _forest, _hindex, _rips, features
+
+
+def direct(d):
+    """Build the ordinary full edge-column triangle boundary reduction."""
+    n=len(d)
+    a,b=np.triu_indices(n,1)
+    timeline=sorted(range(len(a)),key=lambda q:(d[a[q],b[q]],a[q],b[q]))
+    rank={(a[q],b[q]):i for i,q in enumerate(timeline)}
+    tri=[]
+    for u,v,w in combinations(range(n),3):
+        e1,e2,e3=(rank[u,v],rank[u,w],rank[v,w])
+        tri.append((max(e1,e2,e3),tuple(sorted((e1,e2,e3))), (u,v,w),1<<e1 | 1<<e2 | 1<<e3))
+    # h1 pivot rows invariant by triangle ordering within a scale; zero-length pair choices may differ.
+    tri.sort()
+    old={}
+    deaths={}
+    for q,e,verts,mask in tri:
+        while mask:
+            j=mask.bit_length()-1
+            if j in old:
+                mask^=old[j]
+            else:
+                old[j]=mask
+                end=timeline[q]
+                deaths[timeline[j]]=int(d[a[end],b[end]])
+                break
+    return deaths
+
+
+def run():
+    for bits in (1,2,3,4):
+        s=1<<bits
+        seq=sorted((_hindex(x,y,bits),x,y) for x in range(s) for y in range(s))
+        assert [a for a,x,y in seq] == list(range(s*s))
+        assert all(abs(x-z)+abs(y-w)==1 for (_,x,y),(_,z,w) in zip(seq,seq[1:]))
+    rng=np.random.default_rng(1811)
+    for n in range(4,10):
+        for i in range(20):
+            d=np.triu(rng.integers(0,15,size=(n,n)),1)
+            d+=d.T
+            e=np.triu_indices(n,1)
+            keys=np.lexsort((e[1],e[0],d[e]))
+            merges,*_=_forest(n,*e,keys)
+            ds,arrived,threshold,complete,triangles,xors=_rips(d,e,keys,merges)
+            oracle=direct(d)
+            assert complete and len(oracle)==sum(~merges)
+            assert {e:int(ds[e]) for e in np.flatnonzero(ds>=0)}==oracle
+    d=np.array([[0,1,2,1],[1,0,1,2],[2,1,0,1],[1,2,1,0]])
+    f=features(d,[(0,0),(1,0),(1,1),(0,1)])
+    assert sorted(f['rips__h1_lifetime'])==[0,0,0,0,0,1]
+    assert f['rips__h0_merge'].sum()==3
+    assert f['hyperdelta__mean12'].tolist()==[1]*6
+    assert f['proximity__cost_relative_neighbourhood'].sum()==4
+    assert f['proximity__delaunay'].sum()==5
+    assert f['proximity__gabriel'].sum()==6 # open-boundary convention
+    assert np.allclose(f['curvature__ollivier'],1.)
+    assert np.allclose(f['curvature__forman'],-2.)
+    d=np.full((8,8),1,dtype=int); np.fill_diagonal(d,0)
+    e=np.triu_indices(len(d),1)
+    keys=np.lexsort((e[1],e[0],d[e]))
+    merges,*_=_forest(len(d),*e,keys)
+    ds,arrived,threshold,complete,triangles,xors=_rips(d,e,keys,merges,tri_cap=1)
+    assert not complete and triangles==1 and sum(ds>=0)==1 and threshold==-1
+    assert np.any(arrived & (ds<0)) and np.any(~arrived & ~merges)
+    print('PASS: 120 ordinary-boundary H1 comparisons; 4 Hilbert grids; square and cap controls.')
+
+
+if __name__=='__main__':
+    run()

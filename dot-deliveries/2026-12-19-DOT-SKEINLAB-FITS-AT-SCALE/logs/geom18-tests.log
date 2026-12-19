@@ -1,0 +1,10 @@
+test_isomap_connectivity_and_wrap (test_geom18.TestGeometry18.test_isomap_connectivity_and_wrap) ... ok
+test_line_and_edge_subset (test_geom18.TestGeometry18.test_line_and_edge_subset) ... ok
+test_products_and_relabelling (test_geom18.TestGeometry18.test_products_and_relabelling) ... ok
+test_refusals (test_geom18.TestGeometry18.test_refusals) ... ok
+test_ties_and_nonmetric (test_geom18.TestGeometry18.test_ties_and_nonmetric) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.046s
+
+OK

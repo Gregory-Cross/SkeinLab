@@ -1,0 +1,24 @@
+{
+  "dev": {
+    "cheap": 961075,
+    "checked_excluded": 961481,
+    "edges_in_unsolved_instances": 94450,
+    "independent_root_certificate_equals_U": 7,
+    "known_tour_edges": 13900,
+    "optimal": 113,
+    "solver_fatal_diagnostic": 7,
+    "timeout": 7,
+    "unknown_on_solved": 47669
+  },
+  "secret": {
+    "cheap": 329665,
+    "checked_excluded": 329798,
+    "edges_in_unsolved_instances": 19900,
+    "independent_root_certificate_equals_U": 3,
+    "known_tour_edges": 4800,
+    "optimal": 39,
+    "solver_fatal_diagnostic": 1,
+    "timeout": 1,
+    "unknown_on_solved": 18002
+  }
+}

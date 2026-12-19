@@ -1,0 +1,2 @@
+exclusion winners {'controls': 'controls_boost', 'fit': 'full_boost', 'overall': 'full_boost'} validation edges 49548 ΔAP {'delta': 3.4237145840609884e-07, 'percentile_95': [3.4237145840609884e-07, 3.4237145840609884e-07], 'reps': 199, 'strata': 20, 'singleton_strata': 20}
+proof_difficulty winners {'controls': 'controls_boost', 'fit': 'full_boost', 'overall': 'full_boost'} validation edges 52205 ΔAP {'delta': 0.0043534763011197075, 'percentile_95': [0.0043534763011197075, 0.0043534763011197075], 'reps': 199, 'strata': 20, 'singleton_strata': 20}

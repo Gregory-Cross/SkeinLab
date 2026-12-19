@@ -1,0 +1,161 @@
+"""Render article and audit tables from immutable author logs."""
+import collections
+import gzip
+import json
+from pathlib import Path
+import csv
+import numpy as np
+
+P=Path('delivery')
+O=Path('out')
+POOLS=('dev','secret')
+def read(p):
+    return json.loads(Path(p).read_text())
+def put(p,x):
+    Path(p).write_text(x+'\n')
+def lines(p):
+    return [json.loads(q) for q in Path(p).read_text().splitlines() if q.strip()]
+def reprf(x,d=4):
+    return '—' if x is None else f'{x:.{d}f}'
+def prepare():
+    d={m:read(O/f'{m}-cases.json') for m in POOLS}
+    s=read(O/'stats-secret.json')
+    qa=read(P/'logs'/'replay.json')
+    t=read(O/'stats-dev.json')
+    sens=read(O/'statssens.json')
+    inexact=lines(O/'side.jsonl')
+    tr='<br>'
+    report=['# Card 0018: fits at scale','']
+    n_positive=[name for name,v in s['targets'].items() if v['prespecified_signal']]
+    if not n_positive:
+        report+=['**VERDICT: No fit lift met the prespecified bar on either target.** Symbolic proof search was not triggered. The inexact side study is reported separately; it makes no deletion claim.']
+    else:
+        report+=['**VERDICT: Prespecified fit lift on '+', '.join(n_positive)+'.** This is a predictive result, not an elimination authority. See SYMBOLIC.md for the counterexample checks.']
+    report+=['','**SOURCE (DATA.md, TOOLS.md).** Concorde + QSopt_ex from source; generated 50–200-city complete symmetric costs. The same independently replayed exact certificates produced exclusion labels; a reported optimum gives a feasible incumbent and positive membership labels for its edges only. Unproved edges are unknown, not predicted negatives. Data and model commits precede seed reveal.','',
+      '| Pool | n | Retained / exact solved | Total edges solved | Certified excluded | In reference optimum | Unknown | Unknown share | Cheap open |',
+      '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+    all_counts=collections.Counter()
+    rung_counts=collections.Counter()
+    for m,l in d.items():
+        for n in sorted({x['n'] for x in l}):
+            rows=[x for x in l if x['n']==n]
+            yes=[x for x in rows if x['solver']['status']=='optimal']
+            c=collections.Counter()
+            for q in yes:
+                c.update(q['counts'])
+                rung_counts.update(q['rungs'])
+            all_counts.update(c)
+            c1,c2,c3,c4,c5=[c[k] for k in ('edge_count','checked_excluded','one_optimum','unknown','open')]
+            assert c1==c2+c3+c4
+            report.append(f'| {m} | {n} | {len(rows)} / {len(yes)} | {c1:,} | {c2:,} | {c3:,} | {c4:,} | {100*c4/max(1,c1):.2f}% | {c5:,} |')
+    fail=[(m,q['family'],q['n'],q['i'],q['solver']['status']) for m,l in d.items() for q in l if q['solver']['status']!='optimal']
+    report+=['',f"**SOURCE.** Across exactly solved instances, {all_counts['checked_excluded']:,} checked exclusions, {all_counts['one_optimum']:,} edges in one reported optimum and {all_counts['unknown']:,} unknown. First-credit checker rungs: "+', '.join(f'{k} {v:,}' for k,v in sorted(rung_counts.items()) if k!='unknown')+'.',
+      f"**SOURCE: Unlabelled instances.** {len(fail)} retentions not solved to a verified optimum. "+('See the per-instance archive for reasons; they are absent from model evaluation and cutoff denominators.' if fail else 'All retained instances entered both full-data counting and sampled-edge analysis.'),
+      '',
+      f"**SOURCE: Defensive audit.** {sum(q.get('solver_fatal_diagnostic',0) for q in qa.values())} recorded fatal abort diagnostics. No affected full problem supplied any labels. Independently tight root LP/1-tree certificates prove {sum(q.get('independent_root_certificate_equals_U',0) for q in qa.values())} Concorde incumbents optimal without trusting search. Alternative DFS audit for multi-node successful solves is listed separately (same solver build).",
+      '',
+      '## What the data does and does not show',
+      '',
+      '**INFERENCE.** Proof difficulty here means failure of a specified cheap certificate, not inherent TSP difficulty. The features omit the incumbent and its threshold, so the metric compares prediction without proof authority. Very high exclusion AP can coexist with poor knowledge on the cheap-open edges: easy certified edges dominate the labelled sample. The cheap-open sensitivity gives that denominator explicitly.',
+      '',
+      '**INFERENCE.** This discovery holdout is reproducibly hash-bound, not independently custodied. Unknown-label selection and varied fit approximations limit generalization. A fit is not a proof, and a reduced-graph run can only reveal what survived the heuristic deletion.']
+    p=O/'symbolic.json'
+    if p.exists():
+        q=read(p)
+        report+=['',f"**SOURCE (SYMBOLIC.md):** {len(q['rules'])} frozen candidate guards were tested. Only a separate checked proof can authorize exclusion."]
+    put(P/'RESULTS.md','\n'.join(report))
+    stats=['# Statistical comparison: unseen instance groups','',Path('STATS-METHOD.md').read_text(),'',
+       '## Primary results','',
+       '| Target | Fit arm chosen on development | Control arm | Held-out fit AP | Control AP | Δ AP paired 95% percentile interval | Pass gate |',
+       '|---|---|---|---:|---:|---|---|']
+    for z,v in s['targets'].items():
+        x=v['selected_on_development']; a=v['arms'][x['fit']]['overall']; b=v['arms'][x['controls']]['overall']
+        ci=v['fit_minus_control']; ci2=ci['percentile_95']
+        panel=(f"{ci['delta']:+.5f} [{ci2[0]:+.5f}, {ci2[1]:+.5f}]" if ci2 is not None else '—')
+        stats.append(f"| {z} | {x['fit']} | {x['controls']} | {reprf(a['ap'],5)} | {reprf(b['ap'],5)} | {panel} | {'yes' if v['prespecified_signal'] else 'no'} |")
+    stats+=['',f"**SOURCE.** Held-out sample: {s['evaluation_instances']} instances and {s['evaluation_edges']:,} edges before known-label restriction.",
+            '**SOURCE.** Selected arms were chosen only on the development split and refit on development before the concealed evaluation; unselected arms below are descriptive. Stratified 199-resample bootstrap has only two graphs per cell, so it is not a claim of robustness across families or new proof information.','']
+    for z,v in s['targets'].items():
+        x=v['selected_on_development']
+        stats+=['### '+z,'',
+            '| Model arm | Sampled eligible edges | Target-positive | Instance-weighted AP | Pooled AP | Top-10% precision / recall |',
+            '|---|---:|---:|---:|---:|---:|']
+        for name,vg in sorted(v['arms'].items()):
+            b=vg['overall']; p=b.get('top_10pct',{})
+            stats.append(f"| {name} | {b['edges']:,} | {b['positive_edges']:,} | {reprf(b['ap'],5)} | {reprf(b['edge_ap'],5)} | {reprf(p.get('precision'))} / {reprf(p.get('recall'))} |")
+        stats+=['','| Group | Sampled eligible edges | Selected fit AP | Selected control AP |',
+          '|---|---:|---:|---:|']
+        aa=v['arms'][x['fit']]; bb=v['arms'][x['controls']]
+        for dim in ('by_n','by_family'):
+            for subtype,b in aa[dim].items():
+                stats.append(f"| {subtype} | {b['edges']:,} | {reprf(b['ap'],5)} | {reprf(bb[dim][subtype]['ap'],5)} |")
+        stats+=['',f"Forward selected blocks (development only): {', '.join(t['targets'][z]['forward_selection']) or 'none'}. See the frozen development log for validation outcomes and selection audit.",'']
+    stats+=['### Additional sensitivity (descriptive only)','',
+        '| Analysis | Edges | Positive | Control AP | Fit AP | Δ fit−control | 95% paired interval |',
+        '|---|---:|---:|---:|---:|---:|---|']
+    for label,z in sens['analyses'].items():
+        control=z['metrics'][sens['selected_on_development']['controls']]['overall']
+        full=z['metrics'][sens['selected_on_development']['fit']]['overall']
+        ci=z['fit_minus_control']
+        stats.append(f"| {label} | {control['edges']:,} | {control['positive_edges']:,} | {reprf(control['ap'],6)} | {reprf(full['ap'],6)} | {reprf(ci['delta'],6)} | {ci['percentile_95']} |")
+    stats+=['','### Negative controls','','| Target | Shuffled control / full AP | Direct answer leak AP | Evaluation labels actually shuffled |',
+            '|---|---:|---:|---:|']
+    for tname,v in s['targets'].items():
+        m=v['negative_controls']
+        stats.append(f"| {tname} | {m['control_shuffled']:.5f} / {m['full_shuffled']:.5f} | {m['direct_leaked_answer_ap']:.3f} | {m['changed_score_labels']:,} |")
+    stats+=['','**SOURCE.** Interaction support and group lasso selections, edge-weighted AP, cell-level metrics and sensitivity detail are in the compressed stats logs. No diagnostics feed deployment or proof. **INFERENCE.** The shuffled ordinary-exclusion AP remains high because baseline prevalence is 97.7% and permutation preserves graph-level composition. It is not evidence of hidden answer access.']
+    put(P/'STATS.md','\n'.join(stats))
+    side=['# Inexact side study: restricted edge sets','',
+          '**SOURCE (logs/side.csv).** The method retains the undirected union of each endpoint’s top k candidates. Compare best development-selected model, original nearest-neighbor and minimum optimized alpha. Fixed k is not fixed retained size; the table therefore reports edge count. Fitzpatrick, Ajwani and Carroll (CPAIOR 2021), [paper](https://arxiv.org/abs/2104.09345), [DOI](https://doi.org/10.1007/978-3-030-78230-6_26), accessed 2026-12-19 UTC: they study learned pruning followed by exact solving. This experiment differs in its proof-certified training negatives and unknown class.',
+          '',
+          '**SOURCE.** A dominant replacement weight models forbidden edges in an exact Concorde solve. The original-route cost and allowed support are recomputed. An optimal penalized route that uses a forbidden edge proves no restricted tour exists; unknown outcomes are never infeasibility. A retained alternative optimum can have a different edge set from the reference tour. No sparse running-time claim follows from this dense encoding.','',
+          '| k | Strategy | Instances | Reference survives | Some optimum survives | Infeasible | Unresolved | Mean retained edges | Finite positive gap: mean / max |',
+          '|---:|---|---:|---:|---:|---:|---:|---:|---:|']
+    for k in (6,12,24):
+        for label in ('model','nearest','alpha'):
+            rr=[q for q in inexact if q['k']==k and q['strategy']==label]
+            if not rr: continue
+            gap=[q['gap'] for q in rr if q['gap'] is not None and q['gap']>0]
+            opt=sum(q['reference_tour_survives'] or q['optimum_survives'] is True for q in rr)
+            survive=sum(q['reference_tour_survives'] for q in rr)
+            bad=sum(q['status']=='infeasible' for q in rr)
+            unknown=sum(q['status'] not in ('optimal','infeasible') for q in rr)
+            m=np.mean([q['edges_kept'] for q in rr])
+            gt='—' if not gap else f'{np.mean(gap):.1f} / {max(gap)} ({np.mean([100*q["gap"]/q["full_opt"] for q in rr if q["gap"] is not None and q["gap"]>0]):.3f}% mean)'
+            side.append(f"| {k} | {label} | {len(rr)} | {survive} | {opt} | {bad} | {unknown} | {m:.1f} | {gt} |")
+    side+=['','**SOURCE.** Raw row log retains optimum and restricted costs, count of retained edges, and per-run outcome; report gaps only for solved finite restricted optima. This is an advisory graph reduction, never a certification-based elimination.']
+    put(P/'INEXACT.md','\n'.join(side))
+    stats_file_size=0
+    fcols={}
+    fit_case={}; status={}
+    for m,l in d.items():
+        for q in l:
+            if q['solver']['status']!='optimal': continue
+            path=O/m/(f"{q['family']}-{q['n']}-{q['i']}")/'sample.npz'
+            with np.load(path,allow_pickle=False) as w:
+                names=list(map(str,w['names']))
+                if not fcols:
+                    fcols=collections.Counter(i.split('__',1)[0] for i in names)
+                for k in ('rips__h1_complete','proximity__planar_available','kalmanson__lp_success','supnick__lp_success','demidenko__lp_success'):
+                    if k in names:
+                        status.setdefault((q['n'],k),[]).append(bool(w['X'][0,names.index(k)]))
+            for k,w in q['fit_times_ns'].items():
+                fit_case.setdefault((q['n'],k),[]).append(w)
+    fit=['# Fit catalogue and measured costs','',
+         'Full definitions: [metric/manifold fits](METHOD-GEOMETRY.md), [proximity, topology and graph fits](METHOD-GRAPH.md), [solvable cones and trees](METHOD-STRUCT.md), [relaxation controls](METHOD-BOUNDS.md). All fit calculations are advisory and floating point. No fit artifacts entered SkeinLab exact modules.',
+         '',
+         '**SOURCE.** Fixed columns by model block: '+', '.join(f'{k}: {v}' for k,v in sorted(fcols.items()))+'.','',
+         'Median wall-clock milliseconds per instance with parallel workers; includes computation and column construction. Do not interpret these as serial benchmark speedups.',
+         '', '| Block | n=50 | n=100 | n=150 | n=200 |','|---|---:|---:|---:|---:|']
+    for k in sorted({k for (n,k) in fit_case}):
+        fit.append('| '+k+' | '+' | '.join(reprf(np.median(fit_case[n,k])/1e6,2) if (n,k) in fit_case else '—' for n in (50,100,150,200))+' |')
+    fit+=['','| Guard / completion | n=50 | n=100 | n=150 | n=200 |','|---|---:|---:|---:|---:|']
+    for k in sorted({k for (n,k) in status}):
+        fit.append('| '+k+' | '+' | '.join(f'{sum(status[n,k])}/{len(status[n,k])}' if (n,k) in status else '—' for n in (50,100,150,200))+' |')
+    fit+=['','**SOURCE.** Full fixed-order cone projection is capped at n≤64; its certified feasible reduced-basis alternative runs at all larger sizes, without claiming nearest projection. Rips H1 is right-censored when the deterministic stage/operation cap fires. Geometric proxies are disabled with explicit flags where applicability fails. All unused fits/diagnostics remain inert and separately described.']
+    put(P/'FITS.md','\n'.join(fit))
+    with (P/'logs'/'side.csv').open('w',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=list(inexact[0]))
+        w.writeheader();w.writerows(inexact)
+if __name__=='__main__':
+    prepare()

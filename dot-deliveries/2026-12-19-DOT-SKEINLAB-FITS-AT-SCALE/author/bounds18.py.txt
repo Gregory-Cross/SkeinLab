@@ -1,0 +1,411 @@
+"""Card 0018 outside-study relaxation controls and bounded exclusion proposer.
+
+Numeric SciPy HiGHS produces candidate duals only. Distinct bounds18_check
+replays every credited bound in checked exact integer arithmetic on input costs.
+No tour membership, cost, post-threshold margin or exclusion enters features.
+"""
+import time
+import warnings
+
+import numpy as np
+from scipy.optimize import linprog, linear_sum_assignment, OptimizeWarning
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import breadth_first_order, connected_components, maximum_flow
+
+from bounds18_check import D, dual_values, edge_order, matrix, signature, tour_price, tree_values, verify
+
+_HIGHS_OPTIONS = {"threads":1, "time_limit":2.0, "presolve":True}
+
+
+def _normshore(ix,n):
+    s=set(int(x) for x in ix)
+    if 0 in s:
+        s=set(range(n))-s
+    return tuple(sorted(s))
+
+
+def _csr_symmetric(edgei,edgej,values,n):
+    r,c=np.concatenate((edgei,edgej)),np.concatenate((edgej,edgei))
+    A=csr_matrix((np.tile(values,2),(r,c)),shape=(n,n))
+    A.eliminate_zeros()
+    return A
+
+
+def _subtour_separate(u,v,x,n,known,maxcuts=28):
+    # Floating capacities used only to identify *valid shores*. Directional max
+    # flow below is sufficient for an all-root global cut test modulo quantization.
+    x=np.clip(x,0.0,1.0)
+    A=_csr_symmetric(u,v,np.rint(1_000_000*x).astype(np.int32),n)
+    N,idx=connected_components(A,directed=False)
+    seen=set(known)
+    out=[]
+    def note(part):
+        S=_normshore(part,n)
+        if S and S not in seen:
+            seen.add(S)
+            part=np.zeros(n,dtype=bool)
+            part[list(S)]=True
+            if x[part[u]!=part[v]].sum()<2.0-1e-7:
+                out.append(S)
+    if N>1:
+        for g in range(N):
+            note(np.flatnonzero(idx==g))
+        if out:
+            return out[:maxcuts],False
+    # All root-to-vertex flows, but stop after maxcuts. A final round has no
+    # cut claim beyond this numerical separator's tolerance.
+    for t in range(1,n):
+        f=maximum_flow(A,0,t)
+        if f.flow_value<1999999:
+            rem=A-f.flow
+            rem.eliminate_zeros()
+            part=breadth_first_order(rem,0,directed=True,return_predecessors=False)
+            note(part)
+            if len(out)==maxcuts:
+                return out,False
+    return out,True
+
+
+def _row_arrays(S,T,n,u,v):
+    side=np.zeros(n,dtype=bool)
+    side[list(S)]=True
+    js=np.flatnonzero(side[u]!=side[v])
+    val=np.full(len(js),-1.0)
+    if T:
+        val[np.isin(js,T)]=1.0
+    # SciPy A_ub convention needs minus sign.
+    return js,val,float(len(T)-1 if T else -2)
+
+
+def _parities(u,v,x,n,rows,c,maxrows=8):
+    # Bounded heuristic separation over fractional components, known shores,
+    # and each vertex's short three-/five-city neighborhoods.
+    x=np.clip(x,0.0,1.0)
+    close=set((S,T) for S,T in rows if T)
+    shores={S for S,T in rows}
+    for lo,hi in ((1e-8,1-1e-8),(.2,.8),(.32,.68)):
+        J=(x>lo)&(x<hi)
+        A=_csr_symmetric(u[J],v[J],np.ones(int(J.sum()),dtype=np.int8),n)
+        k,g=connected_components(A,directed=False)
+        shores.update(_normshore(np.flatnonzero(g==a),n) for a in range(k))
+    cheap=np.argsort(c,axis=1,kind="stable")
+    for i in range(n):
+        other=cheap[i,cheap[i]!=i]
+        for k in (2,4):
+            shores.add(_normshore([i,*other[:k]],n))
+    out=[]
+    for s in sorted(shores):
+        if not s:
+            continue
+        S=np.zeros(n,dtype=bool)
+        S[list(s)]=True
+        js=np.flatnonzero(S[u]!=S[v])
+        vals=x[js]
+        sel=vals>0.5
+        loss=float(np.minimum(vals,1-vals).sum())
+        if int(sel.sum())%2==0:
+            j=int(np.argmin(abs(2*vals-1)))
+            loss+=abs(2*vals[j]-1)
+            sel[j]=~sel[j]
+        # Odd T is a count certificate, even for one crossing edge.
+        T=tuple(int(j) for j in js[sel])
+        if loss<1-1e-8 and (s,T) not in close:
+            out.append((loss,s,T))
+    return [(s,T) for loss,s,T in sorted(out)[:maxrows]]
+
+
+def _zero(n):
+    return {"pi":[0]*n,"mu":[],"rows":[]}
+
+
+class _LP:
+    def __init__(self,c):
+        self.c=c
+        self.n=n=len(c)
+        self.u,self.v=u,v=edge_order(n)
+        self.m=m=len(u)
+        self.cost=np.asarray(c[u,v],dtype=float)
+        self.A=csr_matrix((np.ones(2*m),(np.concatenate((u,v)),np.tile(np.arange(m),2))),shape=(n,m))
+        self.beq=np.full(n,2.0)
+        self.box=np.tile([0.,1.],(m,1))
+        self.rows={}
+        self.solves=0
+        self.failures=0
+        self.iterations=0
+    def run(self,rows,forced=None):
+        A=b=None
+        if rows:
+            js=[]
+            val=[]
+            b=[]
+            ptr=[0]
+            for r in rows:
+                if r not in self.rows:
+                    self.rows[r]=_row_arrays(*r,self.n,self.u,self.v)
+                j,d,k=self.rows[r]
+                js.append(j)
+                val.append(d)
+                ptr.append(ptr[-1]+len(j))
+                b.append(k)
+            A=csr_matrix((np.concatenate(val),np.concatenate(js),np.array(ptr)),shape=(len(rows),self.m))
+        box=self.box if forced is None else self.box.copy()
+        if forced is not None:
+            box[forced]=[1.,1.]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore",OptimizeWarning)
+            ans=linprog(self.cost,A_ub=A,b_ub=b,A_eq=self.A,b_eq=self.beq,bounds=box,
+                        method="highs-ds",options=_HIGHS_OPTIONS)
+        self.solves+=1
+        self.iterations+=int(ans.nit or 0)
+        if not ans.success:
+            self.failures+=1
+            return None
+        def qi(z):
+            return [int(round(float(w)*D)) for w in z]
+        pi=qi(ans.eqlin.marginals)
+        mu=[max(0,-w) for w in qi(ans.ineqlin.marginals)] if rows else []
+        return {"dual":{"pi":pi,"mu":mu,"rows":[[list(S),list(T)] for S,T in rows]},
+                "x":ans.x,"value":float(ans.fun),"rows":rows[:]}
+    def subtour(self,rows,budget,forced=None,initial=None):
+        # budget counts actual LP solves in this rung. initial (degree solve)
+        # may be reused only if it pertains to exactly the same rows and target.
+        rows=rows[:]
+        z=initial or self.run(rows,forced)
+        tries=int(initial is None)
+        parts=0
+        cuts=0
+        if z is None:
+            return None,{"complete":False,"reason":"lp_failure","solves":tries,"checks":parts,"cuts":cuts}
+        while True:
+            add,allroots=_subtour_separate(self.u,self.v,z["x"],self.n,[S for S,T in rows if not T])
+            parts+=1
+            if not add:
+                return z,{"complete":bool(allroots),"reason":"separation_finished","solves":tries,"checks":parts,"cuts":cuts}
+            if tries==budget:
+                return z,{"complete":False,"reason":"cut_round_cap","solves":tries,
+                         "checks":parts,"cuts":cuts,"remaining_separated":len(add)}
+            rows.extend((S,()) for S in add)
+            w=self.run(rows,forced)
+            tries+=1
+            if w is None:
+                return z,{"complete":False,"reason":"lp_failure","solves":tries,"checks":parts,"cuts":cuts}
+            cuts+=len(add)
+            z=w
+    def parity(self,z,maxbatches=2,forced=None):
+        if z is None:
+            return None,0
+        k=0
+        for i in range(maxbatches):
+            rows=z["rows"]
+            new=_parities(self.u,self.v,z["x"],self.n,rows,self.c)
+            if not new:
+                break
+            w=self.run(rows+new,forced)
+            if w is None:
+                break
+            k+=len(new)
+            z=w
+        return z,k
+
+
+def _assignment(c):
+    """Exact integer reduced costs for a symmetric-input directed assignment."""
+    n=len(c)
+    costs=c.copy()
+    np.fill_diagonal(costs,10**12)
+    rows,p=linear_sum_assignment(costs)
+    if not np.array_equal(rows,np.arange(n)) or np.any(rows==p):
+        raise ValueError("invalid directed assignment")
+    arc=costs-costs[rows,p][:,None]
+    # Bellman-Ford shortest-distance differences from an artificial source.
+    # Source column of arc row i is p[i]. All vertices may begin a path.
+    b=np.zeros(n,dtype=np.int64)
+    for _ in range(n):
+        next_=np.minimum(b,(b[p,None]+arc).min(axis=0))
+        if np.array_equal(b,next_):
+            break
+        b=next_
+    a=c[rows,p]-b[p]
+    rc=c-a[:,None]-b[None,:]
+    pos=~np.eye(n,dtype=bool)
+    if np.any(rc[pos]<0) or int(a.sum())+int(b.sum())!=int(c[rows,p].sum()):
+        raise ValueError("assignment failed exact dual check")
+    return int(c[rows,p].sum()),rc
+
+
+def _kruskal(n,u,v,w,force):
+    ids=np.argsort(w[n-1:],kind="stable")+n-1
+    root=np.argsort(w[:n-1],kind="stable")
+    p=list(range(n))
+    deg=np.zeros(n,dtype=np.int64)
+    def f(x):
+        while p[x]!=x:
+            p[x]=p[p[x]]
+            x=p[x]
+        return x
+    edges=[]
+    if force is not None and force<n-1:
+        edges=[force,int(root[1] if root[0]==force else root[0])]
+    else:
+        edges=[int(i) for i in root[:2]]
+    if force is not None and force>=n-1:
+        p[int(u[force])]=int(v[force])
+        edges.append(force)
+    for j in ids:
+        a,b=f(int(u[j])),f(int(v[j]))
+        if a!=b:
+            p[a]=b
+            edges.append(int(j))
+            if len(edges)==n:
+                break
+    assert len(edges)==n
+    np.add.at(deg,u[edges],1)
+    np.add.at(deg,v[edges],1)
+    return int(w[edges].sum(dtype=np.int64)),deg
+
+
+def _opt_hk(c,u,v,seeds,iterations,force=None):
+    # No incumbent, target label, or optimizer optimum cost appears here.
+    # 48 or 24 total iterations per start with deterministic step schedule.
+    n=len(c)
+    w0=D*c[u,v]
+    step=max(D//8,int(np.median(c[u,v]))*D//8)
+    best=None
+    bestp=None
+    count=0
+    for seed in seeds:
+        p=np.asarray(seed,dtype=np.int64).copy()
+        if np.max(np.abs(p))>D*10**9:
+            raise ValueError("unsafe HK seed")
+        for i in range(iterations):
+            W=w0+p[u]+p[v]
+            z,deg=_kruskal(n,u,v,W,force)
+            z-=2*sum(int(k) for k in p)
+            count+=1
+            if best is None or z>best:
+                best,bestp=z,[int(k) for k in p]
+            if np.all(deg==2):
+                break
+            p+=max(1,step//(1+i//6)**2)*(deg-2)
+    return best,bestp,count
+
+
+def analyze(c,tour,target_budget=4,*,forced_cut_rounds=4,subtour_rounds=25):
+    """Return label-blind features plus independently verified proof receipts."""
+    started=time.perf_counter_ns()
+    times={}
+    c=matrix(c)
+    n=len(c)
+    U=tour_price(c,tour)
+    I=_LP(c)
+    u,v=I.u,I.v
+    zero=_zero(n)
+    t=time.perf_counter_ns()
+    assignment,arc=_assignment(c)
+    times["assignment_ns"]=time.perf_counter_ns()-t
+    t=time.perf_counter_ns()
+    G=I.run([])
+    GB,GR,_=dual_values(c,zero if G is None else G["dual"])
+    M,mt=I.parity(G,maxbatches=2)
+    MB,MR,_=dual_values(c,zero if M is None else M["dual"])
+    times["two_matching_ns"]=time.perf_counter_ns()-t
+    t=time.perf_counter_ns()
+    S,slog=I.subtour([],subtour_rounds,initial=G)
+    sd=zero if S is None else S["dual"]
+    base,rc,cut_price=dual_values(c,sd)
+    times["subtour_ns"]=time.perf_counter_ns()-t
+    t=time.perf_counter_ns()
+    seed=[-q for q in sd["pi"]]
+    for (shore,teeth),a in zip(sd["rows"],sd["mu"]):
+        for i in shore:
+            seed[i]-=a
+    b,p,steps=_opt_hk(c,u,v,[np.zeros(n,dtype=np.int64),seed],24)
+    bh,ah=tree_values(c,p)
+    if b!=bh:
+        raise ValueError("optimized HK proposer/checker disagreement")
+    times["optimized_hk_ns"]=time.perf_counter_ns()-t
+    # Projected controls may summarize optimizer results, but they must not
+    # incorporate the Concorde tour, U, or any exclusion decision.
+    t=time.perf_counter_ns()
+    raw=c[u,v].astype(float)
+    scale=raw[raw>0].mean() if np.any(raw>0) else 1.0
+    const=lambda x:np.full(len(raw),float(x))
+    q=np.array(sd["pi"],dtype=np.int64)
+    features={
+        "control__raw":raw/scale,
+        "control__assignment_rc_min":np.minimum(arc[u,v],arc[v,u])/scale,
+        "control__assignment_rc_max":np.maximum(arc[u,v],arc[v,u])/scale,
+        "control__assignment_bound_density":const(assignment/n/scale),
+        "control__degree_rc":GR/D/scale,
+        "control__degree_bound_density":const(GB/D/n/scale),
+        "control__two_matching_rc":MR/D/scale,
+        "control__two_matching_bound_density":const(MB/D/n/scale),
+        "control__two_matching_row_count":const(mt),
+        "control__subtour_x":np.zeros(I.m) if S is None else S["x"].copy(),
+        "control__subtour_numeric_separator_complete":const(slog["complete"]),
+        "control__lp_rc":rc/D/scale,
+        "control__lp_dual_lo":np.minimum(q[u],q[v])/D/scale,
+        "control__lp_dual_hi":np.maximum(q[u],q[v])/D/scale,
+        "control__lp_cut_price":cut_price/D/scale,
+        "control__lp_bound_density":const(base/D/n/scale),
+        "control__alpha":ah/D/scale,
+        "control__held_karp_bound_density":const(bh/D/n/scale),
+    }
+    # Midpoint-free strict rank, tie share over possible neighbors of endpoints.
+    R=np.zeros_like(c,dtype=float)
+    for i in range(n):
+        seq=c[i,np.arange(n)!=i]
+        R[i]=(np.searchsorted(np.sort(seq),c[i],side="left"))/max(1,n-2)
+    features["control__rank_min"]=np.minimum(R[u,v],R[v,u])
+    features["control__rank_max"]=np.maximum(R[u,v],R[v,u])
+    times["feature_projection_ns"]=time.perf_counter_ns()-t
+    proof={"version":1,"D":D,"matrix":signature(c),
+           "tour":None if tour is None else [int(j) for j in tour],"lp":sd,"p":p,"forced":[]}
+    t=time.perf_counter_ns()
+    LB=np.maximum(base+np.maximum(rc,0),bh+ah)
+    open_=np.flatnonzero(LB<=U*D) if U is not None else np.array([],dtype=int)
+    order=sorted((int(j) for j in open_),key=lambda j:(-int(LB[j]),j))
+    attempts=[]
+    for j in order[:target_budget]:
+        a={"j":j,"edge":[int(u[j]),int(v[j])],"cheap":int(LB[j]),"rungs":[]}
+        attempts.append(a)
+        def dual_force(v0,tag):
+            if v0 is None:
+                a["rungs"].append([tag,None])
+                return False
+            b,r,_=dual_values(c,v0["dual"])
+            value=b+max(0,int(r[j]))
+            a["rungs"].append([tag,value])
+            if value>U*D:
+                proof["forced"].append({"j":j,"tag":tag,"dual":v0["dual"]})
+                return True
+            return False
+        fg=I.run([],j)
+        if dual_force(fg,"forced_g"):
+            continue
+        ft,fp,nn=_opt_hk(c,u,v,[p],24,force=j)
+        a["rungs"].append(["forced_hk",ft])
+        a["hk_steps"]=nn
+        if ft>U*D:
+            proof["forced"].append({"j":j,"tag":"forced_hk","p":fp})
+            continue
+        init=[] if S is None else S["rows"]
+        fs,l=I.subtour(init,forced_cut_rounds,forced=j,initial=fg if not init else None)
+        a["subtour"]=l
+        if dual_force(fs,"forced_s"):
+            continue
+        fh,new=I.parity(fs,maxbatches=2,forced=j)
+        a["parity_rows"]=new
+        if new:
+            dual_force(fh,"forced_p")
+        else:
+            a["rungs"].append(["forced_p",None])
+    times["forced_proposal_ns"]=time.perf_counter_ns()-t
+    t=time.perf_counter_ns()
+    checked=verify(c,tour,proof)
+    times["independent_exact_replay_ns"]=time.perf_counter_ns()-t
+    times["total_ns"]=time.perf_counter_ns()-started
+    return {"features":features,"alpha":ah.astype(float)/D,"receipts":proof,"times":times,
+            "stats":{"lp_solve_count":I.solves,"lp_failure_count":I.failures,"lp_iterations":I.iterations,
+                     "subtour":slog,"hk_steps":steps,"unforced_parity_rows":mt,
+                     "cheap_open_count":len(open_),"target_budget":target_budget,"attempts":attempts},**checked}

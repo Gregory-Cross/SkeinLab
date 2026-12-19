@@ -1,0 +1,9 @@
+test_odd_parity_rule (test_bounds18.BoundsTest.test_odd_parity_rule) ... ok
+test_synthetic_exhaustive (test_bounds18.BoundsTest.test_synthetic_exhaustive) ... ok
+test_ties_and_malformed (test_bounds18.BoundsTest.test_ties_and_malformed) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.524s
+
+OK
+Exact exhaustive proof audit and feature-isolation controls on 15 synthetic instances.
