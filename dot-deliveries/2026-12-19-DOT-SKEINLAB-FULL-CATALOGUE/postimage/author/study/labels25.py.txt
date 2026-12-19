@@ -1,0 +1,132 @@
+"""Exact symmetric-TSP optimum and undirected edge counts, n in [4, 18]."""
+from functools import lru_cache
+from itertools import permutations
+
+import numpy as np
+
+INF = 10**15
+
+
+@lru_cache(maxsize=6)
+def _layout(n):
+    m = n-1
+    size = 1 << m
+    idx = np.arange(size,dtype=np.int64)
+    pop = np.zeros(size,dtype=np.uint8)
+    for j in range(m):
+        b = 1 << j
+        pop[b:2*b] = pop[:b]+1
+    stages = []
+    for k in range(2,m+1):
+        S = idx[pop==k]
+        row = []
+        for j in range(m):
+            b = 1 << j
+            M = S[(S & b)!=0]
+            row.append((M,M^b))
+        stages.append(row)
+    halves = []
+    for j in range(m):
+        for k in range(j+1,m):
+            have, nothave = 1<<j, 1<<k
+            A = idx[(idx & (have|nothave))==have]
+            halves.append((j,k,A,(size-1)^A))
+    return size,stages,halves
+
+
+def label(C):
+    """Return opt, undirected optimum count and per-edge counts/labels in lex order.
+
+    Each directed anchored path table entry is computed by exact int64
+    min/sum recurrence. Counts are bounded by 17!, and prices by 18*10**12.
+    Pair edge counts split each oriented tour into two anchored subpaths.
+    Reversing an undirected tour shows that it contributes exactly once
+    to the directed count in ascending orientation for each of its edges.
+    """
+    W = np.asarray(C)
+    if (W.ndim!=2 or W.shape[0]!=W.shape[1] or not 4<=len(W)<=18
+        or W.dtype.kind not in "iu" or np.any(W<0) or np.any(W>10**12)
+        or np.any(np.diag(W)) or not np.array_equal(W,W.T)):
+        raise ValueError("need symmetric nonnegative exact integer matrix with n=4..18")
+    n = len(W)
+    m = n-1
+    W = W.astype(np.int64,copy=False)
+    size,stages,halves = _layout(n)
+    V = np.full((size,m),INF,dtype=np.int64)
+    N = np.zeros((size,m),dtype=np.int64)
+    J = np.arange(m)
+    V[1<<J,J] = W[0,1:]
+    N[1<<J,J] = 1
+    for stage in stages:
+        for j,(M,Q) in enumerate(stage):
+            costs = V[Q,:]+W[1:,j+1]
+            v = costs.min(axis=1)
+            V[M,j] = v
+            N[M,j] = np.einsum("ij,ij->i",N[Q,:],costs==v[:,None])
+    last = V[-1,:]+W[1:,0]
+    optimum = int(last.min())
+    edge_root = np.where(last==optimum,N[-1,:],0)
+    T2 = int(edge_root.sum())
+    if T2<2 or T2%2:
+        raise ArithmeticError("nonpositive or odd oriented optimum count")
+    T = T2//2
+    counts = [int(a) for a in edge_root]
+    for j,k,A,B in halves:
+        allowed = V[A,j]+V[B,k]+W[j+1,k+1]==optimum
+        counts.append(int(N[A[allowed],j] @ N[B[allowed],k]))
+    if any(not 0<=x<=T for x in counts) or sum(counts)!=n*T:
+        raise ArithmeticError("incorrect edge-count mass")
+    labels = tuple(0 if r==0 else 2 if r==T else 1 for r in counts)
+    return {"opt":optimum,"count":T,"labels":labels,"counts":tuple(counts)}
+
+
+def exhaustive(C):
+    """Independent permutation oracle (one canonical orientation per tour)."""
+    n = len(C)
+    if not 4<=n<=8:
+        raise ValueError("oracle domain")
+    E = [(i,j) for i in range(n) for j in range(i+1,n)]
+    ix = {e:j for j,e in enumerate(E)}
+    best,T = None,0
+    counts = [0]*len(E)
+    for rest in permutations(range(1,n)):
+        if rest[0]>rest[-1]:
+            continue
+        tour = (0,)+rest
+        cost = sum(C[tour[i-1]][v] for i,v in enumerate(tour))
+        if best is None or cost<best:
+            best,T,counts = cost,0,[0]*len(E)
+        if cost==best:
+            T += 1
+            for i,v in enumerate(tour):
+                e = tuple(sorted((tour[i-1],v)))
+                counts[ix[e]] += 1
+    return {"opt":best,"count":T,"counts":tuple(counts),
+            "labels":tuple(0 if x==0 else 2 if x==T else 1 for x in counts)}
+
+
+def handcrafted_controls():
+    tests = 0
+    for n in range(4,9):
+        for j in range(4):
+            C = tuple(tuple(0 if a==b else
+                (((a+b+1)*(abs(a-b)+1)+2*j)%(j+1))+1
+                for b in range(n)) for a in range(n))
+            assert label(C)==exhaustive(C)
+            order = tuple(range(0,n,2))+tuple(range(1,n,2))
+            D = tuple(tuple(C[a][b] for b in order) for a in order)
+            assert label(D)==exhaustive(D)
+            tests += 2
+    for n in (4,8,18):
+        # Uniform tours are all optimal; exact maximum count at n=18.
+        from math import factorial
+        C = tuple(tuple(int(a!=b) for b in range(n)) for a in range(n))
+        got = label(C)
+        assert got["opt"]==n and got["count"]==factorial(n-1)//2
+        assert set(got["counts"])=={factorial(n-2)}
+        assert set(got["labels"])=={1}
+        tests += 1
+    return tests
+
+if __name__=="__main__":
+    print({"permutation_and_uniform_controls":handcrafted_controls()})

@@ -1,0 +1,267 @@
+"""All whole-graph features are from costs, optional coordinates and priced heuristics."""
+from itertools import combinations
+from time import perf_counter_ns
+
+import numpy as np
+
+SEED=250492
+GEOMETRY_CAP=64
+RIPS_CAP=12
+ASSIGNMENT_CAP=200
+BLOCKS={
+ "cost":("cost_mean","cost_cv","cost_skew","cost_excess","cost_zero","cost_tied",
+     "cost_q05","cost_q25","cost_q50","cost_q75","cost_q95","vertex_count",
+     "cost_median_raw"),
+ "metric":("triangle_rate","triangle_slack_mean","triangle_slack_max","triangle_exact",
+     "intrinsic_two_nn","intrinsic_available","doubling_greedy_log2","mds2_distortion",
+     "mds4_distortion","mds_negative_mass","gromov_delta","gromov_exact",
+     "mds2_ratio","mds2_ratio_available","mds4_ratio","mds4_ratio_available",
+     "geometry_used_frac"),
+ "graph":("knn4_clust_mean","knn4_clust_q50","knn8_clust_mean","knn8_clust_q50",
+     "lap_gap","lap_top","lap_q25","lap_q50","lap_q75","lap_zero","graph_used_frac"),
+ "relax":("lp_incumbent_gap","tree_incumbent_gap","assignment_incumbent_gap",
+     "cheap_closed_frac","bounds_available","assignment_available"),
+ "local":("convex_hull_frac","convex_hull_available","nn_to_incumbent",
+    "near_tour_count","local_tour_count","local_q50_ratio","local_improved"),
+ "persistence":("H0_max","H0_sum","H0_q50","H1_count","H1_total","H1_max",
+    "H2_count","H2_total","H2_max","persistence_available","persistence_used_frac"),
+}
+NAMES=tuple(sorted("whole__"+x for xs in BLOCKS.values() for x in xs))
+
+def pricing(c,t):
+    return sum(int(c[u,v]) for u,v in zip(t,t[1:]+t[:1],strict=True))
+
+def _tour(c,s,near):
+    n=len(c); used=(1<<s); t=[s]
+    for _ in range(n-1):
+        b=next(int(j) for j in near[t[-1]] if not (used>>int(j))&1)
+        used|=1<<b;t.append(b)
+    return tuple(t)
+
+def _canon(t):
+    j=t.index(0); u=t[j:]+t[:j]
+    return min(u,u[:1]+u[:0:-1])
+
+def _improved(c,t):
+    n=len(t);t=list(t)
+    # At most four deterministic best-improvement moves, integer comparisons.
+    for _ in range(4):
+        best=(0,0,0)
+        for i in range(n-2):
+            a,b=t[i:i+2]
+            for j in range(i+2,n if i else n-1):
+                x,y=t[j],t[(j+1)%n]
+                save=int(c[a,b]+c[x,y]-c[a,x]-c[b,y])
+                if save>best[0]:best=save,i,j
+        if not best[0]:break
+        _,i,j=best;t[i+1:j+1]=reversed(t[i+1:j+1])
+    return _canon(tuple(t))
+
+def incumbent(c):
+    n=len(c)
+    starts=tuple(range(n)) if n<=18 else tuple(i*n//8 for i in range(8))
+    near=np.argsort(c,axis=1,kind="stable")
+    tours=tuple(_tour(c,j,near) for j in starts)
+    near_raw=min(pricing(c,t) for t in tours)
+    if n>64:
+        # Near count still label blind; don't pay cubic best-improvement at scale.
+        terms=tuple(sorted({(pricing(c,t),_canon(t)) for t in tours}))
+    else:
+        loc={_canon(t) for t in tours}
+        loc.update(_improved(c,t) for t in tours)
+        terms=tuple(sorted((pricing(c,t),t) for t in loc))
+    return terms[0][1],near_raw,tuple(x for x,t in terms)
+
+def _tri(c,scale):
+    n=len(c)
+    if n<=50:
+        a,b=np.triu_indices(n,1)
+        slack=c[a,b,None]-c[a,:]-c[b,:]
+        keep=(np.arange(n)[None,:]!=a[:,None])&(np.arange(n)[None,:]!=b[:,None])
+        slack=slack[keep].ravel()
+        exact=True
+    else:
+        rnd=np.random.default_rng(SEED+n)
+        A=rnd.integers(n,size=(25000,3))
+        a,b,w=A[(A[:,0]!=A[:,1])&(A[:,0]!=A[:,2])&(A[:,1]!=A[:,2])].T[:4096].copy()
+        slack=c[a,b]-c[a,w]-c[b,w]
+        exact=False
+    return np.mean(slack>0),np.maximum(0,slack).mean()/scale,max(0,int(slack.max()))/scale,int(exact)
+
+def _gromov(c,scale):
+    n=len(c)
+    if n<=22:
+        A=np.asarray(tuple(combinations(range(n),4)),dtype=int)
+        exact=True
+    else:
+        rnd=np.random.default_rng(SEED+2*n)
+        r=rnd.integers(n,size=(25000,4))
+        r=np.sort(r,axis=1)
+        A=r[np.all(np.diff(r,axis=1)!=0,axis=1)][:4096]
+        exact=False
+    if len(A)==0:return 0.,int(exact)
+    a,b,g,d=A.T
+    z=np.sort(np.column_stack((c[a,b]+c[g,d],c[a,g]+c[b,d],c[a,d]+c[b,g])),axis=1)
+    return float((z[:,2]-z[:,1]).max())/(2*scale),int(exact)
+
+def _shape(d):
+    n=len(d);o=np.eye(n,dtype=bool)
+    nn=np.sort(np.where(o,np.inf,d),axis=1)[:,:2]
+    keep=(nn[:,0]>0)&(nn[:,1]>nn[:,0])
+    t=np.log(nn[keep,1]/nn[keep,0])
+    intr=1/t.mean() if len(t) else 0.
+    cover=[]
+    for centre in range(min(8,n)):
+        for radius in (np.quantile(d[centre,~o[centre]],.25),np.quantile(d[centre,~o[centre]],.5)):
+            U=set(map(int,np.flatnonzero(d[centre]<=radius))); num=0
+            while U:
+                # Fixed greedy covering, not doubling dimension itself.
+                w=min(U)
+                U={j for j in U if d[w,j]>radius/2}
+                num+=1
+            cover.append(num)
+    sq=d*d;B=-.5*(sq-sq.mean(axis=0,keepdims=True)-sq.mean(axis=1,keepdims=True)+sq.mean())
+    ev,V=np.linalg.eigh(B)
+    use=[float(np.maximum(0,-ev).sum()/max(1e-20,np.abs(ev).sum())),]
+    ix=np.triu_indices(n,1);z=d[ix]
+    hats=[]; ratio=[]
+    for k in (2,4):
+        Y=V[:,-k:]*np.sqrt(np.maximum(0,ev[-k:]))[None,:]
+        r=np.linalg.norm(Y[ix[0]]-Y[ix[1]],axis=1)
+        w=np.dot(r,z)/max(1e-20,np.dot(r,r))
+        hats.append(float(np.linalg.norm(w*r-z)/max(1e-20,np.linalg.norm(z))))
+        p=z>0
+        ok=bool(p.any() and np.all(r[p]>1e-12) and np.all(r[~p]<=1e-12))
+        if ok:
+            rr=r[p]/z[p]
+            ratio.extend((float(rr.max()/rr.min()),1))
+        else:
+            ratio.extend((0.,0))
+    return (intr,int(len(t)>0),np.log2(max(cover)),hats[0],hats[1],use[0]),tuple(ratio)
+
+def _structure(d):
+    n=len(d);off=np.eye(n,dtype=bool)
+    nearest=np.where(off,np.inf,d);clusters=[];A=None
+    for k in (4,8):
+        threshold=np.partition(nearest,min(k,n-1)-1,axis=1)[:,min(k,n-1)-1]
+        a=(nearest<=threshold[:,None])&~off;A=(a|a.T).astype(np.int64)
+        deg=A.sum(axis=1)
+        z=(A*(A@A)).sum(axis=1)/np.maximum(1,deg*(deg-1))
+        clusters.extend((float(z.mean()),float(np.median(z))))
+    inv=1/np.sqrt(np.maximum(1,A.sum(axis=1)))
+    lp=np.eye(n)-(inv[:,None]*A*inv[None,:])
+    ev=np.linalg.eigvalsh(lp)
+    return tuple(clusters)+(float(max(0,ev[1])),float(ev[-1]),*map(float,np.quantile(ev,[.25,.5,.75])),int(np.sum(ev<1e-9)))
+
+def _persistent(c,scale):
+    # On the full input H0 is exactly the multiset of Kruskal merge costs,
+    # and the H1/H2 rows use one deterministic induced landmark complex.
+    import fit19
+    n=len(c);i,j=np.triu_indices(n,1);w=c[i,j]
+    parent=list(range(n))
+    def root(x):
+        while parent[x]!=x:x=parent[x]
+        return x
+    h0=[]
+    for q in np.argsort(w,kind="stable"):
+        a,b=root(int(i[q])),root(int(j[q]))
+        if a!=b:parent[b]=a;h0.append(int(w[q]))
+        if len(h0)==n-1:break
+    ix=fit19._landmarks(c,min(n,RIPS_CAP))
+    bars=fit19._exact_rips(c[np.ix_(ix,ix)])
+    o=[max(h0)/scale,sum(h0)/scale,float(np.median(h0))/scale]
+    for k in (1,2):
+        b=bars[k]
+        if any(death is None for _,death in b):
+            raise ArithmeticError("complete final Rips complex has no infinite H1/H2 bars")
+        z=[int(t[1])-int(t[0]) for t in b]
+        o.extend((len(z),sum(z)/scale,max(z,default=0)/scale))
+    return tuple(o)+(1,len(ix)/n)
+
+
+def _hull_fraction(coords,n):
+    """Monotone chain on genuine planar inputs; omit interior collinear points."""
+    if coords is None:
+        return 0.,0
+    q=np.asarray(coords)
+    if q.shape!=(n,2) or not np.isfinite(q).all():
+        raise ValueError("invalid native planar coordinates")
+    points=sorted(set(tuple(p) for p in q.tolist()))
+    if len(points)<=1:
+        return len(points)/n,1
+    def chain(seq):
+        hull=[]
+        for p in seq:
+            while len(hull)>1:
+                a,b=hull[-2:]
+                cross=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])
+                if cross>0:break
+                hull.pop()
+            hull.append(p)
+        return hull[:-1]
+    return (len(chain(points))+len(chain(reversed(points))))/n,1
+
+def features(c,coords,inc,bound,fit,times):
+    """Return scalars. fit is not numerically needed; avoid result dependencies."""
+    started=perf_counter_ns()
+    raw=np.asarray(c)
+    if (raw.ndim!=2 or raw.shape[0]<4 or raw.shape[0]!=raw.shape[1]
+            or raw.dtype.kind not in "iu" or np.any(raw<0) or np.any(raw>10**12)
+            or np.any(np.diag(raw)) or not np.array_equal(raw,raw.T)):
+        raise ValueError("invalid whole-graph cost domain")
+    raw=raw.astype(np.int64,copy=False)
+    n=len(raw); E=np.triu_indices(n,1);w=raw[E]
+    scale=max(1.,float(np.median(w)))
+    if n<=GEOMETRY_CAP:
+        Z=raw/scale
+    else:
+        import fit19
+        geo=fit19._landmarks(raw,GEOMETRY_CAP)
+        Z=raw[np.ix_(geo,geo)]/scale
+    times["whole_setup_ns"]=perf_counter_ns()-started
+    out={}
+    def put(group,tt,z):
+        keys=BLOCKS[group]
+        if len(keys)!=len(z):raise ValueError(group)
+        times["whole_"+group]=perf_counter_ns()-tt
+        out.update(("whole__"+k,float(v)) for k,v in zip(keys,z,strict=True))
+    t=perf_counter_ns()
+    x=w/scale;u=x.mean();s=x.std();z=(x-u)/max(s,1e-20)
+    put("cost",t,(u,s/max(u,1e-20),float((z**3).mean()),float((z**4).mean()-3),
+          float((w==0).mean()),(len(w)-len(np.unique(w)))/len(w),
+          *np.quantile(x,(.05,.25,.5,.75,.95)),n,np.median(w)))
+    t=perf_counter_ns()
+    tri=_tri(raw,scale);t1=perf_counter_ns()
+    shape,ratios=_shape(Z);t2=perf_counter_ns()
+    gro=_gromov(raw,scale);t3=perf_counter_ns()
+    times.update(whole_triangle_ns=t1-t,whole_shape_mds_ns=t2-t1,whole_gromov_ns=t3-t2)
+    put("metric",t,tri+shape+gro+ratios+(len(Z)/n,))
+    t=perf_counter_ns();put("graph",t,_structure(Z)+(len(Z)/n,))
+    t=perf_counter_ns()
+    r,nn,W=inc;U=pricing(raw,r)
+    ass=0.;ass_ok=int(n<=ASSIGNMENT_CAP and int(raw.max())<=10**9)
+    if ass_ok:
+        from bounds18 import _assignment
+        A,_=_assignment(raw)  # exact integer primal/dual agreement on legal arcs
+        if A>U:raise ArithmeticError("assignment bound above feasible incumbent")
+        ass=(U-A)/max(1,U)
+    t1=perf_counter_ns();times["whole_assignment_ns"]=t1-t
+    if bound is None:rel=(0.,0.,ass,0.,0.,ass_ok)
+    else:
+        from bounds18_check import D
+        exact=bound["checked"]
+        lb,T=exact["base_lp"],exact["base_hk"]
+        if exact["tour_cost"]!=U or max(lb,T)>D*U:
+            raise ArithmeticError("checked bounds inconsistent with feasible incumbent")
+        rel=((D*U-lb)/(D*max(1,U)),(D*U-T)/(D*max(1,U)),ass,
+             float(np.mean(exact["cheap"])),1.,ass_ok)
+    put("relax",t,rel)
+    t=perf_counter_ns()
+    hull,ok=_hull_fraction(coords,n)
+    local=(hull,ok,nn/max(1,U),sum(a<=U+max(1,U//100) for a in W),len(W),
+           float(np.median(W))/max(1,U),int(n<=64))
+    put("local",t,local)
+    t=perf_counter_ns();put("persistence",t,_persistent(raw,scale))
+    assert tuple(sorted(out))==NAMES and np.isfinite(tuple(out.values())).all()
+    times["whole_total_ns"]=perf_counter_ns()-started
+    return out

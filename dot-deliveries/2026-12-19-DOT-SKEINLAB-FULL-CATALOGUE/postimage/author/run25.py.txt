@@ -1,0 +1,307 @@
+"""0025 study runner; no hidden pool can run before a model lock is installed."""
+import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+import gzip
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+from time import perf_counter_ns
+import warnings
+
+import numpy as np
+from scipy.optimize import OptimizeWarning
+
+HERE=Path(__file__).resolve().parent
+for p in (HERE/"lib",HERE/"study"):sys.path.insert(0,str(p))
+import bounds18
+from bounds18_check import D, verify as verify18
+import feature21
+import fit19
+import fits17
+import geom18
+import graph18
+import struct18
+import whole25
+
+def _normal(x):
+    if isinstance(x,np.ndarray):return x.tolist()
+    if isinstance(x,np.generic):return x.item()
+    raise TypeError(type(x).__name__)
+
+def _json(x):
+    return json.dumps(x,sort_keys=True,separators=(",",":"),default=_normal)
+
+def put(p,x):
+    f=p.with_suffix(p.suffix+".part")
+    f.write_text(_json(x)+"\n")
+    f.replace(p)
+
+def sha(p):
+    h=sha256()
+    with p.open("rb") as f:
+        for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+    return h.hexdigest()
+
+def _controls(c,tour):
+    prop=bounds18.analyze(c,tour,target_budget=0)
+    check=verify18(c,tour,prop["receipts"])
+    for key in ("cheap","closed","rungs"):
+        if not np.array_equal(check[key],prop[key]):
+            raise ValueError("cheap certificate replay disagrees")
+    if not np.array_equal(check["cheap"],check["closed"]):
+        raise ValueError("unexpected targeted bound in cheap screen")
+    F=prop["features"]
+    if len(F)!=20 or not all(k.startswith("control__") for k in F):
+        raise ValueError("controls changed")
+    return F,{"proposal":prop,"checked":check}
+
+def _catalogue(c,xy,times,idx=None,legacy_names=None):
+    def add(pref,out):
+        for key,value in out.items():
+            tag=pref+"__"+key
+            assert tag not in X
+            X[tag]=value
+    X={};n=len(c)
+    if n<=64:
+        add("c17",fits17.features(c,coords=xy,timings=times.setdefault("c17",{})))
+    elif legacy_names is not None:
+        add("c17",{k[len("c17__"):]:np.zeros(n*(n-1)//2) for k in legacy_names if k.startswith("c17__")})
+    else: raise ValueError("legacy 0017 disabled above size 64")
+    if n<=200:
+        T=times.setdefault("c18",{})
+        for impl in (geom18,graph18,struct18):add("c18",impl.features(c,coords=xy,timings=T))
+    elif legacy_names is not None:
+        add("c18",{k[len("c18__"):]:np.zeros(n*(n-1)//2) for k in legacy_names if k.startswith("c18__")})
+    else:raise ValueError("legacy 0018 disabled above size 200")
+    F=fit19.features(c,coords=xy,timings=times.setdefault("c19",{}),edge_indices=idx)
+    if idx is not None:
+        X={k:v[idx] for k,v in X.items()}
+    add("c19",F)
+    sizes={k:sum(q.startswith(k+"__") for q in X) for k in ("c17","c18","c19")}
+    if sizes!={"c17":157,"c18":354,"c19":404}:raise ValueError("fit catalogue arity changed "+str(sizes))
+    return X
+
+def _fields(c,xy,idx=None,schema=None):
+    times={}
+    t=perf_counter_ns();inc=whole25.incumbent(c);times["inc_ns"]=perf_counter_ns()-t
+    m=len(c)*(len(c)-1)//2
+    t=perf_counter_ns()
+    if len(c)<=200:
+        C,B=_controls(c,inc[0]);times["controls_ns"]=perf_counter_ns()-t
+    else:
+        C={k:np.zeros(m) for k in schema if k.startswith("control__")};B=None
+        times["controls_ns"]=0
+    if idx is not None:C={k:v[idx] for k,v in C.items()}
+    F=_catalogue(c,xy,times,idx,schema)
+    W=whole25.features(c,xy,inc,B,F,times)
+    Z={**C,**F,**{k:np.full(m if idx is None else len(idx),v) for k,v in W.items()}}
+    keys=tuple(sorted(Z))
+    A=np.column_stack([Z[k] for k in keys]).astype(np.float32)
+    if not np.isfinite(A).all():raise ValueError("invalid advisory feature")
+    if schema is not None and keys!=tuple(schema):raise ValueError("column schema changed")
+    return keys,A,B,inc,times,W
+
+def _schema():
+    # One prespecified handwritten schema-only fixture: never enters train or test.
+    q=np.ones((4,4),dtype=np.int64)-np.eye(4,dtype=np.int64)
+    keys,*_= _fields(q,None)
+    expected=20+157+354+404+len(whole25.NAMES)
+    assert len(keys)==expected
+    r={"names":keys,"arity":{"controls":20,"c17":157,"c18":354,"c19":404,
+          "whole":len(whole25.NAMES),"total":expected}}
+    put(HERE/"SCHEMA.json",r)
+    print(r["arity"],flush=True)
+
+def _require_code():
+    p=HERE/"CODE-LOCK.json"
+    if not p.exists():raise ValueError("CODE-LOCK.json not installed after public code lock")
+    x=json.loads(p.read_text())
+    if len(x.get("commit",""))!=40:raise ValueError("invalid CODE-LOCK commit SHA")
+    for name,h in x["files"].items():
+        if sha(HERE/name)!=h:raise ValueError("executed code changed after lock: "+name)
+    return x
+
+def _seed(pool):
+    if pool=="dev":return "skein-25-dev-v1"
+    if pool=="scale":return "skein-25-scale-v1"
+    p=HERE/"MODEL-LOCK.json"
+    if not p.exists():raise ValueError("MODEL-LOCK.json not installed after public model lock")
+    x=json.loads(p.read_text())
+    assert len(x.get("commit",""))==40
+    for name,h in x["files"].items():
+        if sha(HERE/"models"/name)!=h:raise ValueError("model changed after lock")
+    token=(HERE/f"{pool}.private").read_bytes()
+    digs={b:a for a,b in (line.split() for line in (HERE/"SEED-COMMITMENTS.txt").read_text().splitlines())}
+    if len(token)!=65 or sha256(token).hexdigest()!=digs[pool]:
+        raise ValueError("test token mismatch; stop")
+    return f"skein-25-{pool}-v1:"+token.decode("ascii").strip()
+
+def _case_id(C):
+    a=np.asarray(C,dtype="<i8")
+    return sha256(bytes([a.ndim])+len(a).to_bytes(4,"little")+a.tobytes()).hexdigest()
+
+def _plan(pool,seed):
+    import generate25
+    base=HERE/"study"; output=base/pool
+    seen=set()
+    earlier=("dev","id","annulus","checkerboard","scale")
+    for a in earlier[:earlier.index(pool)]:
+        path=base/a/"fingerprints.json"
+        if path.exists():seen.update(json.loads(path.read_text()))
+        elif pool not in ("dev","scale"):raise ValueError("prior pool needed for immutable dedup: "+a)
+    kept=[];dropped=[];off=0
+    for f,n,i in generate25.specs(pool):
+        c,xy=generate25.generate(seed,pool,f,n,i)
+        sig=generate25.fingerprint(c); key=_case_id(c)
+        if sig in seen:
+            dropped.append({"family":f,"n":n,"i":i});continue
+        seen.add(sig)
+        m=n*(n-1)//2 if pool!="scale" else min(n*(n-1)//2,512)
+        kept.append({"family":f,"n":n,"i":i,"id":key,"start":off,"end":off+m,"fp":sig})
+        off+=m
+    output.mkdir(exist_ok=True)
+    put(output/"fingerprints.json",sorted(seen))
+    put(output/"plan.json",{"groups":kept,"dedup":dropped,"rows":off})
+    return kept,dropped,off
+
+_MMAP=None
+
+def _worker_open(out):
+    global _MMAP
+    warnings.simplefilter("ignore",OptimizeWarning)
+    root=Path(out)
+    _MMAP=(np.load(root/"X.npy",mmap_mode="r+"),np.load(root/"targets.npy",mmap_mode="r+"))
+
+def _v1_key(x):
+    # Exact serialized coordinate values: no approximate merging, no hashes.
+    return ",".join(str(a) for a in x)
+
+def _assign(args):
+    import generate25
+    import labels25
+    pool,seed,r,keys,out=args
+    start=perf_counter_ns()
+    C,xy=generate25.generate(seed,pool,r["family"],r["n"],r["i"])
+    if _case_id(C)!=r["id"]:raise ValueError("regeneration mismatch")
+    c=np.asarray(C,dtype=np.int64); m=len(c)*(len(c)-1)//2
+    b,e=r["start"],r["end"]
+    idx=None
+    if pool=="scale":
+        z=int.from_bytes(sha256(("scale25"+r["id"]).encode()).digest()[:16],"big")
+        idx=np.sort(np.random.default_rng(z).choice(m,min(m,512),replace=False))
+    names,A,B,inc,times,W=_fields(c,xy,idx,keys)
+    V=np.full((e-b,3),-1,dtype=np.int8)
+    proof=None if B is None else B["proposal"]["receipts"]
+    H=None if B is None else ~np.asarray(B["checked"]["cheap"],dtype=bool)
+    if H is not None:
+        V[:,1]=np.asarray(H if idx is None else H[idx],dtype=np.int8)
+    times["label_ns"]=0;times["v1_ns"]=0
+    y=np.full(m,-1,dtype=np.int8)
+    tags=None;literal=False;label=None
+    if pool!="scale":
+        t=perf_counter_ns(); label=labels25.label(C)
+        y=np.array(label["labels"],dtype=np.int8)
+        times["label_ns"]=perf_counter_ns()-t
+        assert y.shape==(m,) and np.isin(y,(0,1,2)).all()
+        if np.any(y[~H]!=0):raise ValueError("cheap screen excluded protected edge")
+        V[H,0]=(y[H]==0).astype(np.int8)
+        I=H&(y>0);V[I,2]=(y[I]==1).astype(np.int8)
+        t=perf_counter_ns()
+        Q,avail,mode=feature21._v1(tuple(tuple(map(int,row)) for row in C))
+        times["v1_ns"]=perf_counter_ns()-t
+        literal=mode=="pinned-binary" and label["opt"]==len(C)
+        tags=tuple(_v1_key(k if all(avail) else k+tuple(map(int,avail))) for k in Q)
+    else:
+        # Scaled study is budgeted and may carry unknown exact labels. A proof
+        # still labels cheaply excluded edges and never infers the complement.
+        if H is not None:
+            y[~H]=0
+            U=whole25.pricing(c,inc[0])
+            Z=max(int(B["checked"]["base_lp"]),int(B["checked"]["base_hk"]))
+            if -(-Z//D)==U:
+                live=np.zeros_like(c,dtype=bool);ee=np.triu_indices(len(c),1)
+                live[ee]=H;live|=live.T
+                forced=live.sum(axis=0)==2
+                # A priced incumbent meeting a certified lower bound is
+                # optimal; a degree-two vertex in the independently proved
+                # allowed support requires both incident edges.
+                exact_req=H&(forced[ee[0]]|forced[ee[1]])
+                y[exact_req]=2
+                L=tuple(sorted((min(a,b),max(a,b)) for a,b in zip(inc[0],inc[0][1:]+inc[0][:1],strict=True)))
+                label={"opt":U,"opt_source":"checked root bound meets verified feasible cost",
+                       "known_optimal_tour":inc[0],"protected_on_reference":len(L),
+                       "required_at_degree_two_vertex":int(exact_req.sum())}
+        mode="unavailable-scale"
+    data={"id":r["id"],"input_n":len(C),"label":label,"cheap":None if H is None else (~H).astype(int),
+       "U":whole25.pricing(c,inc[0]),"tour":inc[0],"proof":proof}
+    large={**r,"timings":times,"whole":W,"labels_all":dict(Counter(map(int,y))),
+          "labels_hard":{} if H is None else dict(Counter(map(int,y[H]))),
+          "literal":literal,"v1_mode":mode,"total_ns":perf_counter_ns()-start}
+    f=Path(out)/"receipts"/(r["id"]+".json.gz")
+    f.write_bytes(gzip.compress((_json(data)+"\n").encode(),compresslevel=2,mtime=0))
+    _MMAP[0][b:e,:]=A;_MMAP[1][b:e,:]=V
+    Q=None if tags is None else [tags,[int(v) for v in y],V.tolist()]
+    return large,Q
+
+def _floor_groups(r,d,all_,detail,literal):
+    if d is None:return
+    tags,y,targets=d
+    seen=[set(z for z in t if z>=0) for t in zip(*targets,strict=True)]
+    groups=("all",r["family"],"n:"+str(r["n"]),r["family"]+":"+str(r["n"]))
+    for j,key in enumerate(tags):
+        for t,z in enumerate(targets[j]):
+            if z>=0:
+                for K in groups:
+                    all_[K][t][(key,int(z))]+=1
+                    if seen[t]=={0,1}:
+                        all_["both:"+K][t][(key,int(z))]+=1
+                    if r["literal"]:
+                        literal[K][t][(key,int(z))]+=1
+                        if seen[t]=={0,1}:literal["both:"+K][t][(key,int(z))]+=1
+    detail[r["v1_mode"]]+=1
+
+def _bound(counter):
+    nums={}
+    for (k,y),n in counter.items():
+        val=nums.setdefault(k,[0,0]);val[y]+=n
+    den=sum(sum(a) for a in nums.values())
+    err=sum(min(a) for a in nums.values())
+    return {"eligible":den,"classes":len(nums),"conflicting":sum(bool(a and b) for a,b in nums.values()),
+       "misses":err,"error_floor":err/den if den else None}
+
+def run(pool,jobs):
+    _require_code()
+    seed=_seed(pool)
+    schema=tuple(json.loads((HERE/"SCHEMA.json").read_text())["names"])
+    output=HERE/"study"/pool
+    if (output/"index.json").exists():raise ValueError("do not overwrite completed immutable dataset")
+    todo,dropped,N=_plan(pool,seed)
+    (output/"receipts").mkdir(exist_ok=True)
+    if N<=0:raise ValueError("no admitted rows")
+    x=np.lib.format.open_memmap(output/"X.npy",mode="w+",dtype=np.float32,shape=(N,len(schema)));del x
+    y=np.lib.format.open_memmap(output/"targets.npy",mode="w+",dtype=np.int8,shape=(N,3));y[:]=-1;del y
+    from collections import defaultdict
+    counters=defaultdict(lambda:[Counter(),Counter(),Counter()]);lit=defaultdict(lambda:[Counter(),Counter(),Counter()])
+    detail=Counter(); rec=[]
+    batch=((pool,seed,r,schema,str(output)) for r in todo)
+    with (output/"progress.jsonl").open("w") as log, ProcessPoolExecutor(
+          max_workers=jobs,initializer=_worker_open,initargs=(str(output),)) as ex:
+        for r,q in ex.map(_assign,batch,chunksize=2):
+            _floor_groups(r,q,counters,detail,lit);rec.append(r)
+            log.write(_json(r)+"\n");log.flush()
+            if len(rec)%50==0 or len(rec)==len(todo):
+                print(pool,len(rec),len(todo),r["family"],r["n"],flush=True)
+    put(output/"floor.json",{"exact_literal":{k:[_bound(x) for x in co] for k,co in lit.items()},
+        "extension_all":{k:[_bound(x) for x in co] for k,co in counters.items()},"case_modes":detail})
+    put(output/"index.json",{"rows":N,"groups":rec,"names":schema,"duplicates":len(dropped),"scheduled":len(todo)+len(dropped)})
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("pool",choices=("schema","dev","scale","id","annulus","checkerboard"))
+    p.add_argument("--jobs",type=int,default=3)
+    a=p.parse_args()
+    if a.pool=="schema":_schema()
+    else:run(a.pool,a.jobs)

@@ -1,0 +1,131 @@
+"""Independent bounded large-size external labels for card 0025 (not model input)."""
+import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
+from itertools import combinations
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+from run25 import HERE, _case_id, _json, _require_code, put, sha
+import concorde
+import generate25
+from label19 import penalized_matrix, recover_threshold_tour, priced
+from bounds18_check import verify as check
+
+REFERENCE_BUDGET=6
+CONDITIONAL_BUDGET=2
+CONDITIONAL_LIMIT=4
+
+def _seed(*u):
+    return 1+int.from_bytes(sha256((" / ".join(map(str,u))).encode()).digest()[:8],"big")%(2**31-2)
+
+def _edges(t):
+    return {tuple(sorted(z)) for z in zip(t,t[1:]+t[:1],strict=True)}
+
+def _clean(x):
+    return {k:v for k,v in x.items() if k!="log"}
+
+def _one(arg):
+    row,rawout,binary=arg
+    f,n,i,key=(row[x] for x in ("family","n","i","id"))
+    C,_=generate25.generate("skein-25-scale-v1","scale",f,n,i)
+    assert _case_id(C)==key
+    P=rawout/key
+    P.mkdir(exist_ok=True)
+    src=json.loads(gzip.decompress((HERE/"study/scale/receipts"/(key+".json.gz")).read_bytes()))
+    if src["id"]!=key:raise ValueError("isolated bounds receipt was not this graph")
+    E=tuple(combinations(range(n),2));m=len(E)
+    H=np.ones(m,dtype=bool)
+    y=np.full(m,-1,dtype=np.int8)
+    priority=np.zeros(m,dtype=np.int64)
+    exact_bound_opt=None
+    if src["proof"] is not None:
+        z=check(C,src["tour"],src["proof"])
+        H=~z["cheap"];y[~H]=0;priority=z["cheap_bound"]
+        if src["label"] is not None:
+            exact_bound_opt=src["label"]["opt"]
+            d=[0]*n
+            for (a,b),open_ in zip(E,H,strict=True):
+                if open_: d[a]+=1; d[b]+=1
+            for j,(a,b) in enumerate(E):
+                if H[j] and (d[a]==2 or d[b]==2):y[j]=2
+    r={"family":f,"n":n,"i":i,"id":key,"cheap_closed":int((~H).sum()),
+       "checked_opt":exact_bound_opt,"external":None,"attempts":[],"y_by_proof_before_external":dict(Counter(map(int,y)))}
+    if binary is not None:
+        try:
+            sol=concorde.solve(C,P/"ref",seed=_seed(key,"ref"),timeout=REFERENCE_BUDGET,executable=binary)
+        except ValueError as e:
+            sol={"status":"withdrawn-domain","reason":str(e),"seconds":0}
+        r["external"]=_clean(sol)
+        if sol.get("status")=="optimal":
+            T=tuple(sol["tour"]);U=sol["cost"];te=_edges(T)
+            if priced(C,T)!=U or (exact_bound_opt is not None and exact_bound_opt!=U):
+                raise ValueError("external result disagrees with independent feasibility or optimum checks")
+            if any(y[j]==0 and edge in te or y[j]==2 and edge not in te for j,edge in enumerate(E)):
+                raise ValueError("external optimum disagrees with checker-backed edge proofs")
+            # A ref edge is known in some optimum but not optional/required
+            # until the opposite constrained exact solve decides it.
+            r["known_reference_members"]=n
+            forbid=[j for j,edge in enumerate(E) if y[j]<0 and edge in te]
+            force=[j for j,edge in enumerate(E) if y[j]<0 and edge not in te]
+            forbid.sort(key=lambda j:(_seed(key,"forbid",*E[j]),j))
+            force.sort(key=lambda j:(-int(priority[j]),E[j]))
+            q=[]
+            for k in range(CONDITIONAL_LIMIT//2):
+                if k<len(forbid):q.append((forbid[k],False))
+                if k<len(force):q.append((force[k],True))
+            penalty=U+1
+            Q=[list(s) for s in C]
+            for j,(a,b) in enumerate(E):
+                if y[j]==0:Q[a][b]=Q[b][a]=penalty
+            Q=tuple(tuple(s) for s in Q)
+            for j,present in q:
+                a,b=E[j];kn=f"{int(present)}-{a}-{b}";Z=penalized_matrix(Q,E[j],present,penalty)
+                if max(map(max,Z))>1_000_000_000//len(Z):
+                    r["attempts"].append({"edge":E[j],"force":present,"status":"withdrawn-domain"});continue
+                res=concorde.solve(Z,P/kn,seed=_seed(key,kn),timeout=CONDITIONAL_BUDGET,executable=binary)
+                entry={"edge":E[j],"force":present,**_clean(res)}
+                if res["status"]=="optimal":
+                    minim=res["cost"]
+                    if minim<U:raise ValueError("conditional objective below exact reference")
+                    if minim==U:
+                        recovered=recover_threshold_tour(C,Q,E[j],present,res["tour"],U)
+                        if (E[j] in _edges(T))==present:raise ValueError("conditional does not complement reference")
+                        y[j]=1;entry["original_witness"]=recovered
+                    else:y[j]=0 if present else 2
+                r["attempts"].append(entry)
+        else:r["known_reference_members"]=0
+    else:
+        r["external"]={"status":"NOT RUN","reason":"pinned and smoke-verified binary unavailable"}
+        r["known_reference_members"]=0
+    r["label_counts_all"]=dict(Counter(map(int,y)))
+    r["label_counts_hard"]=dict(Counter(map(int,y[H])))
+    r["fully_labelled"]=bool(np.all(y>=0))
+    r["protected_unknown_type"]=max(0,r["known_reference_members"]-int(np.sum(y>0)))
+    r["labels"]=y.tolist()
+    (P/"receipt.json.gz").write_bytes(gzip.compress((_json(r)+"\n").encode(),compresslevel=2,mtime=0))
+    return {k:v for k,v in r.items() if k not in ("labels","attempts")} | {"conditional_statuses":dict(Counter(v["status"] for v in r["attempts"]))}
+
+def main(binary,jobs):
+    _require_code()
+    x=json.loads((HERE/"SCALE-LOCK.json").read_text())
+    assert len(x["commit"])==40 and x["script_sha256"]==sha(Path(__file__))
+    if binary is not None:
+        assert sha(binary)==x["binary_sha256"],"solver binary differs from smoke/pin"
+    ib=HERE/"study/scale"
+    index=json.loads((ib/"index.json").read_text()); out=ib/"external"
+    out.mkdir(exist_ok=False)
+    results=[]
+    with ProcessPoolExecutor(max_workers=jobs) as P:
+        for r in P.map(_one,((u,out,binary) for u in index["groups"])):
+            print(r["family"],r["n"],r["external"]["status"],r["label_counts_all"],flush=True)
+            results.append(r)
+    put(ib/"external-index.json",results)
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--binary",type=Path)
+    p.add_argument("--jobs",type=int,default=2)
+    a=p.parse_args();main(a.binary,a.jobs)

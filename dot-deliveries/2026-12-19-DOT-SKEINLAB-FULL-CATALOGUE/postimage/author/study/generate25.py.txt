@@ -1,0 +1,380 @@
+"""Card 0025 frozen generation roster, integer costs and conservative dedup."""
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations
+from math import acos, ceil, cos, hypot, isqrt, pi, sin, sqrt
+from random import Random
+import json
+
+import numpy as np
+
+FAMILIES = ("uniform","clustered","gaussian","grid","circle","sphere","torus",
+            "road","obstacle","drill","metric","nonmetric","kalmanson","supnick",
+            "tie-rich")
+NOVELS = ("annulus","checkerboard")
+SIZES = (8,10,12,14)
+SCALE_SIZES = (50,75,100,150,200,250,300,350,400)
+SCALE_FAMILIES = ("uniform","clustered","drill","road","torus")
+DEV_SEED = "skein-25-dev-v1"
+SCALE_SEED = "skein-25-scale-v1"
+DOMAIN = "SkeinLab-25-generator-v1"
+
+SWEEPS = {
+    "uniform":"uniform integer plane of side 80/160/320/640",
+    "clustered":"2/3/4/6 cluster centres on radius 110 with Gaussian sigma 3/9/18",
+    "gaussian":"2/3/5 overlapping centres, radius 9/18/27 and sigma 18/28/42",
+    "grid":"grid spacing 18/30/48, uniform coordinate jitter .10/.23/.39 times spacing",
+    "circle":"independent angles, circle radii 40/90/180/320 and contrasts to equally spaced jittered angles",
+    "sphere":"sphere radii 80/160/320 and z density uniform/equatorial/polar, great-circle lengths",
+    "torus":"flat wrapped-square side 80/160/320 using Euclidean shortest periodic separations",
+    "road":"exact shortest paths on planar integer lattice with random road deletion p=0,.18,.38,.55, contiguous retained spanning scaffold",
+    "obstacle":"planar Euclidean integer-ceil visibility paths around open rectangle half-width 12/24/36 and half-height 25/40/70",
+    "drill":"anisotropic 12x10 drilling lattice with spindle factors (2,3)/(3,1)/(1,4)/(5,2) and positional jitter 0/1/2",
+    "metric":"shortest paths of positive random weights with density .35/.55/.75/1 and a guaranteed connecting ring",
+    "nonmetric":"independent integer draws from uniform 80/240, bimodal, and heavy-tail-like integer mixture",
+    "kalmanson":"weighted chord cuts of circular intervals; n/2n/3n cuts, weights 1..4, additive base 1, then edge perturbations 0/±1/±3/±7",
+    "supnick":"squared differences of increasing integer positions, gap limits 2/4/8/16, then edge perturbations 0/±1/±3/±7",
+    "tie-rich":"independent edge cost uniform 1..2/3/4/5",
+    "annulus":"positive radial thickness, tilted with uniform radius, uniform area or bimodal ring; inner-radius ratios .28/.43/.64",
+    "checkerboard":"balanced two colours, preferred within/between alternation, 2/3/4 bands, expensive edge surcharges 12/24/48",
+}
+
+
+def specs(pool):
+    if pool in ("dev","development"):
+        for f in FAMILIES:
+            for n in SIZES+(16,18):
+                for j in range(104 if n in SIZES else 4):
+                    yield f,n,j
+    elif pool in ("id","in_distribution"):
+        for f in FAMILIES:
+            for n in SIZES:
+                for j in range(20):
+                    yield f,n,j
+    elif pool in NOVELS:
+        for n in SIZES:
+            for j in range(150):
+                yield pool,n,j
+    elif pool=="scale":
+        for f in SCALE_FAMILIES:
+            for n in SCALE_SIZES:
+                yield f,n,0
+    else:
+        raise ValueError("unknown pool")
+
+
+def _pool(pool):
+    return {"dev":"development","in_distribution":"id"}.get(pool,pool)
+
+
+def _rng(seed,pool,f,n,j):
+    if type(seed) is bytes:
+        material = ["bytes",seed.hex()]
+    elif type(seed) is str:
+        material = ["str",seed]
+    else:
+        raise ValueError("strings or byte tokens only")
+    b = json.dumps([DOMAIN,material,pool,f,n,j],separators=(",",":"),ensure_ascii=True).encode("ascii")
+    return Random(int.from_bytes(sha256(b).digest(),"big"))
+
+
+def _matrix(n, value):
+    C = [[0]*n for _ in range(n)]
+    for a,b in combinations(range(n),2):
+        C[a][b] = C[b][a] = value(a,b)
+    return C
+
+
+def _ceil_sqrt(q):
+    root = isqrt(q)
+    return root+int(root*root<q)
+
+
+def _pick(p,j,stride=1):
+    return p[(j//stride)%len(p)]
+
+
+def _unique(n, sample):
+    out,have = [],set()
+    for _ in range(10000):
+        u = sample()
+        if u not in have:
+            have.add(u)
+            out.append(u)
+            if len(out)==n:
+                return tuple(out)
+    raise ArithmeticError("unique points cap")
+
+
+def _plane(Q):
+    def pair(a,b):
+        x,y = Q[a]
+        u,v = Q[b]
+        if all(type(d) is int for d in (x,y,u,v)):
+            return max(1,_ceil_sqrt((x-u)**2+(y-v)**2))
+        return max(1,ceil(hypot(x-u,y-v)))
+    return _matrix(len(Q),pair)
+
+
+def _plane_family(f,n,r,j):
+    if f=="uniform":
+        span = _pick((80,160,320,640),j)
+        Q = _unique(n,lambda:(r.randrange(span),r.randrange(span)))
+    elif f in ("clustered","gaussian"):
+        clustered = f=="clustered"
+        k = _pick((2,3,4,6) if clustered else (2,3,5),j)
+        s = _pick((3,9,18) if clustered else (18,28,42),j,4 if clustered else 3)
+        radius = 110 if clustered else _pick((9,18,27),j,9)
+        phase = r.random()*2*pi
+        centers = [(radius*cos(phase+2*pi*a/k),radius*sin(phase+2*pi*a/k)) for a in range(k)]
+        weights = [1+r.random()*3 for _ in centers]
+        def point():
+            a,b = r.choices(centers,weights=weights)[0]
+            return (round(r.gauss(a,s)),round(r.gauss(b,s)))
+        Q = _unique(n,point)
+    elif f=="grid":
+        s = _pick((18,30,48),j)
+        jitter = s*_pick((.10,.23,.39),j,3)
+        w = _ceil_sqrt(n)
+        sites = r.sample([(i,j) for i in range(w) for j in range(w)],n)
+        Q = [(s*i+r.uniform(-jitter,jitter),s*k+r.uniform(-jitter,jitter)) for i,k in sites]
+    elif f=="circle":
+        R = _pick((40,90,180,320),j)
+        phase = r.random()*2*pi
+        if (j//4)%2:
+            ang = [phase+2*pi*(i+r.uniform(-.12,.12))/n for i in range(n)]
+        else:
+            ang = [r.random()*2*pi for _ in range(n)]
+        Q = [(R*cos(a),R*sin(a)) for a in ang]
+    else:
+        R = _pick((60,120,200),j)
+        lower = _pick((.28,.43,.64),j,3)
+        shape = (j//9)%3
+        Q = []
+        for _ in range(n):
+            a,u = r.random()*2*pi,r.random()
+            if shape==0:
+                q = lower+(1-lower)*u
+            elif shape==1:
+                q = sqrt(lower*lower+(1-lower*lower)*u)
+            else:
+                q = (lower+.09*u) if r.randrange(2)==0 else (1-.09*u)
+            Q.append((R*q*cos(a),R*q*sin(a)))
+    return _plane(Q),Q
+
+
+def _floyd(A):
+    D = np.array(A,dtype=np.int64)
+    for i in range(len(D)):
+        np.minimum(D,D[:,i,None]+D[i,None,:],out=D)
+    return D.tolist()
+
+
+def _road(n,r,j):
+    INF = 10**8
+    w = _ceil_sqrt(2*n)
+    drop = _pick((0,.18,.38,.55),j)
+    lo,hi = _pick(((3,15),(8,20),(3,45)),j,4)
+    # All vertical edges plus one crossing row force a spanning scaffold.
+    spine = r.randrange(w)
+    A = _matrix(w*w,lambda a,b:INF)
+    for y in range(w):
+        for x in range(w):
+            a = w*y+x
+            if y+1<w:
+                A[a][a+w]=A[a+w][a]=r.randint(lo,hi)
+            if x+1<w and (y==spine or r.random()>=drop):
+                A[a][a+1]=A[a+1][a]=r.randint(lo,hi)
+    D = _floyd(A)
+    S = r.sample(range(w*w),n)
+    return [[D[a][b] for b in S] for a in S],[(a%w,a//w) for a in S]
+
+
+def _cross_inside(a,b,hx,hy):
+    lower,upper = Fraction(0),Fraction(1)
+    for x,y,h in zip(a,b,(hx,hy)):
+        d = y-x
+        if d==0:
+            if not -h<x<h:
+                return False
+        else:
+            q,z = sorted((Fraction(-h-x,d),Fraction(h-x,d)))
+            lower,upper = max(lower,q),min(upper,z)
+            if upper<=lower:
+                return False
+    return lower<upper
+
+
+def _obstacle(n,r,j):
+    hx,hy = _pick((12,24,36),j),_pick((25,40,70),j,3)
+    def point():
+        while True:
+            a,b = r.randint(-112,112),r.randint(-95,95)
+            if abs(a)>hx or abs(b)>hy:
+                return a,b
+    Q = _unique(n,point)
+    S = Q+((-hx,-hy),(-hx,hy),(hx,-hy),(hx,hy))
+    W = _plane(S)
+    for a,b in combinations(range(n+4),2):
+        if _cross_inside(S[a],S[b],hx,hy):
+            W[a][b]=W[b][a]=10**8
+    return [row[:n] for row in _floyd(W)[:n]],Q
+
+
+def _metric(n,r,j):
+    p = _pick((.35,.55,.75,1.),j)
+    upper = _pick((25,60,150),j,4)
+    W = _matrix(n,lambda a,b:r.randint(1,upper) if b==a+1 or (a,b)==(0,n-1) or r.random()<p else 10**8)
+    return _floyd(W),None
+
+
+def _kalmanson(n,r,j):
+    # The split of a contiguous circular interval is one chord's cut metric.
+    # Any 4 cyclically ordered ports see at most two changes of side. Checking
+    # that 4-bit pattern proves both exact Kalmanson inequalities for the base;
+    # nonnegative sums and a uniform off-diagonal constant preserve them.
+    bits = []
+    for _ in range(n*_pick((1,2,3),j)):
+        a = r.randrange(n)
+        L = r.randint(1,n-1)
+        bits.append(({(a+b)%n for b in range(L)},r.randint(1,4)))
+    eps = _pick((0,1,3,7),j,3)
+    C = _matrix(n,lambda a,b:max(1,1+sum(c for S,c in bits if (a in S)!=(b in S))+r.randint(-eps,eps)))
+    return C,[(cos(2*pi*a/n),sin(2*pi*a/n)) for a in range(n)]
+
+
+def _small(f,n,r,j):
+    if f in ("uniform","clustered","gaussian","grid","circle","annulus"):
+        return _plane_family(f,n,r,j)
+    if f=="sphere":
+        R = _pick((80,160,320),j)
+        exponent = _pick((1.,2.,.5),j,3)
+        Q = []
+        for _ in range(n):
+            u = r.uniform(-1,1)
+            z = (1 if u>=0 else -1)*abs(u)**exponent
+            theta = r.uniform(0,2*pi)
+            rad = sqrt(max(0.,1-z*z))
+            Q.append((rad*cos(theta),rad*sin(theta),z))
+        return _matrix(n,lambda a,b:max(1,ceil(R*acos(max(-1.,min(1.,sum(x*y for x,y in zip(Q[a],Q[b])))))))),None
+    if f=="torus":
+        size = _pick((80,160,320),j)
+        Q = _unique(n,lambda:(r.randrange(size),r.randrange(size)))
+        def tor(a,b):
+            d = (abs(x-y) for x,y in zip(Q[a],Q[b]))
+            return _ceil_sqrt(sum(min(v,size-v)**2 for v in d))
+        return _matrix(n,tor),None
+    if f=="road":
+        return _road(n,r,j)
+    if f=="obstacle":
+        return _obstacle(n,r,j)
+    if f=="drill":
+        dx,dy = _pick(((2,3),(3,1),(1,4),(5,2)),j)
+        eps = _pick((0,1,2),j,4)
+        Q = [(14*a+3*(b%2)+r.randint(-eps,eps),28*b+r.randint(-eps,eps))
+             for a,b in r.sample([(a,b) for a in range(12) for b in range(10)],n)]
+        return _matrix(n,lambda a,b:max(dx*abs(Q[a][0]-Q[b][0]),dy*abs(Q[a][1]-Q[b][1]))),Q
+    if f=="metric":
+        return _metric(n,r,j)
+    if f=="nonmetric":
+        def cost(a,b):
+            mode = j%4
+            if mode==0:
+                return r.randint(1,80)
+            if mode==1:
+                return r.randint(1,240)
+            if mode==2:
+                return r.randint(1,10) if r.randrange(3) else r.randint(60,200)
+            return r.randint(1,1+r.randint(1,16)**2)
+        return _matrix(n,cost),None
+    if f=="kalmanson":
+        return _kalmanson(n,r,j)
+    if f=="supnick":
+        # Full Monge base, including its zero diagonal:
+        # difference c_ij+c_rs-c_is-c_rj=-2(x_r-x_i)(x_s-x_j) <= 0.
+        span = _pick((2,4,8,16),j)
+        X = [0]
+        for _ in range(n-1):
+            X.append(X[-1]+r.randint(1,span))
+        eps = _pick((0,1,3,7),j,4)
+        return _matrix(n,lambda a,b:max(1,(X[a]-X[b])**2+r.randint(-eps,eps))),None
+    if f=="tie-rich":
+        q = _pick((2,3,4,5),j)
+        return _matrix(n,lambda a,b:r.randint(1,q)),None
+    if f=="checkerboard":
+        switch = bool(j%2)
+        bands = _pick((2,3,4),j,2)
+        tall = _pick((12,24,48),j,6)
+        shift = r.randrange(bands)
+        def edge(a,b):
+            same = a%2==b%2
+            band_a,band_b = (a//2+shift)%bands,(b//2+shift)%bands
+            band_diff = min(abs(band_a-band_b), bands-abs(band_a-band_b))
+            z = 1+r.randrange(5)+2*band_diff
+            return z if same!=switch else z+tall
+        return _matrix(n,edge),None
+    raise ValueError("unknown family")
+
+
+def generate(seed,pool,family,n,index):
+    """Return symmetric exact-int immutable matrix and optional 2D native chart."""
+    pool = _pool(pool)
+    if pool=="scale":
+        import gen19
+        key = sha256(json.dumps([DOMAIN,"scale",seed],separators=(",",":")).encode()).hexdigest()
+        T,Q = gen19.matrix(family,n,key,index)
+        return tuple(tuple(int(x) for x in row) for row in T),None if Q is None else tuple(map(tuple,Q.tolist()))
+    if (type(n) is not int or n not in SIZES+(16,18) or
+        type(index) is not int or index<0 or
+        ((pool in NOVELS and n in SIZES and family==pool) or
+         (pool in ("development","id") and family in FAMILIES)) is False):
+        raise ValueError("input outside declared study families")
+    r = _rng(seed,pool,family,n,index)
+    C,Q = _small(family,n,r,index)
+    I = list(range(n))
+    r.shuffle(I)
+    out = tuple(tuple(C[a][b] for b in I) for a in I)
+    if any(type(out[a][b]) is not int or out[a][b]!=out[b][a] or
+           (out[a][b]!=0 if a==b else not 0<out[a][b]<=10**12)
+           for a in range(n) for b in range(n)):
+        raise ArithmeticError("generated invalid cost matrix")
+    return out,None if Q is None else tuple(Q[a] for a in I)
+
+
+def fingerprint(C):
+    """Relabelling-invariant necessary signature, not isomorphism certification."""
+    v = np.sort(np.asarray(C,dtype=np.int64),axis=1)
+    return sha256(np.array(sorted(map(tuple,v)),dtype="<i8").tobytes()).hexdigest()
+
+
+def handcrafted_controls():
+    """Only deterministic toy mathematical controls; no generated study rows."""
+    C = ((0,1,4,8),(1,0,7,3),(4,7,0,6),(8,3,6,0))
+    p = (3,1,0,2)
+    D = tuple(tuple(C[a][b] for b in p) for a in p)
+    assert fingerprint(C)==fingerprint(D)
+    assert _cross_inside((-5,0),(5,0),1,2)
+    assert not _cross_inside((-5,2),(5,2),1,2)
+    assert not _cross_inside((-5,0),(-1,0),1,2)
+    assert _cross_inside((-1,0),(1,0),1,2)
+    # Every interval split on eight cyclic positions is Kalmanson.
+    checked = 0
+    n=8
+    for a in range(n):
+        for l in range(1,n):
+            Z = {(a+j)%n for j in range(l)}
+            c = lambda u,v:int((u in Z)!=(v in Z))
+            for i,j,k,l in combinations(range(n),4):
+                cross = c(i,k)+c(j,l)
+                assert c(i,j)+c(k,l)<=cross and c(i,l)+c(j,k)<=cross
+                checked += 1
+    assert len(tuple(specs("development")))==6360
+    assert len(tuple(specs("id")))==1200
+    assert len(tuple(specs("annulus")))==len(tuple(specs("checkerboard")))==600
+    assert len(tuple(specs("scale")))==45
+    return {"kalmanson_cut_quadruples":checked,"roster_counts":(6360,1200,600,600,45),
+            "segment_cases":4,"relabel_fingerprint":True}
+
+
+if __name__=="__main__":
+    print(handcrafted_controls())

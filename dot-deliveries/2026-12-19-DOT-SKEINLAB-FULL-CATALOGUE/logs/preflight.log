@@ -1,0 +1,4 @@
+{'controls': 20, 'c17': 157, 'c18': 354, 'c19': 404, 'whole': 65, 'total': 1000}
+schema {'c17': 157, 'c18': 354, 'c19': 404, 'controls': 20, 'total': 1000, 'whole': 65} schema-digest bcee2de68391ca87de0eccb47298825eb0399919480e27cecf0cbaf8ebd02bfa
+factor-score explicit polynomial and grouped-split QA passed; checked tiny exclusions safe
+generator controls {'kalmanson_cut_quadruples': 3920, 'roster_counts': (6360, 1200, 600, 600, 45), 'segment_cases': 4, 'relabel_fingerprint': True}

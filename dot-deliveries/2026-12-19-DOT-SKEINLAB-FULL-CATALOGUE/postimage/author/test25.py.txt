@@ -1,0 +1,62 @@
+"""Handwritten integration QA; never read or generate a benchmark instance."""
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+from run25 import _fields, _schema, sha
+from stats25 import h, layout, quad_fit, score, split, summaries, train_ridge
+
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE/"study"))
+import generate25
+import labels25
+
+def test():
+    _schema()
+    schema=json.loads((HERE/"SCHEMA.json").read_text())
+    names=schema["names"]
+    # Separate explicit tied K4: 2 minimum tours, one high-cost optional lane.
+    C=np.asarray([[0,2,2,3],[2,0,2,3],[2,2,0,2],[3,3,2,0]],dtype=np.int64)
+    Y=labels25.label(C); assert Y==labels25.exhaustive(C)
+    tags,X,B,I,times,W=_fields(C,None,schema=names)
+    assert tuple(names)==tags and X.shape==(6,len(names))
+    assert not any(Y["labels"][q]!=0 for q,b in enumerate(B["checked"]["cheap"]) if b)
+    assert len([k for k in W if k.startswith("whole__")])==schema["arity"]["whole"]
+    assert all(len(layout(names,s)[0])==len(names) for s in ("full_main","full_h4","full_h8","full_no_rate"))
+    # Weighted factor-score vs exact explicit off-diagonal polynomial on
+    # integer-valued fixture and a tiny pinned rank-4 training exit point.
+    P=np.asarray([[2,-1,4,0,1],[-1,2,0,1,3],[0,3,4,3,2],[3,0,1,1,-2],[2,1,-1,0,2],[-1,-2,-3,2,1]],dtype=np.float32)
+    y=np.asarray([0,1,0,1,1,0],dtype=np.float32)
+    weights=np.ones(len(y),dtype=np.float32)/len(y)
+    b,main=train_ridge(P,y,weights)
+    g,e=[1,3],[0,2,4]
+    d=len(b)-1;r=4
+    z,gate,delta=quad_fit(P,y,weights,b,g,e,r,234)
+    F=z[:d*r].reshape(d,r);G=z[d*r:(d+len(g))*r].reshape(len(g),r);V=z[(d+len(g))*r:].reshape(len(e),r)
+    A=P*gate
+    direct=[]
+    for a,c in zip(A,P,strict=True):
+        a0=b[0]+np.dot(c,b[1:])
+        a0+=sum(a[i]*a[j]*np.dot(F[i],F[j]) for i in range(d) for j in range(i+1,d))
+        a0+=sum(a[u]*a[v]*np.dot(G[i],V[j]) for i,u in enumerate(g) for j,v in enumerate(e))
+        direct.append(a0)
+    fixture={"X":P,"groups":[{"start":0,"end":6,"family":"toy","n":4},
+                             {"start":0,"end":6,"family":"toy","n":4}]}
+    model={"ix":list(range(d)),"graph":g,"edge":e,"rank":r,"beta":b,"mu":[0.]*d,
+         "sd":[1.]*d,"off":None,"factor":z,"gate":gate}
+    rows,out=score(fixture,model,[0])
+    np.testing.assert_allclose(out,direct,rtol=5e-6,atol=5e-6)
+    # Grouped split: no graph appears twice, split salts are reproducible.
+    groups=[{"id":str(k),"family":str(k//10),"n":4} for k in range(50)]
+    for s in (25001,25002,25003,25004,25005):
+        a,c=split({"groups":groups},s)
+        assert set(a).isdisjoint(c) and len(a)==40 and len(c)==10
+        assert split({"groups":groups},s)==(a,c)
+    assert labels25.handcrafted_controls()==43
+    print("schema",schema["arity"],"schema-digest",sha(HERE/"SCHEMA.json"))
+    print("factor-score explicit polynomial and grouped-split QA passed; checked tiny exclusions safe")
+    print("generator controls",generate25.handcrafted_controls())
+
+if __name__=="__main__":test()

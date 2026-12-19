@@ -1,0 +1,305 @@
+"""Card 0025. Full-catalogue main effects plus capped-rank all-pairs interactions."""
+import argparse
+from collections import defaultdict
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+import resource
+from time import perf_counter
+import warnings
+
+import numpy as np
+from scipy.optimize import minimize
+from scipy.special import expit
+from sklearn.metrics import average_precision_score
+
+BASE=Path(__file__).resolve().parent
+SALTS=(25001,25002,25003,25004,25005)
+POOLS=("id","annulus","checkerboard")
+TARGETS=("excluded","difficulty","optional")
+ARMS=("plain","matched","full_main","matched_h4","full_h4","matched_h8","full_h8","matched_no_rate","full_no_rate")
+RNGSEED=250237
+TRAIN_CAP=12
+L2_MAIN=.003
+L2_INTERACTION=.002
+ITERS_MAIN=65
+ITERS_INTERACTION=24
+SCALE_MIN=1e-7
+# This graph prevalence control is the only requested screen-derived main; no
+# individual closure enters any feature. Its zeroed sensitivity is separate.
+RATE="whole__cheap_closed_frac"
+
+def h(*parts):
+    return int.from_bytes(sha256("\x1f".join(map(str,parts)).encode()).digest()[:16],"big")
+
+def readset(root,pool):
+    b=root/pool
+    obj=json.loads((b/"index.json").read_text())
+    if obj["rows"]<1:raise ValueError("empty data")
+    obj["X"]=np.load(b/"X.npy",mmap_mode="r",allow_pickle=False)
+    obj["Y"]=np.load(b/"targets.npy",mmap_mode="r",allow_pickle=False)
+    assert obj["X"].shape==(obj["rows"],len(obj["names"]))
+    assert obj["Y"].shape==(obj["rows"],3)
+    return obj
+
+def _groups(d):
+    groups=defaultdict(list)
+    for j,r in enumerate(d["groups"]):
+        groups[(r["family"],r["n"])].append(j)
+    return groups
+
+def split(d,salt):
+    take=set()
+    for key,ids in _groups(d).items():
+        order=sorted(ids,key=lambda j:(h("split25",salt,d["groups"][j]["id"]),j))
+        k=max(1,len(ids)//5) if len(ids)>1 else 0
+        take.update(order[:k])
+    return [i for i in range(len(d["groups"])) if i not in take], sorted(take)
+
+def select(d,ids,target,salt):
+    rows=[];labels=[];weights=[]
+    for j in ids:
+        r=d["groups"][j]; b,e=r["start"],r["end"]
+        lab=d["Y"][b:e,target]
+        counts=np.unique(lab[lab>=0],return_counts=True)
+        denom=int(sum(counts[1]))
+        for q,num in zip(*counts,strict=True):
+            v=np.flatnonzero(lab==q)
+            seed=h("sample25",salt,target,r["id"],q)
+            if len(v)>TRAIN_CAP:
+                v=np.sort(np.random.default_rng(seed).choice(v,TRAIN_CAP,replace=False))
+            rows.extend(map(int,b+v))
+            labels.extend([int(q)]*len(v))
+            weights.extend([int(num)/len(v)/denom]*len(v))
+    w=np.asarray(weights,dtype=np.float32); w/=max(1e-30,w.sum())
+    return np.asarray(rows,dtype=np.int64),np.asarray(labels,dtype=np.float32),w
+
+def layout(names,arm):
+    ctl=[i for i,n in enumerate(names) if n.startswith("control__")]
+    whole=[i for i,n in enumerate(names) if n.startswith("whole__")]
+    fit=[i for i,n in enumerate(names) if n.startswith(("c17__","c18__","c19__"))]
+    if not (len(ctl)==20 and whole and fit and len(ctl)+len(whole)+len(fit)==len(names)):
+        raise ValueError("unexpected feature schema")
+    idx=ctl if arm=="plain" else sorted(ctl+whole+([] if arm.startswith("matched") else fit))
+    if arm.startswith("full") and len(idx)!=len(names):
+        raise ValueError("full main effect dropped")
+    return idx,[i for i,j in enumerate(idx) if j in whole],[i for i,j in enumerate(idx) if j not in whole]
+
+def train_ridge(A,y,w):
+    # A and y float advisory only. Free intercept, weighted ridge slopes.
+    d=A.shape[1]
+    def f(b):
+        b32=b.astype(np.float32)
+        eta=A@b32[1:]+b32[0]
+        err=w*(expit(eta)-y)
+        loss=np.dot(w,np.logaddexp(0,eta)-y*eta)+.5*L2_MAIN*np.dot(b[1:],b[1:])
+        grad=np.r_[err.sum(dtype=np.float64),A.T@err+L2_MAIN*b[1:]]
+        return float(loss),grad
+    v=np.zeros(d+1);p=np.clip(np.dot(y,w),1e-6,1-1e-6);v[0]=np.log(p/(1-p))
+    res=minimize(f,v,jac=True,method="L-BFGS-B",options={"maxiter":ITERS_MAIN,"ftol":1e-9,"gtol":3e-5})
+    if not np.isfinite(res.x).all():raise ValueError("ridge numerical problem")
+    return res.x, (int(res.nit),float(res.fun),bool(res.success))
+
+def _unpack(z,d,g,e,r):
+    return [np.asarray(x,dtype=np.float32).reshape(y,r) for x,y in zip(
+        (z[:d*r],z[d*r:(d+g)*r],z[(d+g)*r:]),(d,g,e),strict=True)]
+
+def quad_fit(A,y,w,b,grp,edge,r,seed):
+    d=A.shape[1];g=len(grp);e=len(edge)
+    base=A@b[1:].astype(np.float32)+b[0]
+    gate=np.minimum(1.0,np.abs(b[1:])+.1).astype(np.float32)
+    X=np.asarray(A*gate,dtype=np.float32,order="C")
+    X2=X*X
+    G=np.ascontiguousarray(X[:,grp]);E=np.ascontiguousarray(X[:,edge])
+    def f(z):
+        V,P,Q=_unpack(z,d,g,e,r)
+        XV=X@V;GP=G@P;EQ=E@Q
+        eta=base+.5*np.sum(XV*XV-X2@np.square(V),axis=1)+np.sum(GP*EQ,axis=1)
+        err=w*(expit(eta)-y)
+        loss=np.dot(w,np.logaddexp(0,eta)-y*eta)+.5*L2_INTERACTION*np.dot(z,z)
+        gradV=X.T@(err[:,None]*XV)-(X2.T@err)[:,None]*V
+        gradP=G.T@(err[:,None]*EQ); gradQ=E.T@(err[:,None]*GP)
+        grad=np.concatenate((gradV.ravel(),gradP.ravel(),gradQ.ravel()))+L2_INTERACTION*z
+        return float(loss),grad
+    z=np.random.default_rng(seed).normal(0,.025,(d+g+e)*r)
+    res=minimize(f,z,jac=True,method="L-BFGS-B",options={"maxiter":ITERS_INTERACTION,"ftol":1e-9,"gtol":3e-5})
+    if not np.isfinite(res.x).all():raise ValueError("interaction fit nonfinite")
+    return res.x,gate,(int(res.nit),float(res.fun),bool(res.success))
+
+def fit(d,target,salt,ids,arm):
+    start=perf_counter()
+    names=d["names"];ix,g,e=layout(names,arm)
+    rows,y,w=select(d,ids,target,salt)
+    if len(y)==0:return {"status":"no training labels"}
+    if min(y)==max(y):return {"status":"one training class"}
+    X=np.ascontiguousarray(d["X"][np.ix_(rows,ix)],dtype=np.float32)
+    off=ix.index(names.index(RATE)) if arm.endswith("_no_rate") else None
+    if off is not None: X[:,off]=0
+    mu=(w@X).astype(np.float32)
+    sd=np.sqrt(np.maximum(0,w@np.square(X-mu))).astype(np.float32)
+    sd[sd<SCALE_MIN]=1
+    X-=mu;X/=sd;np.clip(X,-8,8,out=X)
+    b,diag=train_ridge(X,y,w)
+    b[1:][b[1:]==0]=1e-8
+    rank=int(arm[-1]) if arm.endswith(("_h4","_h8")) else 0
+    v,gate,inter=quad_fit(X,y,w,b,g,e,rank,h("quad25",salt,target,arm,RNGSEED)) if rank else ((),(),None)
+    return {"status":"fit","arm":arm,"main_count":len(ix),"all_pair_count":len(ix)*(len(ix)-1)//2 if rank else 0,
+      "extra_graph_by_edge_count":len(g)*len(e) if rank else 0,"rows":len(rows),"duration":perf_counter()-start,
+      "ix":ix,"graph":g,"edge":e,"off":off,"mu":mu.tolist(),"sd":sd.tolist(),"beta":b.tolist(),
+      "rank":rank,"factor":list(v),"gate":list(map(float,gate)),"ridge_diag":diag,"interaction_diag":inter}
+
+def score(d,model,ids):
+    d0=len(model["ix"]);g=len(model["graph"]);e=len(model["edge"])
+    rows=np.concatenate([np.arange(d["groups"][j]["start"],d["groups"][j]["end"],dtype=np.int64) for j in ids])
+    lin=np.asarray(model["beta"],dtype=np.float32)
+    mu=np.asarray(model["mu"],dtype=np.float32);sd=np.asarray(model["sd"],dtype=np.float32)
+    rt=model["rank"];ix=model["ix"]
+    if rt:
+        V,P,Q=_unpack(np.asarray(model["factor"],dtype=np.float32),d0,g,e,rt)
+        V2=V*V;gate=np.asarray(model["gate"],dtype=np.float32)
+    out=np.empty(len(rows),dtype=np.float32)
+    for s in range(0,len(rows),4096):
+        rr=rows[s:s+4096]; a=np.ascontiguousarray(d["X"][np.ix_(rr,ix)],dtype=np.float32)
+        if model["off"] is not None:a[:,model["off"]]=0
+        a-=mu;a/=sd;np.clip(a,-8,8,out=a)
+        eta=a@lin[1:]+lin[0]
+        if rt:
+            a*=gate
+            z=a@V
+            eta+=.5*np.sum(z*z-(a*a)@V2,axis=1)+np.sum((a[:,model["graph"]]@P)*(a[:,model["edge"]]@Q),axis=1)
+        out[s:s+len(rr)]=eta
+    if not np.isfinite(out).all():raise ValueError("nonfinite prediction")
+    return rows,out
+
+def observations(d,model,ids,target):
+    rows,pred=score(d,model,ids); vals=[]; off=0; yy=[]; pp=[]; ww=[]
+    for j in ids:
+        g=d["groups"][j];b,e=g["start"],g["end"];y=d["Y"][b:e,target];k=y>=0;p=pred[off:off+e-b];off+=e-b
+        n0=int((y==0).sum());n1=int((y==1).sum())
+        if n1:
+            ap=1. if not n0 else float(average_precision_score(y[k],p[k]))
+        else: ap=None
+        vals.append((j,n0,n1,ap))
+        if n0+n1:
+            yy.append(y[k]);pp.append(p[k]);ww.append(np.full(n0+n1,1/(n0+n1)))
+    pooled=None
+    if yy and any(np.any(q) for q in yy):
+        pooled=float(average_precision_score(np.concatenate(yy),np.concatenate(pp),sample_weight=np.concatenate(ww)))
+    return vals,pooled
+
+def summaries(d,obs):
+    D=defaultdict(list)
+    for j,a,b,v in obs:
+        f=d["groups"][j]["family"];n=d["groups"][j]["n"]
+        for key in ("all",f"family:{f}",f"n:{n}",f"cell:{f}:{n}"):
+            D[key].append((a,b,v))
+    out={}
+    for key,t in D.items():
+        vals=[v for a,b,v in t if a and b]
+        anypos=[v for a,b,v in t if b]
+        A=sum(a for a,b,v in t);B=sum(b for a,b,v in t)
+        out[key]={"graphs":len(t),"both":len(vals),"AP_both":float(np.mean(vals)) if vals else None,
+         "AP_positive":float(np.mean(anypos)) if anypos else None,"positive_graphs":len(anypos),"N0":A,"N1":B,
+         "prevalence":B/(A+B) if A+B else None}
+    return out
+
+def paired(d,base,fit,salt,target,arm):
+    by=defaultdict(list)
+    for (j,a,b,v),(k,c,e,w) in zip(base,fit,strict=True):
+        assert (j,a,b)==(k,c,e)
+        if a and b:
+            g=d["groups"][j]
+            for box in ("all",f"family:{g['family']}",f"n:{g['n']}"):
+                by[box].append((g["family"],g["n"],w-v))
+    res={}
+    for k,seq in by.items():
+        shots=defaultdict(list)
+        for f,n,v in seq: shots[(f,n)].append(v)
+        rng=np.random.default_rng(h("bootstrap25",salt,target,arm,k))
+        hist=np.zeros(199)
+        for l in shots.values():
+            a=np.asarray(l);hist+=a[rng.integers(0,len(a),size=(199,len(a)))].sum(axis=1)
+        hist/=len(seq)
+        lo,hi=np.percentile(hist,[2.5,97.5])
+        res[k]={"n":len(seq),"delta":float(sum(t[2] for t in seq)/len(seq)),"ci":[float(lo),float(hi)]}
+    return res
+
+def atomic(path,obj):
+    tmp=path.with_suffix(path.suffix+".part")
+    tmp.write_text(json.dumps(obj,separators=(",",":"),sort_keys=True)+"\n")
+    tmp.replace(path)
+
+def train_all(root,out):
+    d=readset(root,"dev");out.mkdir(exist_ok=True,parents=True)
+    manifest={"names":d["names"],"salt":{},"targets":TARGETS,"arms":ARMS}
+    for s in SALTS:
+        tr,val=split(d,s);manifest["salt"][s]={"train":[d["groups"][j]["id"] for j in tr],"val":[d["groups"][j]["id"] for j in val]}
+        for q,t in enumerate(TARGETS):
+            path=out/f"model-{s}-{t}.json"
+            if path.exists():
+                old=json.loads(path.read_text())
+                assert old["salt"]==s and old["target"]==t and set(old["arms"])==set(ARMS)
+                continue
+            rec={"salt":s,"target":t,"arms":{}}
+            for arm in ARMS:
+                model=fit(d,q,s,tr,arm);rec["arms"][arm]=model
+                print("fit",s,t,arm,model["status"],model.get("duration"),flush=True)
+            atomic(path,rec)
+    atomic(out/"manifest.json",manifest)
+
+def eval_all(root,modeldir,out):
+    d0=readset(root,"dev");manifest=json.loads((modeldir/"manifest.json").read_text())
+    pools=("dev",)+POOLS
+    out.mkdir(exist_ok=True,parents=True)
+    opp={"full_main":"matched","full_h4":"matched_h4","full_h8":"matched_h8","full_no_rate":"matched_no_rate"}
+    for p in pools:
+        d=d0 if p=="dev" else readset(root,p)
+        assert d["names"]==manifest["names"]
+        combos=[]
+        for s in SALTS:
+            ids=split(d,s)[1] if p=="dev" else list(range(len(d["groups"])))
+            for q,t in enumerate(TARGETS):
+                rec=json.loads((modeldir/f"model-{s}-{t}.json").read_text())
+                if rec["salt"]!=s or rec["target"]!=t or set(rec["arms"])!=set(ARMS):
+                    raise ValueError("the complete locked salt-target-arm map is required")
+                obs={}; pooled={}
+                for arm,model in rec["arms"].items():
+                    if model["status"]=="fit":
+                        obs[arm],pooled[arm]=observations(d,model,ids,q)
+                scores={a:summaries(d,v) for a,v in obs.items()}
+                for arm,u in pooled.items():scores[arm]["all"]["AP_equal_graph_pooled"]=u
+                delta={a:paired(d,obs[b],obs[a],s,t,a) for a,b in opp.items() if a in obs and b in obs}
+                combos.append({"pool":p,"salt":s,"target":t,"scores":scores,"delta":delta})
+        atomic(out/f"{p}.json",combos)
+        print("eval",p,flush=True)
+    allrows=sum((json.loads((out/f"{p}.json").read_text()) for p in POOLS),[])
+    what={}
+    # Full rank-4 is primary; rank 8 and main-only are sensitivities.
+    for t in TARGETS:
+        per={}
+        for p in POOLS:
+            rows=[r for r in allrows if r["pool"]==p and r["target"]==t]
+            assert tuple(r["salt"] for r in rows)==SALTS
+            good=set()
+            for r in rows:
+                x=r["delta"].get("full_h4",{}).get("all")
+                if x is not None and x["delta"]>=.01 and x["ci"][0]>0:good.add(r["salt"])
+            per[p]=good
+        common={a+"+"+b:sorted(per[a]&per[b]) for a,b in combinations(POOLS,2)}
+        what[t]={"split_pass_count":{p:len(v) for p,v in per.items()},"passing_salts":{p:sorted(v) for p,v in per.items()},
+                 "common_passing_salts":common,"gate":any(len(v)>=4 for v in common.values())}
+    atomic(out/"gate.json",what)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("step",choices=("train","eval"))
+    parser.add_argument("--data",type=Path,default=BASE/"study")
+    parser.add_argument("--models",type=Path,default=BASE/"models")
+    parser.add_argument("--output",type=Path,default=BASE/"scores")
+    parser.add_argument("--max-as-mib",type=int,default=5120)
+    a=parser.parse_args()
+    cap=a.max_as_mib*(1<<20)
+    resource.setrlimit(resource.RLIMIT_AS,(cap,cap))
+    if a.step=="train":train_all(a.data,a.models)
+    else:eval_all(a.data,a.models,a.output)
