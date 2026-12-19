@@ -1,0 +1,67 @@
+{
+  "comparison_bar": "fit-minus-control instance-equal AP >= 0.01 with lower endpoint of paired instance bootstrap above zero",
+  "development_held_validation_count": 20,
+  "development_train_subsplit_count": 93,
+  "digests": {
+    "out/dev.npz": "c5342cc8e2aa6622ade5634c7ac73fad604935b436e52f01cd8974a6a425dd52",
+    "out/model18.pkl": "43c62fdd3f3632d355b023890e31553495c6e8ccaba7086db9156052fa1353b5",
+    "out/stats-dev.json": "fe7620d3fbecf6496c779ca8fcdaaceca00416bda15153aa5ea0c03454e82001",
+    "out/study-code.sha256": "0932ddfc565abb2bb0f070a304428be9c1c1b19c4532fba7344486fc4cbf152b",
+    "side18.py": "4d141e43ff4324bd513f6c06caad413b412180cd1cfeea97a930297482f87327",
+    "stats18.py": "1fc10d44b82e3fd16f17d6e7f53357862bf34461dcf7fb05156c4bc4372805ef",
+    "stats18_sensitivity.py": "f2f016b0821b56d67dedcb74688895c02f64bf25a60a06e3d46011287efb1ff3"
+  },
+  "protocol": "card 0018 DATA committed before any data; selected model and arms frozen before revealing seed",
+  "selected": {
+    "exclusion": {
+      "arms": {
+        "controls": "controls_boost",
+        "fit": "full_boost",
+        "overall": "full_boost"
+      },
+      "development_delta": {
+        "delta": 3.4237145840609884e-07,
+        "percentile_95": [
+          3.4237145840609884e-07,
+          3.4237145840609884e-07
+        ],
+        "reps": 199,
+        "singleton_strata": 20,
+        "strata": 20
+      },
+      "forward_families": [
+        "spectralgraph",
+        "cylinder",
+        "curvature"
+      ]
+    },
+    "proof_difficulty": {
+      "arms": {
+        "controls": "controls_boost",
+        "fit": "full_boost",
+        "overall": "full_boost"
+      },
+      "development_delta": {
+        "delta": 0.0043534763011197075,
+        "percentile_95": [
+          0.0043534763011197075,
+          0.0043534763011197075
+        ],
+        "reps": 199,
+        "singleton_strata": 20,
+        "strata": 20
+      },
+      "forward_families": [
+        "mds",
+        "isomap",
+        "spectralgraph"
+      ]
+    }
+  },
+  "side_cutoffs_k": [
+    6,
+    12,
+    24
+  ],
+  "symbolic_gate": "Conditional: no symbolic candidate search unless the prespecified bar passes. If triggered, train candidates only on development and bind their predictions before fresh adversarial testing. No confirmation on an already consulted split."
+}
