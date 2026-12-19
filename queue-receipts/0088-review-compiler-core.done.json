@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0088-review-compiler-core",
+  "head": "d30afacaf05f9440c2a7605c4c3fb596602ca59c",
+  "status": "PARTIAL",
+  "summary": "Core desk review found two test-evidence gaps and no demonstrated runtime fault; pinned native replay was not run.",
+  "done_at": "2026-12-19T23:32:08Z"
+}
