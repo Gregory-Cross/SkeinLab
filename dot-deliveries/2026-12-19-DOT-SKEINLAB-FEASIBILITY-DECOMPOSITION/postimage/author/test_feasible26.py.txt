@@ -1,0 +1,163 @@
+"""Fixed hand fixtures; no 0026 study generators or data."""
+
+from copy import deepcopy
+from itertools import combinations, permutations
+from pathlib import Path
+
+from feasible26 import BoundaryCensored, solve
+from feasible26_check import BoundaryRefused, _components, _facts, _future_reason, check
+
+
+def residual(n, anchors, selected, undecided):
+    U = tuple(sorted(set(selected) | set(undecided) | {anchors}))
+    S = {e:i for i,e in enumerate(U)}
+    edges = tuple((a,b,1) for a,b in U)
+    mask = sum(1 << S[e] for e in selected)
+    degree, _, matching, _, _ = _facts(mask,n,edges,(0,)*len(U))
+    pending = [0] * n
+    for u,v in undecided:
+        pending[u] |= 1 << v
+        pending[v] |= 1 << u
+    return _future_reason(edges,pending,_components(pending),anchors,
+                          mask,degree,matching,{})
+
+
+def local_controls():
+    assert residual(4,(0,1),(),((0,2),(2,3),(1,3))) is None
+    pre = ((0,2),(2,3))
+    assert residual(5,(0,1),pre,((1,4),(2,4),(0,3),(1,3))) == ('c',[4,2,2])
+    assert residual(5,(0,1),pre,((3,4),(1,4))) is None
+    F = tuple(combinations((0,2,3),2)) + tuple(combinations((1,4,5),2))
+    assert residual(6,(0,1),(),F) == ('p',[13,5])
+    F = ((0,2),(1,2))+tuple(combinations((3,4,5),2))
+    assert residual(6,(0,1),(),F) == ('k',[7,63])
+    F = ((2,3),)+tuple(combinations((4,5,6),2))
+    assert residual(7,(1,2),((0,1),(0,3)),F) == ('k',[14,126])
+    F = (tuple(combinations((0,2,3),2)) + tuple(combinations((1,4,5),2))
+         + ((0,6),(4,6)))
+    # Static parity, not positive-restricted parity: the saturated 6
+    # remains a bridge in F but not in F+. The frozen trio passes.
+    assert residual(7,(0,1),((2,6),(3,6)),F) is None
+    assert residual(4,(0,1),(),((2,3),)) == ('c',[0,1,0])
+    print('Hand controls: reserved edge, saturation, static (not F+) parity, '
+          'true path-interior suppression, mutually distinguished c/p/k.')
+
+
+def exhaustive(n, edges):
+    costs = {(u,v):c for u,v,c in edges}
+    best = None
+    for path in permutations(range(1,n)):
+        tour = (0,)+path
+        prices = [costs.get(tuple(sorted((v,tour[i-1])))) for i,v in enumerate(tour)]
+        if None not in prices:
+            c = sum(prices)
+            best = c if best is None else min(best,c)
+    return best
+
+
+def witness(payload, kind):
+    return next(q for _,stages in payload['branches'] for _,drops in stages
+                for q in drops if q[1]==kind)
+
+
+def weakened(args, future, outcome, guard, text, changed='pass'):
+    try:
+        check(*args,future_feasibility=future)
+    except BoundaryRefused as e:
+        assert str(e)==guard, (str(e),guard)
+    else:
+        raise AssertionError(('intact accepted',guard))
+    source=Path(__file__).with_name('feasible26_check.py').read_text()
+    assert source.count(text)==1
+    namespace={}
+    exec(compile(source.replace(text,changed),'<single weakened guard>','exec'),
+         namespace)
+    assert namespace['check'](*args,future_feasibility=future)==outcome
+
+
+def replay_controls():
+    C4=((0,1),(1,2),(2,3),(0,3))
+    left=((0,2),(0,3),(2,3))
+    right=((1,4),(1,5),(4,5))
+    parts=tuple(combinations((0,1,2),2))+tuple(combinations((3,4,5),2))
+    fixtures=((4,C4,tuple(range(4)),'c'),
+              (6,left+right+((0,1),),None,'p'),
+              (6,parts,None,'k'))
+    totals=checks=0
+    for n,E,inc,kind in fixtures:
+        edges=tuple((u,v,1) for u,v in sorted(E))
+        order=tuple(range(n))
+        expected=exhaustive(n,edges)
+        args=(n,edges,order,inc,'raw')
+        plain,_=solve(*args,future_feasibility=False)
+        enabled,stages=solve(*args,future_feasibility=True)
+        audit=[]
+        assert check(*args,plain)==expected
+        assert check(*args,enabled,audit=audit,future_feasibility=True)==expected
+        assert len(audit)==len(stages)
+        for a,b in zip(audit,stages):
+            for l,r in (('close','close'),('stage','stage'),('target','x'),
+                        ('t','t'),('profile_bins','profiles'),
+                        ('future_checks','future_checks'),('future_profiles','future_profiles'),
+                        ('capacity_drops','capacity_drops'),('parity_drops','parity_drops'),
+                        ('connection_drops','connection_drops'),
+                        ('bound_checks','attempts')):
+                assert a[l]==b[r],(kind,l,a[l],b[r])
+            totals += sum(a[k] for k in ('capacity_drops','parity_drops','connection_drops'))
+        bad=deepcopy(enabled)
+        witness(bad,kind)[2][-1]^=1
+        weakened((*args,bad),True,expected,'FUTURE_CERT',
+                  "_need(actual == (kind,witness), 'FUTURE_CERT')")
+        checks += 1
+        if kind != 'c':
+            continue
+        weakened((*args,enabled),False,expected,'FUTURE_MODE',
+                  "_need(future_feasibility, 'FUTURE_MODE')")
+        weakened((*args,plain),True,expected,'FUTURE_COVER',
+                  "_need(set(planned) <= seen_future, 'FUTURE_COVER')")
+        bad=deepcopy(enabled)
+        rec=next(q for _,stages in bad['branches'] for _,dr in stages
+                 for q in dr if q[1]=='c' and any(x in (0,1) for x in q[2]))
+        i=next(i for i,x in enumerate(rec[2]) if x in (0,1))
+        rec[2][i]=bool(rec[2][i])
+        weakened((*args,bad),True,expected,'FUTURE_FORMAT',
+                  "_need(type(witness) is list and\n"
+                  "                          all(type(v) is int for v in witness), 'FUTURE_FORMAT')")
+        checks += 3
+        try:
+            solve(*args,cap=1,future_feasibility=True)
+        except BoundaryCensored as exc:
+            A=[]
+            assert check(*args,exc.payload,audit=A,prefix=True,
+                         future_feasibility=True) is None
+            assert len(A)==len(exc.summary) and exc.payload['opt'] is None
+        else:
+            raise AssertionError('cap returned a full optimum')
+
+    # The frozen policy is active at width 8, slack n, exact halfway edge.
+    # Compare post-feasibility attempt accounting, not only the optimum.
+    n=9;order=tuple(range(n))
+    weight={(0,8):1}
+    weight.update(((u,u+1),10 if not u else 1) for u in range(8))
+    weight.update(((u,8),50) for u in range(1,7))
+    edges=tuple((u,v,c) for (u,v),c in sorted(weight.items()))
+    ideal=exhaustive(n,edges)
+    audits=[]
+    for flag in (False,True):
+        payload,stages=solve(n,edges,order,order,'policy',future_feasibility=flag)
+        acc=[]
+        assert check(n,edges,order,order,'policy',payload,audit=acc,
+                     future_feasibility=flag)==ideal
+        assert all(a['bound_checks']==b['attempts'] for a,b in zip(acc,stages,strict=True))
+        audits.append(acc)
+    assert any(a['bound_checks'] for a in audits[0])
+    assert any(a['bound_checks'] < a['future_checks'] for a in audits[1]
+                     if a['bound_checks'])
+    print(checks,'isolated weakened refusals,',totals,
+          'hand-fixture residual receipts, exact optimum/partial ancestry and '
+          'post-feasibility bound counters agree')
+
+
+if __name__=='__main__':
+    local_controls()
+    replay_controls()
