@@ -1,0 +1,264 @@
+"""Extract public pinned counterexample evidence; no generator or retuning."""
+
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+import gzip
+import json
+import subprocess
+import sys
+
+from library24_check import make_record
+
+
+BASE = 'dot-deliveries/2026-12-19-DOT-SKEINLAB-'
+PINS = {
+    '12': ('903d8d04b73c7e9a61c64da509f82ec823c08730', 'EXCHANGE-CHECK'),
+    '13': ('2f37d08607f0de8b8e63d7d0fac475b9612f90db', 'WIDER-EXCHANGE'),
+    '14': ('66223387298d504ea0df7b81ce2cdef71bff4574', 'ONE-OBLIGATION'),
+    '15': ('9236d8b17534bcbb810bdffba5dd49527524e400', 'FORCED-EDGE-BOUNDS'),
+    '16': ('3306a723d4619aa48ca616c7c32fb9c6f6fe52ee', 'PIPELINE'),
+    '17': ('a88d838cd9e69fdbfe338c7da337d08dd87a3d1b', 'RULE-DISCOVERY'),
+    '20': ('e79d6077b547524aece676ca3bfebef9ab6116ef', 'OBSTRUCTIONS'),
+    '22': ('13b0146e8b1e43e04745c6750f87595b0eabd60d', 'BOUNDARY-STATES'),
+}
+B1_PIN = '986fabba382541a142f3b2c0cd36958b99de8cd7'
+B1_HASH = 'f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f'
+CODE = {'E': 'excluded', 'O': 'optional', 'R': 'required'}
+
+
+def _data(repo, pin, path):
+    return subprocess.check_output(['git', '--git-dir=' + str(repo), 'show', pin + ':' + path])
+
+
+def _blob(repo, card, path):
+    pin, d = PINS[card]
+    p = BASE + d + '/' + path
+    b = _data(repo, pin, p)
+    return b, pin + ':' + p + ' sha256=' + sha256(b).hexdigest()
+
+
+def _obj(repo, card, path):
+    b, origin = _blob(repo, card, path)
+    return json.loads(b), origin
+
+
+def _ref(card, path, note):
+    pin, d = PINS[card]
+    return pin + ':' + BASE + d + '/' + path + ' (' + note + ')'
+
+
+def weights(n, default, edits):
+    return [[0 if u == v else edits.get((min(u, v), max(u, v)), default) for v in range(n)] for u in range(n)]
+
+
+def _twelve_to_sixteen(repo):
+    f = 'postimage/tests/test_exchange.py.txt'
+    e = 0, 1
+    edits = {tuple(sorted((v, (v + 1) % 7))): 3 for v in range(7)}
+    edits.update({(2, x): 6 for x in (4, 5, 6)})
+    yield make_record('0012-shortcut-75', _ref('12', f, 'false_shortcut'),
+                      'Checking only three of four required partner patterns does not exclude uv.',
+                      'counterexample', weights(7, 4, edits), e)
+    for i, pair in enumerate((((0, 2), (1, 3)), ((0, 3), (1, 2))), 1):
+        C = weights(4, 1, {x: 3 for x in (e, (2, 3), *pair)})
+        yield make_record('0012-strict-tie-' + str(i), _ref('12', f, 'FIRST/SECOND tie fixture'),
+                          'A zero-gain reconnection is not a strict improvement.', 'counterexample', C, e)
+    C = weights(4, 1, {e: 3, (2, 3): 3})
+    yield make_record('0012-strict-positive', _ref('12', f, 'good'),
+                      'Matched strict 2-exchange control.', 'witness', C, e, expected={'label': 'excluded'})
+
+    census_path = 'results/b1/census.json.gz'
+    archive = _data(repo, B1_PIN, census_path)
+    if sha256(archive).hexdigest() != B1_HASH:
+        raise ValueError('historical B1 census hash mismatch')
+    matrices = {o['id']: o['c'] for o in json.loads(gzip.decompress(archive))['instances']}
+    cases, source = _obj(repo, '12', 'EXPECTED-26.json')
+    for i, (ident, target, cities, forced, avoid) in enumerate(cases, 1):
+        yield make_record('0012-exclusion-' + str(i), source + ' item ' + str(i) + ' and ' + B1_PIN + ':' + census_path,
+                          'Original checked 2-exchange witness cities ' + repr(cities) + '.',
+                          'witness', matrices[ident], target,
+                          expected={'forced': forced, 'avoid': avoid, 'label': 'excluded'})
+
+    f = 'postimage/tests/test_wider_exchange.py.txt'
+    C = ((0, 3, 3, 5, 4, 3), (3, 0, 5, 1, 7, 3), (3, 5, 0, 7, 7, 7),
+         (5, 1, 7, 0, 3, 2), (4, 7, 7, 3, 0, 6), (3, 3, 7, 2, 6, 0))
+    yield make_record('0013-B-only', _ref('13', f, 'block_only'),
+                      'The checked wider block closure adds to the simpler witness families.',
+                      'witness', C, e, expected={'forced': 21, 'avoid': 20})
+    edits = {(i, j): 4 for i, j in combinations(range(2, 8), 2) if (i < 5) != (j < 5)}
+    yield make_record('0013-cut-only', _ref('13', f, 'test_cut_only_vs_block'),
+                      'Checked cut closure although the wider block proposer did not close.',
+                      'witness', weights(8, 3, edits), e, expected={'forced': 25, 'avoid': 24})
+    yield make_record('0013-all-tie', _ref('13', f, 'test_bipartite_cut_and_ties'),
+                      'Equal gain is not a wider-exchange exclusion.', 'counterexample',
+                      weights(5, 3, {}), e, expected={'label': 'optional'})
+
+    f = 'postimage/tests/test_one_obligation.py.txt'
+    A = ((0, 4, 2, 7, 11, 7), (4, 0, 5, 4, 2, 7), (2, 5, 0, 5, 1, 11),
+         (7, 4, 5, 0, 11, 8), (11, 2, 1, 11, 0, 7), (7, 7, 11, 8, 7, 0))
+    B = ((0, 4, 1, 9, 2, 2), (4, 0, 7, 6, 6, 7), (1, 7, 0, 5, 4, 6),
+         (9, 6, 5, 0, 9, 8), (2, 6, 4, 9, 0, 9), (2, 7, 6, 8, 9, 0))
+    for family, C, fcost, acost in (('B', A, 26, 24), ('D', B, 29, 26)):
+        yield make_record('0014-' + family + '-repair', _ref('14', f, 'test_positive_cases'),
+                          'Checked blocked obligation repair.', 'witness', C, e,
+                          expected={'forced': fcost, 'avoid': acost})
+    C = weights(6, 6, {**{x: 2 for x in (e, (2, 3), (4, 5))},
+                       **{x: 1 for x in ((0, 2), (1, 4), (3, 5))}})
+    yield make_record('0014-drop-outside-matching', _ref('14', f, 'test_all_outside_matchings_needed'),
+                      'Skipping a feasible outside matching cannot certify the replacement kernel.',
+                      'counterexample', C, e, expected={'forced': 9, 'avoid': 17})
+    C = [list(row) for row in B]
+    C[0][5] = C[5][0] = 3
+    yield make_record('0014-D-live-after-edit', _ref('14', f, 'dcase(True)'),
+                      'The marked-edge repair no longer blocks every path after the edit.', 'near-miss', C, e)
+
+    f = 'postimage/tests/test_forced_bounds.py.txt'
+    yield make_record('0015-bound-tie', _ref('15', f, 'base and STRICT'),
+                      'LB = incumbent is not a valid exclusion, whether donor is LP or 1-tree.',
+                      'counterexample', weights(4, 1, {}), e, expected={'forced': 4, 'avoid': 4})
+    edits = {(i, j): 1 for i, j in combinations(range(6), 2) if i//3 == j//3}
+    edits.update({(0, 3): 1, (1, 4): 0, (2, 5): 0})
+    yield make_record('0015-parity-prism', _ref('15', f, 'prism'),
+                      'Subtour level ties U; its checked parity strengthening exceeds U.', 'witness',
+                      weights(6, 2, edits), (0, 3), expected={'forced': 5, 'avoid': 4})
+    f = 'postimage/tests/test_pipeline.py.txt'
+    yield make_record('0016-forced-tie', _ref('16', f, 'FORCED_TIE'),
+                      'Even exact forced optimum tied with feasible upper bound cannot delete an edge.',
+                      'counterexample', weights(4, 1, {}), e, expected={'label': 'optional'})
+    yield make_record('0016-false-forced-value', _ref('16', f, 'FORCED_VALUE'),
+                      'Claimed 14 is false: the exact forced value is 13; structural false receipt, not a protected edge.',
+                      'trap', weights(4, 1, {e: 10}), e, expected={'forced': 13, 'avoid': 4})
+    foci, source = _obj(repo, '16', 'logs/focus.json')
+    for i, row in enumerate(foci, 1):
+        yield make_record('0016-focus-' + str(i), source + ' item ' + str(i) + ' and ' + B1_PIN + ':' + census_path,
+                          'Strict closure absent from the earlier forced-bound frontier.', 'witness',
+                          matrices[row['id']], row['edge'], expected={'forced': row['exact_force'],
+                                                                   'avoid': row['exact_avoid']})
+
+
+def _seventeen(repo):
+    f, _ = _obj(repo, '17', 'FROZEN-RULES.json')
+    label = {x['id']: x['formula'] for x in f['rules']}
+    for pool in ('train', 'adverse', 'secret'):
+        obj, source = _obj(repo, '17', 'logs/' + pool + '-counterexamples.json')
+        for rid, x in sorted(obj['first_protected_receipts'].items()):
+            # Historical retired logs are public upstream. Copies still go to the private archive only.
+            yield make_record('0017-' + pool + '-' + rid, source + ' key ' + rid,
+                              label.get(rid, rid), 'counterexample', x['matrix'], x['edge'],
+                              expected={'forced': x['forced'], 'avoid': x['avoid'], 'opt': x['opt']})
+    x, source = _obj(repo, '17', 'logs/targeted.json')
+    yield make_record('0017-c02-9-to-12', source,
+                      'The both-endpoint ultrametric rank-shift plus positive LP reduced-cost rule.',
+                      'counterexample', x['costs'], x['target'], expected={k: x[k] for k in ('forced', 'avoid', 'opt')})
+    obj, source = _obj(repo, '17', 'logs/adversaries.json')
+    refs = {'hoey': 'Native non-Delaunay does not imply absent from every optimum; see independent coordinate proof in 0017 PROOFS.md.',
+            'line': 'A diameter edge can occur in an optimum.',
+            'all_tie': 'The strict exchange criterion must retain equality.',
+            'direction_gap_D': 'Undirected D may be live while ordered compatibility has no spanning path.'}
+    for name, x in sorted(obj.items()):
+        code = ('excluded', 'optional', 'required')[x['label']]
+        yield make_record('0017-' + name, source + ' key ' + name, refs[name],
+                          'separation' if name == 'direction_gap_D' else 'counterexample',
+                          x['matrix'], x['target'], expected={'opt': x['opt'], 'label': code})
+
+
+def _twenty(repo):
+    for name, f in (('exact', 'REPLAYED-EXACT.json'), ('bridge', 'CHECKED-BRIDGE.json'),
+                    ('near', 'V2-CASES.json')):
+        obj, source = _obj(repo, '20', f)
+        if name == 'near':
+            obj = list(obj['cases'].values())
+        for i, x in enumerate(obj, 1):
+            for j, side in enumerate(('left', 'right')):
+                y = x[side]
+                expected = {'label': CODE[y['label']]}
+                if 'optimum' in y:
+                    expected['opt'] = y['optimum']
+                cond = x.get('exact_with_without', x.get('conditional_minima_verified'))
+                if cond is not None:
+                    expected.update({'forced': cond[j][0], 'avoid': cond[j][1]})
+                desc = ('V2 numerical separation, NOT equality of exact vocabularies.' if name == 'near' else
+                        'This side of the pinned two-label collision has a different label from the other side.')
+                yield make_record('0020-' + name + '-' + str(i) + '-' + side, source + ' pair ' + str(i) + ' ' + side,
+                                  desc, 'near-miss' if name == 'near' else 'separation',
+                                  y['matrix'], y['edge'], expected=expected)
+    obj, source = _obj(repo, '20', 'THREE-WAY-WITNESS.json')
+    for x in obj:
+        if x['members'] is None:
+            continue
+        for k, y in sorted(x['members'].items()):
+            yield make_record('0020-three-label-' + k, source + ' n=' + str(x['n']) + ' member ' + k,
+                              'V1 fibre contains excluded, optional and required pointed instances.',
+                              'separation', y['matrix'], y['edge'], expected={'label': y['label']})
+
+
+def fibres(repo):
+    for name, f in (('exact', 'REPLAYED-EXACT.json'), ('bridge', 'CHECKED-BRIDGE.json')):
+        obj, _ = _obj(repo, '20', f)
+        for i, x in enumerate(obj, 1):
+            stem = '0020-' + name + '-' + str(i)
+            yield {'id': stem, 'tier': 'V' + str(x['tier']), 'members': [stem + '-left', stem + '-right'],
+                   'vector': x['feature_vector']}
+    obj, _ = _obj(repo, '20', 'THREE-WAY-WITNESS.json')
+    for x in obj:
+        if x['members'] is not None:
+            yield {'id': '0020-three-label', 'tier': 'V1',
+                   'members': ['0020-three-label-' + k for k in sorted(x['members'])], 'vector': x['vector']}
+
+
+def _twenty_two():
+    path = 'postimage/author/mutate22.py.txt'
+    for n in (4, 6):
+        note = 'BOUND_STRICT equality mutant' if n == 4 else 'XOR_VALUE/shared all-costs-tied control'
+        yield make_record('0022-uniform-' + str(n), _ref('22', path, note),
+                          'Preserve objective ties; prefix-certificate equality is insufficient for a strict drop.',
+                          'trap', weights(n, 1, {}), (0, 1), expected={'label': 'optional', 'opt': n})
+
+
+def _twenty_four(mismatch_path):
+    rows = (('atsp', ((0, 1, 0, 0), (9, 0, 1, 0), (9, 9, 0, 1), (1, 9, 20, 0)), (0, 1), (), 4, 'required'),
+            ('path', ((0, 1, 1, 9), (1, 0, 9, 1), (1, 9, 0, 1), (9, 1, 1, 0)), (1, 2), (), 11, 'optional'),
+            ('precedence', ((0, 1, 0, 1), (1, 0, 1, 0), (0, 1, 0, 1), (1, 0, 1, 0)), (0, 1), ((1, 2), (2, 3)), 4, 'required'))
+    for kind, C, edge, P, opt, label in rows:
+        yield make_record('0024-literal-' + kind, '0024 reuse_tests.py handwritten ' + kind + ' fixture',
+                          'A rule for the unrestricted symmetric cycle is not safe in this target without its adaptation.',
+                          'counterexample', C, edge, problem=kind, ordered=True, precedences=P,
+                          expected={'label': label, 'opt': opt})
+    if mismatch_path is None:
+        return
+    raw = mismatch_path.read_bytes()
+    for kind, x in sorted(json.loads(raw).items()):
+        for i, e in enumerate(x['mismatch_protected'], 1):
+            k = x['arc_counts'][e[0]][e[1]]
+            label = 'required' if k == x['optimal_tour_or_path_count'] else 'optional'
+            yield make_record('0024-fresh-' + kind + '-' + str(i),
+                              '0024 private first-mismatch log sha256=' + sha256(raw).hexdigest() + ' target ' + kind,
+                              'Mismatched adaptation would delete a protected ordered arc.', 'counterexample',
+                              x['costs'], e, problem=kind, ordered=True, precedences=x['precedence'],
+                              expected={'label': label, 'opt': x['optimum']})
+
+
+def all_cases(repo, mismatch_path=None):
+    yield from _twelve_to_sixteen(repo)
+    yield from _seventeen(repo)
+    yield from _twenty(repo)
+    yield from _twenty_two()
+    yield from _twenty_four(mismatch_path)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) not in (3, 4, 5):
+        raise SystemExit('usage: gather24.py LOCAL_BARE_PUBLIC_CLONE LIBRARY.jsonl [PRIVATE_0024_MISMATCH.json|-] [EXACT-GROUPS.json]')
+    p = Path(sys.argv[3]) if len(sys.argv) == 4 else None
+    if len(sys.argv) == 5 and sys.argv[3] != '-':
+        p = Path(sys.argv[3])
+    if len(sys.argv) == 4 and sys.argv[3] == '-':
+        p = None
+    with Path(sys.argv[2]).open('x', encoding='utf-8') as out:
+        for row in all_cases(Path(sys.argv[1]), p):
+            print(json.dumps(row, sort_keys=True, separators=(',', ':')), file=out)
+    if len(sys.argv) == 5:
+        with Path(sys.argv[4]).open('x', encoding='utf-8') as out:
+            json.dump(list(fibres(Path(sys.argv[1]))), out, sort_keys=True)
+            out.write('\n')

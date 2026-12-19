@@ -1,0 +1,85 @@
+"""Read the sealed 0019 development evidence; reproduce first witnessed triggers."""
+from itertools import combinations
+from pathlib import Path
+from zipfile import ZipFile
+from hashlib import sha256
+import gzip
+import io
+import json
+import re
+import subprocess
+import sys
+
+import numpy as np
+import gen19
+import fit19
+from bounds18_check import dual_values, verify, D
+
+RULES = (
+    ('hyperdelta__nonzero_fraction12','<=',0.4166666567325592),
+    ('proximity__max_tied_neighbours','>',0.020408162847161293),
+    ('mst__direct_edge','<=',0.0),
+    ('rips__h0_merge','<=',0.0),
+    ('rips__h1_death_observed','>',0.0),
+    ('rips__h1_generator','<=',0.0),
+)
+ROOT=Path(__file__).parent
+PIN='2f3b328eb2790997efc613cfca0108219057e6b0'
+DEL='dot-deliveries/2026-12-19-DOT-SKEINLAB-COMPLETE-LABELS'
+docs=subprocess.check_output(['git','-C','/tmp/d23/repo','show',PIN+':'+DEL+'/PRIVATE-ARCHIVES.md'],text=True)
+objects={}
+archives=[]
+for name,digest in re.findall(r'\| (SkeinLab-0019-private-\d+.zip) \| [\d,]+ \| `([a-f0-9]{64})`',docs):
+    p=Path('/tmp/d24/private19')/name
+    if sha256(p.read_bytes()).hexdigest()!=digest:
+        raise ValueError('archive binding')
+    z=ZipFile(p)
+    archives.append(z)
+    for s in z.namelist():
+        if s.startswith('dev/'):
+            if s in objects:
+                raise ValueError('duplicate members')
+            objects[s]=z
+def get(name):
+    return objects[name].read(name)
+results={}
+for f,n,i,h in json.loads(get('dev/plan.json')):
+    base=f'dev/{f}-{n}-{i}/'
+    meta=json.loads(get(base+'labels-complete.json'))
+    if meta['status']!='optimal':continue
+    mat,xy=gen19.matrix(f,n,'dot-0019-development-v1',i)
+    if gen19.matrix_id(mat)!=h or meta['id']!=h:raise ValueError('matrix identity')
+    raw=get(base+'certificates.json.gz')
+    if sha256(raw).hexdigest()!=meta['receipt_sha256']:raise ValueError('receipt identity')
+    cert=json.loads(gzip.decompress(raw))
+    with np.load(io.BytesIO(get(base+'pointed-labels.npz')),allow_pickle=False) as u:
+        y=u['y'];hard=u['hard']
+    cond=(y==2)&hard
+    if n*(n-1)//2>1536:
+        from run19 import sampled
+        keep=np.zeros(len(y),dtype=bool);keep[sampled(h,len(y))]=True
+        cond &= keep
+    if not np.any(cond):continue
+    checked=verify(mat,meta['reference_tour'],cert)
+    if np.any(hard != ~checked['cheap']):raise ValueError('cheap relabel')
+    lb,rc,_=dual_values(np.asarray(mat,dtype=np.int64),cert['lp'])
+    cond &= rc>0
+    if not np.any(cond):continue
+    E=list(combinations(range(n),2));pos=np.flatnonzero(cond)
+    features=fit19.features(mat,coords=xy,edge_indices=pos)
+    for rid,(key,op,t) in enumerate(RULES):
+        if rid in results:continue
+        vals=np.asarray(features[key],dtype=np.float32)
+        found=np.flatnonzero(vals<=t if op=='<=' else vals>t)
+        if not len(found):continue
+        j=int(pos[found[0]])
+        record=dict(rule=rid+1,feature=key,operator=op,threshold=t,feature_value=float(vals[found[0]]),
+                    lp_rc_scaled=int(rc[j]),matrix_id=h,case=[f,n,i],edge=E[j],cost=int(meta['opt']),
+                    original_label='required',reference_tour=meta['reference_tour'],matrix=np.asarray(mat).tolist(),
+                    reference_lp=cert['lp'],reference_lp_lower_bound_scaled=lb,denominator=D,
+                    historical_support=[a for a in meta['support'] if a[0]==j],
+                    historical_queries=[a for a in meta['records'] if a['edge']==list(E[j])])
+        results[rid]=record
+        print(rid+1,f,n,i,E[j],record['historical_support'],flush=True)
+    if len(results)==len(RULES):break
+(ROOT/'found.json').write_text(json.dumps([results[j] for j in sorted(results)],sort_keys=True,indent=2)+'\n')

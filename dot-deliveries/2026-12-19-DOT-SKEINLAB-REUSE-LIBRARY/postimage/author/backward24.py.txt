@@ -1,0 +1,221 @@
+"""Frozen single-cost boundary searches for exact local and bound families."""
+from fractions import Fraction
+from itertools import combinations
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+from library24_check import make_record, verify_record
+from original_0017 import verify_oriented, oriented_key
+from skeinlab.exchange import propose_exclusion
+from skeinlab.exchange_check import check_exclusion
+from skeinlab.wider_exchange import block_candidate, path_candidate, reach_candidate
+from skeinlab.wider_exchange_check import check_block, check_path
+from skeinlab.one_obligation import port_plans, propose_b, propose_d
+from skeinlab.one_obligation_check import check_b, check_d
+from skeinlab.forced_bounds import Instance, close, coeff, tree_bound
+from skeinlab.forced_bounds_check import audit_lp, audit_tree
+from skeinlab.pipeline import cold_hk, root_solution
+
+EDITS = (-2, -1, 1, 2)
+INPUT_SHA = '03de0b7d8a1bb39fd1643fe6cc9f14fa6a227a63cbbb898cbb35af96787a0768'
+
+
+def minimax(C, e, oriented):
+    u, v = e
+    W = tuple(x for x in range(len(C)) if x not in e)
+    N = (1 << len(W)) - 1
+    D = [{} for _ in range(N + 1)]
+    gains = {}
+    for i in W:
+        for j in W:
+            if i != j:
+                reconnect = C[u][i] + C[v][j]
+                if not oriented:
+                    reconnect = max(reconnect, C[u][j] + C[v][i])
+                gains[i, j] = C[u][v] + C[i][j] - reconnect
+    sentinel = min(gains.values())
+    for i in range(len(W)):
+        D[1 << i][i] = sentinel
+    for mask in range(1, N):
+        for i, w in D[mask].items():
+            for j in range(len(W)):
+                b = 1 << j
+                if mask & b:
+                    continue
+                val = max(w, gains[W[i], W[j]])
+                T = D[mask | b]
+                T[j] = min(T.get(j, val), val)
+    return min(D[N].values())
+
+
+def profile_exchange(C, e, plans):
+    u, v = e
+    W = tuple(x for x in range(len(C)) if x not in e)
+    mx = max(min(C[u][v] + C[w][t] - max(C[u][w] + C[v][t], C[u][t] + C[v][w])
+                 for t in W if t != w) for w in W)
+    cert = propose_exclusion(C, e)
+    if cert is not None:
+        assert check_exclusion(C, e, *cert)
+    assert (mx > 0) == (cert is not None)
+    out = {'X12': (mx, 'min strict reconnection gain at best isolating city', cert is not None)}
+    B, near, _ = block_candidate(C, e)
+    if B is not None:
+        assert check_block(C, e, *B) == e
+    if B is not None or near is not None:
+        out['B13'] = (0 if near is None else -near[0], repr(near), B is not None)
+    Q, qr, _ = path_candidate(C, e)
+    if Q is not None:
+        assert check_path(C, e, *Q) == e
+    if qr is not None:
+        out['Q13-cut'] = (-qr[3][0], repr(qr[3]), False)
+        if qr[0] is not None:
+            out['Q13-leaf'] = (-qr[0], repr(qr[1:3]), False)
+    else:
+        # A positive combined witness can make this implementation stop before
+        # giving the independently ranked negative diagnostic for the other family.
+        out['Q13-cut' if Q[0] == 'cut' else 'Q13-leaf'] = (0, repr(Q), True)
+    q, _path, _ = reach_candidate(C, e)
+    if q:
+        assert check_path(C, e, *q) == e
+    tau = minimax(C, e, False)
+    assert (tau > 0) == bool(q)
+    out['Q13-reach'] = (tau, 'minimax compatibility gain over all residual spanning paths', bool(q))
+    b, br, _ = propose_b(C, e, plans)
+    if b:
+        assert check_b(C, e, *b) == e
+    if b or br.startswith('blocked-pair:'):
+        out['RB14'] = (0 if b else -1, br, bool(b))
+    elif br == 'over-two-pairs':
+        out['RB14'] = (-2, br, False)
+    elif br not in ('size', 'baseline'):
+        raise ValueError(br)
+    d, dr, _ = propose_d(C, e, plans)
+    if d:
+        assert check_d(C, e, *d) == e
+    if d or dr.startswith('marked-branches:'):
+        out['RD14'] = (0 if d else -1, dr, bool(d))
+    elif dr == 'no-single-mark':
+        out['RD14'] = (-2, dr, False)
+    elif dr != 'baseline':
+        raise ValueError(dr)
+    oriented = verify_oriented(C, e, ('ORIENTED-1', oriented_key(C), e))
+    if oriented not in ('LIVE', None):
+        raise ValueError(oriented)
+    m = minimax(C, e, True)
+    assert (m > 0) == (oriented is None)
+    out['O17'] = (m, 'minimax ordered compatibility gain', oriented is None)
+    return out
+
+
+def bounds(C, e, U, t):
+    I, root = root_solution(C)
+    M = root.fork(e)
+    good_g = M.B.solve(384)
+    if good_g:
+        M.require_opt()
+    out = {}
+
+    def payload(tag, candidate, rung, status):
+        a, p, mu, z, L = candidate
+        assert audit_lp(C, e, rung, a, p, mu, z, L, t) == (L, U)
+        out[tag] = (L - U, status, L > U)
+
+    payload('G15-degree', M.values(), 0, 'optimal' if good_g else 'pivot-cap')
+    s, *_ = close(M, False, 384, 28, 0)
+    payload('S15-subtour', M.values(), 1, s)
+    p_status, *_ = close(M, True, 384, 28, 16)
+    payload('P15-restricted-parity', M.values(), 2, p_status)
+
+    # The cheapest boxed root-subtour dual is reused after conditioning on e.
+    # No historical original weight/penalty is reused after an edit.
+    root_status, *_ = close(root, False, 384, 28, 0)
+    cuts, p, mu, _, _ = root.values()
+    z = tuple(max(0, p[a] + p[b] + sum(y * coeff(r, (a, b)) for r, y in zip(cuts, mu)) - C[a][b])
+              for a, b in I.E if (a, b) != e)
+    L = C[e[0]][e[1]] + sum((2 - (i in e)) * x for i, x in enumerate(p)) - sum(z)
+    L += sum(y * (2 - coeff(r, e)) for r, y in zip(cuts, mu))
+    payload('L16-conditioned-root', (cuts, p, mu, z, L), 1, root_status)
+
+    zero = (0,) * len(C)
+    T = tree_bound(C, e, zero)
+    assert audit_tree(C, e, zero, T, t) == (T, U)
+    out['T15-zero-1tree'] = (T - U, 'zero penalties', T > U)
+    hs, H, hp, _, _ = cold_hk(C, e)
+    assert audit_tree(C, e, hp, H, t) == (H, U)
+    if hs == s == 'optimal':
+        assert H - U == out['S15-subtour'][0]
+    out['H16-cold-1tree'] = (H - U, hs, H > U)
+    return out
+
+
+def _canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(',', ':'), default=str)
+
+
+def _rank(score, row, gap):
+    return (-Fraction(score), abs(gap), abs(row['edit'][2]), row['anchor'], tuple(row['edit']))
+
+
+def run(inputs, out):
+    bound = inputs.read_bytes()
+    if sha256(bound).hexdigest() != INPUT_SHA:
+        raise ValueError('BACKWARD INPUT BINDING')
+    anchors = json.loads(bound)
+    plans = port_plans()
+    best, registry = {}, {}
+    count = 0
+    out.mkdir(exist_ok=False)
+    with (out / 'backward-log.jsonl').open('x', encoding='utf8') as log:
+        for o in anchors:
+            initial = tuple(tuple(Fraction(z) for z in q) for q in o['matrix'])
+            e = tuple(o['target'])
+            for a, b in combinations(range(len(initial)), 2):
+                for d in EDITS:
+                    C = [list(q) for q in initial]
+                    if initial[a][b] + d < 0:
+                        continue
+                    C[a][b] = C[b][a] = initial[a][b] + d
+                    C = tuple(tuple(row) for row in C)
+                    name = f'{o["id"]}-edit-{a}-{b}-{d:+}'
+                    source = 'Frozen one-cost edit of ' + o['source'] + f'; c({a},{b}) += {d:+}'
+                    rec = make_record(name, source, 'Perturbation boundary diagnostic, not a refutation.', 'near-miss', C, e)
+                    vals, receipt = rec['labels'], rec['receipt']
+                    forced, avoid = map(Fraction, (vals['forced'], vals['avoid']))
+                    U = Fraction(vals['opt'])
+                    path = tuple(receipt['routes']['forced' if forced <= avoid else 'avoid'])
+                    aux = {**profile_exchange(C, e, plans), **bounds(C, e, U, path)}
+                    row = {'id': name, 'edit': [a, b, d], 'anchor': o['id'], 'labels': vals, 'score': aux}
+                    count += 1
+                    for family, (score, detail, cut) in aux.items():
+                        v = registry.setdefault(family, {'run': 0, 'protected': 0, 'passed_proposer_and_checker': 0})
+                        v['run'] += 1
+                        v['passed_proposer_and_checker'] += cut
+                        if vals['label'] != 'excluded':
+                            if cut:
+                                raise ValueError('PROTECTED ARC REFUSED BY SOUND FAMILY: ' + family + ' ' + name)
+                            v['protected'] += 1
+                            k = _rank(score, row, forced - avoid)
+                            if family not in best or k < best[family][0]:
+                                best[family] = k, row, rec
+                    log.write(_canonical(row) + '\n')
+            print('anchor', o['id'], 'cumulative edits', count, flush=True)
+    records, selected = [], {}
+    for family, (_, row, rec) in sorted(best.items()):
+        score, detail, _ = row['score'][family]
+        rec = make_record('0024-boundary-' + family, rec['source'],
+                          f'{family}: nearest protected point under frozen within-family order, score={score}; {detail}; not a refutation.',
+                          'near-miss', rec['matrix'], rec['target'], expected=rec['labels'])
+        assert verify_record(rec) == rec['labels']
+        records.append(rec)
+        selected[family] = {'edit': row['edit'], 'anchor': row['anchor'], 'labels': row['labels'], 'score': score, 'detail': detail}
+    (out / 'backward-selected.jsonl').write_text(''.join(_canonical(r) + '\n' for r in records))
+    (out / 'backward-summary.json').write_text(json.dumps({
+        'edits': count, 'registered': registry, 'selected': selected,
+    }, indent=2, sort_keys=True, default=str) + '\n')
+    print('edits', count, 'families', len(registry), 'protected nearest records', len(records))
+
+
+if __name__ == '__main__':
+    run(Path(sys.argv[1]), Path(sys.argv[2]))

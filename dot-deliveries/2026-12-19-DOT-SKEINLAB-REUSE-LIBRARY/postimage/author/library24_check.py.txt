@@ -1,0 +1,296 @@
+"""Independent exact replay for pointed finite TSP counterexample records."""
+
+from fractions import Fraction
+from hashlib import sha256
+import json
+import sys
+
+
+VERSION = 'skeinlab-libraries-1'
+CAP = 16
+PROBLEMS = ('cycle', 'atsp', 'path', 'precedence')
+STATUSES = ('counterexample', 'separation', 'witness', 'trap', 'near-miss')
+FIELDS = {'version', 'id', 'source', 'refutes', 'status', 'problem', 'ordered',
+          'precedences', 'matrix', 'target', 'labels', 'receipt'}
+
+
+def _hash(obj):
+    return sha256(json.dumps(obj, sort_keys=True, separators=(',', ':'),
+                             ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+
+
+def _num(word):
+    if type(word) is int or type(word) is Fraction:
+        return word
+    if type(word) is not str or len(word) > 120:
+        raise ValueError('NUMBER')
+    try:
+        x = Fraction(word)
+    except (ValueError, ZeroDivisionError):
+        raise ValueError('NUMBER') from None
+    if str(x) != word:
+        raise ValueError('NUMBER')
+    return x.numerator if x.denominator == 1 else x
+
+
+def _pack(x):
+    if x is None or type(x) is int:
+        return x
+    return x.numerator if x.denominator == 1 else str(x)
+
+
+def _parse(problem, ordered, precedences, matrix, edge):
+    if type(problem) is not str or problem not in PROBLEMS:
+        raise ValueError('PROBLEM')
+    if type(ordered) is not bool or (problem == 'atsp' and not ordered):
+        raise ValueError('ORIENTATION')
+    if type(matrix) not in (list, tuple) or not 3 <= len(matrix) <= CAP:
+        raise ValueError('MATRIX')
+    n = len(matrix)
+    if any(type(row) not in (list, tuple) or len(row) != n for row in matrix):
+        raise ValueError('MATRIX')
+    C = tuple(tuple(None if q is None else _num(q) for q in row) for row in matrix)
+    if any(C[i][i] != 0 for i in range(n)):
+        raise ValueError('DIAGONAL')
+    if problem != 'atsp' and any(C[i][j] != C[j][i] for i in range(n) for j in range(i)):
+        raise ValueError('SYMMETRY')
+
+    def arc(pair):
+        return (type(pair) in (list, tuple) and len(pair) == 2
+                and all(type(x) is int and 0 <= x < n for x in pair) and pair[0] != pair[1])
+
+    if not arc(edge) or (not ordered and edge[0] >= edge[1]) or C[edge[0]][edge[1]] is None:
+        raise ValueError('TARGET')
+    if (type(precedences) not in (list, tuple) or (problem != 'precedence' and precedences)
+            or any(not arc(p) for p in precedences)):
+        raise ValueError('PRECEDENCES')
+    P = tuple(tuple(e) for e in precedences)
+    if tuple(sorted(set(P))) != P or any(b == 0 for _, b in P):
+        raise ValueError('PRECEDENCES')
+    prior = [0] * n
+    for a, b in P:
+        prior[b] |= 1 << a
+    done = 1
+    while True:
+        next_done = done
+        for i in range(1, n):
+            if not prior[i] & ~done:
+                next_done |= 1 << i
+        if next_done == done:
+            break
+        done = next_done
+    if done != (1 << n) - 1:
+        raise ValueError('PRECEDENCE_CYCLE')
+    return C, tuple(edge), P, prior
+
+
+def _target(x, y, edge, ordered):
+    return (x, y) == edge or (not ordered and (y, x) == edge)
+
+
+def _least(C, edge, prior, path, ordered):
+    """One cost DP keyed by visited set, current endpoint, and used-target bit."""
+    n = len(C)
+    full = (1 << n) - 1
+    # Tables store the predecessor only after a strict cost improvement.
+    T = [{} for _ in range(1 << n)]
+    T[1][(0, False)] = (0, None)
+    for S in range(1, full, 2):
+        for (x, seen), (cost, _) in T[S].items():
+            rest = full ^ S
+            while rest:
+                b = rest & -rest
+                rest ^= b
+                y = b.bit_length() - 1
+                after = S | b
+                if C[x][y] is None or prior[y] & ~S or (path and y == n - 1 and after != full):
+                    continue
+                W = cost + C[x][y]
+                key = y, seen or _target(x, y, edge, ordered)
+                old = T[after].get(key)
+                if old is None or W < old[0]:
+                    T[after][key] = W, (x, seen)
+
+    best = [None, None]
+    for key, (cost, _) in sorted(T[full].items()):
+        x, seen = key
+        if path:
+            if x != n - 1:
+                continue
+            end = int(seen)
+        else:
+            if C[x][0] is None:
+                continue
+            cost += C[x][0]
+            end = int(seen or _target(x, 0, edge, ordered))
+        if best[end] is None or cost < best[end][0]:
+            best[end] = cost, key
+
+    def trace(answer):
+        if answer is None:
+            return None, None
+        cost, key = answer
+        S, route = full, []
+        while key is not None:
+            x, _ = key
+            route.append(x)
+            key = T[S][key][1]
+            S ^= 1 << x
+        route.reverse()
+        return _pack(cost), route
+
+    return trace(best[1]), trace(best[0])
+
+
+def _labels(C, edge, prior, problem, ordered):
+    (f, fr), (a, ar) = _least(C, edge, prior, problem == 'path', ordered)
+    if f is None and a is None:
+        v, label = None, 'infeasible'
+    elif f is None or (a is not None and _num(a) < _num(f)):
+        v, label = a, 'excluded'
+    elif a is None or _num(f) < _num(a):
+        v, label = f, 'required'
+    else:
+        v, label = f, 'optional'
+    return {'opt': v, 'forced': f, 'avoid': a, 'label': label}, {'forced': fr, 'avoid': ar}
+
+
+def _witness(C, edge, P, problem, ordered, route, selected, bound):
+    if bound is None:
+        if route is not None:
+            raise ValueError('WITNESS')
+        return
+    n = len(C)
+    if (type(route) is not list or len(route) != n or not all(type(x) is int for x in route)
+            or sorted(route) != list(range(n)) or route[0] != 0):
+        raise ValueError('WITNESS')
+    if (problem == 'path' and route[-1] != n - 1) or any(route.index(u) > route.index(v) for u, v in P):
+        raise ValueError('WITNESS')
+    pairs = list(zip(route, route[1:]))
+    if problem != 'path':
+        pairs.append((route[-1], 0))
+    if any(C[u][v] is None for u, v in pairs):
+        raise ValueError('WITNESS')
+    if sum(C[u][v] for u, v in pairs) != _num(bound):
+        raise ValueError('WITNESS_COST')
+    if any(_target(u, v, edge, ordered) for u, v in pairs) != selected:
+        raise ValueError('WITNESS_POLARITY')
+
+
+def _scope(obj):
+    return {key: obj[key] for key in ('problem', 'ordered', 'precedences', 'matrix', 'target')}
+
+
+def make_record(ident, source, refutes, status, matrix, target, problem='cycle',
+                ordered=False, precedences=(), expected=None):
+    C, edge, P, prior = _parse(problem, ordered, precedences, matrix, target)
+    labels, routes = _labels(C, edge, prior, problem, ordered)
+    if expected is not None:
+        for key, value in expected.items():
+            if key not in labels or labels[key] != (value if key == 'label' else (_pack(_num(value)) if value is not None else None)):
+                raise ValueError('SOURCE_LABEL:' + ident + ':' + key)
+    obj = {'version': VERSION, 'id': ident, 'source': source, 'refutes': refutes, 'status': status,
+           'problem': problem, 'ordered': ordered, 'precedences': [list(e) for e in P],
+           'matrix': [[_pack(x) for x in row] for row in C], 'target': list(edge), 'labels': labels}
+    obj['receipt'] = {'type': 'held-karp-arc-bit-v1', 'input_sha256': _hash(_scope(obj)),
+                      'record_sha256': _hash(obj), 'routes': routes}
+    return obj
+
+
+def verify_record(obj):
+    if type(obj) is not dict or set(obj) != FIELDS or obj['version'] != VERSION:
+        raise ValueError('ENVELOPE')
+    if (any(type(obj[key]) is not str or not obj[key] for key in ('id', 'source', 'refutes'))
+            or obj['status'] not in STATUSES):
+        raise ValueError('PROVENANCE')
+    C, edge, P, prior = _parse(obj['problem'], obj['ordered'], obj['precedences'],
+                              obj['matrix'], obj['target'])
+    r = obj['receipt']
+    if (type(r) is not dict or set(r) != {'type', 'input_sha256', 'record_sha256', 'routes'}
+            or r['type'] != 'held-karp-arc-bit-v1'):
+        raise ValueError('RECEIPT')
+    if r['input_sha256'] != _hash(_scope(obj)):
+        raise ValueError('INPUT_BINDING')
+    if r['record_sha256'] != _hash({key: v for key, v in obj.items() if key != 'receipt'}):
+        raise ValueError('RECORD_BINDING')
+    labels, _ = _labels(C, edge, prior, obj['problem'], obj['ordered'])
+    if _hash(obj['labels']) != _hash(labels):
+        raise ValueError('LABEL')
+    if type(r['routes']) is not dict or set(r['routes']) != {'forced', 'avoid'}:
+        raise ValueError('WITNESS_ENVELOPE')
+    for b in ('forced', 'avoid'):
+        _witness(C, edge, P, obj['problem'], obj['ordered'], r['routes'][b], b == 'forced', labels[b])
+    if obj['status'] == 'counterexample' and labels['label'] not in ('optional', 'required'):
+        raise ValueError('COUNTEREXAMPLE_LABEL')
+    return labels
+
+
+def replay(entries):
+    out = {}
+    for obj in entries:
+        labels = verify_record(obj)
+        if obj['id'] in out:
+            raise ValueError('DUPLICATE_ID')
+        out[obj['id']] = labels
+    return out
+
+
+def verify_groups(entries, groups, features):
+    """Recompute each declared V0/V1 fibre, in addition to the pointed labels."""
+    by_id = {r['id']: r for r in entries}
+    seen = set()
+    for g in groups:
+        if (type(g) is not dict or set(g) != {'id', 'tier', 'members', 'vector'}
+                or type(g['id']) is not str or g['id'] in seen
+                or g['tier'] not in ('V0', 'V1') or type(g['members']) is not list
+                or len(g['members']) not in (2, 3) or len(set(g['members'])) != len(g['members'])
+                or any(m not in by_id for m in g['members']) or type(g['vector']) is not list):
+            raise ValueError('GROUP')
+        seen.add(g['id'])
+        key = tuple(_num(z) for z in g['vector'])
+        observed = set()
+        for m in g['members']:
+            r = by_id[m]
+            C, edge, _, _ = _parse(r['problem'], r['ordered'], r['precedences'], r['matrix'], r['target'])
+            x = verify_record(r)
+            if r['problem'] != 'cycle' or r['ordered'] or x['opt'] != len(C):
+                raise ValueError('GROUP_DOMAIN')
+            if features(C, edge, g['tier']) != key:
+                raise ValueError('GROUP_VECTOR')
+            observed.add(x['label'])
+        if len(observed) != len(g['members']):
+            raise ValueError('GROUP_LABEL')
+    return len(seen)
+
+
+def first_counterexample(entries, rule):
+    """Invoke a candidate deletion rule with inputs only, and compare exact labels."""
+    for obj in entries:
+        labels = verify_record(obj)
+        info = json.loads(json.dumps(_scope(obj)))
+        C, edge, P, _ = _parse(info['problem'], info['ordered'], info['precedences'],
+                               info['matrix'], info['target'])
+        decision = rule(C, edge, info['problem'], info['ordered'], P)
+        if type(decision) is not bool:
+            raise ValueError('RULE_RESULT')
+        if decision and labels['label'] in ('optional', 'required'):
+            return obj['id']
+    return None
+
+
+if __name__ == '__main__':
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit('usage: library24_check.py LIBRARY.jsonl [EXACT-GROUPS.json]')
+    with open(sys.argv[1], encoding='utf-8') as f:
+        rows = tuple(json.loads(line) for line in f)
+    checked = replay(rows)
+    groups_checked = 0
+    if len(sys.argv) == 3:
+        from vocab20 import features
+        with open(sys.argv[2], encoding='utf-8') as f:
+            groups_checked = verify_groups(rows, json.load(f), features)
+    bins = {}
+    for row in checked.values():
+        label = row['label']
+        bins[label] = bins.get(label, 0) + 1
+    print(json.dumps({'replayed': len(checked), 'labels': bins, 'exact_groups': groups_checked}, sort_keys=True))

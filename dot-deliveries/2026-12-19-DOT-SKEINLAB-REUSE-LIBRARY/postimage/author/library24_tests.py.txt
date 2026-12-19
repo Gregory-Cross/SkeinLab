@@ -1,0 +1,115 @@
+"""Hand controls and independent literal enumeration for the library checker."""
+
+from copy import deepcopy
+from fractions import Fraction
+from itertools import permutations
+import unittest
+
+import library24_check as L
+
+
+U = [[0 if x == y else 1 for y in range(4)] for x in range(4)]
+A = [[0, 1, 0, 0], [9, 0, 1, 0], [9, 9, 0, 1], [1, 9, 20, 0]]
+H = [[0, 1, 1, 9], [1, 0, 9, 1], [1, 9, 0, 1], [9, 1, 1, 0]]
+C = [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0]]
+P = ((1, 2), (2, 3))
+
+
+def standard(L, matrix=U, target=(0, 1), **k):
+    return L.make_record('assertion', 'unit test', 'named unit trap', 'trap', matrix, target, **k)
+
+
+def reseal(L, r):
+    r['receipt']['record_sha256'] = L._hash({k: v for k, v in r.items() if k != 'receipt'})
+
+
+def altered(L, key):
+    r = standard(L)
+    if key == 'binding':
+        r['receipt']['input_sha256'] = '0' * 64
+    elif key == 'record':
+        r['source'] += '!'
+    elif key == 'label':
+        r['labels']['label'] = 'excluded'
+        reseal(L, r)
+    elif key == 'permutation':
+        r['receipt']['routes']['forced'] = [0, 1, 0, 2]
+    elif key == 'polarity':
+        r['receipt']['routes']['forced'] = r['receipt']['routes']['avoid']
+    elif key == 'cost':
+        matrix = [[0, 1, 3, 1], [1, 0, 1, 3], [3, 1, 0, 1], [1, 3, 1, 0]]
+        r = standard(L, matrix)
+        r['receipt']['routes']['forced'] = [0, 1, 3, 2]
+    return r
+
+
+def brute(C, target, problem, ordered, P):
+    n = len(C)
+    b = [None, None]
+    for p in permutations(range(1, n)):
+        T = (0, *p)
+        if (problem == 'path' and T[-1] != n - 1) or any(T.index(a) > T.index(z) for a, z in P):
+            continue
+        pairs = list(zip(T, T[1:]))
+        if problem != 'path':
+            pairs.append((T[-1], 0))
+        if any(C[i][j] is None for i, j in pairs):
+            continue
+        k = int(any((i, j) == target or (not ordered and (j, i) == target) for i, j in pairs))
+        w = sum(Fraction(C[i][j]) for i, j in pairs)
+        if b[k] is None or w < b[k]:
+            b[k] = w
+    return tuple(x if x is not None else None for x in b)
+
+
+class Tests(unittest.TestCase):
+    def test_exact_four_models(self):
+        Q = [[Fraction(x, 3) - int(i != j) for j, x in enumerate(row)] for i, row in enumerate(H)]
+        S = [[None if (i + j == 3) else x for j, x in enumerate(row)] for i, row in enumerate(H)]
+        for matrix, problem, ordered, prec in ((U, 'cycle', False, ()), (A, 'atsp', True, ()),
+                                               (H, 'path', True, ()), (C, 'precedence', True, P),
+                                               (Q, 'cycle', False, ()), (S, 'cycle', False, ())):
+            n = len(matrix)
+            for a in range(n):
+                for b in range(n):
+                    if a == b or (not ordered and a >= b) or matrix[a][b] is None:
+                        continue
+                    e = a, b
+                    r = standard(L, matrix, e, problem=problem, ordered=ordered, precedences=prec)
+                    labels = L.verify_record(r)
+                    ref = brute(matrix, e, problem, ordered, prec)
+                    actual = tuple(None if labels[k] is None else Fraction(labels[k]) for k in ('avoid', 'forced'))
+                    self.assertEqual(actual, ref)
+
+    def test_ties_and_screening(self):
+        r = standard(L)
+        self.assertEqual(L.verify_record(r)['label'], 'optional')
+        self.assertIsNone(L.first_counterexample([r], lambda *_: False))
+        self.assertEqual(L.first_counterexample([r], lambda *_: True), 'assertion')
+        with self.assertRaisesRegex(ValueError, 'RULE_RESULT'):
+            L.first_counterexample([r], lambda *_: 1)
+        with self.assertRaisesRegex(ValueError, 'DUPLICATE_ID'):
+            L.replay([r, deepcopy(r)])
+
+    def test_independent_refusals(self):
+        for k, reason in (('binding', 'INPUT_BINDING'), ('record', 'RECORD_BINDING'), ('label', 'LABEL'),
+                          ('permutation', 'WITNESS'), ('polarity', 'WITNESS_POLARITY'), ('cost', 'WITNESS_COST')):
+            with self.subTest(k=k):
+                with self.assertRaisesRegex(ValueError, '^' + reason + '$'):
+                    L.verify_record(altered(L, k))
+
+    def test_domain(self):
+        m = deepcopy(U)
+        m[1][2] = True
+        with self.assertRaisesRegex(ValueError, 'NUMBER'):
+            standard(L, m)
+        with self.assertRaisesRegex(ValueError, 'TARGET'):
+            standard(L, U, (1, 0))
+        with self.assertRaisesRegex(ValueError, 'PRECEDENCE_CYCLE'):
+            standard(L, U, (0, 1), problem='precedence', precedences=((1, 2), (2, 1)))
+        with self.assertRaisesRegex(ValueError, 'ORIENTATION'):
+            standard(L, A, (0, 1), problem='atsp', ordered=False)
+
+
+if __name__ == '__main__':
+    unittest.main()

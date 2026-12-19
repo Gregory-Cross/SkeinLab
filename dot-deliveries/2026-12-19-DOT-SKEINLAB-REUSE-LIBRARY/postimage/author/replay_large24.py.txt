@@ -1,0 +1,56 @@
+"""Explicit external exact-oracle path for the four archived 50-city matrices.
+
+The input is the original integer matrix and pointed edge. Cost and
+membership are checked independently of the external solver; optimality
+uses normal terminal exact-solver output, not a replayed branch proof.
+"""
+from hashlib import sha256
+from itertools import combinations
+from pathlib import Path
+import json
+import sys
+
+from concorde import solve
+
+
+def _cost(c,t):
+    if len(t)!=len(c) or sorted(t)!=list(range(len(c))):
+        raise ValueError('PERMUTATION')
+    return sum(c[u][v] for u,v in zip(t,t[1:]+t[:1]))
+
+
+def _uses(t,e):
+    return any(tuple(sorted((u,v)))==e for u,v in zip(t,t[1:]+t[:1]))
+
+
+def verify_required(c,e,root,executable):
+    e=tuple(e);n=len(c)
+    if not (len(e)==2 and all(type(x) is int for x in e) and 0<=e[0]<e[1]<n):
+        raise ValueError('TARGET')
+    z=solve(c,root/'base',timeout=45,executable=executable,seed=24019)
+    a=solve(c,root/'avoid',allowed=set(combinations(range(n),2))-{e},timeout=45,executable=executable,seed=24020)
+    status=(z['status'],a['status'])
+    if status!=('optimal','optimal'):
+        raise RuntimeError(('EXTERNAL_ORACLE',status))
+    t,v=z['tour'],a['tour'];O,V=_cost(c,t),_cost(c,v)
+    if z['cost']!=O or a['cost']!=V or O>=V or not _uses(t,e) or _uses(v,e):
+        raise ValueError('NOT_REQUIRED')
+    return dict(opt=O,forced=O,avoid=V,label='required',force_tour=t,avoid_tour=v,
+        base_receipt=sha256((root/'base'/'concorde.log').read_bytes()).hexdigest(),
+        avoid_receipt=sha256((root/'avoid'/'concorde.log').read_bytes()).hexdigest())
+
+
+if __name__=='__main__':
+    found=json.loads(Path(sys.argv[1]).read_text())
+    out=Path(sys.argv[2]); out.mkdir(parents=True,exist_ok=False)
+    by={}
+    for o in found:
+        key=(o['matrix_id'],tuple(o['edge']))
+        if key not in by:
+            by[key]=verify_required(o['matrix'],o['edge'],out/str(len(by)+1),sys.argv[3])
+        exact=by[key]
+        if exact['opt']!=o['cost']:
+            raise ValueError('ARCHIVAL_VALUE')
+        o['exact_replay']=exact
+        print(o['rule'],o['case'],o['edge'],exact['opt'],exact['avoid'],flush=True)
+    (out/'REPLAY.json').write_text(json.dumps(found,sort_keys=True,separators=(',',':'))+'\n')
