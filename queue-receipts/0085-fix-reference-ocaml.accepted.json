@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "653e04323f208e9be2472402875b7010c91bf6891a65873a343fd49280ef5fa8",
+  "card_sha256": "2654196b1c7fc186cbb20d611ae371b6653826cf3605864a6a6ada0e857664d3",
+  "accepted_at": "2026-12-19T23:20:09Z",
+  "branch": "dot/0085-fix-reference-ocaml"
+}
