@@ -1,0 +1,362 @@
+"""Card 0023 certificate-producing path DP on an explicit sparse support.
+
+The checking implementation does not import this module. The only value
+operations used by the exact solver and its telemetry are integer operations.
+"""
+from functools import lru_cache
+from time import perf_counter_ns
+
+
+class BoundaryCensored(RuntimeError):
+    """A frozen budget was reached before any optimum could be returned."""
+    def __init__(self, summary, stop):
+        super().__init__(stop["reason"])
+        self.summary = summary
+        self.stop = stop
+
+
+class BoundaryRankBug(RuntimeError):
+    """Do not interpret an impossible rank/row as a censored performance run."""
+
+
+def rank_limit(t):
+    return 1 if t == 0 else 1 << (t // 2 - 1)
+
+
+def _projector():
+    """A cold, bounded memo of CKN basis-column rows on normalized mates."""
+    def encoded(mate):
+        t = len(mate)
+        if t <= 2:
+            return 1
+        x, u, v = t - 3, t - 2, t - 1
+        # CKN Definition 3.1: at append-0, contract the fixed pair
+        # (x,v) and relabel surviving u as x for the smaller instance.
+        low = 0
+        a, b = mate[x], mate[v]
+        if a != v:
+            short = list(mate[:-2])
+            if a == u:
+                short[x] = b
+                short[b] = x
+            elif b != u:
+                p = mate[u]
+                short[x] = p
+                short[p] = x
+                short[a] = b
+                short[b] = a
+            low = memo(tuple(short))
+        # At append-1, the fixed pair is (u,v). A shared pair
+        # makes a separate 2-cycle at every size t > 2.
+        high = 0
+        a, b = mate[u], mate[v]
+        if a != v:
+            short = list(mate[:-2])
+            short[a] = b
+            short[b] = a
+            high = memo(tuple(short))
+        return low | (high << rank_limit(t - 2))
+
+    memo = lru_cache(maxsize=32768)(encoded)
+
+    def project(match):
+        if len(match) <= 1:
+            return 1
+        vertices = sorted(v for p in match for v in p)
+        index = {v: i for i, v in enumerate(vertices)}
+        mate = [None] * len(vertices)
+        for a, b in match:
+            x, y = index[a], index[b]
+            mate[x] = y
+            mate[y] = x
+        return memo(tuple(mate))
+
+    return project
+
+
+def _input(n, edges, order, incumbent, mode, cap, stage_cap):
+    if type(n) is not int or n < 4 or type(edges) is not tuple:
+        raise ValueError("graph domain")
+    if (type(order) not in (tuple, list) or len(order) != n
+            or any(type(i) is not int for i in order)
+            or sorted(order) != list(range(n))):
+        raise ValueError("vertex order")
+    if mode not in ("raw", "rank", "transfer", "lazy", "policy"):
+        raise ValueError("solver mode")
+    if (type(cap) is not int or cap <= 0
+            or type(stage_cap) is not int or stage_cap <= 0):
+        raise ValueError("candidate caps")
+    costs = {}
+    prev = (-1, -1)
+    lo = [None] * n
+    for e in edges:
+        if type(e) is not tuple or len(e) != 3 or any(type(a) is not int for a in e):
+            raise ValueError("edge type")
+        a, b, c = e
+        if not (0 <= a < b < n and c >= 0 and (a, b) > prev):
+            raise ValueError("edge data")
+        prev = (a, b)
+        costs[prev] = c
+        for v in (a, b):
+            if lo[v] is None or c < lo[v]:
+                lo[v] = c
+    upper = None
+    if incumbent is not None:
+        if (type(incumbent) not in (tuple, list) or len(incumbent) != n
+                or any(type(v) is not int for v in incumbent)
+                or sorted(incumbent) != list(range(n))):
+            raise ValueError("incumbent permutation")
+        upper = 0
+        for i, v in enumerate(incumbent):
+            e = tuple(sorted((incumbent[i - 1], v)))
+            if e not in costs:
+                raise ValueError("incumbent support")
+            upper += costs[e]
+    return upper, tuple(0 if a is None else a for a in lo)
+
+
+def _schedule(n, edges, order, close):
+    """Anchors stay live; process an edge at its later introduction."""
+    pos = [0] * n
+    for i, v in enumerate(order):
+        pos[v] = i
+    last = pos.copy()
+    emit = [[] for _ in range(n)]
+    leave = [[] for _ in range(n)]
+    anchors = edges[close][:2]
+    for i, (a, b, _) in enumerate(edges):
+        epos = max(pos[a], pos[b])
+        last[a] = max(last[a], epos)
+        last[b] = max(last[b], epos)
+        if i != close:
+            emit[epos].append(i)
+    for v, end in enumerate(last):
+        if v not in anchors:
+            leave[end].append(v)
+    steps = []
+    for i, v in enumerate(order):
+        if v not in anchors:
+            steps.append(("i", v))
+        steps.extend(("e", j) for j in emit[i])
+        steps.extend(("f", w) for w in leave[i])
+    return steps
+
+
+def _add(state, a, b, cost, edge_bit, pair_bits, residual, anchor_bits):
+    mask, ones, twos, match, w, r = state
+    if pair_bits & (twos | (ones & anchor_bits)):
+        return None
+    if (a, b) in match:
+        return None
+    p, q = a, b
+    rest = []
+    for x, y in match:
+        if a == x or a == y:
+            p = x + y - a
+        elif b == x or b == y:
+            q = x + y - b
+        else:
+            rest.append((x, y))
+    rest.append((min(p, q), max(p, q)))
+    return (mask | edge_bit, ones ^ pair_bits, twos | (ones & pair_bits),
+            tuple(sorted(rest)), w + cost, r + residual)
+
+
+def _tour(n, edges, mask):
+    adj = [[] for _ in range(n)]
+    for i, (a, b, _) in enumerate(edges):
+        if mask & (1 << i):
+            adj[a].append(b)
+            adj[b].append(a)
+    tour = [0]
+    prev = -1
+    while len(tour) < n:
+        cur = tour[-1]
+        tour.append(next(v for v in adj[cur] if v != prev))
+        prev = cur
+    return tour
+
+
+def _choose(eligible, mode, project):
+    """Pick cheapest descriptors and optionally their weighted row basis."""
+    groups = {}
+    for s in eligible:
+        key = s[1], s[2]
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(s)
+    keep = []
+    drops = []
+    same = rank = 0
+    detail = {}
+    for (ones, twos), group in groups.items():
+        t = ones.bit_count()
+        limit = rank_limit(t)
+        distinct = len({s[3] for s in group})
+        reduce = mode != "raw" and (mode != "lazy" or distinct > min(64, limit))
+        group.sort(key=lambda s: (s[4], s[0]))
+        outcomes = {}
+        pivots = {}
+        basis_masks = []
+        kept_here = 0
+        for s in group:
+            mask, _, _, match, _, _ = s
+            if match in outcomes:
+                proof = outcomes[match]
+                if type(proof) is int:
+                    drops.append([mask, "d", proof])
+                    same += 1
+                else:
+                    # Unique cheapest descriptor was itself GF(2)-dominated.
+                    # Keep only direct witnesses to live states in the receipt.
+                    drops.append([mask, "g", proof])
+                    rank += 1
+                continue
+            if reduce and distinct > 1:
+                val = project(match)
+                expression = 0
+                while val:
+                    bit = val.bit_length()
+                    row = pivots.get(bit)
+                    if row is None:
+                        break
+                    val ^= row[0]
+                    expression ^= row[1]
+                if not val:
+                    if not expression:
+                        raise BoundaryRankBug(("zero CKN row", t, match))
+                    proof = []
+                    while expression:
+                        low = expression & -expression
+                        proof.append(basis_masks[low.bit_length() - 1])
+                        expression ^= low
+                    outcomes[match] = proof
+                    drops.append([mask, "g", proof])
+                    rank += 1
+                    continue
+                pivots[bit] = val, expression ^ (1 << len(basis_masks))
+                basis_masks.append(mask)
+            outcomes[match] = mask
+            keep.append(s)
+            kept_here += 1
+        if mode != "raw" and kept_here > limit:
+            raise BoundaryRankBug(("rank cap", t, limit, kept_here))
+        # Per t: max distinct profile, max retained profile, rank limit,
+        # number of profiles, number with eager or thresholded reduction.
+        if t not in detail:
+            detail[t] = [t, distinct, kept_here, limit, 1, int(reduce)]
+        else:
+            row = detail[t]
+            row[1] = max(row[1], distinct)
+            row[2] = max(row[2], kept_here)
+            row[4] += 1
+            row[5] += int(reduce)
+    return keep, drops, same, rank, [detail[t] for t in sorted(detail)]
+
+
+def solve(n, edges, order, incumbent, mode, cap=2500000, stage_cap=250000):
+    """Return checked-replay input and metrology; never an optimum on a cap.
+
+    Stage lists contain original edge masks, just as in the 0022 receipt
+    format. 'd' cites a retained equal descriptor; 'g' implies exact XOR of
+    retained no-heavier whole rows; 'b' is a strict bound in doubled units.
+    """
+    upper, pi = _input(n, edges, order, incumbent, mode, cap, stage_cap)
+    floorsum = sum(pi)
+    slack = None if upper is None else upper - floorsum
+    signed = tuple(2 * c - pi[a] - pi[b] for a, b, c in edges)
+    free = sum(min(0, v) for v in signed)
+    edge_bits = tuple((1 << a) | (1 << b) for a, b, _ in edges)
+    all_bits = (1 << n) - 1
+    project = _projector() if mode != "raw" else None
+    best = None
+    bm = None
+    branches = []
+    summary = []
+    offered = 0
+    for close, (a, b, fee) in enumerate(edges):
+        if order[0] not in (a, b):
+            continue
+        anchors = edge_bits[close]
+        active = {a, b}
+        schedule = _schedule(n, edges, order, close)
+        base = 2 * floorsum + signed[close] + free - min(0, signed[close])
+        states = [(0, 0, 0, (), 0, 0)]
+        stages = []
+        for stage, (event, x) in enumerate(schedule):
+            bound_ns = 0
+            bw = 1 << x
+            if event == "i":
+                active.add(x)
+                can = states
+            elif event == "f":
+                active.remove(x)
+                can = [s for s in states if s[2] & bw]
+            else:
+                can = list(states)
+                base -= min(0, signed[x])
+                u, v, w = edges[x]
+                for s in states:
+                    z = _add(s, u, v, w, bw, edge_bits[x], signed[x], anchors)
+                    if z is not None:
+                        can.append(z)
+                        if len(can) > stage_cap or offered + len(can) > cap:
+                            break
+            width = len(active) - 1
+            t = max((s[1].bit_count() for s in can), default=0)
+            if len(can) > stage_cap or offered + len(can) > cap:
+                raise BoundaryCensored(summary, {
+                    "reason": "stage-cap" if len(can) > stage_cap else "total-cap",
+                    "close": close, "stage": stage, "event": event, "x": x,
+                    "bag": tuple(sorted(active)), "width": width, "t_lower_bound": t,
+                    "candidate_lower_bound": len(can), "candidates_before": offered,
+                })
+            offered += len(can)
+            on = (event == "e" and upper is not None
+                  and (mode == "transfer" or (
+                      mode == "policy" and 2 * stage >= len(schedule)
+                      and width >= 8 and slack <= n)))
+            b_drops = []
+            gap_min = gap_max = None
+            near = 0
+            if on:
+                start = perf_counter_ns()
+                eligible = []
+                twice = 2 * upper
+                for s in can:
+                    lower = base + s[5]
+                    gap = lower - twice
+                    gap_min = gap if gap_min is None else min(gap_min, gap)
+                    gap_max = gap if gap_max is None else max(gap_max, gap)
+                    if gap > 0:
+                        b_drops.append([s[0], "b", lower])
+                    else:
+                        near += int(gap >= -2)
+                        eligible.append(s)
+                bound_ns = perf_counter_ns() - start
+            else:
+                eligible = can
+            try:
+                keep, drops, same, rank, profiles = _choose(eligible, mode, project)
+            except BoundaryRankBug as e:
+                raise BoundaryRankBug((close, stage, event, x, *e.args)) from e
+            drops.extend(b_drops)
+            summary.append({
+                "close": close, "stage": stage, "total_stages": len(schedule),
+                "event": event, "x": x, "bag": tuple(sorted(active)), "width": width,
+                "candidates": len(can), "kept": len(keep), "t": t, "profiles": profiles,
+                "same_drops": same, "rank_drops": rank, "bound_drops": len(b_drops),
+                "transfer": bool(on), "attempts": len(can) if on else 0,
+                "gap_min": gap_min, "gap_max": gap_max, "near_gap": near,
+                "incumbent_excess": slack, "bound_ns": bound_ns,
+            })
+            stages.append([[s[0] for s in keep], drops])
+            states = keep
+        for mask, ones, twos, m, w, _ in states:
+            if ones == anchors and twos == (all_bits ^ anchors) and m == ((a, b),):
+                if best is None or w + fee < best:
+                    best = w + fee
+                    bm = mask | (1 << close)
+        branches.append([close, stages])
+    return {"opt": best, "tour": None if bm is None else _tour(n, edges, bm),
+            "branches": branches}, summary
