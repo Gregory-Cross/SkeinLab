@@ -1,0 +1,132 @@
+Start UTC: 2026-12-19T21:38:55.587253751Z
+Interpreter: Python 3.12.16
+399ce9e5dc54d0dbddc9a1334e2a6828e1dcc7743d2c818107c045b4cdef8cc0  delivery/verify-fixed.py.txt
+{
+  "status": "PASS",
+  "method": "edge-subset census and exact arithmetic",
+  "K7": {
+    "subsets": 116280,
+    "degree_two": 465,
+    "tours": 360,
+    "marked": 120,
+    "avoiding": 240,
+    "winning": true,
+    "best_forced": 73,
+    "best_avoiding": 72,
+    "metric_inequalities": 105,
+    "direct_neighbors": 480,
+    "best_gain_histogram": {
+      "1": 8,
+      "3": 20,
+      "4": 44,
+      "8": 48
+    },
+    "directed_nonimproving": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        5,
+        4
+      ]
+    ],
+    "lp": {
+      "cut_count": 63,
+      "min_doubled_cut": 4,
+      "doubled_cut_histogram": {
+        "4": 12,
+        "6": 20,
+        "8": 17,
+        "10": 12,
+        "12": 2
+      },
+      "dual_columns": 21,
+      "nonzero_column_slacks": {
+        "03": 4,
+        "04": 1,
+        "05": 1,
+        "13": 4,
+        "15": 4,
+        "23": 4,
+        "24": 4,
+        "46": 1,
+        "56": 1
+      },
+      "doubled_primal": 144,
+      "dual": 72
+    },
+    "strict_underbid": {
+      "best_forced": 145,
+      "best_avoiding": 144,
+      "metric_inequalities": 105,
+      "best_gain_histogram": {
+        "1": 8,
+        "5": 20,
+        "7": 44,
+        "15": 48
+      },
+      "lp": {
+        "cut_count": 63,
+        "min_doubled_cut": 4,
+        "doubled_cut_histogram": {
+          "4": 12,
+          "6": 20,
+          "8": 17,
+          "10": 12,
+          "12": 2
+        },
+        "dual_columns": 21,
+        "nonzero_column_slacks": {
+          "03": 8,
+          "04": 2,
+          "05": 2,
+          "13": 8,
+          "15": 8,
+          "23": 8,
+          "24": 8,
+          "46": 2,
+          "56": 2
+        },
+        "doubled_primal": 286,
+        "dual": 143
+      }
+    }
+  },
+  "K6_0038_control": {
+    "subsets": 5005,
+    "degree_two": 70,
+    "tours": 60,
+    "marked": 24,
+    "strict_x2": 24,
+    "strict_direct": 10,
+    "metric_inequalities": 60,
+    "best_forced": 49,
+    "best_avoiding": 48
+  }
+}
+Finish UTC: 2026-12-19T21:38:55.818505960Z

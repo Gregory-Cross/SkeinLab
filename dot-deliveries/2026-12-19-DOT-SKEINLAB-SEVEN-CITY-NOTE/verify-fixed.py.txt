@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Independent exact check of the fixed K7 witness and K6 comparison.
+No earlier replay, external input, optimizer, or float operations.
+"""
+from itertools import combinations
+import json
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def edges(n):
+    return tuple(combinations(range(n), 2))
+
+
+def row(n, values):
+    pairs = edges(n)
+    require(len(pairs) == len(values), "Wrong written cost count")
+    return dict(zip(pairs, values))
+
+
+def cycle_edge_sets(n):
+    # Unlike 0055, choose unordered edge sets directly, not vertex orders.
+    # This fixed verifier is called only for the K6 and K7 matrices below.
+    require(n in (6, 7), "This is a fixed witness checker")
+    n_checked = n_degree_two = 0
+    cycles = []
+    for chosen in combinations(edges(n), n):
+        n_checked += 1
+        h = [[] for _ in range(n)]
+        for a, b in chosen:
+            h[a].append(b)
+            h[b].append(a)
+        if any(len(adj) != 2 for adj in h):
+            continue
+        n_degree_two += 1
+        fringe = [0]
+        seen = {0}
+        while fringe:
+            for v in h[fringe.pop()]:
+                if v not in seen:
+                    seen.add(v)
+                    fringe.append(v)
+        if len(seen) == n:
+            cycles.append(frozenset(chosen))
+    return (n_checked, n_degree_two, cycles)
+
+
+def cost(c, t):
+    return sum(c[e] for e in t)
+
+
+def key(a, b):
+    return (min(a, b), max(a, b))
+
+
+def split_sets(costs, tours, mark):
+    forced, avoiding = {}, {}
+    for t in tours:
+        group = forced if mark in t else avoiding
+        group[t] = cost(costs, t)
+    return forced, avoiding
+
+
+def direct_neighbors(n, marked_tour, avoiding, mark):
+    # Equal cardinality means |T - U|=2 iff |U - T|=2.
+    replacements = tuple(t for t in avoiding if len(marked_tour - t) == 2)
+    for t in replacements:
+        removed = marked_tour - t
+        inserted = t - marked_tour
+        require(mark in removed, "Direct neighbor does not drop the mark")
+        require(len({v for edge in removed for v in edge}) == 4,
+                "Genuine distinct 2-opt removed adjacent edges")
+        require(len({v for edge in inserted for v in edge}) == 4,
+                "Genuine distinct 2-opt inserted adjacent edges")
+    require(len(replacements) == n - 3, "Wrong list of direct neighbors")
+    return replacements
+
+
+def check_lp(c, mark, p2, alpha, eta, beta, expected):
+    pairs = set(c)
+    require(set(p2) == pairs and set(beta) == pairs, "LP key mismatch")
+    require(p2[mark] == 2, "Primal mark is not one")
+    require(all(0 <= v <= 2 for v in p2.values()), "Primal bound")
+    for a in range(7):
+        require(sum(v for e, v in p2.items() if a in e) == 4, "Degree")
+    # One shore per complementary pair; bit 0 set, full shore absent.
+    shores = {}
+    for S in range(1, (1 << 7) - 1, 2):
+        value = sum(w for (a, b), w in p2.items() if
+                    bool(S & (1 << a)) != bool(S & (1 << b)))
+        shores[S] = value
+        require(value >= 4, "Subtour cut")
+    require(len(shores) == 63, "Cut coverage")
+    require(all(v <= 0 for v in beta.values()), "Wrong dual bound sign")
+    slack = {(a, b): c[a, b] - alpha[a] - alpha[b] -
+             (eta if (a, b) == mark else 0) - beta[a, b] for a, b in c}
+    require(min(slack.values()) >= 0, "Dual column")
+    primal2 = sum(c[e] * p2[e] for e in pairs)
+    dual = 2 * sum(alpha) + eta + sum(beta.values())
+    require(primal2 == 2 * dual == 2 * expected, "Objective equality")
+    return dict(cut_count=len(shores), min_doubled_cut=min(shores.values()),
+                doubled_cut_histogram=hist(shores.values()),
+                dual_columns=len(slack), nonzero_column_slacks=
+                {str(a) + str(b): v for (a, b), v in slack.items() if v},
+                doubled_primal=primal2, dual=dual)
+
+
+def hist(xs):
+    h = {}
+    for x in xs:
+        h[x] = h.get(x, 0) + 1
+    return dict(sorted(h.items()))
+
+
+def check_metric(c, n):
+    require(min(c.values()) > 0, "Nonpositive edge")
+    inequalities = 0
+    for a, b, d in combinations(range(n), 3):
+        vals = [c[a, b], c[a, d], c[b, d]]
+        for u, v, w in ((0, 1, 2), (1, 0, 2), (2, 0, 1)):
+            require(vals[u] <= vals[v] + vals[w], "Triangle inequality")
+            inequalities += 1
+    return inequalities
+
+
+def k7():
+    c = row(7, (12,12,16,13,13,12,12,16,8,16,11,16,16,8,11,12,12,8,12,12,12))
+    mark = (0, 6)
+    n_tested, n_degree_two, tours = cycle_edge_sets(7)
+    forced, avoiding = split_sets(c, tours, mark)
+    require((len(tours), len(forced), len(avoiding)) == (360, 120, 240),
+            "K7 tour coverage")
+    require((min(forced.values()), min(avoiding.values())) == (73, 72),
+            "K7 exact optimum mismatch")
+    gains = []
+    n_neighbors = 0
+    for t, old in forced.items():
+        direct = direct_neighbors(7, t, avoiding, mark)
+        n_neighbors += len(direct)
+        gain = max(old - avoiding[other] for other in direct)
+        require(gain > 0, "K7 direct deletion failed")
+        gains.append(gain)
+    require(hist(gains) == {1: 8, 3: 20, 4: 44, 8: 48}, "Gain count disagrees")
+    # The hand proof uses non-improving directed adjacencies, not neighbor search.
+    bad = [(a, b) for a in range(1, 6) for b in range(1, 6) if a != b
+           if c[mark] + c[key(a, b)] <= c[0, a] + c[b, 6]]
+    require(bad == [(1,4), (2,5), (3,4), (3,5), (4,1), (4,5), (5,2), (5,4)],
+            "Auxiliary non-improvement graph disagrees")
+    p2 = dict.fromkeys(c, 0)
+    for t in ((0, 1, 2), (3, 4, 5)):
+        for e in combinations(t, 2):
+            p2[e] = 1
+    for e in ((0, 6), (1, 4), (2, 5), (3, 6)):
+        p2[e] = 2
+    beta = dict.fromkeys(c, 0)
+    beta.update({(1, 4): -4, (2, 5): -4, (3, 6): -3})
+    lp = check_lp(c, mark, p2, (6,) * 6 + (5,), 1, beta, 72)
+    c2 = {e: 2 * v - int(e == mark) for e, v in c.items()}
+    f2, a2 = split_sets(c2, tours, mark)
+    require((min(f2.values()), min(a2.values())) == (145, 144),
+            "Transformed exact optimum mismatch")
+    strict_gains = [max(old - a2[other] for other in
+                       direct_neighbors(7, t, a2, mark)) for t, old in f2.items()]
+    require(min(strict_gains) >= 1, "Transformed strict direct deletion failed")
+    lp2 = check_lp(c2, mark, p2, (12,) * 6 + (10,), 1,
+                   {e: 2 * v for e, v in beta.items()}, 143)
+    strict = dict(best_forced=min(f2.values()), best_avoiding=min(a2.values()),
+                  metric_inequalities=check_metric(c2, 7),
+                  best_gain_histogram=hist(strict_gains), lp=lp2)
+    return dict(subsets=n_tested, degree_two=n_degree_two, tours=len(tours),
+                marked=len(forced), avoiding=len(avoiding),
+                winning=73 > 72 and min(gains) > 0,
+                best_forced=min(forced.values()), best_avoiding=min(avoiding.values()),
+                metric_inequalities=check_metric(c, 7),
+                direct_neighbors=n_neighbors, best_gain_histogram=hist(gains),
+                directed_nonimproving=bad, lp=lp, strict_underbid=strict)
+
+
+def k6_control():
+    c = row(6, (10,10,9,14,14,10,14,4,12,14,12,4,10,10,10))
+    mark = (0, 3)
+    n_tested, n_degree_two, tours = cycle_edge_sets(6)
+    forced, avoiding = split_sets(c, tours, mark)
+    values = {**forced, **avoiding}
+    direct_ok = weaker_ok = 0
+    for t, old in forced.items():
+        direct = direct_neighbors(6, t, avoiding, mark)
+        direct_ok += any(avoiding[n] < old for n in direct)
+        weaker_ok += any(new < old and len(t - n) == 2 for n, new in values.items())
+    require((len(tours), len(forced), weaker_ok, direct_ok) == (60, 24, 24, 10),
+            "Weaker K6 comparison failed")
+    require((min(forced.values()), min(avoiding.values())) == (49, 48),
+            "K6 optimum comparison failed")
+    return dict(subsets=n_tested, degree_two=n_degree_two, tours=len(tours),
+                marked=len(forced), strict_x2=weaker_ok, strict_direct=direct_ok,
+                metric_inequalities=check_metric(c, 6),
+                best_forced=min(forced.values()), best_avoiding=min(avoiding.values()))
+
+
+if __name__ == "__main__":
+    print(json.dumps({"status": "PASS", "method": "edge-subset census and exact arithmetic",
+                      "K7": k7(), "K6_0038_control": k6_control()}, indent=2))

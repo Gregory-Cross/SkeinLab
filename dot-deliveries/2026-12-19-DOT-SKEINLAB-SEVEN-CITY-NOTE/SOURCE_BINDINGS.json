@@ -1,0 +1,23 @@
+{
+  "repository": "Gregory-Cross/SkeinLab",
+  "sources": [
+    {
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SIX-CITY-DELETION/REPORT.md",
+      "pin": "2f703ab4d59058e8d0e100491c858c95982671d4",
+      "blob": "430b1032426ed4e7bbb6931f7385b4572a5de33f",
+      "sha256": "f7b08a4100ad63f72bc64c72ddb5dfc77e9aaa41d6c60b7405043c7dfcee04cf"
+    },
+    {
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-TWO-OPT-LP/PROOF.md",
+      "pin": "4860e4d650c31fb4b6d933124545caed54433b4e",
+      "blob": "c56e1521a163216aef33cac768b33616362f9419",
+      "sha256": "a7354fdae2709f601a2626867fe5a6b178d728c8905ddac7ceef50646889c9e2"
+    },
+    {
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INTEGRAL-FACE/REPORT.md",
+      "pin": "0776ac029bb87e924bd15dd146a391de71ac4a70",
+      "blob": "083c3fe25338dea4ad318b3a913ba0f66f6f4b15",
+      "sha256": "348d04c1f10567dfe83947a654a7e321eb7e2f7bc64a87fc76ce39dbdd3a1c0e"
+    }
+  ]
+}
