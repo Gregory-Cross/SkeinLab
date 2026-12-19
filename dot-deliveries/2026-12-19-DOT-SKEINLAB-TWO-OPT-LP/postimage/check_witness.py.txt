@@ -1,0 +1,44 @@
+from itertools import combinations, permutations
+from fractions import Fraction as Q
+from datetime import datetime, UTC
+import json
+
+def edge(u,v):
+    return ''.join(sorted((u,v)))
+def cycle(t):
+    return {edge(u,v) for u,v in zip(t,t[1:]+t[:1])}
+start=datetime.now(UTC).isoformat()
+V='ABCabcpq'
+E={edge(u,v) for u,v in combinations(V,2)}
+cheap={'AB','AC','ab','ac','bc','Bb','Cc','Ap','aq'}
+target='pq'
+c={e:0 if e in cheap else 4 if e==target else 3 for e in E}
+x={e:Q(0) for e in E}
+for e in ('Ap','pq','aq','Bb','Cc'):
+    x[e]=Q(1)
+for e in ('AB','AC','BC','ab','ac','bc'):
+    x[e]=Q(1,2)
+assert all(0<=v<=1 for v in x.values())
+assert all(sum(x[e] for e in E if i in e)==2 for i in V)
+cuts=0
+for mask in range(1,1<<(len(V)-1)):
+    S={V[i] for i in range(len(V)-1) if mask>>i&1}
+    assert sum(x[e] for e in E if len(set(e)&S)==1)>=2
+    cuts+=1
+for a,b,d in permutations(V,3):
+    assert c[edge(a,b)]+4 <= c[edge(a,d)]+4+c[edge(d,b)]+4
+T=[]
+for rest in permutations(V.replace('p','')):
+    if rest[0]<rest[-1]:
+        T.append(cycle(('p',)+rest))
+cost=lambda t:sum(c[e] for e in t)+4*len(V)
+forced=[t for t in T if target in t]
+assert len(T)==2520 and len(forced)==720
+wins=0
+for t in forced:
+    assert any(target not in u and len(t-u)==2 and cost(u)<cost(t) for u in T)
+    wins+=1
+assert sum(all(edge(u,v) in cheap for u,v in zip(t,t[1:])) for s in permutations('BCbc') for t in [('A',)+s+('a',)])==0
+result={'utc_start':start,'utc_end':datetime.now(UTC).isoformat(),'opt':min(map(cost,T)),'forced_ip':min(map(cost,forced)),'primal_cost':str(sum((c[e]+4)*x[e] for e in E)),'cuts':cuts,'tours':len(T),'containing_target':len(forced),'strict_2opt_removals':wins,'metric_distinct_costs':sorted({v+4 for v in c.values()}),'vertices':V,'cheap_edges':sorted(cheap),'x':{e:str(v) for e,v in sorted(x.items()) if v}}
+assert (result['opt'],result['forced_ip'],result['primal_cost'])==(38,39,'75/2')
+print(json.dumps(result,sort_keys=True))

@@ -1,0 +1,22 @@
+{
+  "card": "0038",
+  "verified_on": "acer1",
+  "sha256": {
+    "0038-two-opt-lp.pointer.json": "bee214696afa658de188b1ce0678085a7761d5070d76ca1a6a36e00283eef251",
+    "DOT-CARD-0038-TWO-OPT-LP.md": "cc69c62b46d7598f9660ec6db0558372707203968f1d0848fb28897fc16e14cd",
+    "owner-record-2026-12-19-skeinlab-b2-direction.json": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+    "owner-record-2026-12-19-skeinlab-b2-direction.jsonl": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d",
+    "owner-record-2026-12-19-dot-queue-standing-authorization.json": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+    "owner-record-2026-12-19-dot-queue-standing-authorization.jsonl": "743293fd090cd275ad3a2e95980ddb3c1043071a2a6b7672c8037c339c1b93ec",
+    "DOT-QUEUE-RULES-R1.md": "d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73",
+    "DOT-RULES-R2.md": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+    "SkeinB2 OUTPUT_BINDINGS.json": "b531e8fdf9f584b26ba185cd78e44b8af61ca90ec276df5ae7e2a022438c4e0d",
+    "SkeinB2 LEMMAS.md": "ddf74bba2f6a487e6a983cc2fd5010239a3b54077ffa320edad89c1f3a97130a",
+    "Card 0035 IMPORT.json": "5bc3cfc8ed66faa2ce3c0b416527440afafe733edc31875f43bba8f5d6858052",
+    "DOT-QUEUE-RULES-R2.md": "d48cb9f7d2cf278f8537583a560c71134913c8e2eeb639483fa962bdc313f6c0",
+    "owner-record-2026-12-19-dot-queue-two-cards.json": "c98b017c4085c23ba453119e18e5ae0036523f1267c5d3183d5a4f0fae2d40cb",
+    "owner-record-2026-12-19-dot-queue-two-cards.jsonl": "277c57eaae6c0fac669d4d0070d2296ab9c1fe630c6fccde69aa3fa616e19bfd"
+  },
+  "base_commit": "c831e9cfad31bf0313c1021ad55085efbece349d",
+  "acceptance_commit": "c7d615cf4286c5eba5c0b43c86049d5cc9521b9f"
+}

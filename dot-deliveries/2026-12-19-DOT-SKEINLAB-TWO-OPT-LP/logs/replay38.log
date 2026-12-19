@@ -1,0 +1,10 @@
+{"freeze": "2f4dbb54a3c11e07ba3cf9b0a575f6b3e6b116b1", "original": "c831e9cfad31bf0313c1021ad55085efbece349d", "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]", "scipy": "1.17.0", "utc_start": "2026-12-19T13:20:39.011907+00:00"}
+{"X3": {"tie": 2}, "cohort": "n7"}
+{"X3": {"tie": 4}, "cohort": "n8a"}
+{"X3": {"strict": 3, "tie": 29}, "cohort": "n8b"}
+{"X3": {"strict": 1, "tie": 1}, "cohort": "hill"}
+{"X3": {"strict": 1}, "cohort": "prism"}
+{"X2": {"confirmed": 72, "min_margin": "1", "original_tape_replayed": false}, "cohort": "n7"}
+{"X2": {"confirmed": 119, "min_margin": "1", "original_tape_replayed": false}, "cohort": "n8a"}
+{"X2": {"confirmed": 132, "min_margin": "1", "original_tape_replayed": false}, "cohort": "n8b"}
+{"status": "completed", "summary": {"x2": {"n7": {"confirmed": 72, "min_margin": "1", "original_tape_replayed": false}, "n8a": {"confirmed": 119, "min_margin": "1", "original_tape_replayed": false}, "n8b": {"confirmed": 132, "min_margin": "1", "original_tape_replayed": false}}, "x3": {"hill": {"strict": 1, "tie": 1}, "n7": {"tie": 2}, "n8a": {"tie": 4}, "n8b": {"strict": 3, "tie": 29}, "prism": {"strict": 1}}}, "utc_end": "2026-12-19T13:20:46.495241+00:00"}

@@ -1,0 +1,37 @@
+from datetime import datetime, UTC
+from fractions import Fraction as Q
+from itertools import combinations, permutations
+import json
+start=datetime.now(UTC).isoformat()
+V='ABCabc'
+def edge(a,b):
+    return ''.join(sorted((a,b)))
+E=[edge(a,b) for a,b in combinations(V,2)]
+c=dict(zip(E,[10,10,9,14,14,10,14,4,12,14,12,4,10,10,10]))
+e='Aa'
+x={f:Q(1) if f in ('Aa','Bb','Cc') else Q(1,2) if (f.isupper() or f.islower()) else Q(0) for f in E}
+assert all(0<=w<=1 for w in x.values()) and x[e]==1
+assert all(sum(w for f,w in x.items() if v in f)==2 for v in V)
+for a,b,d in permutations(V,3):
+    assert c[edge(a,b)]<=c[edge(a,d)]+c[edge(d,b)]
+cuts=0
+for m in range(1,1<<(len(V)-1)):
+    S={V[i] for i in range(len(V)-1) if m>>i&1}
+    assert sum(x[f] for f in E if len(set(f)&S)==1)>=2
+    cuts+=1
+def tour(p):
+    return {edge(a,b) for a,b in zip(p,p[1:]+p[:1])}
+def val(T):
+    return sum(c[f] for f in T)
+T=[('A',)+p for p in permutations(V[1:]) if p[0]<p[-1]]
+forced=[p for p in T if e in tour(p)]
+targets=[]
+for p in forced:
+    v=tour(p)
+    choices=[q for q in T if len(v-tour(q))==2 and val(tour(q))<val(v)]
+    assert choices
+    q=min(choices,key=lambda q:(val(tour(q)),q))
+    targets.append({'tour':''.join(p),'neighbor':''.join(q),'gain':val(v)-val(tour(q)),'can_drop_target':any(e not in tour(q) for q in choices)})
+lower=60-(10-c[e])-(10-c['Bb'])-(10-c['Cc'])
+assert (sum(c[f]*x[f] for f in E),lower,min(map(lambda p:val(tour(p)),T)),min(map(lambda p:val(tour(p)),forced)))==(47,47,48,49)
+print(json.dumps(dict(utc_start=start,utc_end=datetime.now(UTC).isoformat(),costs=c,cuts=cuts,tours=len(T),forced=len(forced),two_opt=targets,can_drop_target=sum(i['can_drop_target'] for i in targets),lp=lower,opt=48,forced_ip=49),sort_keys=True))

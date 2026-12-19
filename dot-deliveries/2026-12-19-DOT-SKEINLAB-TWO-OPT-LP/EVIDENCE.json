@@ -1,0 +1,31 @@
+{
+  "runs": [
+    {
+      "path": "logs/checks38.jsonl.gz.b64.txt",
+      "bytes": 16000,
+      "sha256": "b82ff744463f604fd5bb204668e4947de6235e153f410545de44e2464b37a087"
+    },
+    {
+      "path": "logs/minimum.log",
+      "bytes": 2264,
+      "sha256": "80e52c6c727026faf7f715ac59784dd2465b33b821c0cbeabc3623243a753557"
+    },
+    {
+      "path": "logs/replay38.log",
+      "bytes": 1206,
+      "sha256": "458d6217e1c58db205c1448fe3460c223e693ac38a6cf2feb3ae49bbf247deaf"
+    },
+    {
+      "path": "logs/witness.log",
+      "bytes": 502,
+      "sha256": "09874080c67cb9ab0a599e024638c8007b6a01288a1114ae97aaffe282ffc020"
+    }
+  ],
+  "fixed_witnesses": [
+    6,
+    8
+  ],
+  "frozen_x2_count": 6,
+  "supplementary_x2_count": 317,
+  "original_random_x3_verified": 38
+}

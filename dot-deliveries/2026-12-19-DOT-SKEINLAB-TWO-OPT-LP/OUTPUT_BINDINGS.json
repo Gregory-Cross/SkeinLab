@@ -1,0 +1,86 @@
+{
+  "card": "0038",
+  "status": "SEALED",
+  "files": [
+    {
+      "path": "EVIDENCE.json",
+      "bytes": 773,
+      "sha256": "878e5e4704468836aa32d0e131e4d565d4b447784f3f4f4074efd8813d5771ca"
+    },
+    {
+      "path": "FREEZE-ANALYTIC-ADDENDUM.md",
+      "bytes": 777,
+      "sha256": "da80b462b29e06ea68546e5040f4bab610f33f36cf284a8a932e12a1cf6edaf9"
+    },
+    {
+      "path": "FREEZE-MINIMUM-ADDENDUM.md",
+      "bytes": 826,
+      "sha256": "c03cb1dd0e3a18772e43ae3a1989d59208d443e8c2f65149155fa4ccc2c52be1"
+    },
+    {
+      "path": "FREEZE.md",
+      "bytes": 1320,
+      "sha256": "80dc6c4f7a5bf8d4ae17b2b0318a0109031971d4b5ba8b1dfd2395333f1c9d4a"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 1464,
+      "sha256": "a4374ef55a6f5a157ff3d03a17f0dde14e2f9f13470aaacd604d5de96a2d8b96"
+    },
+    {
+      "path": "INPUT_BINDINGS.json",
+      "bytes": 1756,
+      "sha256": "8d415fa2ee93389e0c51c3b9692390713c626448126379c8902b6a90b8fd4af6"
+    },
+    {
+      "path": "PROOF.md",
+      "bytes": 11018,
+      "sha256": "a7354fdae2709f601a2626867fe5a6b178d728c8905ddac7ceef50646889c9e2"
+    },
+    {
+      "path": "REPLAY-0035.md",
+      "bytes": 3325,
+      "sha256": "d01fc3ce908d565a60946f224859abed8789207477780d9e75745b1677500d9f"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 1093,
+      "sha256": "5a79d6831225411d13e7bfbf5ef96618c1bbaeb4a2c6f59d869e68f6125add3d"
+    },
+    {
+      "path": "logs/checks38.jsonl.gz.b64.txt",
+      "bytes": 16000,
+      "sha256": "b82ff744463f604fd5bb204668e4947de6235e153f410545de44e2464b37a087"
+    },
+    {
+      "path": "logs/minimum.log",
+      "bytes": 2264,
+      "sha256": "80e52c6c727026faf7f715ac59784dd2465b33b821c0cbeabc3623243a753557"
+    },
+    {
+      "path": "logs/replay38.log",
+      "bytes": 1206,
+      "sha256": "458d6217e1c58db205c1448fe3460c223e693ac38a6cf2feb3ae49bbf247deaf"
+    },
+    {
+      "path": "logs/witness.log",
+      "bytes": 502,
+      "sha256": "09874080c67cb9ab0a599e024638c8007b6a01288a1114ae97aaffe282ffc020"
+    },
+    {
+      "path": "postimage/check_minimum.py.txt",
+      "bytes": 1746,
+      "sha256": "c1e62c6dfa5b0cbcb2ef63b9c09c1ce78fd04d1b7c2cdab137ff151dc0395c84"
+    },
+    {
+      "path": "postimage/check_witness.py.txt",
+      "bytes": 1945,
+      "sha256": "2fd82e38caaa07aa3656571efd33cba4e2b51701d11fbe570c9942f3321a41f8"
+    },
+    {
+      "path": "postimage/independent38.py.txt",
+      "bytes": 13005,
+      "sha256": "32827e992ee1dc4439a6ffacdfd622fc4bcf156b1f1ee148928fcde0118087d0"
+    }
+  ]
+}

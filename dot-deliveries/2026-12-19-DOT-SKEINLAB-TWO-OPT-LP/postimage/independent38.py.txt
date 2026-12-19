@@ -1,0 +1,326 @@
+"""Independent replay of the fixed 0035 artifact set. No instance search.
+
+Independent from the 0035 dual-simplex route:
+* Enumerate tours in Python and compare distinct edge masks at strict costs.
+* Form the forced LP on the remaining edges, using internal-edge rows.
+* Use an interior-point proposer. Both sides checked using Fractions.
+* Verify original stored primal/dual hit certificates, without importing 0035.
+"""
+from collections import Counter
+from datetime import datetime, timezone
+from fractions import Fraction as F
+from functools import lru_cache
+from itertools import combinations, permutations
+from pathlib import Path
+from random import Random
+import argparse
+import gzip
+import hashlib
+import json
+import signal
+import sys
+import warnings
+from zipfile import ZipFile
+
+import scipy
+from scipy.optimize import OptimizeWarning, linprog
+
+FROZEN = "2f4dbb54a3c11e07ba3cf9b0a575f6b3e6b116b1"
+ORIGINAL = "c831e9cfad31bf0313c1021ad55085efbece349d"
+COUNTS = {"n7": 2, "n8a": 4, "n8b": 32, "hill": 2, "prism": 1}
+MODEL = {"n7": (7, 2, 35072), "n8a": (8, 4, 35084), "n8b": (8, 9, 35089)}
+PRIVATE_ZIP_SHA = "ec0cc8b6899cea5111255e96535d52e3ff8cd4c2cc52462ac1d23acc2c5f99fc"
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+@lru_cache(maxsize=None)
+def geometry(n):
+    E = tuple(combinations(range(n), 2))
+    edge_ix = {uv: i for i, uv in enumerate(E)}
+    tours = []
+    for rest in permutations(range(1, n)):
+        if rest[0] > rest[-1]:
+            continue
+        v = (0, *rest, 0)
+        ix = tuple(edge_ix[tuple(sorted((a, b)))] for a, b in zip(v, v[1:]))
+        tours.append((sum(1 << j for j in ix), ix, v))
+    cuts = tuple(tuple(j for j, (a, b) in enumerate(E) if ((s >> a) ^ (s >> b)) & 1)
+                 for s in range(1 << n))
+    return E, tours, cuts
+
+
+@lru_cache(maxsize=80)
+def scored(n, c):
+    _, tours, _ = geometry(n)
+    return sorted((sum(c[j] for j in ix), mask, seq) for mask, ix, seq in tours)
+
+
+def robust_local(n, c, k):
+    """All edges excluded by the strict k-local test; plus witnesses on survivors."""
+    E, _, _ = geometry(n)
+    union = 0
+    witnesses = {}
+    previous = []
+    tie_group = []
+    prior_cost = None
+    for w, mask, seq in scored(n, c):
+        if w != prior_cost:
+            previous.extend(tie_group)
+            tie_group = []
+            prior_cost = w
+        if (mask & ~union) and not any((mask & ~earlier).bit_count() <= k for earlier in previous):
+            for j in range(len(E)):
+                if ((mask & ~union) >> j) & 1:
+                    witnesses[j] = (w, seq)
+            union |= mask
+        tie_group.append(mask)
+    return ((1 << len(E)) - 1) ^ union, witnesses
+
+
+def validate_in(n, c, e):
+    require(type(n) is int and 4 <= n <= 8, "n outside replay")
+    E, _, _ = geometry(n)
+    require(type(c) is tuple and len(c) == len(E) and all(type(w) is int for w in c), "cost encoding")
+    require(type(e) is int and 0 <= e < len(E), "target index")
+
+
+def check_original_primal(n, c, e, x):
+    E, _, cuts = geometry(n)
+    require(len(x) == len(E) and x[e] == 1 and all(0 <= v <= 1 for v in x), "forced box")
+    require(all(sum(x[j] for j in cuts[1 << a]) == 2 for a in range(n)), "degrees")
+    require(all(sum(x[j] for j in cuts[s]) >= 2 for s in range(1, (1 << n) - 1)),
+            "original all-shore cuts")
+    return sum(w * z for w, z in zip(c, x))
+
+
+def recover(num):
+    return F(float(num)).limit_denominator(16384)
+
+
+def parse_q(value):
+    require(type(value) is str and len(value) <= 200, "rational encoding")
+    return F(value)
+
+
+def sparse_map(items, allowed):
+    result = {}
+    for j, x in items:
+        require(type(j) is int and j in allowed and j not in result, "sparse index")
+        result[j] = parse_q(x)
+    return result
+
+
+def replay_old(n, c, e, proof):
+    """0035 paper convention: lower cuts, residual forced box."""
+    E, _, cuts = geometry(n)
+    x = sparse_map(proof["primal"], range(len(E)))
+    vec = tuple(x.get(j, F(0)) for j in range(len(E)))
+    obj = check_original_primal(n, c, e, vec)
+    pi = list(map(parse_q, proof["pi"]))
+    require(len(pi) == n, "original degree dual length")
+    y = sparse_map(proof["cuts"], range(1, (1 << n) - 1))
+    require(all(v >= 0 for v in y.values()), "original cut nonnegative")
+    r = [w - pi[a] - pi[b] - sum(v for s, v in y.items() if j in cuts[s])
+         for j, ((a, b), w) in enumerate(zip(E, c))]
+    lower = 2 * sum(pi) + 2 * sum(y.values()) + r[e] + sum(min(0, w) for j, w in enumerate(r) if j != e)
+    require(lower == obj == parse_q(proof["lp"]), "original primal-dual equality")
+    return obj
+
+
+@lru_cache(maxsize=None)
+def model(n, e):
+    E, _, _ = geometry(n)
+    a, b = E[e]
+    ix = tuple(j for j in range(len(E)) if j != e)
+    q = tuple(E[j] for j in ix)
+    A = tuple(tuple(int(v in uv) for uv in q) for v in range(n))
+    B = tuple(2 - int(v in (a, b)) for v in range(n))
+    C, H, masks = [], [], []
+    # Every complementary cut has a shore avoiding the last city. Each
+    # nontrivial shore S imposes x(E(S)) <= |S|-1 using the degree equations.
+    for s in range(1, 1 << (n - 1)):
+        if not 2 <= s.bit_count() <= n - 2:
+            continue
+        C.append(tuple(int(bool(s & (1 << i)) and bool(s & (1 << j))) for i, j in q))
+        H.append(s.bit_count() - 1 - int(bool(s & (1 << a)) and bool(s & (1 << b))))
+        masks.append(s)
+    return ix, A, B, tuple(C), tuple(H), tuple(masks)
+
+
+def check_new(n, c, e, proof):
+    ix, A, B, C, H, masks = model(n, e)
+    x = list(map(parse_q, proof["x"]))
+    p = list(map(parse_q, proof["degree"]))
+    q = list(map(parse_q, proof["internal_cuts_ub"]))
+    require(len(x) == len(ix) and len(p) == n and len(q) == len(masks), "new dual lengths")
+    require(all(w <= 0 for w in q), "new upper-cut multipliers")
+    obj = check_original_primal(n, c, e, tuple(x[:e]) + (F(1),) + tuple(x[e:]))
+    base = c[e] + sum(u * v for u, v in zip(B, p)) + sum(u * v for u, v in zip(H, q))
+    r = [c[j] - sum(row[t] * z for row, z in zip(A, p)) - sum(row[t] * z for row, z in zip(C, q))
+         for t, j in enumerate(ix)]
+    lower = base + sum(min(0, z) for z in r)
+    require(lower == obj, "new primal-dual equality")
+    return obj
+
+
+def solve_new(n, c, e):
+    ix, A, B, C, H, _ = model(n, e)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", OptimizeWarning)
+        sol = linprog(tuple(c[j] for j in ix), A_ub=C, b_ub=H, A_eq=A, b_eq=B,
+                      bounds=(0, 1), method="highs-ipm",
+                      options={"threads": 1, "presolve": True, "time_limit": 2})
+    require(sol.success, "IPM status " + str(sol.status))
+    proof = dict(x=[str(recover(z)) for z in sol.x],
+                 degree=[str(recover(z)) for z in sol.eqlin.marginals],
+                 internal_cuts_ub=[str(recover(z)) for z in sol.ineqlin.marginals])
+    return check_new(n, c, e, proof), proof
+
+
+def frozen_draws(arm, size):
+    n, w, seed = MODEL[arm]
+    r = Random(seed)
+    return [tuple(r.randrange(w + 1) for _ in range(n * (n - 1) // 2))
+            for _ in range(size)]
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def inspect_original(arm, data, emit):
+    counts = Counter()
+    rows = data.decode().splitlines()
+    require(len(rows) == COUNTS[arm], "hit count " + arm)
+    draw = frozen_draws(arm, 2500) if arm in MODEL else None
+    ids = set()
+    for line in rows:
+        d = json.loads(line)
+        n, c, e = d["n"], tuple(d["c"]), d["e"]
+        validate_in(n, c, e)
+        identity = json.dumps([d["instance"], e])
+        require(identity not in ids, "duplicated hit")
+        ids.add(identity)
+        if draw is not None:
+            require(c == draw[d["instance"]], "original seed binding")
+        labels2, w2 = robust_local(n, c, 2)
+        labels3, _ = robust_local(n, c, 3)
+        require(labels3 >> e & 1 and not (labels2 >> e & 1), "not X3 only")
+        ordered = scored(n, c)
+        opt = ordered[0][0]
+        through = next(w for w, mask, _ in ordered if mask >> e & 1)
+        absent = next(w for w, mask, _ in ordered if not (mask >> e & 1))
+        require(opt == d["opt"] == absent < through, "old exact tour/edge decision")
+        old = replay_old(n, c, e, d["cert"])
+        new, proof = solve_new(n, c, e)
+        require(new == old == parse_q(d["lp"]) <= opt, "LP disagreement or no separation")
+        kind = "strict" if new < opt else "tie"
+        counts[kind] += 1
+        emit(dict(test="X3-only", cohort=arm, instance=d["instance"], n=n, c=list(c), e=e,
+                  opt=opt, opt_with=through, opt_without=absent, two_local_through=w2[e],
+                  old=str(old), new=str(new), kind=kind, proof=proof))
+    return dict(counts)
+
+
+def exact_tape_prefix(archive, evidence, arm):
+    names = {x["path"]: x["sha256"] for x in evidence["private_archive"]["members"]}
+    name = f"runs/{arm}.jsonl.gz"
+    src = archive.read(name)
+    require(digest(src) == names[name], "private exact tape member hash mismatch")
+    return [json.loads(line) for line in gzip.decompress(src).decode().splitlines()[:10]]
+
+
+def inspect_sample(arm, emit, tape=None):
+    n = MODEL[arm][0]
+    ntest = 0
+    minimum = None
+    for i, c in enumerate(frozen_draws(arm, 10)):
+        mask, _ = robust_local(n, c, 2)
+        opt = scored(n, c)[0][0]
+        if tape is not None:
+            row = tape[i]
+            require((row["instance"], tuple(row["c"]), row["opt"], row["mask2"]) ==
+                    (i, c, opt, mask), "reconstructed X2 label/tape mismatch")
+            old = {e: (status, proof) for e, tags, status, proof in row["rows"] if "X2" in tags}
+            require(set(old) == {e for e in range(len(c)) if mask >> e & 1}, "X2 tape edge set")
+        for e in range(len(c)):
+            if not (mask >> e & 1):
+                continue
+            new, proof = solve_new(n, c, e)
+            require(new > opt, "X2 sample did not close")
+            margin = new - opt
+            if tape is not None:
+                status, old_proof = old[e]
+                require(status == "dual_closes" and replay_old(n, c, e, old_proof) == new,
+                        "original X2 tape and new replay disagree")
+            minimum = margin if minimum is None else min(minimum, margin)
+            ntest += 1
+            emit(dict(test="X2", cohort=arm, instance=i, n=n, c=list(c), e=e, opt=opt,
+                      ipm_lp=str(new), private_old_replayed=tape is not None, proof=proof))
+    return dict(confirmed=ntest, min_margin=str(minimum), original_tape_replayed=tape is not None)
+
+
+def out_json(x):
+    print(json.dumps(x, sort_keys=True), flush=True)
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--freeze", required=True)
+    a.add_argument("--public-files", required=True, type=Path)
+    a.add_argument("--evidence", required=True, type=Path)
+    a.add_argument("--original-tape", type=Path)
+    a.add_argument("--output", required=True, type=Path)
+    args = a.parse_args()
+    require(args.freeze == FROZEN, "wrong observed freeze commit")
+    def timeout(*_):
+        raise TimeoutError("0035 replay wall deadline")
+    signal.signal(signal.SIGALRM, timeout)
+    signal.alarm(300)
+    out_json(dict(utc_start=utc(), freeze=FROZEN, original=ORIGINAL, python=sys.version, scipy=scipy.__version__))
+    status = "fatal"
+    summary = {"x2": {}, "x3": {}}
+    try:
+        evidence = json.loads(args.evidence.read_bytes())
+        bound = {x["path"]: x["sha256"] for x in evidence["private_archive"]["members"]}
+        blobs = {}
+        for arm in COUNTS:
+            key = f"runs/{arm}-hits.jsonl"
+            data = (args.public_files / f"{arm}-hits.jsonl").read_bytes()
+            require(digest(data) == bound[key], "0035 hit blob digest mismatch " + arm)
+            blobs[arm] = data
+        archive = None
+        if args.original_tape is not None:
+            require(digest(args.original_tape.read_bytes()) == PRIVATE_ZIP_SHA, "original tape zip digest")
+            archive = ZipFile(args.original_tape)
+        with args.output.open("x", encoding="utf-8") as fp:
+            def emit(row):
+                fp.write(json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n")
+                fp.flush()
+            for arm in COUNTS:
+                summary["x3"][arm] = inspect_original(arm, blobs[arm], emit)
+                out_json(dict(cohort=arm, X3=summary["x3"][arm]))
+            for arm in MODEL:
+                prefix = exact_tape_prefix(archive, evidence, arm) if archive else None
+                summary["x2"][arm] = inspect_sample(arm, emit, tape=prefix)
+                out_json(dict(cohort=arm, X2=summary["x2"][arm]))
+        if archive is not None:
+            archive.close()
+        status = "completed"
+    except TimeoutError:
+        status = "timeout"
+        raise
+    finally:
+        out_json(dict(utc_end=utc(), status=status, summary=summary))
+
+
+if __name__ == "__main__":
+    main()
