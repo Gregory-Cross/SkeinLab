@@ -1,0 +1,25 @@
+{
+  "counters": {
+    "accepted": 607,
+    "m=2": 288,
+    "all-O-edges": 3731,
+    "all-R-edges": 4448,
+    "all-E-edges": 19136,
+    "multi-01:eligible": 27315,
+    "multi-02:eligible": 27315,
+    "multi-04:eligible": 27135,
+    "multi-05:eligible": 27315,
+    "multi-06:eligible": 27315,
+    "multi-08:eligible": 27315,
+    "any-03:eligible": 27315,
+    "refused": 1553,
+    "m=3": 108,
+    "m=4": 24,
+    "multi-04:unresolved": 180,
+    "multi-01:E": 76,
+    "any-03:E": 23,
+    "m=1": 187
+  },
+  "protected": [],
+  "end": "2026-12-19T19:41:28.057495+00:00"
+}

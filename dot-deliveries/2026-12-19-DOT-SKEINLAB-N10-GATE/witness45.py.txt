@@ -1,0 +1,46 @@
+import json,numpy as np
+from replay45 import *
+from emitter import _weighted_groups,_tropical
+
+def native(w):
+ a=np.asarray(dense(w),dtype=np.int64)
+ u,v=np.asarray(E).T
+ raw=_tropical(a,_weighted_groups(a),u,v,max(1,int(a.max())))['trop_path_r2_signed']
+ ord0=ords(raw)
+ return [min(ord0[j] for j in js) for js in A]
+
+def cert(w,j):
+ score=tropical(w)[j]
+ nscore=native(w)[j]
+ assert score==nscore
+ vals=np.asarray(w,dtype=np.int64)[T].sum(axis=1,dtype=np.int64)
+ mask=(T==j).any(axis=1)
+ xp=vals[mask].min();xm=vals[~mask].min();x=min(xp,xm)
+ def example(mask,m):return T[np.flatnonzero(mask&(vals==m))[0]].tolist()
+ return dict(inside=int(xp),outside=int(xm),optimum=int(x),score=score,inside_tour=example(mask,xp),outside_tour=example(~mask,xm),label='E' if xp>x else 'R' if xm>x else 'O')
+
+if __name__=='__main__':
+ rows=[json.loads(x) for x in open('panel.jsonl')]
+ all_hits=[]
+ for row in rows:
+  if row['status']!='legal':continue
+  w=[2*c+row['potential_twice'][a]+row['potential_twice'][b] for (a,b),c in zip(E,row['base'])]
+  assert native(w)==tropical(w),(row['k'],row['z'])
+  for j,t,s in row['firings'].get('any-03',[]):
+   if t not in 'RO':continue
+   all_hits.append((row,w,j,t,s))
+ print('native ordinal scorer concordance every legal row',len(rows), 'protected',len(all_hits))
+ if all_hits:
+  row,w,j,t,s=all_hits[0]; original=cert(w,j); assert original['label']==t
+  mini=w[:]; attempts=[]
+  for tries in range(200):
+   i=tries%45; before=mini[i]
+   if before:
+    k=mini[:]; k[i]=max(0,before-1)
+    q=tropical(k)[j]
+    if q>=1386 and labels(k)[1][j]==t:mini=k
+   attempts.append([i,before,mini[i]])
+  assert sum(mini)<=sum(w)
+  print(json.dumps(dict(row=row,w_twice=w,edge=E[j],edge_index=j,certificate=original,
+    minimized_w_twice=mini,minimized_certificate=cert(mini,j), attempts=attempts)))
+

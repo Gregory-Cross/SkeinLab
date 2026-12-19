@@ -1,0 +1,138 @@
+from fractions import Fraction as Q
+from itertools import combinations,permutations
+from random import Random
+from collections import Counter
+from hashlib import sha256
+from datetime import datetime,timezone
+import json, numpy as np
+from exact_columns36 import raw_exact
+from audit_base07_36 import eigenvectors, I
+from functools import cmp_to_key
+import audit_base07_36
+import audit_mds01_36
+_old=I
+class RoundedI(_old):
+ def __init__(self,lo,hi=None):
+  d=10**24
+  hi=Q(lo if hi is None else hi)
+  lo=Q(lo)
+  super().__init__(Q((lo*d).__floor__(),d),Q((hi*d).__ceil__(),d))
+audit_mds01_36.I=RoundedI
+audit_base07_36.I=RoundedI
+I=RoundedI
+
+N=10; E=tuple(combinations(range(N),2)); J={e:i for i,e in enumerate(E)}
+def edge(a,b): return J[min(a,b),max(a,b)]
+K='b2a_trop_path_r2_signed'
+RULES=('multi-01','multi-02','multi-04','multi-05','multi-06','multi-08','any-03')
+def clock(): return datetime.now(timezone.utc).isoformat()
+def dense(w):
+ C=[[0]*N for _ in range(N)]
+ for (u,v),d in zip(E,w): C[u][v]=C[v][u]=int(d)
+ return C
+def ords(v): return tuple(4096*sum(x<y for x in v)//44 for y in v)
+A=[tuple(j for j,(x,y) in enumerate(E) if j!=i and (a in (x,y) or b in (x,y))) for i,(a,b) in enumerate(E)]
+def labels(w):
+ s=np.asarray(w,dtype=np.int64)[T].sum(axis=1,dtype=np.int64)
+ opt=int(s.min()); ii=np.flatnonzero(s==opt); b=np.bincount(T[ii].ravel(),minlength=45)
+ return opt,''.join('R' if v==len(ii) else 'O' if v else 'E' for v in b),len(ii),[int(x) for x in b],int(ii[0])
+def tropical(w):
+ v=ords(raw_exact(dense(w),[K])[K])
+ return [min(v[j] for j in js) for js in A]
+def geometry(C):
+ absent={i:max((j for j in range(N) if j!=i),key=lambda j:(C[i][j],j)) for i in range(N)}
+ bad={edge(i,j) for i,j in absent.items() if absent[j]==i}
+ d=[9]*N
+ for k in bad:
+  u,v=E[k];d[u]-=1;d[v]-=1
+ return bad,ords(tuple(max(d[u],d[v]) for u,v in E))
+def graphwt(C,bad):
+ p=list(range(N))
+ def find(i):
+  while i!=p[i]:i=p[i]
+  return i
+ support=set(range(45))-bad
+ for j in sorted(range(45),key=lambda j:(C[E[j][0]][E[j][1]],j)):
+  a,b=(find(i) for i in E[j])
+  if a!=b:p[a]=b;support.add(j)
+ pos=sorted(C[u][v] for j,(u,v) in enumerate(E) if j in support and C[u][v]>0)
+ med=Q(pos[(len(pos)-1)//2]+pos[len(pos)//2],2) if pos else Q(1)
+ return ords(tuple(-min(12,(Q(C[u][v])/med)**2) if j in support else -13 for j,(u,v) in enumerate(E)))
+def wheel(C,candidates):
+ (X,Y),cert=eigenvectors(C,2)
+ h=min(range(N),key=lambda i:(sum(C[i]),i))
+ nodes=[i for i in range(N) if i!=h]
+ for a in (0,1,-1,2,-2,3,-3):
+  vec={i:(X[i]-X[h],Y[i]-Y[h]+I(a)*(X[i]-X[h])) for i in nodes}
+  if all(y.lo>0 or y.hi<0 for x,y in vec.values()):break
+ else:raise ValueError('wheel no separating half-plane')
+ def cmp(i,j):
+  x,y=vec[i];u,v=vec[j]
+  aa,bb=y.lo>0,v.lo>0
+  if aa!=bb:return -1 if aa else 1
+  cross=x*v-y*u
+  if not (cross.lo>0 or cross.hi<0):raise ValueError('wheel uncertified angular order')
+  return -1 if cross.lo>0 else 1
+ r=sorted(nodes,key=cmp_to_key(cmp))
+ if not all(cmp(i,j)<0 for i,j in combinations(r,2)):raise ValueError('wheel non-concordant angle')
+ cycles=[]
+ for i,j in zip(r,r[1:]+r[:1]):
+  t={edge(a,b) for a,b in zip(r,r[1:]+r[:1])}-{edge(i,j)}|{edge(h,i),edge(h,j)}
+  cycles.append((sum(C[a][b] for a,b in (E[k] for k in t)),t))
+ best=min(s for s,t in cycles); ts=[t for s,t in cycles if s==best]
+ return {j:(0 if not any(j in t for t in ts) else 3258 if all(j in t for t in ts) else None) for j in candidates},dict(hub=h,rim=r,eigen=cert,wheel_min=best,minimizer_count=len(ts))
+def summarize():
+ from pathlib import Path
+ print(clock(),flush=True)
+ rng=Random(4501); sh=Random(4501^0x45)
+ C=Counter(); fires=[]; protected=[]
+ with open('panel.jsonl','x') as f:
+  for k in range(240):
+   cohort=k//80
+   if cohort<2:b=[rng.randint(0,20 if cohort==0 else 3) for _ in E]; way=None
+   else:
+    way=rng.sample(range(49),10)
+    b=[abs(way[u]//7-way[v]//7)+abs(way[u]%7-way[v]%7) for u,v in E]
+   opt,lab,num,cnts,idx=labels(b)
+   for z in range(9):
+    if z==0:p=[0]*N
+    else:p=[sh.randint(-3,3)*(2 if z<=4 else 1) for _ in range(N)]
+    w=[2*c+p[a]+p[b] for (a,b),c in zip(E,b)]
+    out=dict(k=k,z=z,base=b,potential_twice=p,points=way)
+    if min(w)<0:
+     C['refused']+=1;out['status']='refused-negative'
+    else:
+     C['accepted']+=1; assert all(q-2*c==p[a]+p[b] for q,c,(a,b) in zip(w,b,E))
+     out.update(status='legal',optimum_twice=2*opt+2*sum(p),labels=lab,optimal_count=num,
+                incidence=cnts,first_tour_index=idx, firings={},unresolved={})
+     mat=dense(w);bad,deg=geometry(mat); C[f'm={len(bad)}']+=1
+     C['all-O-edges']+=lab.count('O');C['all-R-edges']+=lab.count('R');C['all-E-edges']+=lab.count('E')
+     for r in RULES: C[r+':eligible']+=45
+     sc=tropical(w); out['firings']['any-03']=[(i,lab[i],x) for i,x in enumerate(sc) if x>=1386]
+     if len(bad)==4:
+      js=[i for i,v in enumerate(deg) if v>=2503]
+      sw=graphwt(mat,bad); kn=ords(tuple(min(sum(mat[a][j]<mat[u][v] for j in range(N) if j!=a) for a in (u,v)) for u,v in E))
+      interest=[j for j in js if sw[j]<=930 or kn[j]>=1954]
+      if interest:
+       try: wheelz,ev=wheel(mat,interest); out['wheel']=ev
+       except (ValueError,ZeroDivisionError,ArithmeticError,TypeError) as err:
+        wheelz={j:None for j in interest};out['wheel_refusal']=repr(err)
+       for j in interest:
+        wh=wheelz[j]
+        if sw[j]<=930:
+         if wh is None:out['unresolved'].setdefault('multi-01',[]).append(j)
+         elif deg[j]-wh>=2503:out['firings'].setdefault('multi-01',[]).append((j,lab[j],[deg[j]-wh,sw[j]]))
+        if kn[j]>=1954 and (wh is None or (deg[j]-wh>=2503 and kn[j]-wh>=1954)):
+         out['unresolved'].setdefault('multi-04',[]).append(j)
+     for r,js in out['unresolved'].items():C[r+':eligible']-=len(js);C[r+':unresolved']+=len(js)
+     for r,fs in out['firings'].items():
+      for i,y,s in fs:
+       C[r+':'+y]+=1
+       if y in 'OR':protected.append((r,k,z,i,y,s))
+    f.write(json.dumps(out,separators=(',',':'))+'\n')
+ with open('summary.json','x') as f:json.dump(dict(counters=C, protected=protected, end=clock()),f,indent=2)
+ print(clock(), C, len(protected),flush=True)
+T=np.asarray([[edge(a,b) for a,b in zip((0,)+q,q+(0,))] for q in permutations(range(1,N)) if q[0]<q[-1]],dtype=np.uint8)
+assert T.shape==(181440,10)
+if __name__=='__main__': summarize()
+
