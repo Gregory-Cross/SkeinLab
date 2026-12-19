@@ -1,0 +1,251 @@
+"""Card 0012. Only read four pinned public Git blobs. Run after FREEZE commit."""
+from collections import defaultdict
+from fractions import Fraction as Q
+from itertools import combinations
+from pathlib import Path
+from time import perf_counter_ns
+import gzip
+import hashlib
+import json
+import subprocess
+import sys
+
+from skeinlab.exchange import propose_partners, propose_exclusion
+from skeinlab.exchange_check import ExchangeRefused, check_exclusion
+
+PIN="986fabba382541a142f3b2c0cd36958b99de8cd7"
+FILES={
+"results/b1/census.json.gz":"f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f",
+"results/b1/certificates.json.gz":"09e9caeb5b31d924cb02fa1764ed2ad3a9fc95a4de1ea3976f2ae6b69e066d00",
+"results/b1/gaps.json.gz":"cfd9defbf8347bc25c7e52076eb0f879b75bfe5fae017013f31693a26660190c",
+"results/claims/B1.jsonl":"bad761d3180eabc4175492921f4235587721a1f8e0eea1f49153e251f9b5d507"}
+ARMS=("raw","fit","random")
+SEED="0012-public-discovery-2026-12-19:witness-city:1"
+
+
+def corpus(repo):
+    bb=[]
+    for name,h in FILES.items():
+        b=subprocess.check_output(["git","-C",repo,"show",PIN+":"+name])
+        if hashlib.sha256(b).hexdigest()!=h:
+            raise ValueError("HASH MISMATCH "+name)
+        bb.append(b)
+    g,cc,rows=map(lambda x: json.loads(gzip.decompress(x)),bb[:3])
+    lab={}; lp=set()
+    for line in bb[3].splitlines():
+        r=json.loads(line)
+        if r["gives"]!="yes": continue
+        f=r["statement"]["formal"]
+        p=f.get("applies_to")
+        if f["type"]=="b1-labels":
+            if p in lab and lab[p]!=f["labels"]: raise ValueError("inconsistent labels")
+            lab[p]=f["labels"]
+        if f["type"]=="b1-fixings" and f["bound_method"]=="subtour-lp": lp.add(p)
+    tours=defaultdict(set)
+    for r in rows:
+        if r.get("tour_method") in ("nn","ls") and r.get("tour") is not None:
+            tours[r["instance"]].add(tuple(r["tour"]))
+    return g["instances"],cc,lab,lp,tours
+
+
+def dual(c,t):
+    pi=list(map(Q,t["pi"])); mu=list(map(Q,t["mu"]))
+    cuts=list(map(set,t["cuts"])); n=len(c)
+    assert len(pi)==n and len(mu)==len(cuts)
+    assert all(m>=0 and s and s<set(range(n)) for m,s in zip(mu,cuts))
+    r={(i,j):Q(c[i][j])-pi[i]-pi[j]-sum(m for m,s in zip(mu,cuts) if (i in s)!=(j in s))
+       for i,j in combinations(range(n),2)}
+    return 2*(sum(pi)+sum(mu))+sum(min(0,z) for z in r.values()),r
+
+
+def forced_one_tree(c,e,t):
+    n=len(c); p=t["p"]; d=t["D"]
+    assert len(p)==n and type(d) is int and d>0
+    def C(i,j): return d*c[i][j]+p[i]+p[j]
+    if e[0]==0:
+        enter=C(*e)+min(C(0,j) for j in range(1,n) if j!=e[1])
+        used={1}; weight=0
+    else:
+        enter=sum(sorted(C(0,j) for j in range(1,n))[:2])
+        used=set(e); weight=C(*e)
+    while len(used)<n-1:
+        v,j=min((C(i,k),k) for i in used for k in range(1,n) if k not in used)
+        used.add(j); weight+=v
+    return Q(enter+weight-2*sum(p),d)
+
+
+def verify_attempt(c,e,w):
+    partners=propose_partners(len(c),e,w)
+    try:
+        assert check_exclusion(c,e,w,partners)==e
+        return True
+    except ExchangeRefused as ex:
+        if str(ex) not in ("FIRST","SECOND"): raise
+        return False
+
+
+def two_minima(c,e):
+    n=len(c); full=(1<<(n-1))-1
+    dp=[{} for _ in range(full+1)]
+    dp[0][(0,False)]=0
+    for mask in range(full):
+        for (u,used),val in dp[mask].items():
+            for v in range(1,n):
+                bit=1<<(v-1)
+                if mask&bit: continue
+                k=(v,used or tuple(sorted((u,v)))==e); acc=dp[mask|bit]; alt=val+c[u][v]
+                if k not in acc or alt<acc[k]: acc[k]=alt
+    ans={}
+    for (u,used),val in dp[full].items():
+        k=used or (0,u)==e; cand=val+c[u][0]
+        if k not in ans or cand<ans[k]: ans[k]=cand
+    return ans[True],ans[False]
+
+
+def tree_and_landmarks(c, neighbors):
+    # Separate fits, no partner-by-partner exchange values consumed.
+    n=len(c); parent=list(range(n)); adj=[[] for _ in range(n)]
+    def find(i):
+        while i!=parent[i]: i=parent[i]
+        return i
+    for a,b in sorted(combinations(range(n),2),key=lambda e:(c[e[0]][e[1]],e)):
+        x,y=find(a),find(b)
+        if x!=y:
+            parent[x]=y
+            adj[a].append((b,c[a][b])); adj[b].append((a,c[a][b]))
+    d=[]
+    for u in range(n):
+        r=[0]*n; todo=[(u,-1,0)]
+        while todo:
+            a,b,x=todo.pop(); r[a]=x
+            todo.extend((k,a,x+y) for k,y in adj[a] if k!=b)
+        d.append(r)
+    seen=[0]
+    while len(seen)<3:
+        seen.append(max((i for i in range(n) if i not in seen),
+                        key=lambda v:(min(c[v][i] for i in seen),-v)))
+    lm=[[max(abs(c[i][k]-c[j][k]) for k in seen) for j in range(n)] for i in range(n)]
+    return d,lm
+
+
+def raw_value(c,u,v,w,nb,med):
+    near=next(c[w][x] for x in nb[w][:3] if x!=u and x!=v)
+    return c[u][v]+near-max(c[u][w]+med[v],c[v][w]+med[u])
+
+
+def choices(c,key,e,nb,med,d,lm,times):
+    u,v=e; pool=tuple(w for w in range(len(c)) if w not in e)
+    t=perf_counter_ns()
+    raw={w:raw_value(c,u,v,w,nb,med) for w in pool}
+    a=max(pool,key=lambda w:(raw[w],-w))
+    times["raw_score"]+=perf_counter_ns()-t
+    t=perf_counter_ns()
+    def fit_key(w):
+        score=4*raw[w]
+        for m in (d,lm): score-=m[u][w]+m[v][w]-m[u][v]
+        return score,-w
+    b=max(pool,key=fit_key)
+    times["fit_extra_score"]+=perf_counter_ns()-t
+    t=perf_counter_ns()
+    r=min(pool,key=lambda w:(hashlib.sha256(f"{SEED}|{key}|{u}|{v}|{w}".encode("ascii")).digest(),w))
+    times["random_score"]+=perf_counter_ns()-t
+    return a,b,r
+
+
+def remote_contrast():
+    out=[]
+    for price in (1,3):
+        c=tuple(tuple(0 if i==j else price if {i,j}=={2,3} else 2 for j in range(4)) for i in range(4))
+        out.append((price,*two_minima(c,(0,1)),verify_attempt(c,(0,1),2)))
+    assert out==[(1,7,8,False),(3,9,8,True)]
+    return out
+
+
+def run(repo, expected_file):
+    cases,certs,labels,lp,tours=corpus(repo)
+    expected=json.loads(Path(expected_file).read_bytes())
+    target={(k,tuple(e)):(tuple(W),i,o) for k,e,W,i,o in expected}
+    assert len(target)==26
+    tally=defaultdict(int); times=defaultdict(int)
+    hits={a:set() for a in ARMS}; found=set(); oracle={}; cohort=defaultdict(lambda:defaultdict(int))
+    observed=[]; total_patterns=0; candidates=0
+    for g in cases:
+        k=g["id"]
+        if k not in labels: continue
+        n=g["n"]; fam=g["family"]; c=tuple(map(tuple,g["c"]))
+        if not g["symmetric"]:
+            tally["asymmetric_labelled_instances"]+=1; tally["asymmetric_arc_labels"]+=len(labels[k]); continue
+        tally["symmetric_labelled_instances"]+=1
+        ys={(i,j):(a,b) for i,j,a,b in labels[k]}
+        assert len(ys)==len(labels[k]) and set(ys)==set(combinations(range(n),2))
+        assert all(type(z) is int and c[j][i]==z for i,r in enumerate(c) for j,z in enumerate(r))
+        eligible=[]
+        if k in lp:
+            def price(t):
+                assert sorted(t)==list(range(n))
+                return sum(c[i][j] for i,j in zip(t,t[1:]+t[:1]))
+            U=min(map(price,tours[k])); L,r=dual(c,certs[k]["subtour-lp"])
+            assert L<=U
+            for e in ys:
+                a,b=ys[e]
+                if L+max(0,r[e])>U:
+                    assert a>b; tally["dual_excluded"]+=1; continue
+                if L+max(0,-r[e])>U:
+                    assert a<b; tally["dual_required"]+=1; continue
+                if forced_one_tree(c,e,certs[k]["one-tree"])>U:
+                    assert a>b; tally["one_tree_only"]+=1; continue
+                eligible.append(e)
+        # Run primary ordering before exhaustive witness scans, with no label in choices/verification.
+        if eligible:
+            s=perf_counter_ns()
+            nb=[sorted((j for j in range(n) if j!=i),key=lambda j:(c[i][j],j)) for i in range(n)]
+            med=[c[i][r[(len(r)-1)//2]] for i,r in enumerate(nb)]
+            times["raw_acquisition"]+=perf_counter_ns()-s
+            s=perf_counter_ns(); d,lm=tree_and_landmarks(c,nb)
+            times["fit_extra_acquisition"]+=perf_counter_ns()-s
+            for e in eligible:
+                total_patterns+=n-3; candidates+=n-2
+                cohort[fam]["attempts_per_arm"]+=1
+                tally["attempts_per_arm"]+=1
+                ws=choices(c,k,e,nb,med,d,lm,times)
+                for a,w in zip(ARMS,ws):
+                    s=perf_counter_ns(); ok=verify_attempt(c,e,w)
+                    times[a+"_check"]+=perf_counter_ns()-s
+                    if ok:
+                        assert ys[e][0]>ys[e][1]
+                        hits[a].add((k,e)); cohort[fam][a]+=1
+                        observed.append((a,k,e,w))
+        # All-label controls: exhaustive check each actual certificate, not just one proposed winner.
+        S=set(eligible)
+        for e,(mi,mo) in ys.items():
+            y="excluded" if mi>mo else "optional" if mi==mo else "required"
+            tally[y+"_labels"]+=1
+            WW=[]
+            for w in range(n):
+                if w in e: continue
+                tally["exhaustive_certificates_checked"]+=1
+                if verify_attempt(c,e,w):
+                    assert y=="excluded", (k,e,w,mi,mo)
+                    WW.append(w)
+            first=propose_exclusion(c,e)
+            assert first==((WW[0],propose_partners(n,e,WW[0])) if WW else None)
+            if not WW: continue
+            tally["all_exchange_exclusions"]+=1
+            if e not in S: continue
+            found.add((k,e)); oracle[k,e]=WW
+            t,in_c,out_c=target[k,e]
+            assert t==tuple(WW) and (mi,mo)==(in_c,out_c)
+            assert two_minima(c,e)==(in_c,out_c)
+    assert found==set(target) and tally["attempts_per_arm"]==6934
+    assert all(v<=found for v in hits.values())
+    result=dict(scope="unseen ordering outcomes on reused public B1, not a holdout",
+                B1_pin=PIN, inputs=FILES, seed=SEED, controls=tally,
+                nominal_partner_rows_per_arm=total_patterns, candidates_per_order=candidates,
+                hits={a:len(hits[a]) for a in ARMS},
+                reservations={a:{b:len(hits[a]-hits[b]) for b in ARMS} for a in ARMS},
+                family=cohort, ordered_hits=observed,
+                dp_verified=[(k,e,*target[k,e]) for k,e in sorted(found)],
+                contrast=remote_contrast(), timing_ns=times)
+    print(json.dumps(result,sort_keys=True))
+if __name__=="__main__":
+    run(*sys.argv[1:])

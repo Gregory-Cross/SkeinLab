@@ -1,0 +1,53 @@
+"""Delete each checker condition and run the actual behavioral witness."""
+import ast
+from pathlib import Path
+import sys
+import unittest
+
+import test_exchange as tests
+
+path=Path(sys.argv[1])
+source=path.read_text()
+original=ast.parse(source)
+sites={}
+for n in ast.walk(original):
+    if isinstance(n,ast.If) and len(n.body)==1 and isinstance(n.body[0],ast.Raise):
+        k=n.body[0].exc.args[0].value
+        assert k not in sites
+        sites[k]=n.lineno
+assert set(sites)==set(tests.refusal_cases())
+
+
+class Delete(ast.NodeTransformer):
+    def __init__(self,line):
+        self.line=line
+
+    def visit_If(self,node):
+        if node.lineno==self.line:
+            return ast.copy_location(ast.Pass(),node)
+        return self.generic_visit(node)
+
+
+good=tests.check_exclusion; refused=tests.ExchangeRefused
+for tag,line in sorted(sites.items(),key=lambda x:x[1]):
+    local={}
+    ast0=Delete(line).visit(ast.parse(source))
+    exec(compile(ast.fix_missing_locations(ast0),str(path),"exec"),local)
+    fn=local["check_exclusion"]; ex=local["ExchangeRefused"]; args=tests.refusal_cases()[tag]
+    try:
+        acceptance=fn(*args)
+        assert acceptance==args[1]
+        out="ACCEPT"
+    except ex as e:
+        out=str(e)
+    assert out!=tag
+    tests.check_exclusion=fn
+    tests.ExchangeRefused=ex
+    result=unittest.TestResult()
+    tests.ExchangeTests("test_refusal_witnesses").run(result)
+    tests.check_exclusion=good
+    tests.ExchangeRefused=refused
+    assert not result.errors and len(result.failures)==1, (tag,result.errors,result.failures)
+    assert tag in result.failures[0][0].id()
+    print(tag+" -> "+out+"; target test failed; no crash")
+print(str(len(sites))+" mutation kills by decision behavior")
