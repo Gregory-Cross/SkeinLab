@@ -1,0 +1,73 @@
+def choose(family,t,n,ee,order):
+    pe=[0]*n
+    P=[[] for _ in order]; F=[[] for _ in order]
+    pos={v:i for i,v in enumerate(order)}
+    for idx,(a,b) in enumerate(ee):
+        pe[a]|=1<<b
+        pe[b]|=1<<a
+        P[max(pos[a],pos[b])].append(idx)
+    for v in order:
+        later=max([pos[v]]+[pos[x] for x in order if (pe[v]>>x)&1])
+        F[later].append(v)
+    base=dict(name=f'{family}-t{t:02}',family=family,t=t,n=n,edges=ee,edge_count=len(ee))
+    score=None; chosen=None; examined=0; passed=0; widths=set()
+    allv=(1<<n)-1
+    for ci,close in enumerate(ee):
+        if order[0] not in close:continue
+        anchors=set(close); am=sum(1<<v for v in anchors)
+        active=set(anchors); retired=set(); seen=[]
+        future=pe[:]; past=[0]*n
+        a,b=close
+        future[a]^=1<<b;future[b]^=1<<a
+        step=-1
+        def inspect(kind,target):
+            nonlocal examined,passed,score,chosen,step
+            step+=1
+            widths.add(len(active))
+            if len(active)!=t:return
+            examined+=1
+            ba=sum(1<<v for v in active);re=sum(1<<v for v in retired)
+            allowed=ba|re
+            future_positive=allv&~(re|am)
+            if any((past[v]&allowed).bit_count()<(2 if v in retired else 1) for v in active|retired):return
+            if any((future[v]&future_positive).bit_count()<(1 if v in active else 2) for v in range(n) if (future_positive>>v)&1):return
+            passed+=1
+            pp=[(past[v]&allowed).bit_count() for v in active]
+            key=(min(pp),sum(pp),len(retired),-ci,-step)
+            if score is None or key>score:
+                score=key
+                chosen=dict(close=close,boundary=sorted(active),interior=sorted(retired),past=[ee[i] for i in sorted(seen)],stage=dict(order=order,index=step,kind=kind,target=target,criterion=key))
+        for index,v in enumerate(order):
+            if v not in anchors:
+                active.add(v);inspect('i',v)
+            for ei in P[index]:
+                if ei==ci:continue
+                a,b=ee[ei];seen.append(ei)
+                future[a]^=1<<b;future[b]^=1<<a
+                past[a]|=1<<b;past[b]|=1<<a
+                inspect('e',ei)
+            for u in sorted(F[index]):
+                if u not in anchors:
+                    active.remove(u);retired.add(u);inspect('f',u)
+        assert len(seen)==len(ee)-1
+    base.update(examined=examined,capacity_ok=passed,max_active=max(widths,default=0))
+    if chosen:
+        base.update(status='ready',**chosen)
+        base['stage'].update(examined=examined,capacity_ok=passed)
+    else:
+        base.update(status='no-stage',stage={'order':order,'examined':examined,'capacity_ok':passed})
+    return base
+
+if __name__=='__main__':
+    from run44 import events, check
+    for t,w in [(6,False),(8,False),(6,True),(8,True),(14,False),(16,True),(16,False),(18,False)]:
+        s=list(events(t,w))
+        a=[c for c in s if c['prefix_capacity'] and c['suffix_capacity']]
+        c=max(a,key=lambda c:c['criterion'])
+        r=choose('strip-cylinder' if w else 'strip-grid',t,4*t,c['edges'],list(range(4*t)))
+        check(r['examined']==len(s) and r['capacity_ok']==len(a),'stage counts')
+        for k in ('close','boundary','interior','past'):
+            check(tuple(c[k])==tuple(r[k]),k)
+        for k in ('index','kind','target','criterion'):
+            check(c[k]==r['stage'][k], k)
+        print(t,w,len(s),len(a),c['close'],c['index'],c['criterion'])

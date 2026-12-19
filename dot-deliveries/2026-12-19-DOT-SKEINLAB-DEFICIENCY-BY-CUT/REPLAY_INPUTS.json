@@ -1,0 +1,8 @@
+{
+  "freeze": "c2763092c5d9a3ba3ec19904dcdfcd4ffc366cbf",
+  "pinned_census": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+  "pinned_main": "60ac02ffb430e2ae2a4be1aad87bf79f1e055f0a",
+  "pinned_selector": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+  "python": "3.12.16",
+  "queue_input_verification": "separate root receipt"
+}

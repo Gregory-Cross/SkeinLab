@@ -1,0 +1,174 @@
+"""0044 prospective census replay. Requires the published freeze SHA as the argument."""
+from collections import Counter, defaultdict
+from pathlib import Path
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import sys
+import cut34 as prior
+
+FREEZE = 'c2763092c5d9a3ba3ec19904dcdfcd4ffc366cbf'
+LIMIT = 10_000_000
+
+def check(x,msg):
+    if not x:
+        raise AssertionError(msg)
+
+def events(t, cylinder):
+    n=4*t
+    E=tuple(sorted(prior.grid(t)+tuple((c*t,c*t+t-1) for c in range(4) if cylinder)))
+    for ci, close in enumerate(e for e in E if 0 in e):
+        avail=tuple(e for e in E if e!=close)
+        introductions=set(range(n))-set(close)
+        by_end=defaultdict(list)
+        last={v:v for v in introductions}
+        for e in avail:
+            u,v=e
+            by_end[v].append(e)
+            if u in introductions:
+                last[u]=max(last[u],v)
+        by_last=defaultdict(list)
+        for v in sorted(last):
+            by_last[last[v]].append(v)
+        schedule=[]
+        for v in range(n):
+            if v in introductions:
+                schedule.append(('i',v))
+            schedule.extend(('e',e) for e in by_end[v])
+            schedule.extend(('f',u) for u in by_last[v])
+        b=set(close)
+        retired=set()
+        past=set()
+        for j,(kind, x) in enumerate(schedule):
+            if kind=='i':
+                b.add(x)
+            elif kind=='e':
+                past.add(x)
+            else:
+                b.remove(x)
+                retired.add(x)
+            if len(b)!=t:
+                continue
+            F=set(avail)-past
+            demand=set(range(n))-retired-set(close)
+            permission=b|retired
+            p=Counter(y for e in past if set(e)<=permission for y in e)
+            q=Counter(y for e in F if set(e)<=demand for y in e)
+            prefix_ok=all(p[x]>=(2 if x in retired else 1) for x in permission)
+            suffix_ok=all(q[x]>=(1 if x in b else 2) for x in demand)
+            score=(min(p[x] for x in b),sum(p[x] for x in b),len(retired),-ci,-j)
+            yield dict(t=t,n=n,edges=E,close=close,boundary=tuple(sorted(b)),
+                       interior=tuple(sorted(retired)),past=tuple(sorted(past)),
+                       future=tuple(sorted(F)),index=j,kind=kind,target=E.index(x) if kind=='e' else x,
+                       criterion=score,prefix_capacity=prefix_ok,suffix_capacity=suffix_ok)
+
+def mates(M,t):
+    result=[None]*t
+    for u,v in M:
+        check(result[u] is None and result[v] is None and u!=v,'matching endpoints')
+        result[u],result[v]=v,u
+    check(all(x is not None for x in result),'partial matching')
+    return result
+
+def colors(P,S):
+    v=0
+    for steps in range(1,len(P)//2+1):
+        v=S[P[v]]
+        if not v:
+            return steps==len(P)//2
+    raise AssertionError('alternating orbit does not close')
+
+def summary(c, target=False):
+    t,n,B=c['t'],c['n'],c['boundary']
+    I=tuple(sorted(set(range(n))-set(c['interior'])-set(B)))
+    # For capacity-refused stages retain the separately exhaustive available side.
+    p,A=prior.enumerate_side(n,c['past'],B,c['interior'],limit=LIMIT)
+    s,S=prior.enumerate_side(n,c['future'],B,I,close=c['close'],limit=LIMIT)
+    check(c['prefix_capacity'] or not A,'prefix capacity false positive')
+    check(c['suffix_capacity'] or not S,'suffix capacity false positive')
+    cols=prior.columns(t)
+    CM=[mates(col,t) for col in cols]
+    SM=[mates(col,t) for col in sorted(S)]
+    expected=[len(cols)-1-(1<<j) for j in range(t//2-1)]
+    if (t//2-1)%2:
+        expected.append(len(cols)-1)
+    conjecture=sum(1<<i for i in expected)
+    raw,allowed,completable,actual=[],[],[],[]
+    rejected=Counter()
+    bad=None
+    witness=None
+    for m,(edgecover,multiplicity) in sorted(A.items()):
+        P=mates(m,t)
+        projection=sum(1<<i for i,Y in enumerate(CM) if colors(P,Y))
+        # Historical independent multigraph check on ALL rows.
+        check(projection==prior.ckn(m,t),'CKN projection differs')
+        raw.append(projection)
+        failure=prior.exits(c,edgecover)
+        rejected[failure or 'pass']+=1
+        if not failure:
+            allowed.append(projection)
+            if target and (projection&conjecture).bit_count()%2 and bad is None:
+                bad=dict(matching=m,cover=edgecover,row=hex(projection))
+        compat=sum(1<<i for i,Y in enumerate(SM) if colors(P,Y))
+        check(compat==sum(1<<i for i,y in enumerate(sorted(S)) if prior.merge_is_cycle(m,y,t)),
+              'actual compatibility differs')
+        if compat:
+            check(failure is None,'necessary filter rejected completable prefix')
+            completable.append(projection)
+            if witness is None:
+                sw=sorted(S)[(compat & -compat).bit_length()-1]
+                witness=dict(prefix=m,suffix=sw,prefix_cover=edgecover,suffix_cover=S[sw][0])
+        actual.append(compat)
+    def rank(rows, cap):
+        # Independent descending-pivot elimination.
+        piv={}
+        for x in rows:
+            while x:
+                p=x.bit_length()-1
+                if p not in piv:
+                    piv[p]=x
+                    break
+                x^=piv[p]
+        h=len(piv)
+        check(h==prior.reduce_rows(rows,cap)[0],'independent ranks differ')
+        return h
+    rates=[rank(M,len(cols)) for M in (raw,allowed,completable)]
+    result=dict(geometry=c,status='exhausted' if p['status']==s['status']=='exhausted' else 'capped',
+                prefix=p,suffix=s,filters=rejected,complete_count=len(completable),
+                CKN_rank=rates,CKN_deficiency=[len(cols)-x for x in rates],
+                actual_rank=rank(actual,len(S)),compatible_pairs=sum(x.bit_count() for x in actual),
+                completion_witness=witness)
+    if target:
+        result['formula']=dict(candidate_support=sorted(expected),support_bitset=hex(conjecture),
+                               counterexample=bad,
+                               equals_kernel=(result['status']=='exhausted' and bad is None and rates[1]==len(cols)-1),
+                               checked_necessary_rows=len(allowed),
+                               checked_necessary_row_words_sha256=sha256(
+                                   ''.join(hex(x)+'\n' for x in allowed).encode()).hexdigest())
+    return result
+
+def main():
+    check(len(sys.argv)==2 and sys.argv[1]==FREEZE,'verified freeze SHA required')
+    for name,t in (('grid',6),('grid',8),('cylinder',6),('cylinder',8),('grid',16),('grid',18)):
+        print(datetime.now(timezone.utc),name,t,flush=True)
+        stages=list(events(t,name=='cylinder'))
+        filter_stages=[x for x in stages if x['prefix_capacity'] and x['suffix_capacity']]
+        if name=='grid':
+            hot=max(filter_stages,key=lambda c:c['criterion'])
+            replay=prior.select(t)
+            for k in ('close','boundary','interior','past','future','index','kind','target','criterion'):
+                check(hot[k]==replay[k],('grid selector replay',k,hot[k],replay[k]))
+        if t>=16:
+            stages=[hot]
+        idxout=[]
+        results=[]
+        for c in stages:
+            r=summary(c,t>=16)
+            results.append(r)
+            idxout.append([r['geometry']['close'],r['geometry']['index'],r['prefix']['descriptors'],
+                           r['suffix']['descriptors'],r['CKN_rank'],r['actual_rank'],r['status']])
+        Path(f'{name}-{t}.json').write_text(json.dumps(results,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(idxout),flush=True)
+
+if __name__=='__main__':
+    main()

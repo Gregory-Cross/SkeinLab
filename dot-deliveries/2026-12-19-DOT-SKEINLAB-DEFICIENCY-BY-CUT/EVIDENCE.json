@@ -1,0 +1,59 @@
+{
+  "files": [
+    {
+      "name": "ERRATA-0034.md",
+      "bytes": 433,
+      "sha256": "d9521e7304ff7302f30857ea6cb0d0c7160e1d672a8891c52267503a50845ba1"
+    },
+    {
+      "name": "HANDOFF.md",
+      "bytes": 351,
+      "sha256": "f4b16d5eafd399ff2d19d45b0456c9d4089fbe6b608c43f7a289cbddb17b1513"
+    },
+    {
+      "name": "REPLAY_INPUTS.json",
+      "bytes": 326,
+      "sha256": "21a178ef55afb7977677aefd0bbe0d5bfa1f3ebf10a16101dcce50b1bfe4a098"
+    },
+    {
+      "name": "REPLAY_OUTPUTS.json",
+      "bytes": 1749,
+      "sha256": "611d4de0b01704d855a5a2a05d82db20fec3aa37aa3e66e5c8cb807a522c1813"
+    },
+    {
+      "name": "REPORT.md",
+      "bytes": 5995,
+      "sha256": "49a9d795acf02b18250c2b50ac57b7211faa6c501d1551a425e45646936ce667"
+    },
+    {
+      "name": "check31.py.txt",
+      "bytes": 3461,
+      "sha256": "d0ace4e154593b10862ef9813cbf9aa74b756350517311c1b30ffdb1a4179ed1"
+    },
+    {
+      "name": "controls.log",
+      "bytes": 357,
+      "sha256": "ccc17c4c6ed851c55fbf23d89d985d24122ee5a8399a3b4e64f5c5be668b6313"
+    },
+    {
+      "name": "cut34.py.txt",
+      "bytes": 15765,
+      "sha256": "040c42a9c5006dacea56fcf39249fe63a3e05a6d386f47646bacae9bd9a2ffc0"
+    },
+    {
+      "name": "run.log",
+      "bytes": 3988,
+      "sha256": "330b21e951dc75421f8044129e9600903b9d3fb66fac9df643a0bc691e3bf880"
+    },
+    {
+      "name": "run44.py.txt",
+      "bytes": 7585,
+      "sha256": "0ab1b2bd548178a9862bfa4a538326ab16ba95828313fba5813fe2790410444d"
+    }
+  ],
+  "private_replay": {
+    "name": "SkeinLab-0044-Exact-Replay.zip",
+    "bytes": 31847,
+    "sha256": "673f9ffc62fc740ba0b2caf39045f3ddb16571f5b9c6a32352aa3542afde345e"
+  }
+}
