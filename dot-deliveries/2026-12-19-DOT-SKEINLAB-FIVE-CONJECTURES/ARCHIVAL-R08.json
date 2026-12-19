@@ -1,0 +1,605 @@
+{
+  "R08": {
+    "counts": {
+      "n": {
+        "14": 12
+      },
+      "no_compatible_path_above_D_domain_diagnostic": 12,
+      "no_compatible_path_within_D_domain": 0,
+      "strict_JV": 0,
+      "strict_LP": 12,
+      "strict_MAX3_outside_pinned_checker_diagnostic": 0,
+      "strict_MAX3_within_pinned_checker": 0
+    },
+    "rows": [
+      {
+        "MAX3": [
+          -1,
+          13
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 48452,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          660,
+          649
+        ],
+        "edge": [
+          6,
+          10
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          660,
+          1
+        ],
+        "incumbent": [
+          0,
+          13,
+          10,
+          12,
+          2,
+          4,
+          9,
+          8,
+          11,
+          7,
+          6,
+          5,
+          3,
+          1
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 136
+        },
+        "signed_JV": [
+          -1,
+          13
+        ]
+      },
+      {
+        "MAX3": [
+          -107,
+          2
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 340084,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          410,
+          396
+        ],
+        "edge": [
+          1,
+          6
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          410,
+          1
+        ],
+        "incumbent": [
+          0,
+          9,
+          6,
+          7,
+          11,
+          12,
+          10,
+          2,
+          1,
+          13,
+          4,
+          8,
+          3,
+          5
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 0
+        },
+        "signed_JV": [
+          -131,
+          2
+        ]
+      },
+      {
+        "MAX3": [
+          -65,
+          0
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 340151,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          406,
+          396
+        ],
+        "edge": [
+          9,
+          13
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          406,
+          1
+        ],
+        "incumbent": [
+          0,
+          9,
+          6,
+          7,
+          11,
+          12,
+          10,
+          2,
+          1,
+          13,
+          4,
+          8,
+          3,
+          5
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 45
+        },
+        "signed_JV": [
+          -76,
+          0
+        ]
+      },
+      {
+        "MAX3": [
+          -170,
+          12
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 341179,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          376,
+          352
+        ],
+        "edge": [
+          1,
+          9
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          376,
+          1
+        ],
+        "incumbent": [
+          0,
+          13,
+          9,
+          10,
+          7,
+          8,
+          6,
+          12,
+          1,
+          3,
+          11,
+          4,
+          2,
+          5
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 227
+        },
+        "signed_JV": [
+          -182,
+          12
+        ]
+      },
+      {
+        "MAX3": [
+          -102,
+          0
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 341204,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          370,
+          352
+        ],
+        "edge": [
+          3,
+          13
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          370,
+          1
+        ],
+        "incumbent": [
+          0,
+          13,
+          9,
+          10,
+          7,
+          8,
+          6,
+          12,
+          1,
+          3,
+          11,
+          4,
+          2,
+          5
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 91
+        },
+        "signed_JV": [
+          -104,
+          0
+        ]
+      },
+      {
+        "MAX3": [
+          -376,
+          3
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 341994,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          1625,
+          1554
+        ],
+        "edge": [
+          1,
+          5
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          1625,
+          1
+        ],
+        "incumbent": [
+          0,
+          13,
+          8,
+          7,
+          1,
+          3,
+          2,
+          6,
+          9,
+          11,
+          5,
+          10,
+          12,
+          4
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 91
+        },
+        "signed_JV": [
+          -381,
+          3
+        ]
+      },
+      {
+        "MAX3": [
+          -262,
+          5
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 341999,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 30,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          1565,
+          1554
+        ],
+        "edge": [
+          1,
+          10
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          1565,
+          1
+        ],
+        "incumbent": [
+          0,
+          13,
+          8,
+          7,
+          1,
+          3,
+          2,
+          6,
+          9,
+          11,
+          5,
+          10,
+          12,
+          4
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 36,
+          "gauge_abs_ord": 227
+        },
+        "signed_JV": [
+          -305,
+          5
+        ]
+      },
+      {
+        "MAX3": [
+          -851,
+          4
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 342475,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          4367,
+          4332
+        ],
+        "edge": [
+          3,
+          10
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          4367,
+          1
+        ],
+        "incumbent": [
+          0,
+          7,
+          2,
+          12,
+          3,
+          8,
+          5,
+          6,
+          13,
+          1,
+          9,
+          11,
+          10,
+          4
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 91
+        },
+        "signed_JV": [
+          -903,
+          4
+        ]
+      },
+      {
+        "MAX3": [
+          -2575,
+          3
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 342510,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 30,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          4719,
+          4332
+        ],
+        "edge": [
+          8,
+          10
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          4719,
+          1
+        ],
+        "incumbent": [
+          0,
+          7,
+          2,
+          12,
+          3,
+          8,
+          5,
+          6,
+          13,
+          1,
+          9,
+          11,
+          10,
+          4
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 36,
+          "gauge_abs_ord": 182
+        },
+        "signed_JV": [
+          -2632,
+          3
+        ]
+      },
+      {
+        "MAX3": [
+          -1232,
+          5
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 342511,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          4453,
+          4332
+        ],
+        "edge": [
+          8,
+          11
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          4453,
+          1
+        ],
+        "incumbent": [
+          0,
+          7,
+          2,
+          12,
+          3,
+          8,
+          5,
+          6,
+          13,
+          1,
+          9,
+          11,
+          10,
+          4
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 0
+        },
+        "signed_JV": [
+          -1374,
+          5
+        ]
+      },
+      {
+        "MAX3": [
+          -40,
+          6
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 342540,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 31,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          100,
+          92
+        ],
+        "edge": [
+          1,
+          5
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          100,
+          1
+        ],
+        "incumbent": [
+          0,
+          12,
+          11,
+          2,
+          9,
+          4,
+          1,
+          6,
+          3,
+          8,
+          7,
+          13,
+          5,
+          10
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 35,
+          "gauge_abs_ord": 0
+        },
+        "signed_JV": [
+          -42,
+          6
+        ]
+      },
+      {
+        "MAX3": [
+          -44,
+          5
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 342545,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 30,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          96,
+          92
+        ],
+        "edge": [
+          1,
+          10
+        ],
+        "family": "supnick",
+        "forced_LP_replayed_dual": [
+          96,
+          1
+        ],
+        "incumbent": [
+          0,
+          12,
+          11,
+          2,
+          9,
+          4,
+          1,
+          6,
+          3,
+          8,
+          7,
+          13,
+          5,
+          10
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_incompatible": 36,
+          "gauge_abs_ord": 182
+        },
+        "signed_JV": [
+          -48,
+          5
+        ]
+      }
+    ]
+  }
+}

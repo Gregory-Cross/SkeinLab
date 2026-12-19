@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Compare only original source-bound Card 0072 positives with exact proof classes."""
+import argparse, json, hashlib
+from pathlib import Path
+from collections import Counter
+import numpy as np
+from check72 import dp_pair, check_jv, check_lp_payload, max3_literal
+from verify72 import pair_seen_dp
+from search76 import RULES, SOURCE, pins, read, load_dev, dump, edge_list, num, ishit, checked_projection, verify_tours
+
+def compatible_graph(C,e):
+    a,b=e
+    v=tuple(x for x in range(len(C)) if x not in e)
+    rows=[0]*len(v)
+    for i,j in edge_list(len(v)):
+        x,y=v[i],v[j]
+        if C[a,b]+C[x,y]<=max(C[a,x]+C[b,y],C[a,y]+C[b,x]):
+            rows[i]|=1<<j;rows[j]|=1<<i
+    return v,rows
+
+def path(v,adj):
+    # Boolean copy of card 0013 D's relaxation, only archival positions n<=14.
+    n=len(v); assert 2<=n<=12
+    full=(1<<n)-1
+    S=[0]*(full+1)
+    for u in range(n): S[1<<u]=1<<u
+    for k in range(1,full):
+        q=S[k]; r=full^k
+        while q:
+            i=q&-q;q^=i
+            z=adj[i.bit_length()-1]&r
+            while z:
+                j=z&-z;z^=j;S[k|j]|=j
+    if not S[-1]: return None
+    k=full; q=S[-1]&-S[-1]; sol=[v[q.bit_length()-1]]
+    while k!=q:
+        old=q; k^=q
+        y=S[k]&adj[q.bit_length()-1]
+        q=y&-y; assert q and q!=old
+        sol.append(v[q.bit_length()-1])
+    return sol
+
+def import_check68():
+    import importlib.util
+    p=SOURCE/'card0068-local'/'run'/'check68.py'
+    got=p.read_bytes()
+    assert hashlib.sha1(f'blob {len(got)}\0'.encode()+got).hexdigest()=='9699120d777f65fd3c4764dce1fe2aec045cacdc'
+    spec=importlib.util.spec_from_file_location('checker68_pinned',p)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+def evaluate(out,select):
+    P=pins()
+    rules={q['r']:q for q in read(P['R72'])['rules'] if q['r'] in RULES}
+    g,fold,T,A,Cs,bind=load_dev(P)
+    C68=import_check68()
+    refs=read(P['P72'])['first_positive_ids']
+    lp={u['row']:u for u in read(SOURCE/'card0072-combine'/'PROOF-CONTRAST.json')['rows']}
+    ends=[u['end'] for u in g]
+    result={}
+    for r in select:
+      group=[]
+      for row in refs[r][:12]:
+        p=lp[row]; i=int(np.searchsorted(ends,row,side='right')); card=g[i]
+        k=row-card['start']; n=card['n']; C=np.array(Cs[i],dtype=np.int64)
+        e=edge_list(n)[k]; costs=dp_pair(C,k)
+        assert fold[i]=='compare' and card['id']==p['case'] and k==p['edge_id'] and e==tuple(p['edge'])
+        assert T[row].tolist()==[0,0] and num(costs)==pair_seen_dp(C,frozenset(e))
+        assert costs[1][0]==p['optimum']<costs[0][0]
+        verify_tours(C,e,costs)
+        x=checked_projection(C,k,rules)
+        assert ishit(x,rules[r]) and all(x[q['column']]==A[row,q['index']] for q in rules[r]['atoms'])
+        G,w=check_jv(C,*e);assert (G>0)==p['JV']
+        star=lambda y:[list(map(int,C[v])) for v in (*e,y)]
+        assert G==C68.criterion_jv(n,e,w,star(w))
+        if n<=10 and G>0: assert C68.check(n,e,w,star(w),G,'JV')==G
+        mv,mw=max((C68.criterion_max(n,e,y,star(y)),y) for y in range(n) if y not in e)
+        if n<=10 and mv>0: assert C68.check(n,e,mw,star(mw),mv,'MAX3')==mv
+        if n<=8: assert mv==max3_literal(C,k)['least_gap']
+        assert not G>0 or mv>0
+        check_lp_payload(C,k,p['forced_LP'],costs[1][0])
+        assert p['forced_LP']['status']=='strict-certificate'
+        v,adj=compatible_graph(C,e); q=path(v,adj)
+        if q: assert sorted(q)==list(v) and all(adj[v.index(x)] & (1<<v.index(y)) for x,y in zip(q,q[1:]))
+        i2=len(v)*(len(v)-1)//2-sum(a.bit_count() for a in adj)//2
+        assert i2==x['exchange_incompatible']
+        group.append({'comparison_row':row,'family':card['family'],'n':n,'edge':e,'conditional_values':num(costs),
+           'incumbent':costs[1][1],'rule_atoms':{z['column']:x[z['column']] for z in rules[r]['atoms']},
+           'signed_JV':[G,w],'MAX3':[mv,mw],'MAX3_checked_domain': n<=10,'compatible_edges':sum(y.bit_count() for y in adj)//2,
+           'compatibility_D_bound_domain':n<=12,'compatible_path_if_present':q,'forced_LP_replayed_dual':p['forced_LP']['dual_value']})
+      result[r]={'rows':group,'counts':{'n':dict(Counter(x['n'] for x in group)),
+          'strict_JV':sum(x['signed_JV'][0]>0 for x in group),
+          'strict_MAX3_within_pinned_checker':sum(x['MAX3'][0]>0 and x['MAX3_checked_domain'] for x in group),
+          'strict_MAX3_outside_pinned_checker_diagnostic':sum(x['MAX3'][0]>0 and not x['MAX3_checked_domain'] for x in group),
+          'no_compatible_path_within_D_domain':sum(x['compatible_path_if_present'] is None and x['compatibility_D_bound_domain'] for x in group),
+          'no_compatible_path_above_D_domain_diagnostic':sum(x['compatible_path_if_present'] is None and not x['compatibility_D_bound_domain'] for x in group),
+          'strict_LP':len(group)}}
+      print(r,result[r]['counts'],flush=True)
+    dump(out,result)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('out',type=Path);p.add_argument('rules',nargs='+',choices=RULES)
+    args=p.parse_args();evaluate(args.out,args.rules)

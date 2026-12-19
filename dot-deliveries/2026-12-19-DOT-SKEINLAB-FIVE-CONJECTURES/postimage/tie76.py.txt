@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+import argparse
+from itertools import product
+from pathlib import Path
+import numpy as np
+from search76 import pins,read,adjust,strict,raw_protect,num,label,eid,projected,ishit,findings,dump,checked_projection
+from check72 import check_jv
+from verify72 import pair_seen_dp
+
+def run(out):
+    P=pins()
+    rule={x['r']:x for x in read(P['R72'])['rules'] if x['r']=='R02'}
+    count=0; best=None; hit={}
+    for n in (9,10):
+      for ab in ((1,4),(0,3)):
+       for bits in product((0,1),repeat=n-1):
+        v=np.array([0]+list(np.cumsum([ab[b] for b in bits])),dtype=np.int64)
+        C=np.outer(v,v);np.fill_diagonal(C,0)
+        for e in ((0,1),(n-2,n-1)):
+           Q,p=adjust(C,e,'O');Q,z=strict(Q);p=raw_protect(Q,p,z)
+           count+=1
+           x=projected(Q,eid(Q,e),rule); rank=x['exchange_jv_margin_ord']
+           if best is None or rank>best['rank']:
+               assert label(p)=='O' and num(p)==pair_seen_dp(Q,frozenset(e))
+               assert checked_projection(Q,eid(Q,e),rule)==x
+               best=dict(n=n,sequence=v.tolist(),edge=list(e),rank=rank,signed_jv=check_jv(Q,*e)[0],
+                         conditionals=num(p),atoms={k['column']:x[k['column']] for k in rule['R02']['atoms']})
+           if ishit(x,rule['R02']):
+               # Other protections intentionally disabled: fixed single-rule supplement.
+               all_rules={r:rule.get(r,{'atoms':[{'column':'exchange_incompatible','unit':'edges','direction':1,'oriented_threshold':1000}]})
+                          for r in ('R01','R02','R05','R07','R08')}
+               findings(Q,e,{},all_rules,hit,'rank-one:'+','.join(map(str,v.tolist())))
+               assert list(hit)==['R02']
+               dump(out,{'count':count,'max':3072,'witness':hit,'best':best});return
+    dump(out,{'count':count,'max':3072,'witness':hit,'best':best})
+    print('structured tie pass',count,best,flush=True)
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('out',type=Path);run(p.parse_args().out)

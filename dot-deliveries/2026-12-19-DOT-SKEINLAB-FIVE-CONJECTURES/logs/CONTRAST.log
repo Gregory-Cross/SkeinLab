@@ -1,0 +1,6 @@
+2026-12-19T22:37:28Z
+R08 {'n': {14: 12}, 'strict_JV': 0, 'strict_MAX3_within_pinned_checker': 0, 'strict_MAX3_outside_pinned_checker_diagnostic': 0, 'no_compatible_path_within_D_domain': 0, 'no_compatible_path_above_D_domain_diagnostic': 12, 'strict_LP': 12}
+2026-12-19T22:37:36Z
+2026-12-19T22:38:45Z
+R02 {'n': {8: 3, 10: 3, 12: 4, 14: 2}, 'strict_JV': 12, 'strict_MAX3_within_pinned_checker': 6, 'strict_MAX3_outside_pinned_checker_diagnostic': 6, 'no_compatible_path_within_D_domain': 10, 'no_compatible_path_above_D_domain_diagnostic': 2, 'strict_LP': 12}
+2026-12-19T22:38:50Z

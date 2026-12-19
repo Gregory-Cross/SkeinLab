@@ -1,0 +1,324 @@
+{
+  "R01": {
+    "atoms": {
+      "exchange_incompatible": 16,
+      "poly_price_ord__best2_any": 0,
+      "trop_twohop_ord__best2_any": 3537
+    },
+    "band": "new-protected",
+    "checks": {
+      "all_best_tours": 2,
+      "condition_minimizers": [
+        1,
+        1
+      ],
+      "optimum": 701,
+      "oracle_count": 181440
+    },
+    "costs": [
+      26,
+      41,
+      27,
+      23,
+      29,
+      32,
+      241,
+      48,
+      17,
+      44,
+      26,
+      26,
+      24,
+      30,
+      242,
+      49,
+      26,
+      29,
+      41,
+      46,
+      49,
+      256,
+      66,
+      49,
+      28,
+      25,
+      22,
+      233,
+      43,
+      31,
+      29,
+      35,
+      242,
+      49,
+      29,
+      28,
+      219,
+      41,
+      29,
+      234,
+      45,
+      33,
+      257,
+      247,
+      48
+    ],
+    "edge": [
+      1,
+      8
+    ],
+    "id": "R01-canonical-31719/O/move-94",
+    "jv_signed": -3,
+    "jv_witness_city": 4,
+    "label": "O",
+    "metric_defect": -1,
+    "n": 10,
+    "proof_tours": [
+      {
+        "condition": "with",
+        "length": 701,
+        "tour": [
+          0,
+          4,
+          2,
+          3,
+          6,
+          7,
+          5,
+          8,
+          1,
+          9
+        ]
+      },
+      {
+        "condition": "without",
+        "length": 701,
+        "tour": [
+          0,
+          4,
+          2,
+          3,
+          8,
+          6,
+          7,
+          5,
+          1,
+          9
+        ]
+      }
+    ]
+  },
+  "R05": {
+    "atoms": {
+      "exchange_worstorient_ord": 3444,
+      "gauge_ord__best2_all": 2327
+    },
+    "band": "new-protected",
+    "checks": {
+      "all_best_tours": 6,
+      "condition_minimizers": [
+        2,
+        4
+      ],
+      "optimum": 3592,
+      "oracle_count": 181440
+    },
+    "costs": [
+      591,
+      438,
+      577,
+      219,
+      585,
+      439,
+      584,
+      486,
+      592,
+      633,
+      497,
+      611,
+      409,
+      630,
+      327,
+      295,
+      220,
+      618,
+      422,
+      626,
+      207,
+      625,
+      527,
+      633,
+      595,
+      404,
+      614,
+      601,
+      305,
+      415,
+      603,
+      416,
+      603,
+      505,
+      610,
+      622,
+      396,
+      298,
+      409,
+      622,
+      524,
+      631,
+      297,
+      410,
+      299
+    ],
+    "edge": [
+      5,
+      8
+    ],
+    "id": "R05-canonical-30301/O/move-23",
+    "jv_signed": -16,
+    "jv_witness_city": 3,
+    "label": "O",
+    "metric_defect": -1,
+    "n": 10,
+    "proof_tours": [
+      {
+        "condition": "with",
+        "length": 3592,
+        "tour": [
+          0,
+          3,
+          5,
+          8,
+          9,
+          1,
+          7,
+          2,
+          6,
+          4
+        ]
+      },
+      {
+        "condition": "without",
+        "length": 3592,
+        "tour": [
+          0,
+          3,
+          5,
+          7,
+          1,
+          9,
+          8,
+          2,
+          6,
+          4
+        ]
+      }
+    ]
+  },
+  "R07": {
+    "atoms": {
+      "exchange_jv_margin_ord": 3351,
+      "nn_max": 7
+    },
+    "band": "new-protected",
+    "checks": {
+      "all_best_tours": 2,
+      "condition_minimizers": [
+        1,
+        1
+      ],
+      "optimum": 1062,
+      "oracle_count": 181440
+    },
+    "costs": [
+      134,
+      131,
+      172,
+      178,
+      138,
+      197,
+      224,
+      109,
+      226,
+      97,
+      131,
+      137,
+      78,
+      134,
+      128,
+      113,
+      160,
+      160,
+      166,
+      90,
+      135,
+      127,
+      129,
+      167,
+      75,
+      138,
+      162,
+      163,
+      133,
+      167,
+      145,
+      234,
+      167,
+      138,
+      172,
+      128,
+      87,
+      122,
+      156,
+      78,
+      178,
+      102,
+      173,
+      111,
+      201
+    ],
+    "edge": [
+      3,
+      9
+    ],
+    "id": "R07-canonical-4066/O/move-6",
+    "jv_signed": -1,
+    "jv_witness_city": 4,
+    "label": "O",
+    "metric_defect": -1,
+    "n": 10,
+    "proof_tours": [
+      {
+        "condition": "with",
+        "length": 1062,
+        "tour": [
+          0,
+          2,
+          1,
+          5,
+          7,
+          6,
+          9,
+          3,
+          4,
+          8
+        ]
+      },
+      {
+        "condition": "without",
+        "length": 1062,
+        "tour": [
+          0,
+          2,
+          1,
+          5,
+          7,
+          6,
+          9,
+          4,
+          3,
+          8
+        ]
+      }
+    ]
+  }
+}

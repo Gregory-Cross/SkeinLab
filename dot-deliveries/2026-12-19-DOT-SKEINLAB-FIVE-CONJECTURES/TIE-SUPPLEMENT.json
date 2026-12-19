@@ -1,0 +1,33 @@
+{
+  "best": {
+    "atoms": {
+      "exchange_jv_margin_ord": 2925,
+      "nn_min": 0
+    },
+    "conditionals": [
+      333,
+      333
+    ],
+    "edge": [
+      0,
+      1
+    ],
+    "n": 9,
+    "rank": 2925,
+    "sequence": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      3,
+      6,
+      6
+    ],
+    "signed_jv": 0
+  },
+  "count": 3072,
+  "max": 3072,
+  "witness": {}
+}

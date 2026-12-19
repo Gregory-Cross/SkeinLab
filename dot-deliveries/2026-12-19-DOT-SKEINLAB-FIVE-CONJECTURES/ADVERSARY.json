@@ -1,0 +1,5728 @@
+{
+  "arms_entered": [
+    {
+      "best_score": [
+        3,
+        6336,
+        114336
+      ],
+      "best_values": {
+        "exchange_incompatible": 16,
+        "exchange_jv_margin_ord": 1675,
+        "exchange_worstorient_ord": 2234,
+        "gauge_abs_ord": 1303,
+        "gauge_ord__best2_all": 3351,
+        "nn_max": 7,
+        "nn_min": 5,
+        "poly_price_ord__best2_any": 0,
+        "trop_twohop_ord__best2_any": 3537
+      },
+      "counters": {
+        "accepted_independent_dp": 42,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 7,
+        "proposals": 94
+      },
+      "goal": "O",
+      "moves": {
+        "0": 12,
+        "1": 12,
+        "2": 12,
+        "3": 12,
+        "4": 12,
+        "5": 12,
+        "6": 11,
+        "7": 11
+      },
+      "n": 10,
+      "rule": "R01",
+      "seed": "R01-canonical-31719",
+      "stop": "refuted"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2123,
+        "gauge_abs_ord": 1213,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 8,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-25587",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 1668,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-25587",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1517,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 101,
+        "accepted_strict_improvement": 7,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-27513",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        31488
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2730,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 1,
+        "poly_price_ord__best2_any": 3944,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 108,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-27513",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2730,
+        "gauge_abs_ord": 1668,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 87,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-27588",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3034,
+        "gauge_abs_ord": 151,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 109,
+        "accepted_strict_improvement": 8,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-27588",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 1303,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 101,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 1,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-28579",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 372,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3258,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 14,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-28579",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 1954,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 7,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 93
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-29019",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2234,
+        "gauge_abs_ord": 837,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-29019",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2978,
+        "gauge_abs_ord": 1954,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-55221",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 14,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1489,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-55221",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1213,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 100,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-175189",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2578,
+        "gauge_abs_ord": 1668,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R02-canonical-175189",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1210,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 79,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-178103",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2792,
+        "gauge_abs_ord": 2141,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 92,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R02-canonical-178103",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 15,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3258,
+        "gauge_abs_ord": 2327,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 7,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 90,
+        "accepted_strict_improvement": 14,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0054-base",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 13,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 2327,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 81,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0054-base",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2141,
+        "gauge_abs_ord": 1861,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 7,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0060-edited",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 16,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3444,
+        "gauge_abs_ord": 1024,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4002,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 85,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0060-edited",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 2,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 1170,
+        "gauge_abs_ord": 2340,
+        "gauge_ord__best2_all": 3803,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3803,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 86,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "0072-tiny-R04",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2925,
+        "gauge_abs_ord": 1170,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 7,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "0072-tiny-R04",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 13,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 1675,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-comparison-R04",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 14,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 1582,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-comparison-R04",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3489,
+        "gauge_abs_ord": 2275,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "0072-R03-induced-8",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2578,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 85,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "0072-R03-induced-8",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -7584,
+        33376
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3723,
+        "exchange_worstorient_ord": 2234,
+        "gauge_abs_ord": 558,
+        "gauge_ord__best2_all": 4002,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4002,
+        "trop_twohop_ord__best2_any": 93
+      },
+      "counters": {
+        "accepted_independent_dp": 102,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 8,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-R03-induced-10",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 15,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 2513,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 97,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-R03-induced-10",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2730,
+        "gauge_abs_ord": 303,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 85,
+        "accepted_strict_improvement": 7,
+        "label_or_domain_reject": 15,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "0072-R06-induced-8",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3640,
+        "gauge_abs_ord": 455,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 90,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "0072-R06-induced-8",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 16,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3816,
+        "gauge_abs_ord": 651,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 101,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-R06-induced-10",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 18,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3537,
+        "gauge_abs_ord": 1303,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 102,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "0072-R06-induced-10",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 2,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2340,
+        "gauge_abs_ord": 292,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 80,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 11,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2925,
+        "gauge_abs_ord": 292,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 6,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2925,
+        "gauge_abs_ord": 2340,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 97,
+        "accepted_strict_improvement": 4,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 2,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2340,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 100,
+        "accepted_strict_improvement": 5,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 3218,
+        "gauge_abs_ord": 1462,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2633,
+        "gauge_abs_ord": 877,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2340,
+        "gauge_abs_ord": 1755,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 292
+      },
+      "counters": {
+        "accepted_independent_dp": 86,
+        "accepted_strict_improvement": 7,
+        "label_or_domain_reject": 16,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14400,
+        26560
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 2925,
+        "gauge_abs_ord": 1170,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 100,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 1,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 6,
+      "rule": "R02",
+      "seed": "synthetic-6-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 3944,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3944,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 80,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -15072,
+        25888
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3489,
+        "exchange_worstorient_ord": 3640,
+        "gauge_abs_ord": 2275,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 97,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3640,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 3944,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3944,
+        "trop_twohop_ord__best2_any": 151
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3034,
+        "gauge_abs_ord": 2427,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 1,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -10240,
+        30720
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3640,
+        "exchange_worstorient_ord": 3640,
+        "gauge_abs_ord": 2427,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 78,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3792,
+        "gauge_abs_ord": 758,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 75,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2427,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3944,
+        "trop_twohop_ord__best2_any": 303
+      },
+      "counters": {
+        "accepted_independent_dp": 68,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3034,
+        "gauge_abs_ord": 1365,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 86,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 11,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "synthetic-8-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 12,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2606,
+        "gauge_abs_ord": 1582,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4002,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 92,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 1024,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 89,
+        "accepted_strict_improvement": 17,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-0",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3444,
+        "gauge_abs_ord": 2048,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 15,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2978,
+        "gauge_abs_ord": 1954,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 18,
+        "label_or_domain_reject": 1,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-1",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 15,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 651,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 8,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 465,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 14,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-2",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 20,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3537,
+        "gauge_abs_ord": 1861,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 73,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 11,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2792,
+        "gauge_abs_ord": 1117,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 14,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "synthetic-10-3",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 12,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 1396,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 95,
+        "accepted_strict_improvement": 19,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R01-canonical-31719",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 18,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3258,
+        "gauge_abs_ord": 2699,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 90,
+        "accepted_strict_improvement": 19,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R01-canonical-31719",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 758,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 95,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-51048",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-51048",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2513,
+        "gauge_abs_ord": 558,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 101,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R01-canonical-180839",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 1489,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R01-canonical-180839",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 1972,
+        "gauge_abs_ord": 2578,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 8,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-225613",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3337,
+        "gauge_abs_ord": 758,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 11,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-225613",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 2427,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-225849",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2730,
+        "gauge_abs_ord": 2427,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 78,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 16,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-225849",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2275,
+        "gauge_abs_ord": 1061,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 151
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227355",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -10240,
+        30720
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3640,
+        "exchange_worstorient_ord": 3337,
+        "gauge_abs_ord": 2275,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227355",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 102,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227524",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 2123,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 95,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227524",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 5,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2427,
+        "gauge_abs_ord": 910,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 102,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227966",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 151,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R01-canonical-227966",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1365,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 6,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-27596",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 151,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 103,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-27596",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3489,
+        "gauge_abs_ord": 2275,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 13,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-27875",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3944,
+        "gauge_abs_ord": 1820,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 87,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-27875",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 14,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 1210,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 82,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-29217",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1210,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-29217",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2234,
+        "gauge_abs_ord": 465,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 103,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-29738",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 16,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 1489,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 91,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-29738",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 8,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2513,
+        "gauge_abs_ord": 930,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 97,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-30301",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 13,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3444,
+        "gauge_abs_ord": 1768,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 105,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-30301",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3351,
+        "gauge_abs_ord": 2141,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 87,
+        "accepted_strict_improvement": 18,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-31184",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2699,
+        "gauge_abs_ord": 93,
+        "gauge_ord__best2_all": 4002,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 744
+      },
+      "counters": {
+        "accepted_independent_dp": 90,
+        "accepted_strict_improvement": 17,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-31184",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1675,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 78,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 15,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-31329",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 18,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1117,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4002,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 90,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R05-canonical-31329",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 1213,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 83,
+        "accepted_strict_improvement": 6,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-151320",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 758,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 11,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R05-canonical-151320",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 2234,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 84,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-4066",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 2420,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-4066",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -10240,
+        30720
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3640,
+        "exchange_worstorient_ord": 3792,
+        "gauge_abs_ord": 606,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-25775",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -10240,
+        30720
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3640,
+        "exchange_worstorient_ord": 1972,
+        "gauge_abs_ord": 1972,
+        "gauge_ord__best2_all": 3944,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 303
+      },
+      "counters": {
+        "accepted_independent_dp": 103,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-25775",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 3185,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 1,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3792,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-26841",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        31488
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 1668,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 1,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-26841",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 2141,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3258,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 100,
+        "accepted_strict_improvement": 18,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-31544",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        31136
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3537,
+        "gauge_abs_ord": 1861,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 2,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 108,
+        "accepted_strict_improvement": 16,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-31544",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 13,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 1675,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 94,
+        "accepted_strict_improvement": 13,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-132173",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3165,
+        "gauge_abs_ord": 2141,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 98,
+        "accepted_strict_improvement": 10,
+        "label_or_domain_reject": 5,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-132173",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        35584
+      ],
+      "best_values": {
+        "exchange_incompatible": 7,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 1668,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3944,
+        "trop_twohop_ord__best2_any": 151
+      },
+      "counters": {
+        "accepted_independent_dp": 104,
+        "accepted_strict_improvement": 11,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-176370",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -5376,
+        31488
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3792,
+        "exchange_worstorient_ord": 2730,
+        "gauge_abs_ord": 151,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 2,
+        "nn_min": 1,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 87,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 9,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R02",
+      "seed": "R07-canonical-176370",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 0,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 5,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 96,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 6,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-203129",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 2792,
+        "gauge_abs_ord": 1024,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 99,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 1,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-203129",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -4608,
+        36352
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3816,
+        "exchange_worstorient_ord": 3444,
+        "gauge_abs_ord": 465,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 84,
+        "accepted_strict_improvement": 15,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-256363",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -1632,
+        39328
+      ],
+      "best_values": {
+        "exchange_incompatible": 12,
+        "exchange_jv_margin_ord": 3909,
+        "exchange_worstorient_ord": 3537,
+        "gauge_abs_ord": 1489,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 8,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 88,
+        "accepted_strict_improvement": 12,
+        "label_or_domain_reject": 7,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R02",
+      "seed": "R07-canonical-256363",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -14624,
+        29184
+      ],
+      "best_values": {
+        "exchange_incompatible": 4,
+        "exchange_jv_margin_ord": 3034,
+        "exchange_worstorient_ord": 2882,
+        "gauge_abs_ord": 1213,
+        "gauge_ord__best2_all": 1213,
+        "nn_max": 6,
+        "nn_min": 6,
+        "poly_price_ord__best2_any": 0,
+        "trop_twohop_ord__best2_any": 1820
+      },
+      "counters": {
+        "accepted_independent_dp": 74,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 12,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R05",
+      "seed": "R05-canonical-27596",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -77728,
+        -29056
+      ],
+      "best_values": {
+        "exchange_incompatible": 0,
+        "exchange_jv_margin_ord": 758,
+        "exchange_worstorient_ord": 910,
+        "gauge_abs_ord": 910,
+        "gauge_ord__best2_all": 1061,
+        "nn_max": 6,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 2275,
+        "trop_twohop_ord__best2_any": 2427
+      },
+      "counters": {
+        "accepted_independent_dp": 79,
+        "accepted_strict_improvement": 5,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R05",
+      "seed": "R05-canonical-27596",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -48448,
+        -29088
+      ],
+      "best_values": {
+        "exchange_incompatible": 9,
+        "exchange_jv_margin_ord": 3337,
+        "exchange_worstorient_ord": 3944,
+        "gauge_abs_ord": 455,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 6,
+        "nn_min": 4,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 92,
+        "accepted_strict_improvement": 8,
+        "label_or_domain_reject": 10,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R05",
+      "seed": "R05-canonical-27875",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -77728,
+        -19360
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 1365,
+        "exchange_worstorient_ord": 910,
+        "gauge_abs_ord": 2427,
+        "gauge_ord__best2_all": 758,
+        "nn_max": 3,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 2123,
+        "trop_twohop_ord__best2_any": 3034
+      },
+      "counters": {
+        "accepted_independent_dp": 106,
+        "accepted_strict_improvement": 9,
+        "label_or_domain_reject": 3,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 8,
+      "rule": "R05",
+      "seed": "R05-canonical-27875",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -8544,
+        35360
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 837,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 1210,
+        "gauge_ord__best2_all": 1210,
+        "nn_max": 4,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 1024,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 61,
+        "accepted_strict_improvement": 3,
+        "label_or_domain_reject": 8,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R05",
+      "seed": "R05-canonical-29217",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -8544,
+        35360
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 1396,
+        "exchange_worstorient_ord": 3072,
+        "gauge_abs_ord": 837,
+        "gauge_ord__best2_all": 1210,
+        "nn_max": 8,
+        "nn_min": 4,
+        "poly_price_ord__best2_any": 1768,
+        "trop_twohop_ord__best2_any": 3537
+      },
+      "counters": {
+        "accepted_independent_dp": 92,
+        "accepted_strict_improvement": 6,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R05",
+      "seed": "R05-canonical-29217",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -17504,
+        41312
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 2513,
+        "exchange_worstorient_ord": 2792,
+        "gauge_abs_ord": 3351,
+        "gauge_ord__best2_all": 744,
+        "nn_max": 2,
+        "nn_min": 1,
+        "poly_price_ord__best2_any": 3165,
+        "trop_twohop_ord__best2_any": 3444
+      },
+      "counters": {
+        "accepted_independent_dp": 93,
+        "accepted_strict_improvement": 6,
+        "label_or_domain_reject": 2,
+        "proposals": 128
+      },
+      "goal": "O",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R05",
+      "seed": "R05-canonical-29738",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        1,
+        -29408,
+        17472
+      ],
+      "best_values": {
+        "exchange_incompatible": 10,
+        "exchange_jv_margin_ord": 465,
+        "exchange_worstorient_ord": 2420,
+        "gauge_abs_ord": 2606,
+        "gauge_ord__best2_all": 1117,
+        "nn_max": 8,
+        "nn_min": 2,
+        "poly_price_ord__best2_any": 3351,
+        "trop_twohop_ord__best2_any": 1861
+      },
+      "counters": {
+        "accepted_independent_dp": 78,
+        "accepted_strict_improvement": 7,
+        "label_or_domain_reject": 4,
+        "proposals": 128
+      },
+      "goal": "R",
+      "moves": {
+        "0": 16,
+        "1": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16
+      },
+      "n": 10,
+      "rule": "R05",
+      "seed": "R05-canonical-29738",
+      "stop": "proposal cap"
+    },
+    {
+      "best_score": [
+        2,
+        3360,
+        11520
+      ],
+      "best_values": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 1024,
+        "exchange_worstorient_ord": 3444,
+        "gauge_abs_ord": 1117,
+        "gauge_ord__best2_all": 2327,
+        "nn_max": 2,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3351,
+        "trop_twohop_ord__best2_any": 0
+      },
+      "counters": {
+        "accepted_independent_dp": 14,
+        "accepted_strict_improvement": 4,
+        "label_or_domain_reject": 4,
+        "proposals": 23
+      },
+      "goal": "O",
+      "moves": {
+        "0": 3,
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 3,
+        "7": 2
+      },
+      "n": 10,
+      "rule": "R05",
+      "seed": "R05-canonical-30301",
+      "stop": "refuted"
+    },
+    {
+      "best_score": [
+        2,
+        2944,
+        7040
+      ],
+      "best_values": {
+        "exchange_incompatible": 6,
+        "exchange_jv_margin_ord": 3351,
+        "exchange_worstorient_ord": 2885,
+        "gauge_abs_ord": 279,
+        "gauge_ord__best2_all": 4096,
+        "nn_max": 7,
+        "nn_min": 4,
+        "poly_price_ord__best2_any": 4002,
+        "trop_twohop_ord__best2_any": 93
+      },
+      "counters": {
+        "accepted_independent_dp": 5,
+        "accepted_strict_improvement": 2,
+        "label_or_domain_reject": 1,
+        "proposals": 6
+      },
+      "goal": "O",
+      "moves": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1
+      },
+      "n": 10,
+      "rule": "R07",
+      "seed": "R07-canonical-4066",
+      "stop": "refuted"
+    }
+  ],
+  "control": {
+    "band": "tie-control",
+    "check": {
+      "all_best_tours": 2520,
+      "condition_minimizers": [
+        720,
+        1800
+      ],
+      "optimum": 8,
+      "oracle_count": 2520
+    },
+    "conditionals": [
+      8,
+      8
+    ],
+    "costs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "edge": [
+      0,
+      1
+    ],
+    "id": "all-ones-K8",
+    "n": 8,
+    "vals": {
+      "exchange_incompatible": 0,
+      "exchange_jv_margin_ord": 0,
+      "exchange_worstorient_ord": 0,
+      "gauge_abs_ord": 0,
+      "gauge_ord__best2_all": 0,
+      "nn_max": 0,
+      "nn_min": 0,
+      "poly_price_ord__best2_any": 0,
+      "trop_twohop_ord__best2_any": 0
+    }
+  },
+  "endpoint_twins": [
+    {
+      "M": 216,
+      "seed": "0054-base",
+      "twins": [
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            877,
+            880,
+            883,
+            879,
+            874,
+            876,
+            867,
+            871,
+            882,
+            648,
+            648,
+            648,
+            648,
+            880,
+            648,
+            648,
+            648,
+            648,
+            648,
+            648,
+            879,
+            648,
+            648,
+            648,
+            648,
+            648,
+            875,
+            648,
+            648,
+            648,
+            648,
+            882,
+            648,
+            648,
+            648,
+            874,
+            648,
+            648,
+            648,
+            880,
+            877,
+            867,
+            648,
+            648,
+            648
+          ],
+          "defect": -632,
+          "edge": [
+            0,
+            6
+          ],
+          "id": "0054-base/stars-0",
+          "kind": "R",
+          "meta": {
+            "all_best_tours": 720,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 7146,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            7146,
+            7367
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 7146,
+              "tour": [
+                0,
+                6,
+                9,
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                7
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 7367,
+              "tour": [
+                0,
+                7,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                9,
+                8
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 0,
+            "exchange_jv_margin_ord": 0,
+            "exchange_worstorient_ord": 0,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 2327,
+            "nn_max": 3,
+            "nn_min": 3,
+            "poly_price_ord__best2_any": 0,
+            "trop_twohop_ord__best2_any": 1303
+          }
+        },
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            877,
+            880,
+            883,
+            879,
+            874,
+            876,
+            867,
+            871,
+            882,
+            1080,
+            1080,
+            1080,
+            1080,
+            880,
+            1080,
+            1080,
+            1080,
+            1080,
+            1080,
+            1080,
+            879,
+            1080,
+            1080,
+            1080,
+            1080,
+            1080,
+            875,
+            1080,
+            1080,
+            1080,
+            1080,
+            882,
+            1080,
+            1080,
+            1080,
+            874,
+            1080,
+            1080,
+            1080,
+            880,
+            877,
+            867,
+            1080,
+            1080,
+            1080
+          ],
+          "defect": -658,
+          "edge": [
+            0,
+            6
+          ],
+          "id": "0054-base/stars-1",
+          "kind": "E",
+          "meta": {
+            "all_best_tours": 240,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 9959,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            10170,
+            9959
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 10170,
+              "tour": [
+                0,
+                6,
+                9,
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                7
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 9959,
+              "tour": [
+                0,
+                7,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                9,
+                8
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 28,
+            "exchange_jv_margin_ord": 4096,
+            "exchange_worstorient_ord": 3909,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 3723,
+            "nn_max": 3,
+            "nn_min": 3,
+            "poly_price_ord__best2_any": 4096,
+            "trop_twohop_ord__best2_any": 558
+          }
+        }
+      ]
+    },
+    {
+      "M": 284,
+      "seed": "0060-edited",
+      "twins": [
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            1154,
+            1157,
+            1160,
+            1156,
+            1151,
+            1153,
+            1144,
+            1148,
+            1159,
+            852,
+            852,
+            852,
+            852,
+            1152,
+            852,
+            852,
+            852,
+            852,
+            852,
+            852,
+            1151,
+            852,
+            852,
+            852,
+            852,
+            852,
+            1147,
+            852,
+            852,
+            852,
+            852,
+            1177,
+            852,
+            852,
+            852,
+            1146,
+            852,
+            852,
+            852,
+            1152,
+            1149,
+            1139,
+            852,
+            852,
+            852
+          ],
+          "defect": -814,
+          "edge": [
+            0,
+            6
+          ],
+          "id": "0060-edited/stars-0",
+          "kind": "R",
+          "meta": {
+            "all_best_tours": 720,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 9400,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            9400,
+            9689
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 9400,
+              "tour": [
+                0,
+                6,
+                9,
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                7
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 9689,
+              "tour": [
+                0,
+                7,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                9,
+                8
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 0,
+            "exchange_jv_margin_ord": 0,
+            "exchange_worstorient_ord": 0,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 2327,
+            "nn_max": 7,
+            "nn_min": 3,
+            "poly_price_ord__best2_any": 0,
+            "trop_twohop_ord__best2_any": 1303
+          }
+        },
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            1154,
+            1157,
+            1160,
+            1156,
+            1151,
+            1153,
+            1144,
+            1148,
+            1159,
+            1420,
+            1420,
+            1420,
+            1420,
+            1152,
+            1420,
+            1420,
+            1420,
+            1420,
+            1420,
+            1420,
+            1151,
+            1420,
+            1420,
+            1420,
+            1420,
+            1420,
+            1147,
+            1420,
+            1420,
+            1420,
+            1420,
+            1177,
+            1420,
+            1420,
+            1420,
+            1146,
+            1420,
+            1420,
+            1420,
+            1152,
+            1149,
+            1139,
+            1420,
+            1420,
+            1420
+          ],
+          "defect": -865,
+          "edge": [
+            0,
+            6
+          ],
+          "id": "0060-edited/stars-1",
+          "kind": "E",
+          "meta": {
+            "all_best_tours": 240,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 13097,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            13376,
+            13097
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 13376,
+              "tour": [
+                0,
+                6,
+                9,
+                1,
+                2,
+                3,
+                4,
+                5,
+                8,
+                7
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 13097,
+              "tour": [
+                0,
+                7,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                9,
+                8
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 28,
+            "exchange_jv_margin_ord": 4096,
+            "exchange_worstorient_ord": 3909,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 3723,
+            "nn_max": 7,
+            "nn_min": 3,
+            "poly_price_ord__best2_any": 4096,
+            "trop_twohop_ord__best2_any": 744
+          }
+        }
+      ]
+    },
+    {
+      "M": 10,
+      "seed": "0072-tiny-R04",
+      "twins": [
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            30,
+            30,
+            30,
+            41,
+            41,
+            30,
+            30,
+            41,
+            41,
+            30,
+            41,
+            41,
+            41,
+            41,
+            41
+          ],
+          "defect": -30,
+          "edge": [
+            4,
+            5
+          ],
+          "id": "0072-tiny-R04/stars-0",
+          "kind": "R",
+          "meta": {
+            "all_best_tours": 24,
+            "condition_minimizers": [
+              24,
+              36
+            ],
+            "optimum": 213,
+            "oracle_count": 60
+          },
+          "n": 6,
+          "pair": [
+            213,
+            224
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 213,
+              "tour": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 224,
+              "tour": [
+                0,
+                1,
+                2,
+                4,
+                3,
+                5
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 0,
+            "exchange_jv_margin_ord": 0,
+            "exchange_worstorient_ord": 0,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 292,
+            "nn_max": 0,
+            "nn_min": 0,
+            "poly_price_ord__best2_any": 0,
+            "trop_twohop_ord__best2_any": 0
+          }
+        },
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            50,
+            50,
+            50,
+            41,
+            41,
+            50,
+            50,
+            41,
+            41,
+            50,
+            41,
+            41,
+            41,
+            41,
+            41
+          ],
+          "defect": -32,
+          "edge": [
+            4,
+            5
+          ],
+          "id": "0072-tiny-R04/stars-1",
+          "kind": "E",
+          "meta": {
+            "all_best_tours": 36,
+            "condition_minimizers": [
+              24,
+              36
+            ],
+            "optimum": 264,
+            "oracle_count": 60
+          },
+          "n": 6,
+          "pair": [
+            273,
+            264
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 273,
+              "tour": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 264,
+              "tour": [
+                0,
+                1,
+                2,
+                4,
+                3,
+                5
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 6,
+            "exchange_jv_margin_ord": 4096,
+            "exchange_worstorient_ord": 2340,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 2340,
+            "nn_max": 0,
+            "nn_min": 0,
+            "poly_price_ord__best2_any": 2633,
+            "trop_twohop_ord__best2_any": 0
+          }
+        }
+      ]
+    },
+    {
+      "M": 523,
+      "seed": "0072-comparison-R04",
+      "twins": [
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            1569,
+            1569,
+            1569,
+            1569,
+            2120,
+            1569,
+            1569,
+            1569,
+            2125,
+            1569,
+            1569,
+            1569,
+            2134,
+            1569,
+            1569,
+            1569,
+            2142,
+            1569,
+            1569,
+            2102,
+            1569,
+            1569,
+            1569,
+            2112,
+            1569,
+            2124,
+            1569,
+            1569,
+            1569,
+            2129,
+            2118,
+            1569,
+            1569,
+            1569,
+            2125,
+            2132,
+            2107,
+            2108,
+            2119,
+            1569,
+            1569,
+            2131,
+            1569,
+            2132,
+            2126
+          ],
+          "defect": -1537,
+          "edge": [
+            5,
+            9
+          ],
+          "id": "0072-comparison-R04/stars-0",
+          "kind": "R",
+          "meta": {
+            "all_best_tours": 720,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 17321,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            17321,
+            17860
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 17321,
+              "tour": [
+                0,
+                1,
+                2,
+                9,
+                5,
+                7,
+                3,
+                4,
+                6,
+                8
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 17860,
+              "tour": [
+                0,
+                1,
+                3,
+                4,
+                6,
+                8,
+                7,
+                5,
+                2,
+                9
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 0,
+            "exchange_jv_margin_ord": 0,
+            "exchange_worstorient_ord": 0,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 2606,
+            "nn_max": 4,
+            "nn_min": 1,
+            "poly_price_ord__best2_any": 0,
+            "trop_twohop_ord__best2_any": 1303
+          }
+        },
+        {
+          "band": "endpoint-stress",
+          "costs": [
+            2615,
+            2615,
+            2615,
+            2615,
+            2120,
+            2615,
+            2615,
+            2615,
+            2125,
+            2615,
+            2615,
+            2615,
+            2134,
+            2615,
+            2615,
+            2615,
+            2142,
+            2615,
+            2615,
+            2102,
+            2615,
+            2615,
+            2615,
+            2112,
+            2615,
+            2124,
+            2615,
+            2615,
+            2615,
+            2129,
+            2118,
+            2615,
+            2615,
+            2615,
+            2125,
+            2132,
+            2107,
+            2108,
+            2119,
+            2615,
+            2615,
+            2131,
+            2615,
+            2132,
+            2126
+          ],
+          "defect": -1594,
+          "edge": [
+            5,
+            9
+          ],
+          "id": "0072-comparison-R04/stars-1",
+          "kind": "E",
+          "meta": {
+            "all_best_tours": 240,
+            "condition_minimizers": [
+              720,
+              240
+            ],
+            "optimum": 24136,
+            "oracle_count": 181440
+          },
+          "n": 10,
+          "pair": [
+            24643,
+            24136
+          ],
+          "tour_proof": [
+            {
+              "condition": "with",
+              "length": 24643,
+              "tour": [
+                0,
+                1,
+                2,
+                9,
+                5,
+                7,
+                3,
+                4,
+                6,
+                8
+              ]
+            },
+            {
+              "condition": "without",
+              "length": 24136,
+              "tour": [
+                0,
+                1,
+                3,
+                4,
+                6,
+                8,
+                7,
+                5,
+                2,
+                9
+              ]
+            }
+          ],
+          "vals": {
+            "exchange_incompatible": 28,
+            "exchange_jv_margin_ord": 4096,
+            "exchange_worstorient_ord": 4002,
+            "gauge_abs_ord": 4096,
+            "gauge_ord__best2_all": 4002,
+            "nn_max": 4,
+            "nn_min": 1,
+            "poly_price_ord__best2_any": 3909,
+            "trop_twohop_ord__best2_any": 93
+          }
+        }
+      ]
+    }
+  ],
+  "original_replays": [
+    {
+      "band": "replay",
+      "costs": [
+        13,
+        16,
+        19,
+        15,
+        10,
+        12,
+        3,
+        7,
+        18,
+        8,
+        17,
+        16,
+        13,
+        16,
+        19,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        18,
+        15,
+        17,
+        19,
+        11,
+        0,
+        5,
+        2,
+        2,
+        18,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "edge": [
+        0,
+        6
+      ],
+      "id": "0054-base",
+      "kind": "R",
+      "meta": {
+        "all_best_tours": 1,
+        "condition_minimizers": [
+          1,
+          1
+        ],
+        "optimum": 37,
+        "oracle_count": 181440
+      },
+      "n": 10,
+      "pair": [
+        37,
+        42
+      ],
+      "vals": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 1117,
+        "exchange_worstorient_ord": 279,
+        "gauge_abs_ord": 1489,
+        "gauge_ord__best2_all": 3537,
+        "nn_max": 3,
+        "nn_min": 3,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 651
+      }
+    },
+    {
+      "band": "replay",
+      "costs": [
+        18,
+        21,
+        24,
+        20,
+        15,
+        17,
+        8,
+        12,
+        23,
+        8,
+        17,
+        16,
+        13,
+        16,
+        42,
+        1,
+        15,
+        1,
+        6,
+        5,
+        15,
+        18,
+        41,
+        15,
+        17,
+        42,
+        11,
+        0,
+        5,
+        2,
+        2,
+        41,
+        10,
+        4,
+        7,
+        10,
+        10,
+        0,
+        7,
+        16,
+        13,
+        3,
+        7,
+        15,
+        15
+      ],
+      "edge": [
+        0,
+        6
+      ],
+      "id": "0060-edited",
+      "kind": "R",
+      "meta": {
+        "all_best_tours": 1,
+        "condition_minimizers": [
+          1,
+          1
+        ],
+        "optimum": 47,
+        "oracle_count": 181440
+      },
+      "n": 10,
+      "pair": [
+        47,
+        52
+      ],
+      "vals": {
+        "exchange_incompatible": 3,
+        "exchange_jv_margin_ord": 2513,
+        "exchange_worstorient_ord": 465,
+        "gauge_abs_ord": 1396,
+        "gauge_ord__best2_all": 3909,
+        "nn_max": 7,
+        "nn_min": 3,
+        "poly_price_ord__best2_any": 4096,
+        "trop_twohop_ord__best2_any": 186
+      }
+    },
+    {
+      "band": "replay",
+      "costs": [
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "edge": [
+        4,
+        5
+      ],
+      "id": "0072-tiny-R04",
+      "kind": "O",
+      "meta": {
+        "all_best_tours": 24,
+        "condition_minimizers": [
+          8,
+          16
+        ],
+        "optimum": 6,
+        "oracle_count": 60
+      },
+      "n": 6,
+      "pair": [
+        6,
+        6
+      ],
+      "vals": {
+        "exchange_incompatible": 2,
+        "exchange_jv_margin_ord": 3510,
+        "exchange_worstorient_ord": 1170,
+        "gauge_abs_ord": 2340,
+        "gauge_ord__best2_all": 3803,
+        "nn_max": 0,
+        "nn_min": 0,
+        "poly_price_ord__best2_any": 3803,
+        "trop_twohop_ord__best2_any": 0
+      }
+    },
+    {
+      "band": "replay",
+      "costs": [
+        26,
+        37,
+        44,
+        45,
+        28,
+        47,
+        18,
+        31,
+        33,
+        49,
+        37,
+        30,
+        42,
+        39,
+        27,
+        35,
+        50,
+        35,
+        22,
+        10,
+        40,
+        25,
+        17,
+        20,
+        30,
+        32,
+        9,
+        29,
+        44,
+        37,
+        26,
+        25,
+        40,
+        14,
+        33,
+        40,
+        15,
+        16,
+        27,
+        35,
+        38,
+        39,
+        27,
+        40,
+        34
+      ],
+      "edge": [
+        5,
+        9
+      ],
+      "id": "0072-comparison-R04",
+      "kind": "O",
+      "meta": {
+        "all_best_tours": 2,
+        "condition_minimizers": [
+          1,
+          1
+        ],
+        "optimum": 208,
+        "oracle_count": 181440
+      },
+      "n": 10,
+      "pair": [
+        208,
+        208
+      ],
+      "vals": {
+        "exchange_incompatible": 11,
+        "exchange_jv_margin_ord": 3165,
+        "exchange_worstorient_ord": 1768,
+        "gauge_abs_ord": 930,
+        "gauge_ord__best2_all": 2978,
+        "nn_max": 4,
+        "nn_min": 1,
+        "poly_price_ord__best2_any": 2978,
+        "trop_twohop_ord__best2_any": 372
+      }
+    }
+  ],
+  "retied_starts": 104,
+  "unentered_arms": {
+    "R01": 103,
+    "R02": 0,
+    "R05": 95,
+    "R07": 93
+  },
+  "wall_stop": false
+}

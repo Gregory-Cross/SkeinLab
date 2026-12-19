@@ -1,0 +1,24 @@
+2026-12-19T22:36:17Z
+FROZEN ROSTER 52 1e6105368d6f3689d6a215b87186b37d810410aea260983b07e3cc3055d55a68 {'R01': 8, 'R02': 8, 'R05': 8, 'R07': 8, 'R08': 0}
+REFUTED R01 n 10 (1, 8) O [701, 701] {'exchange_incompatible': 16, 'trop_twohop_ord__best2_any': 3537, 'poly_price_ord__best2_any': 0}
+TARGET R01 O R01-canonical-31719 refuted {'proposals': 94, 'accepted_independent_dp': 42, 'accepted_strict_improvement': 8, 'label_or_domain_reject': 7} (3, 6336, 114336)
+TARGET R02 O R02-canonical-28579 proposal cap {'proposals': 128, 'accepted_independent_dp': 101, 'accepted_strict_improvement': 12, 'label_or_domain_reject': 1} (1, -4608, 36352)
+TARGET R02 O R02-canonical-178103 proposal cap {'proposals': 128, 'accepted_independent_dp': 79, 'accepted_strict_improvement': 15, 'label_or_domain_reject': 9} (1, -1632, 39328)
+TARGET R02 O 0072-comparison-R04 proposal cap {'proposals': 128, 'accepted_independent_dp': 91, 'accepted_strict_improvement': 9, 'label_or_domain_reject': 7} (1, -1632, 39328)
+TARGET R02 O 0072-R06-induced-10 proposal cap {'proposals': 128, 'accepted_independent_dp': 101, 'accepted_strict_improvement': 12, 'label_or_domain_reject': 7} (1, -4608, 36352)
+TARGET R02 O synthetic-6-3 proposal cap {'proposals': 128, 'accepted_independent_dp': 86, 'accepted_strict_improvement': 7, 'label_or_domain_reject': 16} (1, -14400, 26560)
+TARGET R02 O synthetic-8-3 proposal cap {'proposals': 128, 'accepted_independent_dp': 68, 'label_or_domain_reject': 10, 'accepted_strict_improvement': 8} (1, -5376, 35584)
+TARGET R02 O synthetic-10-3 proposal cap {'proposals': 128, 'accepted_independent_dp': 73, 'accepted_strict_improvement': 9, 'label_or_domain_reject': 11} (1, -4608, 36352)
+TARGET R02 O R01-canonical-225613 proposal cap {'proposals': 128, 'accepted_independent_dp': 93, 'accepted_strict_improvement': 9, 'label_or_domain_reject': 8} (1, -5376, 35584)
+TARGET R02 O R01-canonical-227966 proposal cap {'proposals': 128, 'accepted_independent_dp': 102, 'accepted_strict_improvement': 9, 'label_or_domain_reject': 5} (1, -5376, 35584)
+TARGET R02 O R05-canonical-29738 proposal cap {'proposals': 128, 'accepted_independent_dp': 103, 'accepted_strict_improvement': 12, 'label_or_domain_reject': 7} (1, -4608, 36352)
+TARGET R02 O R05-canonical-151320 proposal cap {'proposals': 128, 'accepted_independent_dp': 83, 'accepted_strict_improvement': 6, 'label_or_domain_reject': 7} (1, -5376, 35584)
+TARGET R02 O R07-canonical-31544 proposal cap {'proposals': 128, 'accepted_independent_dp': 100, 'accepted_strict_improvement': 18, 'label_or_domain_reject': 3} (1, -1632, 39328)
+TARGET R02 O R07-canonical-256363 proposal cap {'proposals': 128, 'accepted_independent_dp': 84, 'accepted_strict_improvement': 15, 'label_or_domain_reject': 4} (1, -4608, 36352)
+TARGET R05 O R05-canonical-29738 proposal cap {'proposals': 128, 'accepted_independent_dp': 93, 'accepted_strict_improvement': 6, 'label_or_domain_reject': 2} (1, -17504, 41312)
+REFUTED R05 n 10 (5, 8) O [3592, 3592] {'exchange_worstorient_ord': 3444, 'gauge_ord__best2_all': 2327}
+TARGET R05 O R05-canonical-30301 refuted {'proposals': 23, 'accepted_independent_dp': 14, 'label_or_domain_reject': 4, 'accepted_strict_improvement': 4} (2, 3360, 11520)
+REFUTED R07 n 10 (3, 9) O [1062, 1062] {'nn_max': 7, 'exchange_jv_margin_ord': 3351}
+TARGET R07 O R07-canonical-4066 refuted {'proposals': 6, 'accepted_independent_dp': 5, 'accepted_strict_improvement': 2, 'label_or_domain_reject': 1} (2, 2944, 7040)
+FINISHED [('R01', 'R01-canonical-31719/O/move-94'), ('R05', 'R05-canonical-30301/O/move-23'), ('R07', 'R07-canonical-4066/O/move-6')] 115 wall False
+2026-12-19T22:37:21Z

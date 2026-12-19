@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Stand-alone finite proof replay. No proposer, numerical LP, or fitted models."""
+import argparse, hashlib, json
+from itertools import combinations, permutations
+from pathlib import Path
+
+def load(p):
+    return json.loads(p.read_text(encoding='utf8'))
+def edge(a,b):
+    return (min(a,b),max(a,b))
+def raw(n,cv,mark):
+    assert type(n) is int and 4<=n<=10
+    E=list(combinations(range(n),2));assert len(E)==len(cv)
+    assert all(type(c) is int and 0<=c<=10**6 for c in cv)
+    C=dict(zip(E,cv,strict=True));assert mark in C
+    N=tuple(range(n));a,b=mark
+    def c(u,v):return C[edge(u,v)]
+    def dis(e): return [f for f in E if not (set(f)&set(e))]
+    def gain(e,f):
+        x,y=e;r,s=f
+        return c(x,y)+c(r,s)-max(c(x,r)+c(y,s),c(x,s)+c(y,r))
+    def ordinals(X):
+        return {e:4096*sum(X[f]<X[e] for f in E)//(len(E)-1) for e in E}
+    def outside(e):return tuple(x for x in N if x not in e)
+    minimum_two={x:sum(sorted(c(x,r) for r in N if r!=x)[:2]) for x in N}
+    twostep_raw={e:min(c(e[0],x)+c(e[1],x) for x in outside(e))-C[e] for e in E}
+    price_raw={e:2*C[e]+sum(min(c(x,r) for r in outside(e))-minimum_two[x] for x in e) for e in E}
+    ns={x:sum(c(x,r) for r in N if r!=x) for x in N}
+    g_raw={e:2*(n-1)*(n-2)*C[e]-2*(n-1)*sum(ns[x] for x in e)+2*sum(ns.values()) for e in E}
+    dmax={e:max(gain(e,f) for f in dis(e)) for e in E}
+    at_best=[f for f in dis(mark) if gain(mark,f)==dmax[mark]]
+    jm={e:max(min(gain(e,edge(r,s)) for s in outside(e) if r!=s) for r in outside(e)) for e in E}
+    ns_rank=[sum(c(x,q)<C[mark] for q in outside(mark)) for x in mark]
+    z={
+     'nn_min':min(ns_rank),'nn_max':max(ns_rank),
+     'exchange_incompatible':sum(gain(mark,f)>0 for f in dis(mark)),
+     'exchange_jv_margin_ord':ordinals(jm)[mark],
+     'exchange_worstorient_ord':ordinals(dmax)[mark],
+     'gauge_ord__best2_all':min(ordinals(g_raw)[f] for f in at_best),
+     'gauge_abs_ord':ordinals({e:abs(g_raw[e]) for e in E})[mark],
+     'trop_twohop_ord__best2_any':max(ordinals(twostep_raw)[f] for f in at_best),
+     'poly_price_ord__best2_any':max(ordinals(price_raw)[f] for f in at_best),
+    }
+    return z,jm[mark]
+def optima(n,cv,mark):
+    E=list(combinations(range(n),2));C=dict(zip(E,cv,strict=True)); best=[10**12]*2; mult=[0]*2
+    for seq in permutations(range(1,n)):
+        if seq[0]>seq[-1]: continue
+        T=(0,)+seq+(0,)
+        es=tuple(edge(x,y) for x,y in zip(T,T[1:]))
+        q=0 if mark in es else 1; v=sum(C[e] for e in es)
+        if v<best[q]:best[q]=v;mult[q]=0
+        if v==best[q]:mult[q]+=1
+    return best,mult
+def verify(frozen,r,w):
+    n=w['n'];cv=w['costs'];m=tuple(w['edge']);z,j=raw(n,cv,m)
+    rr={q['r']:q['atoms'] for q in frozen['rules']}[r]
+    assert {x['column']:z[x['column']] for x in rr}==w['atoms']
+    assert all(z[x['column']]*x['direction']>=x['oriented_threshold'] for x in rr);assert j==w['jv_signed']
+    V,c=optima(n,cv,m); assert V[0]<=V[1]
+    assert ('O' if V[0]==V[1] else 'R')==w['label']
+    assert c==w['checks']['condition_minimizers']
+    assert V==[p['length'] for p in w['proof_tours']]
+    C=dict(zip(combinations(range(n),2),cv,strict=True))
+    for q,p in enumerate(w['proof_tours']):
+        t=p['tour'];assert sorted(t)==list(range(n))
+        S=[edge(a,b) for a,b in zip(t,t[1:]+t[:1],strict=True)]
+        assert (m in S)==(q==0) and sum(C[e] for e in S)==V[q]
+    D=max(C[e]-C[edge(e[0],r)]-C[edge(e[1],r)] for e in C for r in range(n) if r not in e)
+    assert D==w['metric_defect'] and D<0
+    return {'values':V,'label':w['label'],'minimizers':c,'atoms':w['atoms'],'signed_jv':j,'metric_defect':D}
+
+def main(folder):
+    f=folder/'FROZEN-RULES.json'
+    b=f.read_bytes()
+    assert hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()=='ecec77679ed2e7c01868571f6ea24a32017779e1'
+    frozen=load(f)
+    records={**load(folder/'WITNESSES.json'),**load(folder/'TIE-SUPPLEMENT.json')['witness']}
+    out={}
+    for r,w in records.items():
+        out[r]=verify(frozen,r,w)
+        for bad in ({**w,'jv_signed':w['jv_signed']+1},{**w,'edge':w['edge'][::-1]},
+                    {**w,'label':'E'},{**w,'atoms':{}},{**w,'metric_defect':w['metric_defect']+1}):
+            try: verify(frozen,r,bad)
+            except AssertionError: pass
+            else: raise AssertionError('Negative replay did not refuse '+r)
+    A=load(folder/'ADVERSARY.json')
+    for t in A['endpoint_twins']:
+        h,l=t['twins'];n=h['n'];m=tuple(h['edge']);E=list(combinations(range(n),2))
+        assert len(h['costs'])==len(l['costs'])==len(E)
+        assert all(h['costs'][i]==l['costs'][i] for i,e in enumerate(E) if set(e)&set(m))
+        for c in (h,l):
+            V,count=optima(n,c['costs'],m);assert V==c['pair']
+        assert h['pair'][0]<h['pair'][1] and l['pair'][0]>l['pair'][1]
+    for q in A['original_replays']:
+        V,c=optima(q['n'],q['costs'],tuple(q['edge']))
+        assert V==q['pair'] and c==q['meta']['condition_minimizers']
+    print(json.dumps({'protected_rule_refutations':out,'negatives_refused':5*len(out),
+      'endpoint_visibility_pairs_replayed':len(A['endpoint_twins']),
+      'prior_originals_replayed':len(A['original_replays'])},sort_keys=True,indent=2))
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('folder',type=Path);main(p.parse_args().folder)

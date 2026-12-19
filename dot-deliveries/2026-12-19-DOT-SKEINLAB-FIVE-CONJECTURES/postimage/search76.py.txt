@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Frozen five-rule experiment; no generic or unbounded solver."""
+import argparse, gzip, hashlib, json, random, time
+from collections import Counter
+from itertools import combinations
+from pathlib import Path
+import numpy as np
+import advice72 as a72
+from check72 import matrix, dp_pair, enumerate_pair, enumeration, check_jv
+from verify72 import pair_seen_dp
+
+RULES=('R01','R02','R05','R07','R08')
+SOURCE=Path(__file__).resolve().parent.parent
+P72=SOURCE/'card0072-combine'
+P70=SOURCE/'card0070-kinds'
+OWN=Path(__file__).resolve().parent
+
+def read(p): return json.loads(p.read_text(encoding='utf-8'))
+def sha(p):
+    with p.open('rb') as h: return hashlib.file_digest(h,'sha256').hexdigest()
+def dump(path,o):
+    path.write_text(json.dumps(o,sort_keys=True,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+def edge_list(n): return list(combinations(range(n),2))
+def costs(C): return C[np.triu_indices(len(C),1)].tolist()
+def from_w(w): return matrix(w['n'],w['costs']), tuple(w['edge'])
+def eid(C,e): return edge_list(len(C)).index(e)
+def num(v): return [x[0] for x in v]
+def label(v): return 'O' if v[0][0]==v[1][0] else 'R' if v[0][0]<v[1][0] else 'E'
+def edit(C,e,x): C[e]=C[e[::-1]]=x
+def defect(C):
+    if len(C)<4: raise ValueError('outside admitted bounds')
+    return max(int(C[i,j]-C[i,r]-C[r,j]) for i,j in edge_list(len(C)) for r in range(len(C)) if r not in (i,j))
+def strict(C, delta=None):
+    t=max(0,1-min(costs(C)),1-(0) + (defect(C) if delta is None else delta))
+    Q=C.copy(); Q+=t; np.fill_diagonal(Q,0)
+    return Q,t
+def adjust(C,e,goal,pre=None):
+    p=dp_pair(C,eid(C,e)) if pre is None else pre
+    Q=C.copy()
+    d=int(p[1][0]-p[0][0]-(goal=='R'))
+    edit(Q,e,C[e]+d)
+    # Each conditional optimum shifts by the same marked-edge coefficient.
+    return Q,[[p[0][0]+d,p[0][1]],p[1]]
+def raw_protect(Q,p,s):
+    return [[val+len(Q)*s,t] for val,t in p]
+def pgraph(C,e,p):
+    assert len(C)<=10
+    return [{'condition':key,'length':int(q),'tour':z} for key,(q,z) in zip(('with','without'),p,strict=True)]
+def verify_tours(C,e,p):
+    for j,(v,t) in enumerate(p):
+        assert len(t)==len(C) and sorted(t)==list(range(len(C)))
+        a=[tuple(sorted(edge)) for edge in zip(t,t[1:]+t[:1],strict=True)]
+        assert (e in a)==(j==0) and sum(int(C[x]) for x in a)==v
+
+def pins():
+    p=read(OWN/'PUBLIC-PINS-STAGE.json')
+    bind={}
+    for s in p:
+        f=SOURCE/s['local']; b=f.read_bytes()
+        assert hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()==s['sha']
+        bind[s['key']]=f
+    return bind
+
+def load_dev(P):
+    m=read(P['J70'])['archive']['files']
+    r=read(P['B72'])
+    files={
+      'ROWS.json':P70/'cost-only/inputs/ROWS.json',
+      'DEV-COSTS.jsonl.gz':P70/'cost-only/inputs/DEV-COSTS.jsonl.gz',
+      'FOLDS.json':P70/'grade/FOLDS.json',
+      'TRUTH.npy':P70/'grade/TRUTH.npy',
+      'EXACT-ADVICE.npz':P72/'EXACT-ADVICE.npz',
+      'PROOF-CONTRAST.json':P72/'PROOF-CONTRAST.json',
+    }
+    known={**m,**r['regenerable_advice_not_bundled'],**r['members']}
+    for k,p in files.items():
+        assert sha(p)==known[k]['sha256'] and p.stat().st_size==known[k]['bytes'],k
+    groups=read(files['ROWS.json'])['groups']
+    folds=read(files['FOLDS.json'])['folds']
+    truth=np.load(files['TRUTH.npy'],mmap_mode='r')
+    with np.load(files['EXACT-ADVICE.npz']) as f: A=f['A']
+    with gzip.open(files['DEV-COSTS.jsonl.gz'],'rt') as f: Cs=[json.loads(s)['matrix'] for s in f]
+    assert len(groups)==len(folds)==len(Cs)
+    return groups,folds,truth,A,Cs,{k:known[k] for k in files}
+
+def slex(A,r):
+    return np.logical_and.reduce([(A[:,q['index']]!=a72.MISSING)&(A[:,q['index']].astype(np.int64)*q['direction']>=q['oriented_threshold']) for q in r['atoms']])
+def info(C,e,name,band,**x):
+    return dict(id=name,n=len(C),costs=costs(C),edge=list(e),band=band,**x)
+
+def roster(P,book,D):
+    g,fold,T,A,Cs,bind=D
+    qs=read(P['U54'])
+    ue=read(P['U60'])['witness']
+    raw=[info(matrix(qs['n'],qs['base_costs']),tuple(qs['target']),'0054-base','prior',expected=[37,42]),
+         info(matrix(qs['n'],ue['costs']),tuple(qs['target']),'0060-edited','prior',expected=[47,52])]
+    small=read(P['F72'])['first_protected']['tiny-6-2']['R04']['witness']
+    cmp=read(P['P72'])
+    prelim=cmp['first_protected']['R04']['witness']
+    for name,w in [('0072-tiny-R04',small),('0072-comparison-R04',prelim)]:
+        C,e=from_w(w); raw.append(info(C,e,name,'prior',expected=[w['with'][0],w['without'][0]]))
+    for name,w in [('R03',cmp['first_protected']['R03']['witness']),('R06',read(P['S72'])['R06']['first']['witness'])]:
+        old,e=from_w(w)
+        k=eid(old,e)
+        assert num(dp_pair(old,k))==[w['with'][0],w['without'][0]]
+        for n in (8,10):
+            ix=sorted(list(e)+[v for v in range(len(old)) if v not in e][:n-2])
+            raw.append(info(old[np.ix_(ix,ix)],tuple(ix.index(v) for v in e),f'0072-{name}-induced-{n}','induced',source_vertices=ix))
+    for n in (6,8,10):
+        for b in range(4):
+            R=random.Random(76019+10*n+b)
+            es=edge_list(n)
+            if b==0: co=[R.choice((1,2)) for _ in es]
+            if b==1:
+                pp=[(R.randrange(17),R.randrange(17)) for _ in range(n)]
+                co=[1+(abs(pp[x][0]-pp[y][0])+abs(pp[x][1]-pp[y][1]))//3 for x,y in es]
+            if b==2:
+                order=R.sample(range(n),n)
+                cycle={tuple(sorted(z)) for z in zip(order,order[1:]+order[:1],strict=True)}
+                co=[1 if e in cycle else R.choice((2,3,4)) for e in es]
+            if b==3:
+                m1=R.sample(range(n),n); m2=m1[2:4]+m1[:2]+m1[4:]
+                both={tuple(sorted(z)) for p in (m1,m2) for z in zip(p[::2],p[1::2],strict=True)}
+                co=[1 if e in both else R.choice((2,3,4)) for e in es]
+            raw.append(info(matrix(n,co),R.choice(es),f'synthetic-{n}-{b}','synthetic'))
+    counts={}
+    for rule in RULES:
+        k=book[rule]; numpos=0
+        for ix,(q,ff) in enumerate(zip(g,fold,strict=True)):
+            if ff!='compare' or q['n']>10: continue
+            x,y=q['start'],q['end']
+            t=T[x:y]
+            pos=np.flatnonzero(slex(A[x:y],k)&(t[:,0]==0)&(t[:,1]==0))
+            if not len(pos): continue
+            C=np.asarray(Cs[ix],dtype=np.int64)
+            j=int(pos[0]); e=edge_list(len(C))[j]
+            assert label(dp_pair(C,j))=='E'
+            raw.append(info(C,e,f"{rule}-canonical-{x+j}",'archive',source_rule=rule,historical_id=q['id'],row=x+j))
+            numpos+=1
+            if numpos==8: break
+        counts[rule]=numpos
+    yes=set(); out=[]
+    for row in raw:
+        key=(tuple(row['costs']),tuple(row['edge']))
+        if key not in yes:
+            yes.add(key); out.append(row)
+    return out,counts,bind
+
+def projected(C,k,book):
+    n=len(C); a,b,ix,o,adj,orth,*_=a72.layout(n); cv=C[a,b]
+    ca,cb=C[a[:,None],o],C[b[:,None],o]
+    ra,rb=(ca<cv[:,None]).sum(axis=1),(cb<cv[:,None]).sum(axis=1)
+    old=cv[:,None]+cv
+    s1=C[a[:,None],a]+C[b[:,None],b]
+    s2=C[a[:,None],b]+C[b[:,None],a]
+    lo=old-np.maximum(s1,s2)
+    mx=np.where(orth,lo,-a72.BIG).max(axis=1)
+    best=(lo[k]==mx[k])&orth[k]
+    jv=cv[:,None,None]+C[o[:,:,None],o[:,None,:]]-np.maximum(ca[:,:,None]+cb[:,None,:],cb[:,:,None]+ca[:,None,:])
+    np.copyto(jv,a72.BIG,where=np.eye(n-2,dtype=bool)[None,:,:])
+    gauge=a72.exact_gauge(C,a,b)
+    return {
+       'nn_min':int(min(ra[k],rb[k])), 'nn_max':int(max(ra[k],rb[k])),
+       'exchange_jv_margin_ord':int(a72.ordinal(jv.min(axis=2).max(axis=1))[k]),
+       'exchange_incompatible':int((orth[k]&(lo[k]>0)).sum()),
+       'exchange_worstorient_ord':int(a72.ordinal(mx)[k]),
+       'gauge_abs_ord':int(a72.ordinal(np.abs(gauge))[k]),
+       'gauge_ord__best2_all':int(a72.ordinal(gauge)[best].min()),
+       'trop_twohop_ord__best2_any':int(a72.ordinal((ca+cb).min(axis=1)-cv)[best].max()),
+       'poly_price_ord__best2_any':int(a72.ordinal(a72.local_price_increase(C,a,b,o))[best].max())
+    }
+def values_full(C,k):
+    V=a72.emit(C)[k]; return {x[0]:int(V[i]) for i,x in enumerate(a72.NAMES)}
+def checked_projection(C,k,B):
+    raw=projected(C,k,B); whole=values_full(C,k)
+    assert raw=={x:whole[x] for x in raw}; return raw
+def score(vals,rule):
+    sl=[]
+    for q in rule['atoms']:
+       v=vals[q['column']]; assert v!=a72.MISSING
+       sl.append((v*q['direction']-q['oriented_threshold'])*(32 if q['unit']=='ordinal4096' else 4096))
+    return (sum(x>=0 for x in sl),min(sl),sum(sl))
+def ishit(vals,rule): return score(vals,rule)[1]>=0
+def stats(C,e):
+    k=eid(C,e); V,K,O=enumeration(C)
+    p=enumerate_pair(C,k,V)
+    D=dp_pair(C,k)
+    assert num(D)==num(p)==pair_seen_dp(C,frozenset(e))
+    verify_tours(C,e,p); verify_tours(C,e,D)
+    return p, {'optimum':O,'all_best_tours':int((V==O).sum()),'condition_minimizers':[
+       int((((a&b)!=0)==(j==0))[V==v].sum()) for j,(v,z) in enumerate(p)
+       for _,_,a,bs in [__import__('check72').tours(len(C))] for b in [bs[k]]], 'oracle_count':len(V)}
+def findings(C,e,B,book,won,provenance):
+    k=eid(C,e); f=checked_projection(C,k,B)
+    for r in RULES:
+        if r in won or not ishit(f,book[r]): continue
+        p,t=stats(C,e)
+        if label(p)=='E': continue
+        assert r!='R08'
+        G,W=check_jv(C,*e)
+        won[r]=info(C,e,provenance,'new-protected',proof_tours=pgraph(C,e,p),label=label(p),checks=t,
+                   jv_signed=G,jv_witness_city=W,metric_defect=defect(C),
+                   atoms={q['column']:f[q['column']] for q in book[r]['atoms']})
+        print('REFUTED',r,'n',len(C),e,label(p),num(p),won[r]['atoms'],flush=True)
+def twins(C,e):
+    n=len(C); hidden=[q for q in edge_list(n) if not set(q)&set(e)]
+    seen=[q for q in edge_list(n) if q not in hidden]
+    M=1+sum(abs(int(C[q])) for q in seen)
+    variants=[]
+    for s in (-1,1):
+        Q=C.copy()
+        for q in hidden: edit(Q,q,s*M)
+        Q+=4*M; np.fill_diagonal(Q,0)
+        assert defect(Q)<0
+        variants.append(Q)
+    assert all(variants[0][q]==variants[1][q] for q in seen)
+    return variants,M
+def support(t): return {tuple(sorted(z)) for z in zip(t,t[1:]+t[:1],strict=True)}
+def proposal(C,e,p,goal,h,R):
+    n=len(C); j=h%8; Q=C.copy()
+    V=max(2,int(np.median(C[np.triu_indices(n,1)]))//4)
+    hidden=[q for q in edge_list(n) if not set(q)&set(e)]
+    step=R.choice((1,2,3,V,V*2,V*4))
+    if j in (0,1):
+        z=R.randrange(n) if j==0 else e[1]
+        d=R.choice((-1,1))*step
+        for x in range(n):
+            if x!=z: edit(Q,(x,z),int(Q[x,z])+d)
+        pp=[[v+2*d,t] for v,t in p]
+    elif j in (2,3):
+        s,t=support(p[0][1]),support(p[1][1])
+        pool=[q for q in hidden if (q not in s|t if j==2 else q in s&t)]
+        if not pool: return None
+        q=R.choice(pool); d=step if j==2 else -step
+        edit(Q,q,int(Q[q])+d)
+        pp=[[v+(d if j==3 else 0),t] for v,t in p]
+    else:
+        picks=R.sample(hidden,min(len(hidden),R.choice((2,3)))) if j==6 else [R.choice(hidden)]
+        for q in picks:
+            d=R.choice((-1,1))*step
+            edit(Q,q,int(Q[q])+d)
+        pp=dp_pair(Q,eid(Q,e))
+        if j in (5,6):
+            Q,pp=adjust(Q,e,goal,pp)
+        if label(pp)!=goal: return False
+    Q,z=strict(Q); pp=raw_protect(Q,pp,z)
+    if min(costs(Q))<=0 or max(costs(Q))>10**6: return False
+    return Q,pp
+def main(out):
+    P=pins()
+    rules={q['r']:q for q in read(P['R72'])['rules'] if q['r'] in RULES}
+    D=load_dev(P)
+    base,counts,bind=roster(P,rules,D)
+    dump(out/'ROSTER.json',{'seeds':base,'canonical_counts':counts,'archive_bindings':bind})
+    print('FROZEN ROSTER',len(base),sha(out/'ROSTER.json'),counts,flush=True)
+    B={}; won={}; stress=[]; original=[]; arm=[]; end=time.monotonic()+360
+    # Start control exact; preserve raw historical witness as delivered.
+    N=matrix(8,[1]*28); ee=(0,1)
+    pp,kk=stats(N,ee); assert label(pp)=='O'
+    ctrl=info(N,ee,'all-ones-K8','tie-control',check=kk,conditionals=num(pp),vals=checked_projection(N,eid(N,ee),B))
+    assert not any(ishit(ctrl['vals'],q) for q in rules.values())
+    for s in base:
+        C,e=from_w(s); k=eid(C,e)
+        if s['band']=='prior':
+            p,meta=stats(C,e)
+            assert num(p)==s['expected']
+            original.append(info(C,e,s['id'],'replay',kind=label(p),pair=num(p),meta=meta,vals=checked_projection(C,k,B)))
+            findings(C,e,B,rules,won,s['id']+'/original')
+            T,M=twins(C,e)
+            checks=[]
+            for i,X in enumerate(T):
+                po,meta=stats(X,e)
+                assert label(po)==('R','E')[i]
+                checks.append(info(X,e,s['id']+f'/stars-{i}','endpoint-stress',kind=label(po),pair=num(po),
+                                  tour_proof=pgraph(X,e,po),meta=meta,vals=checked_projection(X,k,B),defect=defect(X)))
+                findings(X,e,B,rules,won,s['id']+f'/stars-{i}')
+            stress.append(dict(seed=s['id'],M=M,twins=checks))
+    # Re-tied starts are scored once and cross-evaluated on the same mark before the targeted runs.
+    starters={}
+    for s in base:
+        C,e=from_w(s); k=eid(C,e); p=dp_pair(C,k)
+        for goal in ('O','R'):
+            Q,h=adjust(C,e,goal,p); Q,t=strict(Q); h=raw_protect(Q,h,t)
+            assert label(h)==goal
+            assert pair_seen_dp(Q,frozenset(e))==num(h)
+            f=checked_projection(Q,k,B)
+            starters[s['id'],goal]=(Q,h,f)
+            findings(Q,e,B,rules,won,s['id']+'/'+goal+'/start')
+    capped=False
+    for rid in RULES[:-1]:
+        if rid in won: continue
+        rule=rules[rid]
+        order=sorted(base,key=lambda s:(0 if s.get('source_rule')==rid else 1))
+        for s in order:
+          if rid in won or capped: break
+          C,e=from_w(s); n=len(C); k=eid(C,e)
+          if rid=='R07' and n<8: continue
+          for goal in ('O','R'):
+            if rid in won or capped: break
+            start,pp,f=starters[s['id'],goal]
+            R=random.Random('76019:'+rid+':'+s['id']+':'+goal)
+            S=score(f,rule); best=(start,pp,S); cur=best
+            counters=Counter(); mtypes=Counter()
+            for h in range(128):
+                if time.monotonic()>=end:
+                    capped=True; break
+                if h==64: cur=(start,pp,S)
+                elif h%24==0: cur=best
+                Q,p,qv=cur
+                counters['proposals']+=1; mtypes[str(h%8)]+=1
+                q=proposal(Q,e,p,goal,h,R)
+                if q is None:
+                    counters['no_eligible_move']+=1; continue
+                if q is False:
+                    counters['label_or_domain_reject']+=1; continue
+                X,v=q
+                z=projected(X,k,B)
+                if h%127==0:
+                    assert z==checked_projection(X,k,B)
+                u=score(z,rule)
+                if u>=qv:
+                    assert label(v)==goal
+                    assert pair_seen_dp(X,frozenset(e))==num(v)
+                    verify_tours(X,e,v)
+                    counters['accepted_independent_dp']+=1
+                    if u>qv: counters['accepted_strict_improvement']+=1
+                    cur=(X,v,u)
+                    if u>best[2]: best=cur
+                if u[1]>=0:
+                    assert label(v)==goal
+                    findings(X,e,B,rules,won,s['id']+f'/{goal}/move-{h+1}')
+                    assert rid in won
+                    break
+            x,p,sc=best
+            arm.append(dict(rule=rid,seed=s['id'],goal=goal,n=n,counters=dict(counters),moves=dict(mtypes),
+                            best_score=sc,best_values=checked_projection(x,k,B),stop=('refuted' if rid in won else 'wall' if capped else 'proposal cap')))
+            if arm[-1]['stop']!='proposal cap' or len(arm)%8==0:
+                print('TARGET',rid,goal,s['id'],arm[-1]['stop'],arm[-1]['counters'],sc,flush=True)
+    dump(out/'WITNESSES.json',won)
+    dump(out/'ADVERSARY.json',{'control':ctrl,'original_replays':original,'endpoint_twins':stress,
+          'retied_starts':len(starters),'arms_entered':arm,'wall_stop':capped,
+          'unentered_arms':{r:2*sum(r!='R07' or s['n']>=8 for s in base)-sum(x['rule']==r for x in arm) for r in RULES[:-1]}})
+    print('FINISHED',[(k,v['id']) for k,v in won.items()],len(arm),'wall',capped,flush=True)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(); p.add_argument('out',type=Path)
+    main(p.parse_args().out)

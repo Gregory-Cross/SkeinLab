@@ -1,0 +1,570 @@
+{
+  "R02": {
+    "counts": {
+      "n": {
+        "8": 3,
+        "10": 3,
+        "12": 4,
+        "14": 2
+      },
+      "no_compatible_path_above_D_domain_diagnostic": 2,
+      "no_compatible_path_within_D_domain": 10,
+      "strict_JV": 12,
+      "strict_LP": 12,
+      "strict_MAX3_outside_pinned_checker_diagnostic": 6,
+      "strict_MAX3_within_pinned_checker": 6
+    },
+    "rows": [
+      {
+        "MAX3": [
+          17,
+          6
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 25587,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 10,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          546,
+          527
+        ],
+        "edge": [
+          2,
+          5
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          546,
+          1
+        ],
+        "incumbent": [
+          0,
+          7,
+          4,
+          1,
+          3,
+          2,
+          6,
+          5
+        ],
+        "n": 8,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 1
+        },
+        "signed_JV": [
+          16,
+          6
+        ]
+      },
+      {
+        "MAX3": [
+          7,
+          5
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 27513,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 10,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          423,
+          415
+        ],
+        "edge": [
+          1,
+          4
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          423,
+          1
+        ],
+        "incumbent": [
+          0,
+          4,
+          5,
+          1,
+          3,
+          6,
+          7,
+          2
+        ],
+        "n": 8,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 2
+        },
+        "signed_JV": [
+          7,
+          5
+        ]
+      },
+      {
+        "MAX3": [
+          9,
+          7
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 27588,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 10,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          621,
+          606
+        ],
+        "edge": [
+          0,
+          1
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          621,
+          1
+        ],
+        "incumbent": [
+          0,
+          7,
+          1,
+          2,
+          3,
+          5,
+          4,
+          6
+        ],
+        "n": 8,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 2
+        },
+        "signed_JV": [
+          9,
+          7
+        ]
+      },
+      {
+        "MAX3": [
+          2,
+          0
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 28579,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 21,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          637,
+          634
+        ],
+        "edge": [
+          3,
+          5
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          637,
+          1
+        ],
+        "incumbent": [
+          0,
+          5,
+          1,
+          9,
+          6,
+          7,
+          2,
+          8,
+          4,
+          3
+        ],
+        "n": 10,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4002,
+          "nn_min": 2
+        },
+        "signed_JV": [
+          2,
+          0
+        ]
+      },
+      {
+        "MAX3": [
+          1,
+          7
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 29019,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 21,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          473,
+          472
+        ],
+        "edge": [
+          1,
+          8
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          473,
+          1
+        ],
+        "incumbent": [
+          0,
+          6,
+          5,
+          2,
+          9,
+          8,
+          7,
+          1,
+          4,
+          3
+        ],
+        "n": 10,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4002,
+          "nn_min": 0
+        },
+        "signed_JV": [
+          1,
+          7
+        ]
+      },
+      {
+        "MAX3": [
+          6,
+          5
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 33604,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 36,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          680,
+          670
+        ],
+        "edge": [
+          0,
+          11
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          680,
+          1
+        ],
+        "incumbent": [
+          0,
+          9,
+          2,
+          8,
+          7,
+          6,
+          3,
+          10,
+          4,
+          1,
+          11,
+          5
+        ],
+        "n": 12,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4032,
+          "nn_min": 2
+        },
+        "signed_JV": [
+          3,
+          5
+        ]
+      },
+      {
+        "MAX3": [
+          1,
+          8
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 35818,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 36,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          472,
+          468
+        ],
+        "edge": [
+          5,
+          7
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          472,
+          1
+        ],
+        "incumbent": [
+          0,
+          10,
+          2,
+          3,
+          6,
+          7,
+          8,
+          5,
+          9,
+          11,
+          1,
+          4
+        ],
+        "n": 12,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 3969,
+          "nn_min": 1
+        },
+        "signed_JV": [
+          1,
+          8
+        ]
+      },
+      {
+        "MAX3": [
+          3,
+          0
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 36182,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 36,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          592,
+          584
+        ],
+        "edge": [
+          1,
+          5
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          592,
+          1
+        ],
+        "incumbent": [
+          0,
+          5,
+          3,
+          10,
+          8,
+          7,
+          11,
+          9,
+          2,
+          6,
+          4,
+          1
+        ],
+        "n": 12,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 1
+        },
+        "signed_JV": [
+          3,
+          0
+        ]
+      },
+      {
+        "MAX3": [
+          7,
+          6
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 44144,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 55,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          711,
+          686
+        ],
+        "edge": [
+          2,
+          13
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          711,
+          1
+        ],
+        "incumbent": [
+          0,
+          12,
+          10,
+          8,
+          7,
+          2,
+          6,
+          13,
+          5,
+          4,
+          11,
+          1,
+          3,
+          9
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 1
+        },
+        "signed_JV": [
+          7,
+          6
+        ]
+      },
+      {
+        "MAX3": [
+          2,
+          2
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 44453,
+        "compatibility_D_bound_domain": false,
+        "compatible_edges": 55,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          629,
+          621
+        ],
+        "edge": [
+          7,
+          9
+        ],
+        "family": "clustered",
+        "forced_LP_replayed_dual": [
+          629,
+          1
+        ],
+        "incumbent": [
+          0,
+          12,
+          4,
+          3,
+          11,
+          10,
+          9,
+          2,
+          7,
+          6,
+          5,
+          13,
+          8,
+          1
+        ],
+        "n": 14,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4004,
+          "nn_min": 1
+        },
+        "signed_JV": [
+          2,
+          2
+        ]
+      },
+      {
+        "MAX3": [
+          3,
+          2
+        ],
+        "MAX3_checked_domain": true,
+        "comparison_row": 55221,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 21,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          250,
+          244
+        ],
+        "edge": [
+          5,
+          6
+        ],
+        "family": "gaussian",
+        "forced_LP_replayed_dual": [
+          250,
+          1
+        ],
+        "incumbent": [
+          0,
+          5,
+          2,
+          6,
+          7,
+          8,
+          3,
+          9,
+          1,
+          4
+        ],
+        "n": 10,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4002,
+          "nn_min": 3
+        },
+        "signed_JV": [
+          3,
+          2
+        ]
+      },
+      {
+        "MAX3": [
+          17,
+          9
+        ],
+        "MAX3_checked_domain": false,
+        "comparison_row": 60146,
+        "compatibility_D_bound_domain": true,
+        "compatible_edges": 36,
+        "compatible_path_if_present": null,
+        "conditional_values": [
+          310,
+          284
+        ],
+        "edge": [
+          2,
+          4
+        ],
+        "family": "gaussian",
+        "forced_LP_replayed_dual": [
+          310,
+          1
+        ],
+        "incumbent": [
+          0,
+          8,
+          7,
+          11,
+          2,
+          9,
+          4,
+          5,
+          6,
+          10,
+          1,
+          3
+        ],
+        "n": 12,
+        "rule_atoms": {
+          "exchange_jv_margin_ord": 4096,
+          "nn_min": 3
+        },
+        "signed_JV": [
+          13,
+          9
+        ]
+      }
+    ]
+  }
+}

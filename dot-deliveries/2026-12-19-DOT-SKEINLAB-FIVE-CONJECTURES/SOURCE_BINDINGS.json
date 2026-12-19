@@ -1,0 +1,110 @@
+[
+  {
+    "byte_length": 17477,
+    "connector_text_length": 17477,
+    "key": "R72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/FROZEN-RULES.json",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "ecec77679ed2e7c01868571f6ea24a32017779e1",
+    "sha256": "15ed30e5bd9342e3b055d90df5a15894013b85b5a669f4ba9e1fa6f6a8ee0f70"
+  },
+  {
+    "byte_length": 8522,
+    "connector_text_length": 8522,
+    "key": "A72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/postimage/advice72.py.txt",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "8c0e9c5eaf496d543319e9e4d7cd20a2c6f0c92d",
+    "sha256": "cfb671600ee89e8a35b73b56561da2041059c11667962b01041e3293f929066c"
+  },
+  {
+    "byte_length": 7914,
+    "connector_text_length": 7914,
+    "key": "C72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/postimage/check72.py.txt",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "7e5bb1713a22f73f90ab9b435e611cf625cefa0c",
+    "sha256": "e8da20ebda7937748e0288e5aa49fdfd0f0d1a4844a796484392c214ca994799"
+  },
+  {
+    "byte_length": 5973,
+    "connector_text_length": 5973,
+    "key": "P72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/COMPARE.json",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "1769219f73b39b6fca61fe49a556d3eab83c3f7f",
+    "sha256": "5cb8001783a6923a12282dc0b8611653ae93f6701cacae392f9779a5274464c0"
+  },
+  {
+    "byte_length": 23715,
+    "connector_text_length": 23715,
+    "key": "F72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/FALSIFICATION.json",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "9d6efe20b17254c85825b65ef720a7613aabd760",
+    "sha256": "2090641bc7e2486158a7c602a62592c7e4df9840a19d4dfafdceff29c71b2776"
+  },
+  {
+    "byte_length": 3514,
+    "connector_text_length": 3514,
+    "key": "S72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/FOLLOWUP-SUMMARY.json",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "b03d8419b046ab0269281c76f7d0a0ae6ac184d2",
+    "sha256": "97415eb1efbcb4b8e0c4fb22cd56d6dde0de4c382c2bd176904bc3e0ef224ef3"
+  },
+  {
+    "byte_length": 1345,
+    "connector_text_length": 1345,
+    "key": "B72",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-COMBINATION-SEARCH/REPLAY-MANIFEST.json",
+    "ref": "0f5787f2cf76347447ab59b6ccf1e2ef1de3b775",
+    "sha": "df40e54d08ed32cc3b991a17f3b9013997852134",
+    "sha256": "7d0796a9f76118ec46818099767329780f5906161a71ead9b620ad9c11b5b1a7"
+  },
+  {
+    "byte_length": 833,
+    "connector_text_length": 833,
+    "key": "U54",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PROTECTED-ROW/CASE.json",
+    "ref": "baea6a3681e009dca14c8ed829078f166d35eedb",
+    "sha": "eaad705d526ec3c67d9faa31d8066ab4f8ffd8dc",
+    "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36"
+  },
+  {
+    "byte_length": 18208,
+    "connector_text_length": 18208,
+    "key": "U60",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-MULTI-01-SOUNDNESS/EVIDENCE.json",
+    "ref": "6b2cd978bd6bd29fbd3773fe96a5385ddb66cded",
+    "sha": "715f8d23243af62087768744f093475d67ef3eed",
+    "sha256": "33e25d35b2fbe0638d3df40f15d28ff456ebb787ea68456d99614e66ac98e633"
+  },
+  {
+    "byte_length": 2766,
+    "connector_text_length": 2766,
+    "key": "S68",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SAFE-LOCAL-RULE/star68.py.txt",
+    "ref": "8c1880fc2d771b98f40e579aba27e17b5fdcca0d",
+    "sha": "5c032f51a858f199bb136dc0b9250124cb128089",
+    "sha256": "1d793b09cc7d436bf34f7faa5dadcfa8c384862c52aa2b1e835593900c84921d"
+  },
+  {
+    "byte_length": 15093,
+    "connector_text_length": 15063,
+    "key": "P64",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-INVARIANT-OBSTRUCTION/REPORT.md",
+    "ref": "489bf0ac0605cd0fd0f59951c881441c277c6de7",
+    "sha": "5fe3f39f6e3b1c0dfbef89ac79ac61b71cb2875b",
+    "sha256": "c43735eadd87b1e89551b287b7a4ca3312cbb7555ae0909bf755ac4a51f0ac7d"
+  },
+  {
+    "byte_length": 3948,
+    "connector_text_length": 3948,
+    "key": "J70",
+    "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-NEW-KINDS-1/TABLE-MANIFEST.json",
+    "ref": "db5b82a0cbcdc44622a45ee04a2e676cfe34a9ed",
+    "sha": "292b8bd945529dc81eda2fc616141f2a2ef2b3f0",
+    "sha256": "9553ddaa95cb79e75405739feed9d4258858c5a01ed471b3d537f7921e45763f"
+  }
+]

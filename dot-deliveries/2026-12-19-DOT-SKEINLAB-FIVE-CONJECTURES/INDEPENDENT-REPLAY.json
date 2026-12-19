@@ -1,0 +1,59 @@
+{
+  "endpoint_visibility_pairs_replayed": 4,
+  "negatives_refused": 15,
+  "prior_originals_replayed": 4,
+  "protected_rule_refutations": {
+    "R01": {
+      "atoms": {
+        "exchange_incompatible": 16,
+        "poly_price_ord__best2_any": 0,
+        "trop_twohop_ord__best2_any": 3537
+      },
+      "label": "O",
+      "metric_defect": -1,
+      "minimizers": [
+        1,
+        1
+      ],
+      "signed_jv": -3,
+      "values": [
+        701,
+        701
+      ]
+    },
+    "R05": {
+      "atoms": {
+        "exchange_worstorient_ord": 3444,
+        "gauge_ord__best2_all": 2327
+      },
+      "label": "O",
+      "metric_defect": -1,
+      "minimizers": [
+        2,
+        4
+      ],
+      "signed_jv": -16,
+      "values": [
+        3592,
+        3592
+      ]
+    },
+    "R07": {
+      "atoms": {
+        "exchange_jv_margin_ord": 3351,
+        "nn_max": 7
+      },
+      "label": "O",
+      "metric_defect": -1,
+      "minimizers": [
+        1,
+        1
+      ],
+      "signed_jv": -1,
+      "values": [
+        1062,
+        1062
+      ]
+    }
+  }
+}
