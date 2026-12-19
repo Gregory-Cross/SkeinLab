@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0089-fix-compiler-probes",
+  "head": "ff19de711772250480b97d7a7b66f7d722a8752e",
+  "status": "PARTIAL",
+  "summary": "Four probe evidence checks staged and desk-tested; full pinned native probe parity was not run.",
+  "done_at": "2026-12-19T23:37:07Z"
+}
