@@ -1,0 +1,15 @@
+2026-12-19T21:57:48.014516207Z
+c++ (Debian 14.2.0-19) 14.2.0
+primary command: ./check67 primary.txt
+t=6 baseline EXHAUSTED rows=2299 degree=762 complete=158 opposite_pairs=6225 W_components 158
+t=6 repair EXHAUSTED diagnose_pairs=0 cross_pairs=0
+t=8 baseline EXHAUSTED rows=11561 degree=3763 complete=415 opposite_pairs=42186 W_components 415
+t=8 repair EXHAUSTED diagnose_pairs=0 cross_pairs=0
+t=12 baseline EXHAUSTED rows=294120 degree=95510 complete=3184 opposite_pairs=2145088 W_components 3183 1
+t=12 repair EXHAUSTED diagnose_pairs=56388 cross_pairs=3183
+t=14 baseline EXHAUSTED rows=1484772 degree=482167 complete=8860 opposite_pairs=14616256 W_components 8858 1 1
+t=14 repair EXHAUSTED diagnose_pairs=569370 cross_pairs=17717
+t=16 baseline EXHAUSTED rows=7496199 degree=2434370 complete=24920 opposite_pairs=98037504 W_components 24917 1 1 1
+t=16 repair EXHAUSTED diagnose_pairs=4312023 cross_pairs=74754
+2026-12-19T21:58:00.656730771Z
+ede6ca8ed58c24eec0bc8ddc3bf31611096bf25f39af06f44210d0cc66993a03

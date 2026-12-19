@@ -1,0 +1,503 @@
+"""Independent reverse census and explicit adjacency audit, card 0067.
+
+The reverse degree recurrence and ring-numbering checker are adapted from
+Card 0065 audit65.py.txt; repair and blocked-cycle auditing are new.
+"""
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+CAP = 10000000
+DIR_DFS_CAP = 20000000
+WIDTHS = (6, 8, 12, 14, 16)
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+def pair(a,b):
+    return (a,b) if a<b else (b,a)
+
+def support(t):
+    vertices=range(4*t)
+    numbered=[]
+    for r in range(t):
+        numbered.extend(pair(c*t+r,c*t+(r+1)%t) for c in range(4))
+    for r in range(t):
+        numbered.extend((c*t+r,(c+1)*t+r) for c in range(3))
+    g=set(numbered)
+    p={e for e in g if e[1]<3*t and e!=(0,1)}
+    p|={(2*t+i,3*t+i) for i in range(4)}
+    p|={(3*t+i,3*t+i+1) for i in range(3)}
+    suffix={(0,1),(3*t,4*t-1),(3*t+3,3*t+4)}
+    suffix|={(2*t+r,3*t+r) for r in range(4,t)}
+    suffix|={(3*t+r,3*t+r+1) for r in range(5,t-1,2)}
+    assert len(g)==7*t and not p&suffix
+    # Prefix/unchosen suffix are distinguished by geometry, not bit arithmetic.
+    return vertices,numbered,p,suffix
+
+def reversed_census(t):
+    vertices,E,p,S=support(t)
+    allowed=p|S
+    must=sum(1<<i for i,e in enumerate(E) if e in S)
+    forbid=sum(1<<i for i,e in enumerate(E) if e not in allowed)
+    incident=[0 for _ in vertices]
+    for i,(u,v) in enumerate(E):
+        incident[u]|=1<<i
+        incident[v]|=1<<i
+    xor=[u^v for u,v in E]
+    # Instead of solving outgoing bits from incoming, enumerate outgoing and
+    # radial choices and solve the incoming vector; fill the rows in reverse.
+    tr=[]
+    for r in range(t):
+        rows=[[] for _ in range(16)]
+        a,b=4*r,4*t+3*r
+        rowmask=(15<<a)|(7<<b)
+        for out in range(16):
+            for radial in range(8):
+                x=(out<<a)|(radial<<b)
+                if x&forbid or ((x^must)&must&rowmask):
+                    continue
+                d=[(out>>j)&1 for j in range(4)]
+                for j in range(3):
+                    if radial>>j&1:
+                        d[j]+=1;d[j+1]+=1
+                if min(d)<1 or max(d)>2:
+                    continue
+                before=sum((2-d[j])<<j for j in range(4))
+                rows[out].append((before,x))
+        tr.append(rows)
+    nodes=leaves=0
+    hits=set()
+    def is_cycle(mask):
+        # Stop when the component containing 0 closes.
+        n=4*t
+        v=0
+        prev=0
+        for j in range(n):
+            m=(incident[v]&mask)^prev
+            prev=m&-m
+            assert prev
+            v^=xor[prev.bit_length()-1]
+            if v==0:
+                return j+1==n
+        return False
+    for seam in range(16):
+        # Reachability from row zero selects only legal completions of reverse branches.
+        can=[{seam}]
+        for rows in tr:
+            can.append({out for out in range(16) if any(i in can[-1] for i,x in rows[out])})
+        if seam not in can[-1]:
+            continue
+        def visit(r,out,m):
+            nonlocal nodes,leaves
+            if nodes==CAP:
+                raise RuntimeError("independent reverse census reached its frozen cap")
+            nodes+=1
+            if r<0:
+                assert out==seam
+                leaves+=1
+                if is_cycle(m):
+                    assert m not in hits
+                    hits.add(m)
+                return
+            for i,x in tr[r][out]:
+                if i in can[r]:
+                    visit(r-1,i,m|x)
+        visit(t-1,seam,0)
+    return hits,nodes,leaves
+
+ARMS = ("square", "contractible", "W_plus_square", "W_plus_C", "two_W",
+        "two_C", "any_two", "sequential_W_square", "connected_trail",
+        "arbitrary", "simple_twice_winding")
+
+def bit_indexes(m):
+    while m:
+        b=m&-m
+        yield b.bit_length()-1
+        m^=b
+
+def cycle_partition(n,E,m):
+    a=[[] for _ in range(n)]
+    for i in bit_indexes(m):
+        u,v=E[i]
+        a[u].append(v)
+        a[v].append(u)
+    assert all(len(x)==2 for x in a)
+    left=set(range(n))
+    sizes=[]
+    paths=[]
+    while left:
+        first=min(left)
+        prev,v=first,min(a[first])
+        left.remove(first)
+        path=[first]
+        while v!=first:
+            left.remove(v)
+            path.append(v)
+            x,y=a[v]
+            prev,v=v,y if x==prev else x
+        sizes.append(len(path))
+        paths.append(path)
+    return sorted(sizes),paths
+
+class Geometry:
+    def __init__(self,t):
+        self.t=t
+        self.V,self.E,self.P,self.S=support(t)
+        self.n=len(self.V)
+        self.index={e:i for i,e in enumerate(self.E)}
+        self.proj=[self.step(*e) for e in self.E]
+        self.seam=sum(1<<i for i,e in enumerate(self.E) if e in self.P and abs(self.proj[i]))
+        self.suffix=self.mask(self.S)
+        ps={i for i,e in enumerate(self.E) if e in self.P}
+        self.prefix=sum(1<<i for i in ps)
+        face={}
+        vertex=lambda j,r:j*t+r%t
+        for j in range(3):
+            for r in range(t):
+                q=(vertex(j,r),vertex(j,(r+1)%t),vertex(j+1,(r+1)%t),vertex(j+1,r))
+                side=[pair(u,v) for u,v in zip(q,q[1:]+q[:1])]
+                if set(side)<=self.P:
+                    i=tuple(self.index[e] for e in side)
+                    face[sum(1<<k for k in i)]=(1<<i[0]|1<<i[2],1<<i[1]|1<<i[3])
+        self.face=face
+        self.inc=[[] for _ in self.V]
+        for i,(u,v) in enumerate(self.E):
+            self.inc[u].append((v,i))
+            self.inc[v].append((u,i))
+        self.inc_mask=[sum(1<<i for v,i in L) for L in self.inc]
+        self.ps=ps
+    def mask(self,E):
+        return sum(1<<self.index[e] for e in E)
+    def step(self,u,v):
+        t=self.t
+        if u//t!=v//t:
+            return 0
+        a,b=u%t,v%t
+        return 1 if (a,b)==(t-1,0) else -1 if (a,b)==(0,t-1) else 0
+    def parts(self,a,b):
+        d=a^b
+        assert d and not (d&~self.prefix)
+        local={}
+        for i in bit_indexes(d):
+            u,v=self.E[i]
+            r=(a>>i)&1
+            local.setdefault(u,[]).append((v,i,r))
+            local.setdefault(v,[]).append((u,i,r))
+        assert all(len(x) in (2,4) and 2*sum(r for v,i,r in x)==len(x)
+                   for x in local.values())
+        if any(len(x)!=2 for x in local.values()):
+            found=set()
+            frontier=[next(iter(local))]
+            while frontier:
+                u=frontier.pop()
+                if u in found:
+                    continue
+                found.add(u)
+                frontier.extend(v for v,i,r in local[u] if v not in found)
+            return (),len(found)==len(local)
+        left=set(local)
+        parts=[]
+        while left:
+            u0=min(left);u=u0;prev=-1;a0=0;winding=0;order=[]
+            while u in left:
+                left.remove(u);order.append(u)
+                q,r=local[u]
+                v,i,color=q if q[0]!=prev else r
+                a0|=1<<i;winding+=self.step(u,v)
+                prev,u=u,v
+            assert u==u0
+            parts.append((abs(winding),len(order),a0,order))
+        ans=tuple(sorted(parts))
+        return ans,len(ans)==1
+    def simple_winding(self,a,b):
+        z=a^b
+        cnt=z.bit_count()
+        if cnt<self.t or cnt>self.n or not (z&self.seam).bit_count()%2:
+            return 0
+        u=s=self.E[(z&-z).bit_length()-1][0]
+        prev=-1;turn=0;seen=0;remain=z
+        while True:
+            m=self.inc_mask[u]&z
+            if m.bit_count()!=2:return 0
+            if prev>=0:m^=1<<prev
+            lo=m&-m;i=lo.bit_length()-1;v0,v1=self.E[i]
+            v=v0^v1^u
+            if not (remain&lo):return 0
+            remain^=lo;turn+=self.proj[i] if u==v0 else -self.proj[i]
+            seen+=1
+            prev,u=i,v
+            if u==s:
+                return seen if not remain and abs(turn)==1 else 0
+    def seq(self,a,b):
+        out=[]
+        if not (self.seam&(a^b)).bit_count()%2:
+            return out
+        for mask,(x,y) in self.face.items():
+            for i,(u,v) in enumerate(((a,b),(b,a))):
+                if u&mask not in (x,y):
+                    continue
+                l=self.simple_winding(u^mask,v)
+                if l:
+                    out.append((l+4,i,mask,(mask&((a^b)^mask)).bit_count()))
+        return sorted(out)
+    def repair(self,a,b):
+        q,conn=self.parts(a,b)
+        shapes=[(w,l) for w,l,_,_ in q]
+        assert all(w<=1 for w,l in shapes), ("simple winding >1",shapes)
+        if len(shapes)==1:
+            w,l=shapes[0]
+            assert w==0, ("missed W neighbor",a,b)
+        sequential=self.seq(a,b)
+        flags=(shapes==[(0,4)],
+               len(shapes)==1 and shapes[0][0]==0,
+               len(shapes)==2 and shapes[0]==(0,4) and shapes[1][0]==1,
+               len(shapes)==2 and [p[0] for p in shapes]==[0,1],
+               len(shapes)==2 and [p[0] for p in shapes]==[1,1],
+               len(shapes)==2 and [p[0] for p in shapes]==[0,0],
+               len(shapes)==2, bool(sequential), conn, True, False)
+        return flags,sequential,shapes
+    def enumerate_blocked(self,a):
+        # Each alternating cycle has an orientation making all chosen edges
+        # leave even vertices and all unchosen edges leave odd vertices.
+        b=[((v//self.t+v%self.t)&1) for v in self.V]
+        forward=[[(v,i,self.step(u,v)) for v,i in self.inc[u]
+                  if i in self.ps and bool((a>>i)&1)==(b[u]==0)]
+                 for u in self.V]
+        seen=set()
+        hist=Counter()
+        lengths=Counter()
+        nodes=0
+        by_cycles={}
+        def walk(root,u,visited,edges,dr):
+            nonlocal nodes
+            if nodes==DIR_DFS_CAP:
+                raise RuntimeError("independent blocked-cycle DFS reached cap")
+            nodes+=1
+            for v,i,ds in forward[u]:
+                if v==root:
+                    if abs(dr+ds)==1:
+                        q=edges|1<<i
+                        assert q not in seen
+                        seen.add(q)
+                        sizes,paths=cycle_partition(self.n,self.E,a^q)
+                        h=len(sizes)
+                        hist[h]+=1;lengths[(h,q.bit_count())]+=1
+                        by_cycles[h]=min(by_cycles.get(h,a^q),a^q)
+                elif v>root and not (visited>>v)&1:
+                    walk(root,v,visited|(1<<v),edges|(1<<i),dr+ds)
+        for start in self.V:
+            walk(start,start,1<<start,0,0)
+        return nodes,hist,lengths,by_cycles
+
+def components(n,edges):
+    a=[set() for _ in range(n)]
+    for u,v in edges:
+        a[u].add(v)
+        a[v].add(u)
+    blocks=[]
+    seen=set()
+    for i in range(n):
+        if i in seen:continue
+        seen.add(i)
+        todo=[i];block=[i]
+        while todo:
+            for j in a[todo.pop()]-seen:
+                seen.add(j);todo.append(j);block.append(j)
+        blocks.append(sorted(block))
+    return sorted(blocks,key=lambda q:(-len(q),q[0]))
+
+def part_lengths(T,A,B,G):
+    n=A^B
+    C,connected=G.parts(A,B)
+    return {"toggle_mask":hex(n)[2:],"toggle_count":n.bit_count(),"connected_difference":connected,
+            "remove":[list(G.E[i]) for i in bit_indexes(n&A)],
+            "insert":[list(G.E[i]) for i in bit_indexes(n&B)],
+            "circuits":[{"abs_winding":w,"length":l,"hex":hex(m)[2:],"cyclic_vertices":order}
+                         for w,l,m,order in C]}
+
+def stat_row(t,rows,prior):
+    G=Geometry(t)
+    seq=[r for k,*r in rows if k=="capped"]
+    if seq:
+        assert t==16
+        return {"width":t,"status":"CAPPED","cap_tape_line":seq[0]}
+    assert [r for k,*r in rows if k=="end"]==[[]]
+    a=[(int(i),int(h,16),int(g)) for k,*q in rows if k=="cover" for i,h,g in [q]]
+    assert [i for i,m,g in a]==list(range(len(a)))
+    masks=[m for i,m,g in a]
+    expected_g=[g for i,m,g in a]
+    rt,rl,z,o,pairs,faces=next(tuple(map(int,r)) for k,*r in rows if k=="total")
+    assert z+o==len(a) and pairs==z*o and len(G.face)==faces
+    print(utc(), "begin independent reverse row census", t,flush=True)
+    rev,nodes,leaves=reversed_census(t)
+    assert rev==set(masks) and len(rev)==len(masks) and leaves==rl
+    assert all((m&G.seam).bit_count()%2==int(i>=z) for i,m in enumerate(masks))
+    e=[]
+    for k,*r in rows:
+        if k=="link":
+            u,v,l=map(int,r)
+            part,_=G.parts(masks[u],masks[v])
+            assert len(part)==1 and part[0][:2]==(1,l) and u<z<=v
+            e.append((u,v))
+    blocks=components(len(a),e)
+    assert len(e)==len(a)-len(blocks)
+    group=[None]*len(a)
+    for g,bs in enumerate(blocks):
+        for i in bs:group[i]=g
+    assert group==expected_g
+    if t in prior:
+        old=prior[t]
+        assert len(masks)==old["completing"] and sorted(map(len,blocks))==old["forest_component_sizes"]
+        assert {masks[q[0]] for q in blocks[1:]}=={int(i["completed_tour_mask_hex"],16) for i in old["isolates"]}
+    drows={}
+    failed={}
+    for k,*r in rows:
+        if k=="blocked":
+            u,c,count,h=r
+            drows.setdefault(int(u),{})[int(c)]=(int(count),int(h,16))
+        if k=="failure":
+            u,tag,count=r
+            failed.setdefault(int(u),{})[tag]=int(count)
+    isolates=[]
+    for q in blocks[1:]:
+        assert len(q)==1, "expected isolated only"
+        u,=q
+        ndfs,ctr,by_length,wit=G.enumerate_blocked(masks[u])
+        assert 1 not in ctr
+        assert {c:(num,wit[c]) for c,num in ctr.items()}==drows[u]
+        path=cycle_partition(G.n,G.E,masks[u])[1][0]
+        old_failure=Counter()
+        split_contractible_lengths=Counter()
+        for j,b in enumerate(masks):
+            if (b&G.seam).bit_count()%2==(masks[u]&G.seam).bit_count()%2:continue
+            q2,_=G.parts(masks[u],b)
+            if not q2:old_failure["degree_four"]+=1
+            else:
+                assert len(q2)>1
+                split_contractible_lengths[tuple(l for w,l,m,p in q2 if w==0)]+=1
+                old_failure["split_"+"_".join(str(w) for w,l,m,p in q2)]+=1
+        assert old_failure==failed[u]
+        isolates.append({"id":u,"hex":hex(masks[u])[2:],"tour":path,
+                         "prefix_wrap_parity":(masks[u]&G.seam).bit_count()%2,
+                         "degree_only_once_winding":sum(ctr.values()),
+                         "blocked_by_result_cycle_count":dict(sorted(ctr.items())),
+                         "blocked_move_width_by_cycles":[[c,l,n] for (c,l),n in sorted(by_length.items())],
+                         "blocked_examples":[{"result_ncycles":c,"result_hex":hex(h)[2:],
+                                              "cycle_sizes":cycle_partition(G.n,G.E,h)[0],
+                                              "move":part_lengths(t,masks[u],h,G)}
+                                             for c,h in sorted(wit.items())[:2]],
+                         "opposite_parity_complete_failures":dict(sorted(old_failure.items())),
+                         "independent_blocked_dfs_nodes":ndfs,
+                         "opposite_parity_contractible_lengths":[[list(l),n] for l,n in sorted(split_contractible_lengths.items())]})
+    print(utc(),"verified baseline forest and every isolate", t, list(map(len,blocks)),flush=True)
+    repair=[[] for _ in ARMS]
+    cross=0
+    overlap_pairs=0
+    split_shapes=Counter()
+    for gid,U in enumerate(blocks):
+        if gid==0:continue
+        for p in blocks[:gid]:
+            for u in U:
+                for v in p:
+                    cross+=1
+                    f,s,shapes=G.repair(masks[u],masks[v])
+                    ell=(masks[u]^masks[v]).bit_count()
+                    if any(ov for cost,order,mask,ov in s):overlap_pairs+=1
+                    split_shapes[tuple(shapes) if shapes else ("degree_four",)]+=1
+                    for i,y in enumerate(f):
+                        if y:repair[i].append((ell,u,v,s[0] if s else (0,-1,0,0)))
+    cross_primary=next(int(r[0]) for k,*r in rows if k=="cross_count")
+    assert cross==cross_primary
+    published={n:(int(count),int(cut),int(overlap),sorted(map(int,sz))) for k,*r in rows if k=="arm"
+               for n,count,cut,overlap,*sz in [r]}
+    prim_hist=defaultdict(Counter)
+    for k,*r in rows:
+        if k=="repair_length":
+            n,l,q=r
+            prim_hist[n][int(l)]=int(q)
+    arms={}
+    for name,rr in zip(ARMS,repair):
+        rr.sort()
+        split=components(len(a),e+[(u,v) for l,u,v,s in rr])
+        sizes=sorted(map(len,split))
+        cut=0
+        if len(sizes)==1 and len(blocks)>1:
+            # Only preexisting W-component IDs matter to added connectivity.
+            reached=[{i} for i in range(len(blocks))]
+            for l,u,v,s in rr:
+                L=next(x for x in reached if group[u] in x)
+                R=next(x for x in reached if group[v] in x)
+                if L is not R:
+                    reached.remove(L);reached.remove(R);reached.append(L|R)
+                    if len(reached)==1:
+                        cut=l;break
+        k,cap,overlap,P=published[name]
+        assert (len(rr),cut,sizes)==(k,cap,P),("arm mismatch",t,name,len(rr),cut,sizes,published[name])
+        lhist=Counter(l for l,*_ in rr)
+        assert lhist==prim_hist[name]
+        if name=="sequential_W_square":assert overlap==sum(s[-1]>0 for l,u,v,s in rr)
+        arms[name]={"cross_links":len(rr),"component_sizes":sizes,"min_added_toggle_cap":cut or None,
+                    "cross_length_hist":dict(sorted(lhist.items())),
+                    "any_overlapping_sequence_count":overlap_pairs if name=="sequential_W_square" else None,
+                    "shortest_from_isolate":{}}
+        for i in isolates:
+            u=i["id"]
+            yes=[r for r in rr if r[1]==u and group[r[2]]==0]
+            if not yes:continue
+            m,v,j,s=yes[0]
+            q=part_lengths(t,masks[v],masks[j],G)
+            q.update({"target_id":j,"target_hex":hex(masks[j])[2:]})
+            c,w,F,ov=s
+            if name=="sequential_W_square":
+                middle=(masks[v] if w==0 else masks[j])^F
+                q.update({"sequence_cost":c,"overlap":ov,"square_hex":hex(F)[2:],
+                          "square_first_from":v if w==0 else j,
+                          "intermediate_cycles":cycle_partition(G.n,G.E,middle)[0]})
+            if name=="contractible":
+                # Bind a real baseline edge from the repaired endpoint into the main graph,
+                # not just a new component identifier.
+                nb=next((a0 if b0==j else b0 for a0,b0 in e if j in (a0,b0)))
+                G0=part_lengths(t,masks[j],masks[nb],G)
+                G0.update({"further_id":nb,"further_hex":hex(masks[nb])[2:]})
+                q["first_winding_neighbor"]=G0
+            arms[name]["shortest_from_isolate"][str(u)]=q
+    # Recheck the actual primary forest links claimed for each added arm.
+    links=defaultdict(list)
+    for k,*r in rows:
+        if k in ("repair_link","isolate_best"):
+            name,u,v,l,c,w,mask,ov=r
+            u,v,l,c,w,ov=map(int,(u,v,l,c,w,ov))
+            row=(l,u,v,(c,w,int(mask,16),ov))
+            assert row in repair[ARMS.index(name)], ("bad repair tape link",t,k,r)
+            if k=="repair_link":links[name].append((u,v))
+    for name in ARMS:
+        assert sorted(map(len,components(len(a),e+links[name])))==arms[name]["component_sizes"]
+    print(utc(),"strict repairs and diagnoses PASS",t,"cross pairs",cross,
+          "contractible min",arms["contractible"]["min_added_toggle_cap"],flush=True)
+    return {"width":t,"status":"EXHAUSTED","forward_nodes":rt,"reverse_nodes":nodes,
+            "degree_solutions":leaves,"parity_counts":[z,o],"completing":len(a),
+            "once_winding_components":sorted(map(len,blocks)),"baseline_pairs":pairs,
+            "baseline_length_counts":{int(l):int(h) for k,*q in rows if k=="W_length" for l,h in [q]},
+            "cross_pairs":cross,"isolates":isolates,"repairs":arms}
+
+def main():
+    tape,old,out=map(Path,sys.argv[1:])
+    primary=tape.read_bytes()
+    rows=defaultdict(list)
+    for l in primary.decode().splitlines():
+        t,*r=l.split()
+        rows[int(t)].append(r)
+    assert set(rows)==set(WIDTHS)
+    prior={a["width"]:a for a in json.loads(old.read_bytes())["widths"]}
+    result={"prior_0065_evidence_sha256":sha256(old.read_bytes()).hexdigest(),
+            "primary_tape_sha256":sha256(primary).hexdigest(),
+            "audit":"PASS", "widths":[stat_row(t,rows[t],prior) for t in WIDTHS]}
+    out.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print(utc(),"PASS; evidence",sha256(out.read_bytes()).hexdigest(),flush=True)
+
+if __name__=="__main__":
+    main()

@@ -1,0 +1,205 @@
+"""Symbolic row-pair repetition check for the named 0067 motif.
+Ghost seam endpoints 0..3; frontier endpoints 4..7.
+This checks existence of one strict W neighbor, not graph connectivity.
+"""
+from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
+import json
+import sys
+
+CAP=250000
+seen_count=0
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+# A row letter is outgoing angular I bits, radial I bits, and the B
+# support's required/forbidden angular and required radial bits.
+def row(a,r,need=0,no=0,rad=0):
+    return (a,r,need,no,rad)
+
+H=(row(1,6,1),row(11,6),row(7,4),row(11,4,8),row(7,4,0,8,4),row(11,4,8,0,4))
+EVEN=row(7,4,0,8,4)
+ODD=row(11,4,8,0,4)
+DEFECT=(EVEN,row(8,5,8,0,4),row(7,5,0,8,4))
+REPAIRED=(row(4,5,0,8,4),row(11,5,8,0,4),EVEN)
+GHOST=(0,1,2,3)
+
+def ports(m):
+    return [j for j in GHOST if m>>j&1]
+
+def fm(incoming):
+    return tuple((j,j+4) for j in ports(incoming))
+
+def portbits(M):
+    out=0
+    for e in M:
+        for j in e:
+            if j>=4:
+                out|=1<<(j-4)
+    return out
+
+@lru_cache(maxsize=None)
+def update(M,seam,I,R,O):
+    """Start with disjoint paths. Reject if a cycle closes before the seam."""
+    a={}
+    def connect(u,v):
+        a.setdefault(u,[]).append(v)
+        a.setdefault(v,[]).append(u)
+    for i,j in M:connect(i,j)
+    for j in ports(I):connect(4+j,12+j)
+    for j in range(3):
+        if R>>j&1:connect(12+j,13+j)
+    for j in ports(O):connect(12+j,8+j)
+    desired=set(ports(seam))|{j+8 for j in ports(O)}
+    assert set(ports(I))=={i-4 for e in M for i in e if i>=4}
+    assert all(len(q)==(1 if u in desired else 2) for u,q in a.items())
+    assert desired<=a.keys()
+    left=set(a)
+    pairs=[]
+    while left:
+        root=min(left)
+        todo=[root]
+        end=[]
+        left.remove(root)
+        while todo:
+            u=todo.pop()
+            if u in desired:end.append(u)
+            for v in a[u]:
+                if v in left:
+                    left.remove(v);todo.append(v)
+        if len(end)!=2:
+            assert len(end)==0
+            return None
+        pairs.append(tuple(sorted(j if j<4 else j-4 for j in end)))
+    return tuple(sorted(pairs))
+
+def end(M,seam):
+    """Return signed seam count if gluing gives exactly one orbit."""
+    if not seam or portbits(M)!=seam:
+        return None
+    p=dict(M)
+    p.update({v:u for u,v in M})
+    start=ports(seam)[0]
+    u=start
+    seen=set()
+    wind=0
+    while u not in seen:
+        seen.add(u)
+        v=p[u]
+        seen.add(v)
+        # Gluing from the outgoing last-row stub to the inlet is +1.
+        wind+=1 if v>=4 else -1
+        u=v^4
+    if u!=start or len(seen)!=2*seam.bit_count():
+        return None
+    return wind
+
+@lru_cache(maxsize=None)
+def step(prev,left,L):
+    global seen_count
+    seen_count+=1
+    if seen_count>CAP:
+        raise RuntimeError("symbolic transition cap reached")
+    S,b,d=left
+    ba=portbits(b);da=portbits(d);D=S^11
+    assert da==ba^prev
+    ia,ir,need,forbid,radneed=L
+    results=set()
+    for br in range(8):
+        if (br&radneed)!=radneed:continue
+        out=0
+        for j in GHOST:
+            n=2-((ba>>j)&1)-((br>>(j-1))&1 if j else 0)-((br>>j)&1 if j<3 else 0)
+            if n not in (0,1):break
+            out|=n<<j
+        else:
+            if out&need!=need or out&forbid:continue
+            diff=out^ia;rr=br^ir
+            if any(((da>>j)&1)+((rr>>(j-1))&1 if j else 0)+((rr>>j)&1 if j<3 else 0)+
+                   ((diff>>j)&1) not in (0,2) for j in GHOST):continue
+            mb=update(b,S,ba,br,out)
+            if mb is None:continue
+            md=update(d,D,da,rr,diff)
+            if md is None:continue
+            results.add((S,mb,md))
+    return frozenset(results)
+
+def feed(X,start,rows):
+    for L in rows:
+        X=frozenset(Y for q in X for Y in step(start,q,L))
+        start=L[0]
+    return X
+
+def orbit(X,previous,rows):
+    S=[];seen={}
+    while X not in seen:
+        seen[X]=len(S);S.append(X)
+        X=feed(X,previous,rows)
+    return S,(seen[X],len(S)-seen[X])
+
+def accept(Y):
+    return [q for q in feed(Y,7,(ODD,)) if end(q[1],q[0]) is not None and end(q[2],q[0]^11) in (-1,1)]
+
+def regular(rows):
+    start=frozenset((s,fm(s),fm(s^11)) for s in range(8,16) if (s^11).bit_count()%2)
+    # Width t = 10 + 2k + 2h, defect r = 7 + 2k, h >= 1.
+    pref=feed(start,11,H)
+    R,rloop=orbit(pref,11,(EVEN,ODD))
+    count=[]
+    for X in R:
+        Y0=feed(X,11,rows+(ODD,EVEN))
+        Q,sloop=orbit(Y0,7,(ODD,EVEN))
+        count.append({"pre_frontier_states":len(X),"post_frontier_states":[len(y) for y in Q],
+                      "post_repeat_preperiod_period":sloop,
+                      "accepting_terminal_states":[len(accept(y)) for y in Q],
+                      "explicit_pre_set":sorted(X),
+                      "explicit_post_sets":[sorted(y) for y in Q],
+                      "explicit_terminal_sets":[sorted(accept(y)) for y in Q]})
+    return {"start_size":len(start),"fixed_head_size":len(pref),
+            "pre_repeat_preperiod_period":rloop,"orbits":count}
+
+def pattern(t,r,repair):
+    assert t%2==0 and r%2==1 and 7<=r<=t-5
+    k=(r-7)//2;h=(t-10)//2-k
+    assert h>=1
+    rows=H+(EVEN,ODD)*k+(REPAIRED if repair else DEFECT)+(ODD,EVEN)*h+(ODD,)
+    assert len(rows)==t
+    mask=sum(a<<(4*j)|rad<<(4*t+3*j) for j,(a,rad,_,_,_) in enumerate(rows))
+    return mask
+
+def verify_controls(data):
+    others=[]
+    for w in data["widths"]:
+        t=w["width"]
+        if t not in (12,14,16) or w["status"]!="EXHAUSTED":continue
+        found={int(a["hex"],16) for a in w["isolates"]}
+        pred={pattern(t,r,False) for r in range(7,t-4,2)}
+        assert pred==found
+        for a in w["isolates"]:
+            rr=next(r for r in range(7,t-4,2) if pattern(t,r,False)==int(a["hex"],16))
+            rr_out=w["repairs"]["contractible"]["shortest_from_isolate"][str(a["id"])]
+            assert pattern(t,rr,True)==int(rr_out["target_hex"],16)
+        others.append({"width":t,"matched_template_parameters":list(range(7,t-4,2))})
+    return others
+
+def main():
+    data=Path(sys.argv[1]);out=Path(sys.argv[2])
+    print(clock(),"symbolic closure begins",flush=True)
+    original=regular(DEFECT)
+    repaired=regular(REPAIRED)
+    os=[r for q in original["orbits"] for r in q["accepting_terminal_states"]]
+    rs=[r for q in repaired["orbits"] for r in q["accepting_terminal_states"]]
+    assert os and all(r==0 for r in os)
+    assert rs and all(r>0 for r in rs)
+    c=verify_controls(json.loads(data.read_bytes()))
+    result={"width_family":"t=10+2k+2h, r=7+2k, integers k>=0, h>=1",
+            "isolate_template":original,"repaired_template":repaired,
+            "finite_controls":c,"transition_evaluations":seen_count,"transition_cap":CAP,
+            "conclusion":"Every template lacks a once-winding strict neighbor; its six-cycle repair has one."}
+    out.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print(clock(),"PASS",seen_count,"distinct single-state/row transitions",flush=True)
+
+if __name__=="__main__":
+    main()

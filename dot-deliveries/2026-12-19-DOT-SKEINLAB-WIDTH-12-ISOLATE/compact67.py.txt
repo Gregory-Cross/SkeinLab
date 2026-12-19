@@ -1,0 +1,21 @@
+"""Compact the representative moves and full audit digest for publication."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import sys
+
+src,out=map(Path,sys.argv[1:])
+v=src.read_bytes()
+e=json.loads(v)
+e["full_audit_sha256"]=sha256(v).hexdigest()
+for w in e["widths"]:
+    for a in w.get("isolates",()):
+        # Keep the exact population/diagnosis counts, and one blocked move,
+        # but do not send every cycle-size by length or every large tape.
+        a.pop("blocked_move_width_by_cycles")
+        del a["blocked_examples"][1:]
+    for name,arm in w.get("repairs",{}).items():
+        arm.pop("cross_length_hist")
+        if name not in ("contractible","sequential_W_square"):
+            arm.pop("shortest_from_isolate")
+out.write_text(json.dumps(e,sort_keys=True,separators=(',',':'))+"\n")

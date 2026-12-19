@@ -1,0 +1,3 @@
+# Before-run addendum: absolute length control
+
+**PROPOSED.** Also measure (i) a single connected balanced symmetric difference, allowing an alternating closed trail to revisit vertices, and (ii) arbitrary exact endpoint-pair replacement, with no condition other than the endpoint legality and the toggle cardinality. Arm (ii) is a control on the absolute minimum added edge count with W free, not a proposal for an efficient proposer. Arm (i) helps distinguish the relevance of disconnected circuits from vertex revisits. Compute both in the existing cross-component scan with the same caps; no new width or budget. The baseline freeze is retained unchanged.

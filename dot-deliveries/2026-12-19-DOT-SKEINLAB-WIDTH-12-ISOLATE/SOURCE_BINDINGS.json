@@ -1,0 +1,69 @@
+{
+  "accessed_utc": "2026-12-19T22:02:53.695796572Z",
+  "files": [
+    {
+      "blob": "9b80be06a61fe0c3b4c3d4ccb3b737b1e2773081",
+      "bytes": 9859,
+      "card": "0065",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/REPORT.md",
+      "sha256": "602fe84e2dd92c0aefbb0722a121b31748e6eaa9e005e1056a95f75b1a1fb3ce"
+    },
+    {
+      "blob": "d47789a5f39ffe593d67777c6353018b24d0159c",
+      "bytes": 8346,
+      "card": "0065",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/EVIDENCE.json",
+      "sha256": "494d34824537d864827d3cd64dc38ffa20419fa7db48403a4459544f6315b616"
+    },
+    {
+      "blob": "59ddb28e80edb1ce16e45500961df4058a1b7423",
+      "bytes": 1665,
+      "card": "0065",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/FREEZE.md",
+      "sha256": "e08f39895f4c96d5603f59e48aa2d875f31d7346a1ee2dee6c897246954f5443"
+    },
+    {
+      "blob": "ab43fab60ad239e9e4b52b6eb2373df212466b1c",
+      "bytes": 10221,
+      "card": "0065",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/audit65.py.txt",
+      "sha256": "4306e6e3e2c91f862ae8cc3b14372c8cc7e9bdf5664d4bd01f36c1811bf6ef71"
+    },
+    {
+      "blob": "fc6a65220dd8f771244de552a97ef306234533ac",
+      "bytes": 7909,
+      "card": "0065",
+      "commit": "43496036e0309b324706a72827edd511f128c8d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-WINDING-MOVES-NOTE/check65.cc.txt",
+      "sha256": "ea2a261e191008519ccfbe5bc45701f463888ff770389078580924c581013fb3"
+    },
+    {
+      "blob": "9c8c0e1393e81cba0208732506f00be37de7b471",
+      "bytes": 10542,
+      "card": "0059",
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/REPORT.md",
+      "sha256": "493ca0937b989f5c3b1bd0ac68900972e286714c85f3e5ba8ec7d275f15a2064"
+    },
+    {
+      "blob": "f8b43beaaed1519ea0c2de289be825fb31d2c907",
+      "bytes": 27098,
+      "card": "0059",
+      "commit": "c20ca78e80d922fc1e6cec784f9c115fe9d08cfd",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-PARITY-MOVES/EVIDENCE.json",
+      "sha256": "5e1ee6c52f53e8ff5ed30013f9836dd0832ea73a521d4dc01c2915257acfd87b"
+    },
+    {
+      "blob": "b51ce07c610b7cdc4e575fd001e98840f4abe1a1",
+      "bytes": 18473,
+      "card": "0062",
+      "commit": "185c3e6d459ddd9f126a1cb260a4cd517d8a273e",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-SELECTOR-SUPPORT/REPORT.md",
+      "sha256": "f733a4af89cdc6e5b7cb1f25d811c6214692ab8e27bdad4c4501e1ed9d1de777"
+    }
+  ]
+}

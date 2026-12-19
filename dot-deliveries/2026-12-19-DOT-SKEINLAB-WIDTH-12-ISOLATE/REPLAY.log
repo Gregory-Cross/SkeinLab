@@ -1,0 +1,40 @@
+2026-12-19T22:01:31.927046656Z
+fresh final replay in fresh directory; deterministic output comparisons follow
+t=6 baseline EXHAUSTED rows=2299 degree=762 complete=158 opposite_pairs=6225 W_components 158
+t=6 repair EXHAUSTED diagnose_pairs=0 cross_pairs=0
+t=8 baseline EXHAUSTED rows=11561 degree=3763 complete=415 opposite_pairs=42186 W_components 415
+t=8 repair EXHAUSTED diagnose_pairs=0 cross_pairs=0
+t=12 baseline EXHAUSTED rows=294120 degree=95510 complete=3184 opposite_pairs=2145088 W_components 3183 1
+t=12 repair EXHAUSTED diagnose_pairs=56388 cross_pairs=3183
+t=14 baseline EXHAUSTED rows=1484772 degree=482167 complete=8860 opposite_pairs=14616256 W_components 8858 1 1
+t=14 repair EXHAUSTED diagnose_pairs=569370 cross_pairs=17717
+t=16 baseline EXHAUSTED rows=7496199 degree=2434370 complete=24920 opposite_pairs=98037504 W_components 24917 1 1 1
+t=16 repair EXHAUSTED diagnose_pairs=4312023 cross_pairs=74754
+primary tape byte-match PASS
+2026-12-19T22:01:44.881684+00:00 begin independent reverse row census 6
+2026-12-19T22:01:44.889165+00:00 verified baseline forest and every isolate 6 [158]
+2026-12-19T22:01:44.890692+00:00 strict repairs and diagnoses PASS 6 cross pairs 0 contractible min None
+2026-12-19T22:01:44.891373+00:00 begin independent reverse row census 8
+2026-12-19T22:01:44.914992+00:00 verified baseline forest and every isolate 8 [415]
+2026-12-19T22:01:44.919817+00:00 strict repairs and diagnoses PASS 8 cross pairs 0 contractible min None
+2026-12-19T22:01:44.923375+00:00 begin independent reverse row census 12
+2026-12-19T22:01:45.595301+00:00 verified baseline forest and every isolate 12 [3183, 1]
+2026-12-19T22:01:45.848871+00:00 strict repairs and diagnoses PASS 12 cross pairs 3183 contractible min 6
+2026-12-19T22:01:45.859820+00:00 begin independent reverse row census 14
+2026-12-19T22:01:49.290461+00:00 verified baseline forest and every isolate 14 [8858, 1, 1]
+2026-12-19T22:01:50.530471+00:00 strict repairs and diagnoses PASS 14 cross pairs 17717 contractible min 6
+2026-12-19T22:01:50.557776+00:00 begin independent reverse row census 16
+2026-12-19T22:02:06.943576+00:00 verified baseline forest and every isolate 16 [24917, 1, 1, 1]
+2026-12-19T22:02:12.306283+00:00 strict repairs and diagnoses PASS 16 cross pairs 74754 contractible min 6
+2026-12-19T22:02:12.343218+00:00 PASS; evidence ca09307f1d141d0d380c11cc36bff1f82ce0276b76abf20b0b3d6fbf3270e6ad
+2026-12-19T22:02:12.396636+00:00 symbolic closure begins
+2026-12-19T22:02:12.407226+00:00 PASS 150 distinct single-state/row transitions
+symbolic motif certificate byte-match PASS
+ede6ca8ed58c24eec0bc8ddc3bf31611096bf25f39af06f44210d0cc66993a03  replay/fresh/primary.txt
+ca09307f1d141d0d380c11cc36bff1f82ce0276b76abf20b0b3d6fbf3270e6ad  replay/fresh/EVIDENCE.full.json
+f863c00952498461c809d70d5eaff7094d3042f21a8528cb9164d177463d51b9  delivery/EVIDENCE.json
+97f08e00ced25d98465812699d9c934bddff417ff63919ed4bc297f2e368a877  delivery/MOTIF.json
+2026-12-19T22:02:12.463166493Z
+2026-12-19T22:03:04.186833418Z
+Canonical compact JSON changed whitespace only: decoded evidence exact-match PASS
+45e87a0950c1d97bb42f753df2f5b48700fd5f293a44c1c4fd111b2d275a55f4
