@@ -1,0 +1,47 @@
+"""Supplementary vacuity controls from the exact 0036 and 0041 protected inputs."""
+from datetime import datetime, timezone
+from itertools import combinations, permutations
+import json
+
+def control(name,n,c,p,e,expect):
+    E=list(combinations(range(n),2))
+    C=[[0]*n for _ in range(n)]
+    for (i,j),z in zip(E,c):
+        C[i][j]=C[j][i]=z+p[i]+p[j]
+    if not all(C[i][j]>=0 for i,j in E):
+        raise ArithmeticError("inadmissible costs")
+    A=set()
+    for i in range(n):
+        order=sorted((j for j in range(n) if i!=j),key=lambda j:(C[i][j],j))
+        A.update(tuple(sorted((i,j))) for j in order[:min(8,n-1)])
+    assert A==set(E)
+    d=[sum(i in f for f in A) for i in range(n)]
+    col=[max(d[i],d[j]) for i,j in E]
+    assert max(col)==min(col)
+    best=[None,None]
+    counts=[0,0]
+    for tail in permutations(range(1,n)):
+        if tail[0]>tail[-1]: continue
+        q=(0,)+tail
+        f=[tuple(sorted((u,v))) for u,v in zip(q,q[1:]+(0,))]
+        k=int(e in f)
+        l=sum(C[u][v] for u,v in f)
+        if best[k] is None or l<best[k]:
+            best[k]=l
+            counts[k]=0
+        counts[k]+=int(l==best[k])
+    if best!=expect:
+        raise ArithmeticError("prior protected label changed")
+    return dict(name=name,n=n,target=e,avoiding_forced=best,conditional_minimizer_counts=counts,
+                degree_ordinal=0,max_degree_minus_wheel_ordinal=0,blocked=True)
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+t=clock()
+a=control('0041 invariant-any-08 test-6-27',6,
+          [0,0,3,0,2,0,1,0,3,3,3,2,1,0,2],[0]*6,(3,5),[6,3])
+b=control('0036 base-multi-07 first-hit integral potential',7,
+          [1,2,2,3,1,1,1,1,3,3,2,2,2,1,3,2,1,3,1,2,1],[2,0,0,2,-1,0,0],(0,3),[15,15])
+print(json.dumps(dict(scope='protected-label and multi-01 vacuity controls only',
+                      started_utc=t,finished_utc=clock(),controls=[a,b])))

@@ -1,0 +1,394 @@
+"""Card 0060, exact bounded protected-edge witness replay.
+Rational interval primitives are from pinned 0054 certify54.py.txt.
+"""
+from datetime import datetime, timezone
+from fractions import Fraction
+from functools import cmp_to_key
+from hashlib import sha256
+from itertools import combinations, permutations
+import json
+from pathlib import Path
+import sys
+
+S = 10**54
+EPS = S // 10**24
+N = 10
+EDGES = tuple(combinations(range(N), 2))
+FIXTURE_SHA = "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36"
+LOCK_SHA = "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472"
+
+def need(condition, why):
+    if not condition:
+        raise ValueError(why)
+
+def clock():
+    return datetime.now(timezone.utc).isoformat()
+
+def ceildiv(a, b):
+    return -((-a) // b)
+
+class B:
+    __slots__ = ('lo', 'hi')
+    def __init__(self, lo, hi):
+        need(type(lo) is int and type(hi) is int and lo <= hi, 'invalid interval')
+        self.lo, self.hi = lo, hi
+
+    def __add__(self, q):
+        return B(self.lo + q.lo, self.hi + q.hi)
+
+    def __neg__(self):
+        return B(-self.hi, -self.lo)
+
+    def __sub__(self, q):
+        return self + (-q)
+
+    def __mul__(self, q):
+        v = tuple(a*b for a in (self.lo,self.hi) for b in (q.lo,q.hi))
+        return B(min(v)//S, ceildiv(max(v), S))
+
+    def div(self, q):
+        need(q.sign() != 0, 'interval denominator includes zero')
+        v = tuple((a*S,b) if b>0 else (-a*S,-b)
+                  for a in (self.lo,self.hi) for b in (q.lo,q.hi))
+        return B(min(a//b for a,b in v), max(ceildiv(a,b) for a,b in v))
+
+    def sq(self):
+        a,b = min(abs(self.lo),abs(self.hi)),max(abs(self.lo),abs(self.hi))
+        return B(a*a//S if self.sign() else 0, ceildiv(b*b, S))
+
+    def sign(self):
+        return 1 if self.lo>0 else -1 if self.hi<0 else 0
+
+    def abs_min(self):
+        return min(abs(self.lo),abs(self.hi)) if self.sign() else 0
+
+    def clamp_min(self, v):
+        return B(max(self.lo,v),max(self.hi,v))
+
+    def enc(self):
+        return [self.lo,self.hi]
+
+def I(v):
+    q = Fraction(v)
+    return B(q.numerator*S//q.denominator,ceildiv(q.numerator*S,q.denominator))
+
+def isum(v):
+    t=I(0)
+    for q in v:
+        t=t+q
+    return t
+
+def imax(v):
+    x=list(v)
+    return B(max(q.lo for q in x),max(q.hi for q in x))
+
+def floor_sqrt(z):
+    need(z>=0,"negative square root")
+    if z==0:
+        return 0
+    x = 1 << ((z.bit_length() + 1)//2)
+    while True:
+        y = (x + z//x)//2
+        if y>=x:
+            need(x*x<=z<(x+1)*(x+1),"integer sqrt postcondition")
+            return x
+        x=y
+
+def root(x):
+    need(x.lo>=0,"negative interval square root")
+    a,b=floor_sqrt(x.lo*S),floor_sqrt(x.hi*S)
+    return B(a,b+int(b*b!=x.hi*S))
+
+def inertia(A,t):
+    """Count negative pivots in a symmetric exact Schur elimination."""
+    R=[[q- B(t,t) if i==j else q for j,q in enumerate(row)]
+       for i,row in enumerate(A)]
+    signs=[]
+    n=len(A)
+    for c in range(n):
+        p=R[c][c]
+        if not p.sign():
+            return None
+        signs.append(p.sign())
+        for j in range(c+1,n):
+            z=R[j][c].div(p)
+            for k in range(j,n):
+                R[j][k]=R[j][k]-z*R[c][k]
+                R[k][j]=R[j][k]
+    return signs
+
+def eigen_bracket(A,k):
+    """Eigenvalue at ascending index k, simple, with signed-pivot certificate."""
+    r=S+max(sum(max(abs(q.lo),abs(q.hi)) for q in row) for row in A)
+    lo,hi=-r,r
+    slo,shi=inertia(A,lo),inertia(A,hi)
+    need(slo==[1]*len(A) and shi==[-1]*len(A),"bad outer inertia")
+    while hi-lo>EPS:
+        mid=lo+(hi-lo)//2
+        for t in (mid,lo+3*(hi-lo)//8,lo+5*(hi-lo)//8):
+            s=inertia(A,t)
+            if s is None:
+                continue
+            if s.count(-1)<=k:
+                lo,slo=t,s
+            else:
+                hi,shi=t,s
+            break
+        else:
+            raise ValueError('cannot separate LDL probes at eigenvalue index '+str(k))
+    need(slo.count(-1)==k and shi.count(-1)==k+1,"eigenvalue not certified simple")
+    return B(lo,hi), [slo,shi]
+
+def anchor_eigenvector(A,lam,anchor):
+    """Solve principal subsystem with component anchor fixed to one."""
+    rr=[i for i in range(len(A)) if i!=anchor]
+    W=[[A[i][j]-lam if i==j else A[i][j] for j in rr]+[-A[i][anchor]] for i in rr]
+    for i in range(len(rr)):
+        j=max(range(i,len(rr)),key=lambda j: W[j][i].abs_min())
+        if not W[j][i].sign():
+            return None
+        W[i],W[j]=W[j],W[i]
+        p=W[i][i]
+        W[i]=[v.div(p) for v in W[i]]
+        for j in range(len(rr)):
+            if j!=i:
+                g=W[j][i]
+                W[j]=[q-g*v for q,v in zip(W[j],W[i])]
+    v=[I(1)]*len(A)
+    for i,j in enumerate(rr):
+        v[j]=W[i][-1]
+    return v
+
+def eig(A,k):
+    lam,signs=eigen_bracket(A,k)
+    for anchor in range(len(A)):
+        v=anchor_eigenvector(A,lam,anchor)
+        if v is not None:
+            return lam,v,dict(index=k,bracket=lam.enc(),pivot_signs_lo_hi=signs,anchor=anchor)
+    raise ValueError('no certified nonzero principal minor at eigenbasis selection')
+
+
+def check_input(path, lockpath):
+    b=Path(path).read_bytes()
+    need(sha256(b).hexdigest()==FIXTURE_SHA,'0054 seed byte hash changed')
+    j=json.loads(b)
+    need(j['n']==N and j['target']==[0,6] and j['control']==[0,5] and
+         j['potential_twice']==[0]*N and
+         [tuple(e) for e in j['edge_order']]==list(EDGES) and
+         j['costs_twice']==[2*x for x in j['base_costs']],
+         'bad seed context')
+    b=Path(lockpath).read_bytes()
+    need(sha256(b).hexdigest()==LOCK_SHA,'0030 lock byte hash changed')
+    rules=json.loads(b)['locked_multi_rules']
+    matches=[r for r in rules if r['id']=='multi-01']
+    expected=[
+        dict(cut=2503,left=['c18__curvature__degree_max','self'],op='>=',
+             right=['c19__halin19__wheel_graph_opt_tour','self']),
+        dict(cut=930,left=['c18__spectralgraph__weight','self'],op='<=')]
+    need(len(matches)==1 and matches[0]['atoms']==expected,'wrong locked rule')
+    return tuple(j['base_costs'])
+
+def edge(a,b):
+    return (min(a,b),max(a,b))
+
+def make_matrix(n,c):
+    C=[[0]*n for _ in range(n)]
+    E=tuple(combinations(range(n),2))
+    need(len(c)==len(E) and all(type(x) is int and x>=0 for x in c),'invalid costs')
+    for (u,v),w in zip(E,c):
+        C[u][v]=C[v][u]=w
+    return C,E
+
+def cost_columns(c,n):
+    C,E=make_matrix(n,c)
+    k=min(8,n-1)
+    K=[tuple(sorted((j for j in range(n) if j!=i),
+                    key=lambda j:(C[i][j],j))[:k]) for i in range(n)]
+    adj={e for e in E if e[1] in K[e[0]] or e[0] in K[e[1]]}
+    degree=[sum(i in e for e in adj) for i in range(n)]
+    # Lex-tie Kruskal, as graph18's minimum spanning tree.
+    parent=list(range(n))
+    mst=set()
+    def root(v):
+        while parent[v]!=v:
+            v=parent[v]
+        return v
+    for u,v in sorted(E,key=lambda e:(C[e[0]][e[1]],e)):
+        ru,rv=root(u),root(v)
+        if ru!=rv:
+            parent[ru]=rv
+            mst.add((u,v))
+    support=adj|mst
+    p=sorted(C[u][v] for u,v in support if C[u][v]>0)
+    med=Fraction(p[(len(p)-1)//2]+p[len(p)//2],2) if p else Fraction(1)
+    exponent={e:min(Fraction(12),(Fraction(C[e[0]][e[1]])//1)**2/(med*med))
+              for e in support}
+    # The pair (0,0) is exact W=0, (1,-q) has W=exp(-q)>0.
+    # The exponential is strictly increasing, so no transcendental
+    # approximation enters this comparison, including clipped ties.
+    W={e:(1,-exponent[e]) if e in support else (0,Fraction(0)) for e in E}
+    d={e:max(degree[e[0]],degree[e[1]]) for e in E}
+    def ord(v):
+        return {e:4096*sum(x<v[e] for x in v.values())//max(1,len(E)-1) for e in E}
+    return C,E,ord(d),ord(W),dict(omitted=sorted(set(E)-adj),mst=sorted(mst),
+                                  positive_median=str(med),degree=degree,
+                                  exponents=['zero' if e not in support else str(exponent[e]) for e in E],
+                                  lower=[sum(x<W[e] for x in W.values()) for e in E])
+
+def mds(C):
+    mean=[Fraction(sum(w*w for w in r),N) for r in C]
+    global_mean=Fraction(sum(mean),N)
+    A=[[I(Fraction(-C[i][j]**2+mean[i]+mean[j]-global_mean,2))
+        for j in range(N)] for i in range(N)]
+    e=eig(A,N-1),eig(A,N-2)
+    need(all(lam.lo>0 for lam,_,_ in e),"top two MDS axes not positive")
+    return e[0][1],e[1][1],[q[-1] for q in e]
+
+def wheel(C,mark):
+    X,Y,cert=mds(C)
+    h=min(range(N),key=lambda i:(sum(C[i]),i))
+    nodes=[i for i in range(N) if i!=h]
+    for shear in (0,1,-1,2,-2,3,-3):
+        V={i:(X[i]-X[h],Y[i]-Y[h]+I(shear)*(X[i]-X[h])) for i in nodes}
+        if all(y.sign() for x,y in V.values()):
+            break
+    else:
+        raise ValueError('no certified MDS half-plane separation')
+    def cmp(i,j):
+        x,y=V[i]
+        a,b=V[j]
+        if y.sign()!=b.sign():
+            return -1 if y.sign()>0 else 1
+        s=(x*b-y*a).sign()
+        need(s!=0,'uncertified MDS angular order')
+        return -s
+    rim=sorted(nodes,key=cmp_to_key(cmp))
+    need(all(cmp(i,j)<0 for i,j in combinations(rim,2)),'inconsistent MDS angular order')
+    wheel_rim={edge(u,v) for u,v in zip(rim,rim[1:]+rim[:1])}
+    tours=[]
+    for u,v in zip(rim,rim[1:]+rim[:1]):
+        A=(wheel_rim-{edge(u,v)})|{edge(h,u),edge(h,v)}
+        tours.append((sum(C[i][j] for i,j in A),sorted(A),edge(u,v)))
+    best=min(q[0] for q in tours)
+    wins=[q for q in tours if q[0]==best]
+    memberships={mark in T for _,T,_ in wins}
+    need(len(memberships)==1,'tied source wheel optimizers disagree on target membership')
+    return (4096*(len(EDGES)-N)//(len(EDGES)-1) if memberships.pop() else 0,
+            dict(eigenpairs=cert,hub=h,shear=shear,rim=rim,
+                 signed_half_plane=[V[i][1].sign() for i in rim],
+                 tours=tours,minimum=best,minimizers=len(wins),chosen_edges=wins[0][1]))
+
+def conditional_dp(C,mark):
+    n=len(C)
+    D={(1,0,0):(0,(0,))}
+    for mask in range(1,1<<n,2):
+        for u in range(n):
+            for hit in (0,1):
+                if (mask,u,hit) not in D:
+                    continue
+                l,p=D[mask,u,hit]
+                for v in range(1,n):
+                    if mask>>v&1: continue
+                    k=(mask|1<<v,v,hit or int(edge(u,v)==mark))
+                    a=(l+C[u][v],p+(v,))
+                    if k not in D or a<D[k]:
+                        D[k]=a
+    res={}
+    for (mask,u,hit),(l,p) in D.items():
+        if mask!=(1<<n)-1: continue
+        hit=hit or int(edge(u,0)==mark)
+        a=(l+C[u][0],p)
+        if hit not in res or a<res[hit]: res[hit]=a
+    return res
+
+def cycle_enumeration(C,mark):
+    n=len(C)
+    count=0
+    res={}
+    multiplicity={0:0,1:0}
+    for t in permutations(range(1,n)):
+        if t[0]>t[-1]: continue
+        count+=1
+        seq=(0,)+t
+        legs=[edge(u,v) for u,v in zip(seq,seq[1:]+(0,))]
+        hit=int(mark in legs)
+        z=sum(C[u][v] for u,v in legs)
+        if hit not in res or z<res[hit][0]:
+            res[hit]=(z,seq)
+            multiplicity[hit]=0
+        multiplicity[hit]+=int(z==res[hit][0])
+    need(count==181440,'unexpected independent tour count')
+    return res,multiplicity,count
+
+def eligibility_and_trial(c,s,mark):
+    C,E,degree,weight,g=cost_columns(c,N)
+    row=dict(trial=s,degree=degree[mark],weight=weight[mark],omitted=g['omitted'])
+    if degree[mark]<2503 or weight[mark]>930:
+        return row,None
+    try:
+        wheel_ord,wheel_data=wheel(C,mark)
+    except (ValueError,ArithmeticError) as e:
+        row['interval_unresolved']=str(e)
+        return row,None
+    row.update(wheel_ordinal=wheel_ord,score=degree[mark]-wheel_ord)
+    if degree[mark]-wheel_ord<2503: return row,None
+    D=conditional_dp(C,mark)
+    A,U,count=cycle_enumeration(C,mark)
+    need({i:a[0] for i,a in D.items()}=={i:a[0] for i,a in A.items()},'independent optima differ')
+    if A[1][0]>A[0][0]:
+        row['firing_excluded']=True
+        return row,None
+    return row,dict(n=N,edge_order=E,costs=c,target=mark,trial=s,graph=g,
+                    wheel=wheel_data,score={**row,'rule_fire':True},
+                    conditional_dp=D,conditional_optima=A,conditional_minimizers=U,
+                    exact_label='required' if A[1][0]<A[0][0] else 'optional',
+                    independently_enumerated_tours=count,
+                    metric=all(C[i][j]<=C[i][k]+C[k][j] for i,j,k in
+                               permutations(range(N),3)))
+
+def main(case,lock):
+    base=check_input(case,lock)
+    mark=(0,6)
+    control=(0,5)
+    rows=[]
+    for n in range(6,10):
+        small,E=make_matrix(N,base)
+        test=[small[i][j] for i,j in combinations(range(n),2)]
+        _,_,degree,_,g=cost_columns(test,n)
+        need(not any(degree.values()) and not g['omitted'],'small size vacuity control')
+        rows.append(dict(trial=f'base-leading-{n}',max_degree_ordinal=max(degree.values())))
+    C,E,d,w,g=cost_columns(base,N)
+    absent=set(g['omitted'])
+    need(absent=={(1,7),(2,8),(3,5),(4,6)},'unexpected base mutual omissions')
+    bm,bu,bc=cycle_enumeration(C,mark)
+    origin_tour=bm[1][1]
+    need(bm[1][0]==37 and bm[0][0]==42 and bu[1]==1 and
+         not absent.intersection(edge(i,j) for i,j in zip(origin_tour,origin_tour[1:]+(0,))),
+         '0054 optimum/control premise fails')
+    rows.append(dict(trial='base-control-05',degree=d[control],weight=w[control]))
+    row,hit=eligibility_and_trial(base,'0054-base',mark)
+    rows.append(row)
+    need(hit is None,'unexpected starting hit')
+    for anchor in mark:
+        for H in range(129):
+            c=tuple(wt+(H if anchor in e else 0)+(2*H+13 if e in absent else 0)
+                    for e,wt in zip(E,base))
+            tag=dict(anchor=anchor,H=H,raise_omissions=2*H+13)
+            row,hit=eligibility_and_trial(c,tag,mark)
+            rows.append(row)
+            if hit is not None:
+                hit['base_conditionals']=bm
+                need(hit['conditional_optima'][1][0]==37+2*H and
+                     hit['conditional_optima'][0][0]>=42+2*H and
+                     hit['conditional_minimizers'][1]==1,'potential transfer implication failed')
+                return dict(verdict='REFUTED',witness=hit,trials=rows)
+    return dict(verdict='BOUNDED-NONHIT',trials=rows)
+
+if __name__=='__main__':
+    start=clock()
+    r=main(sys.argv[1],sys.argv[2])
+    b=(json.dumps(r,indent=2,sort_keys=True)+'\n').encode()
+    Path(sys.argv[3]).write_bytes(b)
+    print(json.dumps(dict(start_utc=start,end_utc=clock(),verdict=r['verdict'],
+                          tape_sha256=sha256(b).hexdigest(),trial_rows=len(r['trials']),
+                          witness=r.get('witness',{}).get('score'))))

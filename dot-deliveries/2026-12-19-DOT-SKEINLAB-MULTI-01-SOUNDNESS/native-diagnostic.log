@@ -1,0 +1,1 @@
+{"scope": "pinned native compatibility (diagnostic, not proof)", "started_utc": "2026-12-19T21:40:16.300563+00:00", "finished_utc": "2026-12-19T21:40:16.472357+00:00", "numpy": "2.3.5", "scipy": "1.17.0", "scores": [2606, 0, 930], "all_45_spectral_ordinals_match": true, "full_wheel_edge_set_match": true}

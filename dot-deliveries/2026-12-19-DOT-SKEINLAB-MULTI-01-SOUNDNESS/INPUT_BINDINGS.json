@@ -1,0 +1,72 @@
+{
+  "pointer_sha256": "8402556c1b2cf787556f098a6d449d7b233c3c0d321161ce67a93e8b6178e419",
+  "card_sha256": "f35ce5b917efb0bc75c578b7876db05ab1cbffd295487427d998938d0bd31423",
+  "authority_seals_verified_at_queue_intake": {
+    "owner-record-2026-12-19-skeinlab-b2-direction.json": "39be8d7d9cc55c540c72d7b9fb445fc1bd5e8ee327c1ef83f774cdc8b8cabcc6",
+    "owner-record-2026-12-19-skeinlab-b2-direction.jsonl": "5840260873a9ed18b5a6d58e73181d0a4b1389e03992f7cd128ed154282dfc1d",
+    "owner-record-2026-12-19-dot-queue-standing-authorization.json": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+    "DOT-QUEUE-RULES-R3.md": "d7662ac492e3ebe4d4ceca7e54b1bd5863ae8853a2c12265900768e7ef801707",
+    "DOT-RULES-R2.md": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+    "0052 B2 status map REPORT.md": "f81fd748d4596ae1db497acfe5e95ad9e1198dffde66cdd92d044713a3090369",
+    "0045 N10 gate REPORT.md": "c035b2a6f69de327dbe390d4e3ca3f0381e2aa5f6b10f9ff7164691adaccb308",
+    "0054 protected row REPORT.md": "a29a7b6b2cd30c7375b96c163c56ae1e7a496c088a454e6825b173e9ae774f87",
+    "0041 invariant rules REPORT.md": "2ac70811ce74644195a86c80725c179368e26b484aece9aa6a89e191bc6d349f"
+  },
+  "public_source_bytes": {
+    "CASE.json": {
+      "commit": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "sha256": "1c880011baad80bd4c0ea1d5ace37b9dd19a96ee1649eb80d9dd23c01a815e36",
+      "git_blob": "eaad705d526ec3c67d9faa31d8066ab4f8ffd8dc"
+    },
+    "certify54.py.txt": {
+      "commit": "baea6a3681e009dca14c8ed829078f166d35eedb",
+      "sha256": "f8b17acbe0b7dd227a63141e22228b9e7a11ef351ea4c7299f291d74114f0dd6",
+      "git_blob": "d6b188cd20d00678a1d488d74f06fa95dd659f5b"
+    },
+    "rules-frozen.json": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "11cff3aa69c1bcde9a4610a3ebf3d91b3ee9477cbbb7a2278e79ed029d23d472",
+      "git_blob": "0f5f33fcbc2dac34c94ecce090c2c78af7deee50"
+    },
+    "rules30.py.txt": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "9b9b3be20a491d04b8bc0b8c8510f76744ce1b697edfc624571adc2e9b32df58",
+      "git_blob": "056ad28beffefae1548f1f756fde332d60e6b35e"
+    },
+    "graph18.py.txt": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "c268c96170c384ddadda9fb1cbe1c8342c59c08522f3fdc3bae85a7b0e1337c7",
+      "git_blob": "36bb90d2fa15dd0277437a3fdae77652a00d2c88"
+    },
+    "fit19.py.txt": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "04e9be11d108563ebee5319f91cc008afd04839600faeb861b6bd3568e3b04fe",
+      "git_blob": "39d8c9fe71f3c7f5729e28f9bd585910fad802d4"
+    },
+    "geom18.py.txt": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "72e4720f9b5452d110ed8b8fc567b5d99faa1696947619ae68c8aa81f88a39b2",
+      "git_blob": "7fccaf3207c23c837dab9837b08dcb69f70ef6fe"
+    },
+    "struct18.py.txt": {
+      "commit": "28dab15174caa3fd73d207a4192d1d9b1e5a2f46",
+      "sha256": "2bd38a1075a29f287defd40f56a6e186d8cfb602e118bda0bdcdd6cf63666d06",
+      "git_blob": "85e2fcd2f7363e5cdf126271a271bdf986b7a0d3"
+    },
+    "0045 REPORT.md": {
+      "commit": "4e6d523a59c8e5e72c1a9b6984bb014b42a1f49e",
+      "sha256": "c035b2a6f69de327dbe390d4e3ca3f0381e2aa5f6b10f9ff7164691adaccb308",
+      "git_blob": "b9d5d44d190fe485842ac9539387eb8819f88abe"
+    }
+  },
+  "controls": {
+    "0036 REPORT.md": {
+      "commit": "3fda0c1d9e6b0a2b40c624c4cee6ef081f4d29b7",
+      "git_blob": "b8cad885325bbf29a5af9348fc056f9736329cc2"
+    },
+    "0041 REPORT.md": {
+      "commit": "303ac972d2c5855d1a20938a1f4ef445b58441ab",
+      "git_blob": "71cf9b828fed10ab4e05137abd4ae803def0669a"
+    }
+  }
+}

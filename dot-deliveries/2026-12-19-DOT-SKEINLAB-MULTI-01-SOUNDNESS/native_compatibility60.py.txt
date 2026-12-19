@@ -1,0 +1,29 @@
+"""Pinned 0018/0019 native compatibility only; not proof arithmetic."""
+from datetime import datetime, timezone
+from itertools import combinations
+from pathlib import Path
+import json
+import sys
+sys.path.insert(0,sys.argv[1])
+import numpy as np
+import scipy
+import fit19, graph18
+a=datetime.now(timezone.utc).isoformat()
+t=json.loads(Path(sys.argv[2]).read_text())['witness']
+E=list(combinations(range(t['n']),2))
+c=np.zeros((t['n'],t['n']),dtype=np.int64)
+for (i,j),w in zip(E,t['costs']):
+    c[i,j]=c[j,i]=w
+g=graph18.features(c)
+h=fit19.features(c)
+def ords(z):
+    return [4096*int(np.count_nonzero(z<x))//44 for x in z]
+d=ords(g['curvature__degree_max'])
+w=ords(g['spectralgraph__weight'])
+v=ords(h['halin19__wheel_graph_opt_tour'])
+q=E.index(tuple(t['target']))
+scores=[d[q],v[q],w[q]]
+assert scores==[t['score']['degree'],t['score']['wheel_ordinal'],t['score']['weight']]
+assert w==[4096*lower//44 for lower in t['graph']['lower']]
+assert [list(e) for k,e in enumerate(E) if h['halin19__wheel_graph_opt_tour'][k]]==t['wheel']['chosen_edges']
+print(json.dumps(dict(scope='pinned native compatibility (diagnostic, not proof)',started_utc=a,finished_utc=datetime.now(timezone.utc).isoformat(),numpy=np.__version__,scipy=scipy.__version__,scores=scores,all_45_spectral_ordinals_match=True,full_wheel_edge_set_match=True)))
