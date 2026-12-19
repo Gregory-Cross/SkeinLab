@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0067-width-12-isolate",
+  "head": "255e286e0e89fb989dcc149fa934b4cfab1f0ea0",
+  "status": "SEALED",
+  "summary": "A shortest six-edge rectangle joins every observed winding isolate at widths 12, 14 and 16; the recurring isolate motif and its repair hold at all even widths from 12.",
+  "done_at": "2026-12-19T22:03:40.266309150Z"
+}
