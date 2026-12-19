@@ -1,0 +1,9 @@
+test_illegal_skip_and_weakened_condition (test_ports23.DegreeTwoControls.test_illegal_skip_and_weakened_condition) ... ok
+test_mode_pinned_strictly (test_ports23.DegreeTwoControls.test_mode_pinned_strictly) ... ok
+test_omitted_take_and_weakened_coverage (test_ports23.DegreeTwoControls.test_omitted_take_and_weakened_coverage) ... ok
+test_small_exact_unchanged_and_forced (test_ports23.DegreeTwoControls.test_small_exact_unchanged_and_forced) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.918s
+
+OK
