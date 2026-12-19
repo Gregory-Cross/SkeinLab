@@ -1,0 +1,8 @@
+start 2026-12-19T21:30:49.044118033Z
+n7 fixed roles: split Aa once through 6, mark 06 or 14; integer gauge caps 4,16,64; 10s and 10000 nodes per run.
+mark (0, 6) cap 4 tours 360 mark_tours 120 status 0 message Optimization terminated successfully. (HiGHS Status 7: Optimal) seconds 0.042821
+CANDIDATE LEX [0, 0, 4, 1, 1, 0, 0, 4, -4, 4, -1, 4, 4, -4, -1, 0, 0, -4, 0, 0, 0]
+mark (1, 4) cap 4 tours 360 mark_tours 120 status 2 message The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) seconds 0.018141
+mark (1, 4) cap 16 tours 360 mark_tours 120 status 2 message The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) seconds 0.013353
+mark (1, 4) cap 64 tours 360 mark_tours 120 status 2 message The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None) seconds 0.0123
+end 2026-12-19T21:30:49.837129044Z

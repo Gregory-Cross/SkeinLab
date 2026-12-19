@@ -1,0 +1,15 @@
+{
+  "files": {
+    "EVIDENCE.sha256": "716107a1b1db58d03abf2d2d07f87bd698dd7de5a9837d93900c4978c0f590e4",
+    "HANDOFF.md": "ef9007439c06e572ad127f88301a8df6535e93f456418e38ce17c1d676a680ad",
+    "REFERENCES.md": "17d359b6738768bac61989396eba299b11ef33408afa287e772722d620635c7b",
+    "REPORT.md": "f7b08a4100ad63f72bc64c72ddb5dfc77e9aaa41d6c60b7405043c7dfcee04cf",
+    "SEVEN-TOURS.tsv": "f08f66e0b30226ca00cd458466f9c635c7ddc2622a2cad95fbdf1b274ee05cf9",
+    "TABLE-6.md": "b968d282ce40c955221b531c6bf5968fca73edeb5710375740d781dc2db99b36",
+    "n7_proposal.py.txt": "64e0ba08d0ed3e32f3d898019fddce49c4ab46cf94705c43639c0d5553798ba5",
+    "proposal.log": "3b47cb15603a7abaa7c8b7ab410fdd4c9b0f89cca513b99dec9cc4b6529da004",
+    "replay.log": "79afeb1bcdb3bf435bbb9669745b516851df13e70f12b98b15e890b5a99d13d3",
+    "verify55.py.txt": "aaf850a0c1a67d5aaaec11739d1ab4638b0bbf9c1e660b8fa8b4416fde0b5af7",
+    "INPUT_BINDINGS.json": "6c192e0eb05ba58b4ff2353b38954b10b8d28d6dd208518bc4dad0a4e2e31b97"
+  }
+}

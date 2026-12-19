@@ -1,0 +1,11 @@
+start 2026-12-19T21:30:48.942383372Z
+n6 census: 60 tours; 10 disconnected pairs; 60 distinct feasible prisms
+n6 forced face: 24 tours; 12 feasible prisms; all cuts checked
+representative prism automorphisms=12; orbits c03=1 (3), c01=1/2 (6), c04=0 (6); only unit role eligible
+n6 0038 control: OPT=48, forced tour=49, LP_e=47; 24/24 any strict two-opt; 10/24 direct; 72 direct inequalities written
+n7 lex metric costs= (12, 12, 16, 13, 13, 12, 12, 16, 8, 16, 11, 16, 16, 8, 11, 12, 12, 8, 12, 12, 12)
+n7 positive: OPT=72; forced tour OPT_e=73; LP_e=72 exact primal=dual
+n7 opt tours ('0143625', '0143652', '0146352', '0253614') forced opt tours ('0412536', '0521436')
+n7 360 tours, 63 cuts, 120/120 direct; best-gain histogram [(1, 8), (3, 20), (4, 44), (8, 48)]
+exact replay PASSED
+end 2026-12-19T21:30:49.041173340Z

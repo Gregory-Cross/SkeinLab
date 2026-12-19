@@ -1,0 +1,63 @@
+"""Proposal only, frozen two seven-city paths/spokes. This is not a proof checker."""
+from itertools import combinations, permutations
+from time import monotonic
+import numpy as np
+from scipy.optimize import Bounds, LinearConstraint, milp
+
+N=7
+pairs=tuple(combinations(range(N),2))
+idx={e:i for i,e in enumerate(pairs)}
+r=lambda a,b: tuple(sorted((a,b)))
+def v(t):
+    present={r(a,b) for a,b in zip(t,t[1:]+t[:1])}
+    return np.array([int(e in present) for e in pairs])
+
+def run(mark,cap):
+    tc=tuple((0,)+p for p in permutations(range(1,N)) if p[0]<p[-1])
+    E=len(pairs)
+    present1={(0,6),(3,6),(1,4),(2,5)}
+    present2={e for e in pairs if e[1]<3 or 3<=e[0]<e[1]<6}
+    x2=np.array([2*int(e in present1)+int(e in present2) for e in pairs])
+    T=[2*v(t)-x2 for t in tc]
+    D=[]
+    a,b=mark
+    for t0 in tc:
+        o=t0.index(a)
+        t=t0[o:]+t0[:o]
+        t=t[:1]+t[:0:-1] if t[-1]==b else t
+        if t[1]!=b:
+            continue
+        D.append([v(t)-v(t[:1]+t[1:j+1][::-1]+t[j+1:]) for j in range(2,N-1)])
+    cols=E+len(D)*(N-3)
+    rows=[]
+    for c in T:
+        rows.append((np.r_[c,np.zeros(cols-E)],0,np.inf))
+    M=4*cap+1
+    for i,ds in enumerate(D):
+        cc=np.zeros(cols)
+        cc[E+(N-3)*i:E+(N-3)*(i+1)]=1
+        rows.append((cc,1,np.inf))
+        for j,dd in enumerate(ds):
+            cc=np.r_[dd,np.zeros(cols-E)]
+            cc[E+(N-3)*i+j]=-M
+            rows.append((cc,1-M,np.inf))
+    lows=np.r_[np.full(E,-cap),np.zeros(cols-E)]
+    highs=np.r_[np.full(E,cap),np.ones(cols-E)]
+    for e in present2|{(0,6)}:
+        lows[idx[e]]=highs[idx[e]]=0
+    mat,l,h=zip(*rows)
+    st=monotonic()
+    sol=milp(np.zeros(cols),integrality=np.ones(cols),bounds=Bounds(lows,highs),
+             constraints=LinearConstraint(np.array(mat),l,h),options={'time_limit':10.,'node_limit':10000})
+    print('mark',mark,'cap',cap,'tours',len(T),'mark_tours',len(D),
+          'status',sol.status,'message',sol.message,'seconds',round(monotonic()-st,6),flush=True)
+    if sol.x is not None:
+        print('CANDIDATE LEX',list(map(round,sol.x[:E])),flush=True)
+    return sol.x is not None
+
+if __name__=='__main__':
+    print('n7 fixed roles: split Aa once through 6, mark 06 or 14; integer gauge caps 4,16,64; 10s and 10000 nodes per run.')
+    for mark in ((0,6),(1,4)):
+        for cap in (4,16,64):
+            if run(mark,cap):
+                break
