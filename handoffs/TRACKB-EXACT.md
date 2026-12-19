@@ -6,6 +6,12 @@ outside the repository and are named in section 7. This note states what a claim
 the limit each review attaches to the number the card reports. It adds no stored claim: nothing in `results/` reads
 these modules, and the obstruction statement of section 6 is a statement in this note, not a claim in the store.
 
+**The gate, after this landing.** Adding any module to `skeinlab/` moves the code version of stages A1 to A6c,
+which read none of these twelve. From the commit that landed them, `run_all.py --check` therefore read six Track
+A proofs as *unknown* that are stored *yes* (the three factorisation lemmas, the two Krylov lemmas and the
+perfect-code realisability proof) until a full run and a gate round renewed them. That reading is what landing a
+module does, not a regression; while it stands, no card may claim those six.
+
 **Words.**
 - *Instance*: a complete symmetric cost matrix with zero diagonal and exact costs (`int` or `Fraction`), on 4 to 12
   cities, with one marked *target edge*. The obstruction checker takes 4 to 16 cities and costs 1 and 2.
@@ -259,6 +265,11 @@ Each file below is the text of the sealed Dot delivery, with the two citation fi
 | 0020, the obstruction witnesses | [`handoffs/trackb/OBSTRUCTIONS-THREE-WAY.md`](trackb/OBSTRUCTIONS-THREE-WAY.md) | `e2a4dd8695f0e662bc0fa62c8e6b55a3eab0c1d4a2ff0578d055c061894d281e` |  |
 | 0020, the obstruction witnesses | [`handoffs/trackb/OBSTRUCTIONS-CONSTRUCTIONS-ALL-PAIRS.md`](trackb/OBSTRUCTIONS-CONSTRUCTIONS-ALL-PAIRS.md) | `2c56c21ae6850d15f1de07dedbbcbecbd99040897f40e782c284b430d5f3934d` |  |
 | 0020, the obstruction witnesses | [`handoffs/trackb/OBSTRUCTIONS-CONSTRUCTION-ER.md`](trackb/OBSTRUCTIONS-CONSTRUCTION-ER.md) | `c9eda1601e027d5b4bde88bec3463757b94b7dcc3c53c365e95bf8ab609d8cd1` |  |
+
+**The placed set is a selection.** Card 0020's delivery also holds `CONSTRUCTION-OR.md`, "Two-matrix
+optional/required collision at every size n ≥ 7", an INFERENCE-labelled constructive claim. It stayed on the
+branch: this note places the texts that section 3's statement or the tests use, and neither names a construction
+at every size, so nothing in the statement rests on it. (The landing review's finding F1.)
 
 The review packages and the Dot deliveries are kept outside this repository, in
 `C:\Users\grego\.codex\reviews\`. The integration evidence, including the sweep, is

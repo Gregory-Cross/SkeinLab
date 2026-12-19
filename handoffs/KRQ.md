@@ -27,7 +27,7 @@
 
 - **Lemma KR** (`A6-R4-LEMMAS.md`) and **Lemma KR-Q** (`KRQ-LEMMAS.md`).
 - **The quotient matrix being right.** The checker, `skeinlab/krylov_orbit_check.py`, builds it by two different constructions and refuses unless they agree. The lemma file has a proof for each.
-- **This agreement matters most.** At t = 12 to 16 the reviewer put the same balanced error into both constructions, and the other guards accepted some of the wrong ranks. So those guards do not replace the agreement.
+- **This agreement matters most.** At t = 12 to 16 the reviewer put the same balanced error into both constructions, and the other guards accepted some of the wrong ranks: at t = 12 they accepted 59 of the 60 balanced shared faults the reviewer tried. So those guards do not replace the agreement.
 - **The proposer is not trusted.** `skeinlab/krylov_orbit.py` finds the polynomial; the checker tests it.
 
 ## 4. Runs and checks
@@ -36,14 +36,25 @@
 |---|---|
 | Run 1, with the blind look | 2026-12-18, config full: exit 0, 5,244.7 s, 16,945 claims |
 | Run 2 | exit 0, 4,210.2 s; all 525 result files byte-equal to run 1's |
+| Run 3, after the gate review of card D8-2 | exit 0; all fifteen proofs read yes |
 | Against the results of `986fabb` | 16,934 claims pair up. Beyond the changes D8-2 planned, the only differences are KR-Q's: 11 new claims, the certificate file, and two look-log events, which renumber the later ones |
 | Suite, one module at a time | 488 tests in 31 modules: 0 failures, 1 skipped by design |
 
-The runs used CPython 3.14.8 on Windows under a 2048 MB cap. The gate review and the full run after it came later than this table. Their record is `reviews/` and `results/`.
+The runs used CPython 3.14.8 on Windows under a 2048 MB cap. The gate review and the full run after it came later than this table. Their record is `reviews/` and `results/`. **The `results/` files in this repository are run 3's**, that full run; runs 1 and 2 are the earlier rows.
 
 **The reviews before the look** (Claude SkeinRev): KR-Q was found sound with one change, that a failed control must stop the look. The change was made, and the joint tree was then found sound.
 
-**Still open** (the reviewer's proposal): recompute the t = 20 quotient with code that shares nothing with the two constructions.
+**Closed.** The reviewer's proposal was to recompute the t = 20 quotient with code sharing nothing with the two constructions. Dot card 0028 did it, and Claude SkeinRev's review of that card opens "Accept, and P2 closes." Its sentence for this note, in the reviewer's own words:
+
+> The width-20 orbit quotient and all nine rational ranks were recomputed independently (card 0028, branch
+> `dot/0028-independent-quotient` at `e1d060e`): all 1,764 entries agree with the recorded certificate after a
+> label-order permutation, with rank_ℚ H₂₀ = 224,617,107 and kernel dimension 430,111,968. The recomputation
+> was sealed before the comparison, shares no code with the production quotient, and was independently
+> checked by a reviewer who rebuilt the quotient from the matchings at t ≤ 14, recomputed every dimension and
+> eigenvalue in closed form, and verified the eigen-equation of the sealed matrix
+> (`2026-12-19-CLAUDE-SKEINREV-DOT-INDEPENDENT-QUOTIENT-REVIEW`). The rational upper bound rests on the
+> Collins–Matsumoto Gram expansion rather than on an executed width-20 matrix; no entry at t = 20 was produced
+> by enumeration; and no claim at any width rests on floating-point arithmetic.
 
 ## 5. Files
 
@@ -72,6 +83,7 @@ KR-Q also adds the last test of stage A6a in `run_all.py` (`a6_orbit_rank_test`)
 | `2026-12-18-CLAUDE-SKEINREV-SKEINLAB-D8-2-REVIEW` | `ac73d8ff9847c6b4e81a593487e56ca82fb5f45b4f26f19cc78d2540fc4d631b` |
 | `2026-12-19-CLAUDE-MATH-SKEINLAB-RUN1` | `5da4a7937cc6eee663e5c2a71afb6aad2197a41fcb91cc27d8f857dba2522e63` |
 | `2026-12-19-CLAUDE-MATH-SKEINLAB-RUN2-LANDING` | `072c04c92cd6520de581fe868129f4554f8846a7dd3faf0a05d5ddb6f0ffe654` |
+| `2026-12-19-CLAUDE-SKEINREV-DOT-INDEPENDENT-QUOTIENT-REVIEW` | `7a8bad374331bfff35440b0166c6d3940ec935d22d52f9eba9a0641373d26ec7` |
 
 ## 6. Wording to change when a lemma file next moves
 
