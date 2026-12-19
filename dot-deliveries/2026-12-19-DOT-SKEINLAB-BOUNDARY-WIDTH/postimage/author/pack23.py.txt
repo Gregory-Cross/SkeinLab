@@ -1,0 +1,52 @@
+"""Assign the replay outputs to private ZIP shards and verify all member digests."""
+from hashlib import sha256
+from pathlib import Path
+from zipfile import ZipFile,ZipInfo,ZIP_STORED
+import json
+import sys
+
+p=Path('/tmp/d23')
+out=p/'private23'
+out.mkdir(exist_ok=True)
+manifest={}
+members={}
+for src in ['evidence23','ports-evidence','sealed23','sealed-ports23']:
+    files=sorted((p/src).rglob('*'))
+    for f in files:
+        if f.is_file() and ('__pycache__' not in f.parts) and not f.name.endswith('.pyc'):
+            members[str(f.relative_to(p))]=f
+members['INPUT_BINDINGS.json']=Path('/tmp/skein-bind/SkeinLab-0023-INPUT_BINDINGS.json')
+members['replay_saved23.py']=p/'replay_saved23.py'
+files=[]
+count=0
+i=1
+shards=[]
+for key,f in members.items():
+    h=sha256(f.read_bytes()).hexdigest()
+    n=f.stat().st_size
+    if n+count>12*1024*1024 and files:
+        shards.append(files)
+        files=[]
+        count=0
+        i+=1
+    files.append((key,f))
+    count+=n+len(key)+160
+    manifest[key]={'sha256':h,'bytes':n,'part':i}
+if files:shards.append(files)
+mp=out/'MEMBER-BINDINGS.json'
+mp.write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+for i,files in enumerate(shards,1):
+    f=out/f'SkeinLab-0023-replay-{i:02}.zip'
+    with ZipFile(f,'w',compression=ZIP_STORED) as z:
+        for key,source in files:
+            b=source.read_bytes()
+            zz=ZipInfo(key,date_time=(2026,12,19,0,0,0))
+            z.writestr(zz,b)
+        if i==1:
+            z.write(mp,'MEMBER-BINDINGS.json')
+    with ZipFile(f) as z:
+        for key,_ in files:
+            b=z.read(key)
+            m=manifest[key]
+            assert sha256(b).hexdigest()==m['sha256'] and len(b)==m['bytes']
+    print(f.name, f.stat().st_size, sha256(f.read_bytes()).hexdigest())

@@ -1,0 +1,125 @@
+{
+  "claim": "SOURCE",
+  "files": {
+    "FREEZE.md": {
+      "bytes": 4641,
+      "sha256": "45743b00231635a27034e5fd155c7711aef8d25f0e6cceae735964e55b5b5c4c"
+    },
+    "HANDOFF.md": {
+      "bytes": 1497,
+      "sha256": "cbbbfd09a5586b2347aaa7902c58afe6538904a9d08e4262f2bb8cd940e0bbe1"
+    },
+    "INPUT_BINDINGS.json": {
+      "bytes": 524,
+      "sha256": "ac00bb0447a76a8b5c01d1e3b0e81dad6a271c7ca09362997331a1a75fb7fe8f"
+    },
+    "PRIVATE-ARCHIVES.md": {
+      "bytes": 815,
+      "sha256": "3ff010b96abf60afde3b77286c753ae56272fe9ca0889b3bd3c2840c01aef671"
+    },
+    "PROTOCOL-NOTE.md": {
+      "bytes": 649,
+      "sha256": "291a43a8752139cbf3365f1a06e948e15c41289b7a1999dedb1aeddf73457e95"
+    },
+    "RANK-BRIDGE.md": {
+      "bytes": 3791,
+      "sha256": "638db8e1853fc35e98d390a5ddb253ad496928e97605b7ef4d4c4475c5c23adc"
+    },
+    "REPLAY.md": {
+      "bytes": 2174,
+      "sha256": "715a32a48d661a9f5540721784b3da3e90893c3804161d540f171e8b8aafb673"
+    },
+    "RESULTS.md": {
+      "bytes": 5057,
+      "sha256": "67abc31657d0f646c7c03d94dac6af257a2d765b11a3dd2bcee87138eb260653"
+    },
+    "SUPPLEMENT-FREEZE.md": {
+      "bytes": 5063,
+      "sha256": "4f8cdb4421e7d875f7fdc2531a539048e3e211ecc133a70a56eb8c2d26d80513"
+    },
+    "TRANSFER.md": {
+      "bytes": 9806,
+      "sha256": "c4019b54d0b043a04bbf8fd49c38b13fc6bba837ceb3f68079fc09164c51b779"
+    },
+    "logs/checks.txt": {
+      "bytes": 1281,
+      "sha256": "cdde28d974fe406b1c57ddc778c709cb1e12171b9355ae8aaead652936810851"
+    },
+    "logs/ports-development.tsv": {
+      "bytes": 2319,
+      "sha256": "e5b797ceb567b27ed66a2bf0047699e6435e66c1c8c989d9da8ef15b260106af"
+    },
+    "logs/ports-fresh.tsv": {
+      "bytes": 2867,
+      "sha256": "191dec864e0acc1dc02e5d661dbecd2b23ea88aca7ff688b9a8b66d530865627"
+    },
+    "logs/primary-development.tsv": {
+      "bytes": 14853,
+      "sha256": "93766db9369de9a1558249d072930de6d7e11c23d7b8510924d74baa80de189c"
+    },
+    "logs/primary-fresh.tsv": {
+      "bytes": 11414,
+      "sha256": "016b9bc704f670d77d2fcf0abaf72cdef8590cccdb8856ee6c5b756f1fd254ff"
+    },
+    "logs/supplement-qa.log": {
+      "bytes": 548,
+      "sha256": "bbfc96b94be097bc60048dec2c874eca6fa5b5c3aad95fbcc50eae01de6f1830"
+    },
+    "postimage/author/bench23.py.txt": {
+      "bytes": 6919,
+      "sha256": "ee7c49386b130ea7102b0c47e5c1886ce61321fe52bca145073259d0a4105573"
+    },
+    "postimage/author/bench_ports23.py.txt": {
+      "bytes": 7107,
+      "sha256": "1761679d614d261cc43e52042a7cd4797c9765d4e2b754fc1a263fcceb78c324"
+    },
+    "postimage/author/instances23.py.txt": {
+      "bytes": 14299,
+      "sha256": "4b8536741ec47152afc4b7caf820a0376784d0ba2db11b42bf1ed745abc634fa"
+    },
+    "postimage/author/mutate_width23.py.txt": {
+      "bytes": 10448,
+      "sha256": "c647ca8a44620b8337c3a34b06781bb6aca05ccfc3a740e2d2ca1bc49a0618ac"
+    },
+    "postimage/author/pack23.py.txt": {
+      "bytes": 1772,
+      "sha256": "c1477d49c2ab1997279ef31e82f6aa312cb23d6a1298fc9aaa2c54279d8d0984"
+    },
+    "postimage/author/replay_saved23.py.txt": {
+      "bytes": 1605,
+      "sha256": "106a5cf16c00b84f3d68ea33ac5377d2ed8b4c4ef8a1597a30dcb886560271c4"
+    },
+    "postimage/author/summarize23.py.txt": {
+      "bytes": 3188,
+      "sha256": "648ae1e499f6baa66571864efdfff810d382daf00afd5dfe49bfb5420e9b10f1"
+    },
+    "postimage/author/test_boundary_width_projection.py.txt": {
+      "bytes": 5843,
+      "sha256": "dc32dbc931f9605f1ba49f02c16e26283912f862e01e337e040a6a632f934f18"
+    },
+    "postimage/author/test_ports23.py.txt": {
+      "bytes": 5014,
+      "sha256": "9bff2d166299818c7647ac4987539dd95e1d2d2075ddb18501124e06d8cef1fe"
+    },
+    "postimage/author/test_prefix23.py.txt": {
+      "bytes": 4331,
+      "sha256": "9b36bdd545b8d6f8d4a254669908aafffd5437c5e206043fb3d7d559b9f65b84"
+    },
+    "postimage/skeinlab/boundary_ports23.py.txt": {
+      "bytes": 14545,
+      "sha256": "a673a59a397611a94c086c3b3b66686982ba0ce2555abe0274fa46d06e764d04"
+    },
+    "postimage/skeinlab/boundary_ports_check23.py.txt": {
+      "bytes": 15711,
+      "sha256": "83dc9ace426a270e94c5912456c4a81c6f47898a5ca6f156c346ba5a0669c5ea"
+    },
+    "postimage/skeinlab/boundary_width.py.txt": {
+      "bytes": 13769,
+      "sha256": "1cb6ecaa4f4936e38321b08225258582d8a46845951e1c250bbf3a451c49fe55"
+    },
+    "postimage/skeinlab/boundary_width_check.py.txt": {
+      "bytes": 14995,
+      "sha256": "5a4284d28d7f4675dffd27d84392e39163ac6409a9ddbe2583c618930b3fbb7d"
+    }
+  }
+}
