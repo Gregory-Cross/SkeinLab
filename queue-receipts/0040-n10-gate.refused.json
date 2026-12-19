@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "b32c82665cb73b7a70c386f1bc54743644d788a009e33716bf9c14ffea06d4e4",
+  "card_sha256": "b4568269ab78b53d0c0aa5e31cb22aa7d069e8e65617c077f1f99598f16052ef",
+  "refused_at": "2026-12-19T13:24:37.5018352Z",
+  "reason": "The card requires a write to a previous card's sealed branch, outside this card's authorized delivery branch."
+}
