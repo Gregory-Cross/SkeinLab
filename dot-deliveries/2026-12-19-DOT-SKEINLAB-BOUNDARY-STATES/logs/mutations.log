@@ -1,8 +1,0 @@
-XOR_VALUE original refuses; individually weakened checker accepts
-STAGE_COVER original refuses; individually weakened checker accepts
-BOUND_STRICT original refuses; individually weakened checker accepts
-BOUND_MODE original refuses; individually weakened checker accepts
-BOUND_VALUE original refuses; individually weakened checker accepts
-BRANCH_COVER original refuses; individually weakened checker accepts
-TOUR_DOMAIN original refuses; individually weakened checker accepts
-7/7 isolated weakened conditions detected

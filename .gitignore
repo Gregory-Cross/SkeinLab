@@ -1,7 +1,0 @@
-__pycache__/
-*.pyc
-.venv/
-scratch/
-results.lock
-results.staging-*/
-results.previous-*/

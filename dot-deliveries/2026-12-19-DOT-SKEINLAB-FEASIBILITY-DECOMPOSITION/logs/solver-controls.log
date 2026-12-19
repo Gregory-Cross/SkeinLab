@@ -1,9 +1,0 @@
-test_completed_prefix_gets_no_optimum (test_future26_solver.FutureControls.test_completed_prefix_gets_no_optimum) ... ok
-test_hand_reason_priority_and_exact_witness (test_future26_solver.FutureControls.test_hand_reason_priority_and_exact_witness) ... ok
-test_small_symmetric_original_optima (test_future26_solver.FutureControls.test_small_symmetric_original_optima) ... ok
-test_smooth_only_saturated_internal_vertices (test_future26_solver.FutureControls.test_smooth_only_saturated_internal_vertices) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.178s
-
-OK

@@ -1,9 +1,0 @@
-{
-  "personal_source_receipt": "Full recovery and review bindings were supplied to Greg separately in private chat; neither paths nor digests of these files are published.",
-  "public_pins": {
-    "main": "986fabba382541a142f3b2c0cd36958b99de8cd7",
-    "pipeline": "3306a723d4619aa48ca616c7c32fb9c6f6fe52ee",
-    "reference_labels_from_this_author_session": true
-  },
-  "status": "All six direct supplied inputs and both named manifest members matched before the study."
-}

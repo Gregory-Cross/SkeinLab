@@ -1,3 +1,0 @@
-# Executable receipt amendment
-
-SOURCE. The first executable lock also launched an author development run. While that run was starting, the checker audit sink was changed in the shared directory. Its timings and results are excluded from the study; the frozen pool, stage cap, all arms and every selection threshold stay unchanged. This amendment binds an immutable run directory, compares independent profile telemetry, and verifies all completed stages up to a candidate cap without certifying any optimum for a partial trace. No fresh inputs were generated before this replacement executable lock. A wall-capped task yields no stage conclusions.
