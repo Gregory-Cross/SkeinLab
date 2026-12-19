@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0053-exact-neighbourhood-note",
+  "head": "bda8fe60b4ba6a4bfe5c86d8e71b5df383c614df",
+  "status": "SEALED",
+  "summary": "Wrote the all-size 2n−4 signed-walk proof, distinguishing the already-known n−2 exact exchange radius from the stronger component result.",
+  "done_at": "2026-12-19T20:17:43.181373757Z"
+}
