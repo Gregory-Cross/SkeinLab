@@ -50,14 +50,14 @@ class CheckerInputs(unittest.TestCase):
                  ([[1, 2], [2]], {"field": "GF(3)", "p": 3, "rank": 1, "minor_rows": [0], "minor_cols": [0],
                                   "basis_rows": [0], "coefficients": [[1, [2]]]})]
         for T, cert in cases:
-            ok, why = check_certificate(T, cert)
+            ok, why = check_certificate(T, cert, cert["p"])
             self.assertFalse(ok, (T, why))
 
     def test_non_int_entries_refused(self):
         from fractions import Fraction
         for bad in (Fraction(1, 2), True, "1"):
             T = [[1, 2], [2, bad]]
-            ok, _ = check_certificate(T, certify_rank([[1, 2], [2, 4]], None))
+            ok, _ = check_certificate(T, certify_rank([[1, 2], [2, 4]], None), None)
             self.assertFalse(ok)
 
     def test_coefficient_parse_errors_return_false(self):
@@ -65,7 +65,7 @@ class CheckerInputs(unittest.TestCase):
         cert = certify_rank(T, None)
         for s in ("1/0", "2\n", "2 ", "+2"):
             bad = dict(cert, coefficients=[[cert["coefficients"][0][0], [s]]])
-            ok, why = check_certificate(T, bad)
+            ok, why = check_certificate(T, bad, None)
             self.assertFalse(ok, s)
 
 
@@ -200,8 +200,10 @@ class Readings(TempDir):
     def test_estimate_reads_unknown_even_if_it_says_yes(self):
         path = os.path.join(self.dir, "c.jsonl")
         s = Store(path, fresh=True)
-        a = s.append(make_claim({"type": "t", "n": 1}, "rank 3", "s", "estimate", ev(checker_result="FAIL: x")))
-        b = s.append(make_claim({"type": "t", "n": 2}, "conj", "s", "conjecture", ev(), rests_on=[a]))
+        a = s.append(make_claim({"type": "t", "n": 1}, "rank 3", "s", "estimate", ev(checker_result="FAIL: x"),
+        gives="yes"))
+        b = s.append(make_claim({"type": "t", "n": 2}, "conj", "s", "conjecture", ev(stop="frozen"), gives="unknown",
+                                rests_on=[a]))
         self.assertEqual(read(path, a), "unknown")
         self.assertEqual(read(path, b), "unknown")
 
@@ -231,12 +233,12 @@ class PerturbedControl(unittest.TestCase):
         T = sym_low_rank(rng, 12, 3, lo=-2, hi=4)
         for p in run_all.FIELDS:
             cert = certify_rank(T, p)
-            self.assertTrue(check_certificate(T, cert)[0])
+            self.assertTrue(check_certificate(T, cert, p)[0])
             names = []
             for name, Tc, bad, note in run_all.corrupt_controls(T, cert):
                 names.append(name)
                 if bad is not None:
-                    self.assertFalse(check_certificate(Tc, bad)[0], (p, name))
+                    self.assertFalse(check_certificate(Tc, bad, p)[0], (p, name))
             self.assertIn("perturbed-table", names)
 
 
@@ -245,7 +247,8 @@ def formal_pred(**kw):
     f = {"type": "gluing-prediction", "applies_to": "discovery:x", "param": "p", "k": 1, "basis_size": 3,
          "discovery_size": 40, "presented_as": "finding"}
     f.update(kw)
-    return make_claim({k: v for k, v in f.items() if v is not None}, "summary", "discovery:x", "computed", ev())
+    return make_claim({k: v for k, v in f.items() if v is not None}, "summary", "discovery:x", "computed", ev(),
+    gives="yes")
 
 
 class ReportGuards(unittest.TestCase):
@@ -266,7 +269,7 @@ class ReportGuards(unittest.TestCase):
         for fld in ("Q", "GF(2)", "GF(2^61-1)"):
             self.assertFalse(overclaims(rank_text(fld, 648, "matchings", "census:k=3", 8, 3)))
         rec = make_claim({"type": "table-rank", "applies_to": "c", "bound_on_connection_rank": "lower"},
-                         "So f has connection rank 5.", "c", "computed", ev())
+                         "So f has connection rank 5.", "c", "computed", ev(), gives="yes")
         with self.assertRaises(ScopeRefused):
             check_scope(rec)
 
@@ -285,10 +288,10 @@ class EndToEnd(TempDir):
     def test_refused_certificate_licenses_nothing_downstream(self):
         real = run_all.check_certificate
 
-        def refuse_q(T, cert):
+        def refuse_q(T, cert, field):
             if cert.get("p") is None:
                 return False, "refused by the test"
-            return real(T, cert)
+            return real(T, cert, field)
 
         run_all.check_certificate = refuse_q
         try:

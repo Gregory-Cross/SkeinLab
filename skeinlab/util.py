@@ -6,6 +6,7 @@ the way out (check_no_floats) and on the way in (loads_strict raises on any floa
 NaN or Infinity).
 """
 import ast
+import gzip
 import hashlib
 import io
 import json
@@ -152,7 +153,7 @@ def gate_reads_since(mark):
 def gate_read_bytes(path):
     """Card S1-R6: read_bytes for the gate reader only (stagekit); recorded in the gate reader's log."""
     data = _raw_bytes(path)
-    _record(path, hashlib.sha256(data).hexdigest(), gate=True)
+    _record(path, content_sha256(path, data), gate=True)
     return data
 
 
@@ -170,7 +171,7 @@ def read_mark():
 
 def reads_since(mark):
     """The reads recorded since read_mark() returned `mark`: a list of (absolute path, mark), the mark being the
-    SHA-256 of the bytes read, ABSENT or PRESENT."""
+    file's SHA-256 (content_sha256), ABSENT or PRESENT."""
     return list(_log[mark:])
 
 
@@ -188,9 +189,24 @@ def _raw_bytes(path):
         _QUIET[0] -= 1
 
 
+def content_sha256(path, data):
+    """Card D8-2 (outside review, G8 and P11): the SHA-256 by which every record names the file at `path` holding the
+    bytes `data`: of the decompressed bytes when the name ends in .gz, of the bytes themselves otherwise. Two builds of
+    zlib may compress the same content to different bytes, so a .gz file is bound by its content, and a reader on
+    another platform can compare a published file with a rerun's. What this does not bind is the gzip wrapping (the
+    compression level, the header), which no reader of these files looks at. Bytes named .gz that are not one whole gzip
+    file have no content; they get a SHA-256 of their own, prefixed so that it equals no content's."""
+    if path.endswith(".gz"):
+        try:
+            data = gzip.decompress(data)
+        except Exception:       # BadGzipFile, EOFError or zlib.error: damaged, cut short, or not gzip
+            data = b"not a gzip file\0" + data
+    return hashlib.sha256(data).hexdigest()
+
+
 def read_bytes(path):
     data = _raw_bytes(path)
-    _record(path, hashlib.sha256(data).hexdigest())
+    _record(path, content_sha256(path, data))
     return data
 
 
@@ -209,13 +225,33 @@ def peek_exists(path):
 
 
 def peek_sha256(path):
-    """Card S1-R5: the SHA-256 of a file's bytes, not recorded (as peek_exists)."""
-    return hashlib.sha256(_raw_bytes(path)).hexdigest()
+    """Card S1-R5: a file's SHA-256 (content_sha256), not recorded (as peek_exists)."""
+    return content_sha256(path, _raw_bytes(path))
 
 
 def peek_bytes(path):
     """Card S1-R5: a file's bytes, not recorded (as peek_exists): the lock file, which is not an input."""
     return _raw_bytes(path)
+
+
+def folder_digest(folder, skip):
+    """Card D8-2 (P10): (SHA-256, count) of the .py files under `folder`, subfolders whose name is in `skip` left out:
+    the SHA-256 over their relative paths in order, each followed by the SHA-256 of its bytes. Not recorded: only
+    stagekit.stdlib_sha256 calls it, for the interpreter's standard library, which lies outside the repository and is
+    named in every code version rather than among a stage's inputs; the code walkers refuse it elsewhere."""
+    files, todo = [], [""]
+    while todo:
+        sub = todo.pop()
+        for name in os.listdir(os.path.join(folder, sub)):
+            rel = sub + "/" + name if sub else name
+            if name.endswith(".py"):
+                files.append(rel)
+            elif name not in skip and os.path.isdir(os.path.join(folder, rel)):
+                todo.append(rel)
+    h = hashlib.sha256()
+    for rel in sorted(files):
+        h.update(rel.encode("utf-8") + b"\0" + hashlib.sha256(_raw_bytes(os.path.join(folder, rel))).digest())
+    return h.hexdigest(), len(files)
 
 
 def read_lines(path):
@@ -259,7 +295,8 @@ def write_bytes(path, data):
 
 
 def file_sha256(path):
-    return hashlib.sha256(read_bytes(path)).hexdigest()
+    """The SHA-256 that names a file in every record (content_sha256); the read is recorded."""
+    return content_sha256(path, read_bytes(path))
 
 
 def qdiv(a, b):
@@ -294,6 +331,7 @@ REFUSED_NAMES = frozenset({"__import__", "exec", "eval", "compile", "globals", "
                            "delattr", "__builtins__", "breakpoint", "help", "__loader__", "__spec__", "open",
                            "source_bytes", "source_lines", "keep_source",     # card S1-R4: the snapshot readers
                            "peek_exists", "peek_sha256", "peek_bytes",        # card S1-R5: the unrecorded checks
+                           "folder_digest",                                   # card D8-2: the standard library's digest
                            "gate_read_bytes", "gate_exists",                  # card S1-R6: the gate reader, which
                            "gate_index", "gate_entry"})                       # only stagekit's proof code calls
 # Attributes, on any object (__self__ of a builtin function is its module; __getattribute__ and __getattr__ read an
@@ -338,7 +376,8 @@ ALLOWED_CHAINS = frozenset({
     "ast.MatchClass",                                                     # card S1-R13: dispatchwalk.py and util.py
     "ast.ImportFrom", "ast.List", "ast.Load", "ast.Name", "ast.Starred", "ast.Try", "ast.Tuple", "ast.While",
     "ast.With", "ast.iter_child_nodes", "ast.parse", "ast.walk",
-    "gzip.compress", "hashlib.sha256", "io.StringIO", "json.dumps", "json.loads",
+    "gzip.compress", "gzip.decompress",                                                # card D8-2: content_sha256
+    "hashlib.sha256", "io.StringIO", "json.dumps", "json.loads",
     "os.makedirs", "os.path.abspath", "os.path.dirname",
     "os.path.join", "os.path.relpath", "os.remove", "re.I", "re.compile", "sys.byteorder", "sys.stdlib_module_names",
     "time.perf_counter_ns",
@@ -383,6 +422,7 @@ WALKER_EXCEPTIONS = {
                                        "sys.pycache_prefix",       # card S1-R5: foreign_opens
                                        "gate_read_bytes", "gate_exists",   # card S1-R6: the gate reader
                                        "gate_index", "gate_entry",
+                                       "folder_digest", "sys.implementation.cache_tag",    # card D8-2: P10
 
                                        "sys.flags.interactive", "sys.orig_argv", "os.getcwd", "__spec__",
                                        "modules"}),

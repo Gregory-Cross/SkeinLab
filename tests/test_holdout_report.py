@@ -17,7 +17,8 @@ def prediction_claim(basis_size, discovery_size, presented_as, flag=None):
               "basis": list(range(basis_size)), "basis_size": basis_size, "discovery_size": discovery_size,
               "stores_answers": basis_size >= discovery_size if flag is None else flag,
               "presented_as": presented_as}
-    return make_claim(formal, "prediction summary", "discovery:x", "conjecture", ev())
+    return make_claim(formal, "prediction summary", "discovery:x", "conjecture", dict(ev(), stop="frozen"),
+                      gives="unknown")
 
 
 class StoredAnswer(unittest.TestCase):
@@ -44,7 +45,7 @@ def rank_claim(formal_extra=None, text=None, scope="census:x"):
               "field": "Q", "rank": 3, "rows": 5, "table_sha256": "0" * 64,
               "bound_on_connection_rank": "lower"}
     formal.update(formal_extra or {})
-    return make_claim(formal, text or rank_text("Q", 5, "p", scope, 3, 1), scope, "computed", ev())
+    return make_claim(formal, text or rank_text("Q", 5, "p", scope, 3, 1), scope, "computed", ev(), gives="yes")
 
 
 class TempDir(unittest.TestCase):
@@ -118,7 +119,8 @@ class Report(TempDir):
             check_scope(rank_claim(text="The connection rank of p at k = 1 equals exactly 3."))
 
     def test_refuses_unknown_statement_type(self):
-        c = make_claim({"type": "finding", "applies_to": "census:x"}, "a finding", "census:x", "computed", ev())
+        c = make_claim({"type": "finding", "applies_to": "census:x"}, "a finding", "census:x", "computed", ev(),
+        gives="yes")
         with self.assertRaises(ScopeRefused):
             check_scope(c)
 

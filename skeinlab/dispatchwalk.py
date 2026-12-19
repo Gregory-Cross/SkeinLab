@@ -98,7 +98,7 @@ from .util import reflective                       # card S1-R13
 # getattr too), and the snapshot readers, unrecorded checks and gate reader's reads; also refused as an origin and as
 # an attribute (REFUSED_MEMBERS)
 REFUSED_MEMBERS = frozenset({"source_bytes", "source_lines", "keep_source", "peek_exists", "peek_sha256", "peek_bytes",
-                             "changed_since_kept", "_raw_bytes",
+                             "changed_since_kept", "_raw_bytes", "folder_digest",               # card D8-2
                              "gate_read_bytes", "gate_exists", "gate_index", "gate_entry"})     # card S1-R6
 REFUSED_NAMES = frozenset({"open", "shutil", "subprocess", "pathlib", "Path", "glob", "io", "importlib",
                            "__import__", "exec", "eval", "compile", "globals", "locals", "vars", "setattr", "delattr",

@@ -10,20 +10,24 @@ algebra, refutation pairs) -> claims -> REPORT.md.
                                                    (live_main); writes nothing in it, takes no lock
 
 Card S1-R5: the command line always runs pinned (hash seed 0, no optimisation, no PYTHON variable
-but PYTHONHASHSEED); an interpreter started otherwise starts the same command again pinned
-(launch). A stored claim is history, as of the run that wrote it; --check reads every stored
-proof again (live_stale) against the code, files and reviews/gate.json as they are now.
+but PYTHONHASHSEED; card D8-2: UTF-8 mode on); an interpreter started otherwise starts the same
+command again pinned (launch). A stored claim is history, as of the run that wrote it; --check
+reads every stored proof again (live_stale) against the code, files and reviews/gate.json as they are now.
 Card S1-R6: --check first verifies the whole tree (every stage in order, every stored line accounted
 for; check_reuse with whole) and builds its report from those verified lines; exit 0 as stored, 1 if
 some proof reads otherwise now, 2 if the tree is incomplete or cannot be read (never a traceback).
 --report FILE is refused inside the tree, beside it or inside the repository (report_refusal).
 Card S1-R7: also wherever a link or junction inside them leads (protected_roots).
 Card S1-R8: refused too when that cannot be established (a listing fails; the walk reaches its bound).
+Card D8-2: --check also compares REPORT.md and UNKNOWNS.json.gz with the manifest and, while the code
+that wrote them is this code, with the same files built again from the verified lines (rebuilt_refusal).
 
-Deterministic: no clocks, no randomness, sorted keys, LF endings, gzip with mtime 0; two runs
-give byte-identical files (a run's id, from its process number and the operating system's random
-bytes, names only its lock and its folders, never a result). One run at a time holds the output
-folder's lock, OUT.lock (card S1-R3); a run works in its own copy of the output folder beside it
+Deterministic: no clocks, no randomness, sorted keys, LF endings, gzip with mtime 0; two runs on one
+Python build give byte-identical files. Two builds may carry different zlib versions, which can
+compress the same content to different .gz bytes, so every record names a .gz file by the SHA-256 of
+its decompressed bytes (card D8-2, util.content_sha256), which any platform can compare (a run's id,
+from its process number and the operating system's random bytes, names only its lock and its folders,
+never a result). One run at a time holds the output folder's lock, OUT.lock (card S1-R3); a run works in its own copy of the output folder beside it
 (OUT.staging-<run id>), checks the reused stages in that copy, and replaces the output folder with
 it only when every stage has completed (cards S1-R2, S1-R3) and its last check, after the report,
 has passed (final_check, card S1-R5), so a refusal or an error inside a
@@ -81,6 +85,8 @@ from skeinlab import states as ST  # noqa: E402
 from skeinlab import tsp as TSP  # noqa: E402
 from skeinlab import krylov as KR  # noqa: E402
 from skeinlab import krylov_check as KC  # noqa: E402
+from skeinlab import krylov_orbit as KQ  # noqa: E402
+from skeinlab import krylov_orbit_check as KQC  # noqa: E402
 from skeinlab import stagekit as SK  # noqa: E402
 from skeinlab.census import FRESH_RULE, GENERATOR, piece_class, burnside_count, census_id, census_record, enumerate_census  # noqa: E402
 from skeinlab.claims import Store, make_claim  # noqa: E402
@@ -90,12 +96,13 @@ from skeinlab.linalg import P_LARGE, certify_rank, field_name  # noqa: E402
 from skeinlab.linalg_check import check_certificate, det_nonzero_q  # noqa: E402
 from skeinlab.params import PARALLEL_EDGE_CONVENTION, PARAM_BY_NAME, PARAMS, PARAMS_A6B, PARAMS_A6C  # noqa: E402
 from skeinlab.report import BLOCK_WHAT, build_report, rank_text, unknown_statements  # noqa: E402
-from skeinlab.report import build_report_from  # noqa: E402
+from skeinlab.report import build_report_from, unknown_statements_from  # noqa: E402
 from skeinlab.status import StatusReader  # noqa: E402
 from skeinlab.tables import (CompactValueCache, ValueCache, as_mgraph, build_value_table, is_symmetric,  # noqa: E402
                              project)
 from skeinlab.util import canonical_json, code_version, file_sha256, loads_strict, sha256_of_obj, write_text  # noqa: E402
 from skeinlab.util import DynamicImportRefused, read_bytes, sha256_hex, stage_code_version  # noqa: E402
+from skeinlab.util import content_sha256, module_closure  # noqa: E402
 from skeinlab.util import ABSENT, PRESENT, exists, read_mark, write_bytes  # noqa: E402
 from skeinlab.util import gate_mark  # noqa: E402
 from skeinlab.util import opens_mark, opens_since, peek_bytes, peek_exists, peek_sha256, reads_since  # noqa: E402
@@ -108,6 +115,7 @@ from skeinlab.stagekit import (MISSING_FILE_SHA256, Ctx as _StageCtx, Helpers as
 from skeinlab.stagekit import (foreign_opens, pinned_env, pinned_refusal, proof_record_refusal,  # noqa: E402
                                proof_staleness)
 from skeinlab.stagekit import DIAGNOSTIC_CHARS, all_stage_reads  # noqa: E402
+from skeinlab.stagekit import PINNED_FLAGS, pinned_interpreter, version_difference  # noqa: E402
 from skeinlab.dispatchwalk import dispatcher_refusal  # noqa: E402
 from skeinlab import changed_since_kept, keep_source  # noqa: E402
 import subprocess  # noqa: E402
@@ -321,6 +329,7 @@ HOUSEKEEPING = ("clean", "store_paths", "_lines", "stage_files", "input_unchange
                 "_siblings", "lock_holder", "take_lock", "release_lock", "_rename", "publish", "main", "_run_locked",
                 "run_stages", "final_check", "live_stale", "live_main", "launch", "run_worker",
                 "read_manifest", "input_differs", "_verified", "report_refusal", "live_reading",     # card S1-R6
+                "rebuilt_refusal",                                                                  # card D8-2
                 "protected_roots")                                                                  # card S1-R7
 
 
@@ -338,12 +347,23 @@ def store_order():
     return seen
 
 
+def stage_files_digest(name):
+    """The digest of the files a stage's code version covers: a Track B stage's closure, or every package file and this
+    one."""
+    return stage_code_version(ROOT, TRACK_B_CODE[name]) if name in TRACK_B_CODE else code_version(ROOT)
+
+
 def stage_version(name):
     """Card S1-R4: the stage's files' digest with the interpreter named (stagekit.named_version); card S1-R5: a Track B
     stage runs in its own interpreter, started pinned, so its version names the pinned interpreter."""
-    if name in TRACK_B_CODE:
-        return named_version(stage_code_version(ROOT, TRACK_B_CODE[name]), pinned=True)
-    return named_version(code_version(ROOT))
+    return named_version(stage_files_digest(name), pinned=name in TRACK_B_CODE)
+
+
+def stage_difference(name, version, it):
+    """Card D8-2 (outside review, G4 and M3): which part of stage `name`'s code version differs now from `version`,
+    recorded with the interpreter `it` (stagekit.version_difference)."""
+    return version_difference(version, it, stage_files_digest(name),
+                              pinned_interpreter() if name in TRACK_B_CODE else interpreter())
 
 
 def check_versions(kept, versions, proofs):
@@ -362,7 +382,8 @@ def check_versions(kept, versions, proofs):
                                (", and it holds proofs" if s["name"] in proofs else "") + "); rerun it")
         if (s["name"] in TRACK_B_CODE or s["name"] in proofs) and s["code_version"] != versions[s["name"]]:
             raise StageRefused("stage " + s["name"] + " was produced by code version " + s["code_version"] +
-                               ", not this run's " + versions[s["name"]] + "; rerun it")
+                               ", not this run's " + versions[s["name"]] + " (what differs: " +
+                               stage_difference(s["name"], s["code_version"], s.get("interpreter")) + "); rerun it")
 
 
 def stage_records(kept, kept_claims):
@@ -411,6 +432,9 @@ def store_paths(out):
 # card B1-build (O5): every open statement (unknown or conflict), with what it misses or the stop that left it
 # open, read from the store after every stage, like REPORT.md
 UNKNOWNS = "UNKNOWNS.json.gz"
+# card D8-2 (outside review, M8): the files a run writes from the whole store. The manifest names each with its SHA-256
+# ("outputs") and the Track A code version of the run that wrote them ("outputs_version"; their code is report.py's)
+OUTPUTS = ("REPORT.md", UNKNOWNS)
 
 
 def _lines(path):
@@ -470,6 +494,10 @@ def manifest_refusal(man):
             return where + " (" + s["name"] + ") has malformed inputs"
         if not text(s.get("inputs_sha256", "")):    # card S1-R5; absent in an entry written before it
             return where + " (" + s["name"] + ") has a malformed inputs_sha256"
+    outputs = man.get("outputs")                # card D8-2; absent in a manifest written before it
+    if outputs is not None and not (isinstance(outputs, dict) and sorted(outputs) == sorted(OUTPUTS)
+                                    and all(text(v) for v in outputs.values()) and text(man.get("outputs_version"))):
+        return "its outputs are not " + " and ".join(OUTPUTS) + " with a SHA-256 each and an outputs_version"
     return None
 
 
@@ -540,7 +568,8 @@ def check_reuse(out, config, upto, check_inputs=True, whole=False):
     may lie in the tree that the manifest does not name. So the lines returned are the whole store, every one of them
     accounted for by the manifest, and a tree that lost an entry, the last one included, is refused rather than read
     in part. A rerun (whole False) reuses a verified prefix, as before. A file that cannot be read is a refusal, not
-    an exception of another sort."""
+    an exception of another sort. Card D8-2 (outside review, M8): with whole True, REPORT.md and UNKNOWNS.json.gz must be
+    as the manifest records them too."""
     man = read_manifest(out)
     if man["config"] != config:
         raise StageRefused("recorded configuration " + repr(man["config"]) + " differs from " + repr(config))
@@ -551,7 +580,17 @@ def check_reuse(out, config, upto, check_inputs=True, whole=False):
     if [s["name"] for s in recorded[:upto]] != list(STAGES[:upto]):
         raise StageRefused("the manifest does not record the stages " + ", ".join(STAGES[:upto]) + " in order")
     try:
-        return _verified(out, recorded, upto, check_inputs, whole)
+        verified = _verified(out, recorded, upto, check_inputs, whole)
+        if whole:
+            if "outputs" not in man:
+                raise StageRefused("the manifest was written before card D8-2 and does not record " + " and ".join(OUTPUTS))
+            for rel, sha in sorted(man["outputs"].items()):
+                path = os.path.join(out, rel)
+                if not peek_exists(path):
+                    raise StageRefused(rel + " is missing: the tree is not as published")
+                if peek_sha256(path) != sha:
+                    raise StageRefused(rel + " does not match its recorded SHA-256: the tree is not as published")
+        return verified
     except OSError as exc:
         raise StageRefused("a file of " + out + " cannot be read (" + _said(exc) + ")")
 
@@ -744,7 +783,7 @@ def publish(work, out, run_id):
     return None
 
 
-def live_stale(pairs, versions=None):
+def live_stale(pairs, versions=None, entries=()):
     """Card S1-R5 (Claude A's lean on what a yes certifies: stored evidence is history, as of the run that wrote it; the
     live reading checks again): {claim id: why} for each proof claim among `pairs` ((stage name, record), as
     stage_records gives them) that reads yes as stored but would not be written so now: its read record is incomplete,
@@ -754,8 +793,11 @@ def live_stale(pairs, versions=None):
 
     Card S1-R6 (Codex Q's S1-R5 finding 3): evidence that cannot be had now gives an explained unknown, never an
     exception: a file of the record that cannot be read (input_differs), a review that cannot be read
-    (stagekit.gate_entry), and a stage whose code version cannot be computed now (a module file missing or refused)."""
-    broken = {}
+    (stagekit.gate_entry), and a stage whose code version cannot be computed now (a module file missing or refused).
+
+    Card D8-2 (outside review, G4): with entries, the manifest's stage entries, a code version that differs is explained:
+    the code files, or the interpreter field by field (stage_difference)."""
+    broken, differences = {}, {}
     if versions is None:
         versions = {}
         for name in STAGES:
@@ -767,10 +809,13 @@ def live_stale(pairs, versions=None):
     def differs(rel, mark):
         return input_differs(os.path.join(ROOT, *rel.split("/")), mark)
 
+    for s in entries:
+        if s["name"] in versions and s["code_version"] != versions[s["name"]]:
+            differences[s["name"]] = stage_difference(s["name"], s["code_version"], s.get("interpreter"))
     stale = {}
     for name, rec in pairs:
         if rec.get("kind") == "proof" and rec.get("gives") == "yes":
-            why = broken.get(name) or proof_staleness(rec, versions.get(name, ""), differs)
+            why = broken.get(name) or proof_staleness(rec, versions.get(name, ""), differs, differences.get(name))
             if why:
                 stale[rec["id"]] = why
     return stale
@@ -802,7 +847,7 @@ def final_check(out):
     moved = changed_since_kept()
     if moved:
         raise StageRefused(moved + " changed on disk while the run was going; rerun it")
-    stale = live_stale(stage_records(kept, kept_claims))
+    stale = live_stale(stage_records(kept, kept_claims), entries=kept)
     if stale:
         cid, why = sorted(stale.items())[0]
         raise StageRefused("the proof claim " + cid + " would not read yes now (" + why + "): something changed while "
@@ -932,6 +977,26 @@ def report_refusal(dest, out):
     return None
 
 
+def rebuilt_refusal(man, store, log_data):
+    """Card D8-2 (outside review, M8): (refusal, note) for the published REPORT.md and UNKNOWNS.json.gz, whose recorded
+    SHA-256 the tree already matches: both are built again from the verified lines (store: [(store file, its bytes)];
+    log_data: the look log's bytes) and must have the recorded SHA-256, so that an edit of one of them together with its
+    line in the manifest is refused too. They are built again only while the code that wrote them (outputs_version) is
+    this process's, since another report.py may word them otherwise; if it is not, the note says so."""
+    try:
+        version = stage_version(STAGES[0])
+    except (DynamicImportRefused, StageRefused, OSError) as exc:
+        return None, "the code version cannot be computed now (" + _said(exc) + ")"
+    if man["outputs_version"] != version:
+        return None, "the code that wrote them is another version"
+    built = {"REPORT.md": build_report_from(store, log_data) + "\n",
+             UNKNOWNS: canonical_json(unknown_statements_from(store)) + "\n"}
+    for rel in OUTPUTS:
+        if sha256_hex(built[rel]) != man["outputs"][rel]:
+            return rel + " is not what this code writes from the claims of the tree: the tree is not as published", None
+    return None, None
+
+
 def live_main(out, report):
     """Card S1-R5: python run_all.py --check [--out DIR] [--report FILE] (live_reading). Card S1-R6 (Codex Q's S1-R5
     finding 3): exit 1 means only that some proof reads otherwise now; anything that stops the reading, expected or
@@ -954,7 +1019,8 @@ def live_reading(out, report):
     store file and the look log are accounted for through their last line), and the live readings, the summary and
     the report all come from that one verified record set: the report is built from the verified lines in memory
     (report.build_report_from), never by reading the store files again. An incomplete or unreadable tree is exit 2
-    before any reading is printed. The report's destination is checked first (report_refusal)."""
+    before any reading is printed. The report's destination is checked first (report_refusal). Card D8-2 (outside review,
+    M8): REPORT.md and UNKNOWNS.json.gz are verified too (check_reuse, then rebuilt_refusal)."""
     it = interpreter()
     print("live reading of " + out + " (hash seed " + it["hash_seed"] + ", optimisation " + str(it["optimize"]) + ")",
           flush=True)
@@ -977,10 +1043,17 @@ def live_reading(out, report):
     except (ValueError, RecursionError) as exc:      # a line whose recorded SHA-256 matches but is not a claim
         print("REFUSED: a claim line of " + out + " cannot be read (" + _said(exc) + ")", flush=True)
         return 2
-    stale = live_stale(pairs)
+    store = [(rel, b"".join(kept_claims[rel])) for rel in store_order() if rel in kept_claims]
+    bad, note = rebuilt_refusal(man, store, b"".join(log_lines))        # card D8-2 (outside review, M8)
+    if bad:
+        print("REFUSED: " + bad, flush=True)
+        return 2
+    if note:
+        print("note: " + " and ".join(OUTPUTS) + " match the manifest; they were not built again to compare: " + note,
+              flush=True)
+    stale = live_stale(pairs, entries=kept)
     text = None
     if report is not None:      # from the verified lines, the same records as the readings below
-        store = [(rel, b"".join(kept_claims[rel])) for rel in store_order() if rel in kept_claims]
         text = build_report_from(store, b"".join(log_lines), stale) + "\n"
     for name, rec in pairs:
         if rec.get("kind") != "proof":
@@ -1062,6 +1135,11 @@ def _run_locked(out, config, start, run_id, command, t_start, begin=None):
             raise DynamicImportRefused("run_all.py: the code Python ran is not the code of the file's bytes")
         if DISPATCHER_CODE_REFUSAL:             # card S1-R5 (Codex Q's S1-R4 finding 3)
             raise DynamicImportRefused(DISPATCHER_CODE_REFUSAL)
+        # card D8-2 (outside review, M1): the module walk over every package file, so that a Track A module that looks
+        # at a file other than through util (an os.path.exists in params.py, say) is refused here, before any stage, as
+        # a Track B stage's closure always was; before, only the tests walked the modules Track B does not import
+        module_closure(ROOT, ["skeinlab/" + fn for fn in sorted(os.listdir(os.path.join(ROOT, "skeinlab")))
+                              if fn.endswith(".py")])
         versions = {name: stage_version(name) for name in STAGES}
         refusal = loaded_origins_refusal(ROOT)
         if refusal:
@@ -1070,6 +1148,14 @@ def _run_locked(out, config, start, run_id, command, t_start, begin=None):
         if left and not os.path.exists(out):
             raise StageRefused(", ".join(left) + " exists and " + out + " does not: a publish was interrupted; "
                                "rename it back to " + out)
+        # card D8-2 (outside review, M9): an entry of the store folder no stage writes (an editor's swap file, say) would
+        # be refused only by the last check, after every stage had run
+        cdir = os.path.join(out, CLAIMS_DIR)
+        written = [rel.split("/")[1] for rel in store_order() if "/" in rel]
+        stray = sorted(set(os.listdir(cdir)) - set(written)) if os.path.isdir(cdir) else []
+        if stray:
+            raise StageRefused(cdir + " holds " + ", ".join(stray) + ", which no stage writes (the store files there are " +
+                               ", ".join(written) + "); move it out of the folder and start again")
     except DynamicImportRefused as exc:
         print("REFUSED: a stage's code cannot be bound: " + str(exc), flush=True)
         return 2
@@ -1080,10 +1166,15 @@ def _run_locked(out, config, start, run_id, command, t_start, begin=None):
     if others:
         print("note: left by earlier runs, not touched: " + ", ".join(others), flush=True)
     work = out + STAGING + run_id
-    if os.path.isdir(out):
-        shutil.copytree(out, work)
-    else:
-        os.makedirs(work)
+    try:
+        if os.path.isdir(out):
+            shutil.copytree(out, work)
+        else:
+            os.makedirs(work)
+    except OSError as exc:      # card D8-2 (outside review, M9): shutil.Error, a dangling link among them, is an OSError
+        shutil.rmtree(work, ignore_errors=True)                         # this run's own copy; nothing has run in it
+        print("REFUSED: " + out + " cannot be copied to work in (" + _said(exc) + "); it is unchanged", flush=True)
+        return 2
     kept, kept_claims, log_lines = [], {}, []
     try:                    # card S1-R3: the copy is what is checked, so a later change to out cannot slip in
         if start > 0:
@@ -1200,7 +1291,10 @@ def run_stages(out, config, start, kept, kept_claims, log_lines, versions, comma
     paths = store_paths(out)
     report = build_report(paths, log_path)
     write_text(os.path.join(out, "REPORT.md"), report + "\n")
-    write_json(out, UNKNOWNS, unknown_statements(paths))
+    unknowns_sha = write_json(out, UNKNOWNS, unknown_statements(paths))
+    # card D8-2 (outside review, M8): in the manifest, so that --check and the last check verify both
+    manifest["outputs"] = {"REPORT.md": sha256_hex(report + "\n"), UNKNOWNS: unknowns_sha}
+    manifest["outputs_version"] = versions[STAGES[0]]
     write_text(os.path.join(out, MANIFEST), canonical_json(manifest) + "\n")
     print("claims: %d; report written; elapsed %s" % (len(store.records), seconds(t_start)), flush=True)
     if ctx.failures:
@@ -1267,7 +1361,7 @@ def stage_a1a2(ctx):
                 {"type": "census-subset", "applies_to": rid, "parent": cid, "k": k, "count": nr,
                  "rule": sub_body["rule"]},
                 "The subset " + rid + " is the first " + str(nr) + " graphs of census " + cid + " in census order.",
-                rid, "computed", evidence({crel: ch}, {srel: sh}, "none (definition)", "n/a"),
+                rid, "computed", evidence({crel: ch}, {srel: sh}, "none (definition)", "n/a"), gives="yes",
                 rests_on=[census_claim])
         else:
             rid, rand_scope_claim = cid, census_claim
@@ -1306,7 +1400,7 @@ def stage_a1a2(ctx):
             for p in FIELDS:
                 cert = certify_rank(T, p)
                 certs.append(cert)
-                results.append(check_certificate(T, cert))
+                results.append(check_certificate(T, cert, p))
             krel = "certs/" + name + "-k" + str(k) + ".json.gz"
             kh = write_json(out, krel, {"param": name, "k": k, "table_sha256": tsha, "certificates": certs})
             rank_ids = {}
@@ -1356,7 +1450,7 @@ def stage_a1a2(ctx):
                                 evidence({trel: th}, {}, CHECKER, "not run", stop="not constructible: " + note),
                                 gives="unknown")
                             continue
-                        acc, why = check_certificate(Tc, bad)
+                        acc, why = check_certificate(Tc, bad, p)
                         if acc:
                             failures.append("control " + cname + " " + name + " k=" + str(k) + " " +
                                             field_name(p) + " accepted")
@@ -1399,7 +1493,7 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
              "held_out_sha256": sha256_of_obj(held)},
             "Split of " + scope + " by a fixed hash rule: " + str(len(disc)) + " discovery pieces (" + disc_id +
             "), " + str(len(held)) + " held out.",
-            scope, "computed", evidence({crel: ch}, {}, "none (definition)", "n/a"))
+            scope, "computed", evidence({crel: ch}, {}, "none (definition)", "n/a"), gives="yes")
         pieces[scope] = (gl, disc, held, disc_id, split_claim)
 
     # the new-piece protocol object exists before anything is frozen; its pieces do not
@@ -1413,7 +1507,7 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
         p_i = pindex[name]
         D = [[vt[i][j][p_i] for j in disc] for i in disc]
         cert = certify_rank(D, None)
-        ok, why = check_certificate(D, cert)
+        ok, why = check_certificate(D, cert, None)
         if not ok:
             failures.append("discovery certificate " + name + " k=" + str(k) + ": " + why)
         R = [disc[x] for x in cert["basis_rows"]]
@@ -1476,7 +1570,10 @@ def run_a2(k, nmax, m, graphs, vt, info, cache, pindex, nr, rid, cid, crel, ch, 
         except A.InverseRefused as exc:
             failures.append("inverse refused " + name + " k=" + str(k) + ": " + str(exc))
             res = None
-        base = {"type": "discovery-reaches-rank", "applies_to": scope, "param": name, "k": k, "prediction": conj,
+        # card D8-2: the prediction by its statement id; its claim id changes with every code version, and the id of this
+        # statement would change with it (as card A6-R4 found for A6's statements)
+        base = {"type": "discovery-reaches-rank", "applies_to": scope, "param": name, "k": k,
+                "prediction": store_statement(store, conj),
                 "split": ho.split_id, "basis_size": len(R), "discovery_size": len(disc)}
         text = ("The frozen " + name + " prediction at k = " + str(k) + " holds on every held-out pair of split " +
                 ho.split_id + " of " + scope + " (equivalently, the discovery block reaches the full table's rank; "
@@ -1698,7 +1795,7 @@ def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_star
             names = list(I.EDIT_NAMES[cls])
             rows = [[vals[i][c][p] for c in range(7)] for i in by_class[cls]]
             cert = certify_rank(rows, None)
-            okc, why = check_certificate(rows, cert)
+            okc, why = check_certificate(rows, cert, None)
             if not okc:
                 failures.append("A3 edit-matrix certificate " + name + " " + cls + ": " + why)
             kind, gives, extra = rank_outcome(okc, why)
@@ -1841,7 +1938,8 @@ def run_a3(config, store, add, evidence, log_path, failures, out, pindex, t_star
             refused = bool(fails)
             if not refused:
                 failures.append("planted control not refused on the held-out set")
-            add({"type": "planted-control", "applies_to": iid, "identity": hq, "heldout": ho.split_id},
+            add({"type": "planted-control", "applies_to": iid, "identity": store_statement(store, hq),     # card D8-2
+                 "heldout": ho.split_id},
                 "The held-out check refuses the planted false identity " + ptxt + " (it fails on at least one "
                 "held-out instance).",
                 iid, "computed", evidence({hrel: hh}, {}, "direct exact evaluation", "computed",
@@ -1891,7 +1989,7 @@ def run_a4(config, add, evidence, failures, out, t_start):
         certs, ranks = [], {}
         for p in A4_FIELDS:
             cert = certify_rank(H, p)
-            ok, why = check_certificate(H, cert)
+            ok, why = check_certificate(H, cert, p)
             certs.append(cert)
             fld = field_name(p)
             if not ok:
@@ -1959,7 +2057,7 @@ A5_PREDICTION = ("f(glue(H, X)) = v(H) M^-1 v(X)^t, R = the basis rows of the Q 
 def _rank_claim(ctx, T, scope, name, conv, k, level, tclaim, trel, th, extra_formal=None, add=None, p=None):
     """Certify the rank of T over Q (or GF(p)); (claim id, certificate, accepted)."""
     cert = certify_rank(T, p)
-    ok, why = check_certificate(T, cert)
+    ok, why = check_certificate(T, cert, p)
     fld = field_name(p)
     if not ok:
         ctx.failures.append("A5 certificate " + name + " k=" + str(k) + " " + level + " " + fld + ": " + why)
@@ -2038,7 +2136,8 @@ def a5_one_k(ctx, k, m_full, m_partial, params=None, tag=None, outdir="a5", new_
                  "count": len(rnd), "rule": rbody["rule"]},
                 "The subset " + rid + " is the first " + str(cap) + " pieces of each layer of census " +
                 lid + " (" + str(len(rnd)) + " pieces).",
-                rid, "computed", ctx.evidence({crel: ch}, {}, "none (definition)", "n/a"), rests_on=[lclaim])
+                rid, "computed", ctx.evidence({crel: ch}, {}, "none (definition)", "n/a"),
+                gives="yes", rests_on=[lclaim])
         levels.append((lname, m, be, N, lid, lclaim, list(rnd), rid, rclaim))
     print("A5 census k=%d: levels %s [%s]" % (k, ", ".join(l[0] + " " + str(l[3]) for l in levels), seconds(t_start)),
           flush=True)
@@ -2252,7 +2351,7 @@ def a5_restricted(ctx):
         certs = {}
         for p in (2, None):
             cert = certify_rank(T, p)
-            ok, why = check_certificate(T, cert)
+            ok, why = check_certificate(T, cert, p)
             if not ok:
                 ctx.failures.append("A5 restricted certificate k=" + str(k) + " " + field_name(p) + ": " + why)
             kind, gives, extra = rank_outcome(ok, why)
@@ -2343,7 +2442,7 @@ def a5_rank1(ctx):
     (crel, csha), = census["evidence"]["outputs"].items()
     cpath = os.path.join(ctx.out, *crel.split("/"))
     cdata = read_bytes(cpath)           # card S1-R3: the bytes checked are the bytes used
-    if sha256_hex(cdata) != csha:
+    if content_sha256(cpath, cdata) != csha:
         ctx.failures.append("A5 rank-1: census file " + crel + " does not match its recorded SHA-256")
         return
     graphs = [S.as_bgraph(x, 1) for x in loads_strict(cdata.decode("utf-8"))["graphs"]]
@@ -2353,7 +2452,7 @@ def a5_rank1(ctx):
         (trel, tsha), = tc["evidence"]["outputs"].items()
         tpath = os.path.join(ctx.out, *trel.split("/"))
         tdata = read_bytes(tpath)
-        if sha256_hex(tdata) != tsha:
+        if content_sha256(tpath, tdata) != tsha:
             ctx.failures.append("A5 rank-1: " + trel + " does not match its recorded SHA-256")
             continue
         T = loads_strict(gzip.decompress(tdata).decode("utf-8"))["table"]
@@ -2397,6 +2496,9 @@ A6_BASIS_TABLE_MAX_K = {"full": {"hamiltonian-cycles": 6, "maximal-independent-s
 A6_SAMPLE_EDGES = {"full": 3, "small": 1}
 # card A6-R4: the literature status of each target after two outside checks (2026-12-16; their citations were
 # checked separately). It replaces the single A06-R1 note ("candidate ... novelty not established") for all three.
+# Card D8-2: A6_LIT_NOTE is part of the a6-exact-rank and a6-rank-bounds statements, so an edit of it changes their ids;
+# the version of Cai and Govorov's paper that numbers the theorem 9.2 (v2) is therefore named in report.py and the
+# README only.
 A6_LIT_LABEL = {"hamiltonian-cycles": "Related", "maximal-independent-sets": "Related", "perfect-codes": "Candidate"}
 A6_LIT_NOTE = {
     "hamiltonian-cycles": ("related to published work: over Q the rank follows from Curticapean, Lindzey and Nederlof "
@@ -2475,11 +2577,25 @@ CLN_SOURCE = ("Curticapean, Lindzey and Nederlof, A tight lower bound for counti
 KRYLOV_CHECKER = ("skeinlab.krylov_check.check_krylov_rank (M and C1-C3: the matchings and rows are exactly H_t's; "
                   "K: H q(H) e_0 = 0 on every entry, q(0) != 0; the rank by Lemma KR)")
 
+# card 0007 (KRQ): the same rank from a certificate on the orbit quotient of H_t, one row per partition of t/2 (the Dot's
+# method; the proposer skeinlab.krylov_orbit, the checker skeinlab.krylov_orbit_check, which imports no proposer). Lemma
+# KR-Q, a hand proof in KRQ_LEMMA_FILE that assumes Lemma KR, makes a passing check a rank; it is gated as Lemma KR is,
+# under "A6:" + KRQ_SCOPE. Controls: A4's t, A6-R4's t, and, as known values, the theorem's ranks at KRQ_KNOWN_T. Then
+# one look at KRQ_T, whose prediction is frozen in KRQ_PREDICTION_FILE, committed before any certificate at t = 20.
+KRQ_T = {"full": 20, "small": 14}
+KRQ_KNOWN_T = {"full": (14, 16, 18), "small": (10, 12)}
+KRQ_LEMMA_FILE = "handoffs/KRQ-LEMMAS.md"
+KRQ_PREDICTION_FILE = "handoffs/KRQ-PREDICTION.json"
+KRQ_SCOPE = "lemma:krylov-orbit-rank"
+KRQ_REVIEW = "the review that reviews/gate.json names under A6:" + KRQ_SCOPE + " (card 0007)"
+KRQ_CHECKER = ("skeinlab.krylov_orbit_check.check_krylov_orbit (D, A, O: the orbit quotient A of H_t and its orbit sizes, "
+               "found by two constructions; K: A q(A) e = 0 at every type, q(0) != 0; the rank by Lemma KR-Q)")
+
 
 def _read_json_checked(ctx, rel, sha):
     path = os.path.join(ctx.out, *rel.split("/"))
     data = read_bytes(path)             # card S1-R3: the bytes checked are the bytes used
-    if sha256_hex(data) != sha:
+    if content_sha256(path, data) != sha:
         raise StageRefused(rel + " does not match the SHA-256 recorded by the claim that wrote it")
     if rel.endswith(".gz"):
         data = gzip.decompress(data)
@@ -2584,13 +2700,17 @@ def _independent_rows(rows, p):
 
 def certify_blocks(M, p):
     """Rank of a symmetric matrix certified on each diagonal block (connected components of its
-    nonzero pattern), every entry off the blocks checked to be 0: (rank, ok, reasons, blocks)."""
+    nonzero pattern), every entry off the blocks checked to be 0: (rank, ok, reasons, blocks). Card D8-2 (outside
+    review, M6): refused, with rank 0, unless the blocks partition the indices (an index in two blocks would be counted
+    twice, so that [[1]] read rank 2)."""
     blocks = ST.blocks(M)
+    if sorted(i for b in blocks for i in b) != list(range(len(M))):
+        return 0, False, ["the blocks do not partition the indices"], len(blocks)
     total, ok_all, whys = 0, True, []
     for b in blocks:
         Mb = [[M[i][j] for j in b] for i in b]
         cert = certify_rank(Mb, p)
-        ok, why = check_certificate(Mb, cert)
+        ok, why = check_certificate(Mb, cert, p)
         ok_all = ok_all and ok
         if not ok:
             whys.append(why)
@@ -2768,7 +2888,11 @@ def krylov_lemma(ctx, add):
     S1-R5: a proof's read record must show its proof file), and what the review read of it is that same SHA-256, since
     the gate's inputs value, which a review quotes, holds the lemma file's; and the gate is read only by
     stagekit.proof_evidence (card S1-R6: stage code may not read it), whose record names the review its gate entry
-    gave: none means no entry, or one that does not count, and the lemma is then a conjecture."""
+    gave: none means no entry, or one that does not count, and the lemma is then a conjecture.
+
+    Card D8-2 (REVIEW-A6-R2's nit N1): the inputs value also covers handoffs/A6.md, which stage A6a reads for its
+    factorisation lemma before this one, so an edit of A6.md asks for a new review of Lemma KR too. That is kept: a
+    binding that covers too much fails closed, and costs a review only when A6.md changes."""
     path = os.path.join(ROOT, *A6R4_LEMMA_FILE.split("/"))
     sha = file_sha256(path) if exists(path) else MISSING_FILE_SHA256          # card S1-R4: absence recorded
     skey, pkey = "source:krylov-rank-checker", "probe:krylov-rank-checker"
@@ -2870,6 +2994,147 @@ def a6_matchings_rank_test(ctx):
         t, pred, str(res["rank"]) if res else "refused", seconds(ctx.t_start)), flush=True)
 
 
+def krylov_orbit_probe():
+    """The orbit checker's values on a finite probe, as krylov_probe's: its results at t = 2, 4 and 6."""
+    out = []
+    for t in (2, 4, 6):
+        a, counts, q = KQ.propose_krylov_orbit(t)
+        out.append(probe_call(KQC.check_krylov_orbit, t, a, counts, q))
+    return sha256_of_obj(out)
+
+
+def krylov_orbit_lemma(ctx, add, kr_sid):
+    """Lemma KR-Q (card 0007), gated exactly as krylov_lemma gates Lemma KR: a conjecture that gives unknown until
+    reviews/gate.json has an entry under "A6:" + KRQ_SCOPE, then a statement of kind proof. Its proof uses Lemma KR,
+    whose statement id kr_sid it assumes."""
+    path = os.path.join(ROOT, *KRQ_LEMMA_FILE.split("/"))
+    sha = file_sha256(path) if exists(path) else MISSING_FILE_SHA256          # card S1-R4: absence recorded
+    src, parts = source_digest([KQC.check_krylov_orbit])
+    hints = {"source:krylov-orbit-checker": src, "probe:krylov-orbit-checker": krylov_orbit_probe()}
+    bound = gate_bound(ctx, {KRQ_LEMMA_FILE: sha})
+    scope = KRQ_SCOPE
+    formal = {"type": "a6-krylov-orbit-lemma", "applies_to": scope, "proof": KRQ_LEMMA_FILE, "lemma_kr": kr_sid,
+              "checker": "skeinlab.krylov_orbit_check.check_krylov_orbit, bound through the code version of the stage "
+                         "that runs it (card S1-R4)"}
+    text = ("Lemma KR-Q: let H be a square matrix over Q on an index set of N elements, G a group of permutations of the "
+            "index set that leaves its entries unchanged and is transitive on it, K a subgroup of G that fixes an index b, "
+            "A the matrix of H on the vectors constant on the orbits of K, e the unit vector at the orbit of b, and q a "
+            "polynomial over Q with q(0) != 0. If z = q(A) e satisfies A z = 0, then dim ker H = N z[b] / q(0). For the "
+            "matchings connectivity matrix H_t, with K the relabellings that fix one matching, the orbits are the "
+            "partitions of t/2; so when skeinlab.krylov_orbit_check.check_krylov_orbit passes, the rank it returns is the "
+            "rank of H_t over Q (hand proof in " + KRQ_LEMMA_FILE + ", given Lemma KR).")
+    ev, same = proof_evidence(ctx, "hand proof in " + KRQ_LEMMA_FILE + " (Lemma KR-Q and its corollary for H_t)",
+                              KRQ_REVIEW, bound, {KRQ_LEMMA_FILE: sha}, {}, {"hints": hints, "source_parts": parts},
+                              "A6:" + scope, files=[KRQ_LEMMA_FILE])
+    if ev["gate_review"]:
+        return add(formal, text, scope, "proof", ev, gives="yes" if same else "unknown", assumptions=[kr_sid])
+    stop = ("the hand proof in " + KRQ_LEMMA_FILE + " awaits its independent review, entered in " + SK.GATE_FILE +
+            " under A6:" + scope + " (card 0007; the gate's reading: " + ev["stop"] + ")")
+    return add(formal, text, scope, "conjecture", dict(ev, stop=stop), gives="unknown", assumptions=[kr_sid])
+
+
+def frozen_prediction():
+    """(t, rank) of KRQ_PREDICTION_FILE, the prediction committed before any certificate at that t was made."""
+    data = loads_strict(read_bytes(os.path.join(ROOT, *KRQ_PREDICTION_FILE.split("/"))).decode("utf-8"))
+    return data["t"], data["rank"]
+
+
+def orbit_check(t, proposal):
+    """(the checker's result, None), or (None, why) when it refuses."""
+    a, counts, q = proposal
+    try:
+        return KQC.check_krylov_orbit(t, a, counts, q), None
+    except KQC.OrbitRefused as exc:
+        return None, str(exc)
+
+
+def _orbit_items(t, items):
+    """How the look log hashes a proposal: t, the quotient matrix, the orbit sizes and q."""
+    return [[t, [list(row) for row in a], list(counts), [str(x) for x in q]] for a, counts, q in items]
+
+
+def a6_orbit_rank_test(ctx):
+    """Card 0007: Lemma KR-Q, its controls, then the frozen prediction rank H_t = cln_rank(t) over Q (t = KRQ_T: 20 at
+    config full), one look, and the certified result. Runs after a6_matchings_rank_test, so the inputs the other A6a
+    proofs are gated on do not change."""
+    add = tagged(ctx.add, "A6a")
+    kr = next(r for r in ctx.store.records if r["statement"]["formal"]["type"] == "a6-krylov-rank-lemma")
+    lemma = krylov_orbit_lemma(ctx, add, kr["statement_id"])
+    lemma_sid = next(r["statement_id"] for r in ctx.store.records if r["id"] == lemma)
+    stored = {}
+    for r in ctx.store.records:
+        f = r["statement"]["formal"]
+        if f["type"] == "matrix-rank" and f["field"] == "Q":
+            stored[f["t"]] = (f["rank"], r["id"], r["scope"], "A4's certified rank")
+        if f["type"] == "a6-matchings-rank-prediction" and r["kind"] == "computed" and r["gives"] == "yes":
+            stored[f["t"]] = (f["rank"], r["id"], r["scope"], "A6-R4's certified rank")
+    for t in KRQ_KNOWN_T[ctx.config]:
+        if t not in stored:
+            stored[t] = (cln_rank(t)[0], None, "matchings-matrix:t=" + str(t) + ":definition",
+                         "the cited theorem's rank, a known value")
+    before = len(ctx.failures)          # C1, below
+    for t in sorted(stored):
+        expected, claim, scope, what = stored[t]
+        res, why = orbit_check(t, KQ.propose_krylov_orbit(t))
+        agree = res is not None and res["rank"] == expected
+        if not agree:
+            ctx.failures.append("card 0007 control t=" + str(t) + ": " + (why or "rank " + str(res["rank"])) +
+                                ", expected " + str(expected))
+        add({"type": "a6-krylov-orbit-control", "applies_to": scope, "t": t, "field": "Q", "expected": expected,
+             "against": what},
+            "Control: at t = " + str(t) + ", the rank over Q of H_" + str(t) + " given by the certificate on the orbit "
+            "quotient equals " + what + ", " + str(expected) + ".",
+            scope, "computed",
+            ctx.evidence({}, {}, KRQ_CHECKER, ("rank " + str(res["rank"])) if res else "refused",
+                         expected_claim=claim, **(res if res else {"stop": "certificate refused: " + why})),
+            gives="yes" if agree else ("no" if res else "unknown"), rests_on=[claim] if claim else [],
+            assumptions=[lemma_sid])
+    # C1 (SkeinRev's review of card 0007): the look can be blind only once, so it is not taken, nor the prediction stored,
+    # by a checker that has just failed at a rank already known
+    if len(ctx.failures) > before:
+        raise StageRefused("the look at t = " + str(KRQ_T[ctx.config]) + " is not taken, since a control failed: " +
+                           "; ".join(ctx.failures[before:]))
+    t = KRQ_T[ctx.config]
+    N = KC.odd_double_factorial(t)
+    pred, omitted = cln_rank(t)
+    if ctx.config == "full" and frozen_prediction() != (t, pred):
+        raise StageRefused(KRQ_PREDICTION_FILE + " is not cln_rank's prediction at t = " + str(t))
+    scope = "matchings-matrix:t=" + str(t) + ":definition"
+    formal = {"type": "a6-matchings-rank-prediction", "applies_to": scope, "t": t, "field": "Q", "rank": pred,
+              "size": N, "definition": A4_DEFINITION, "source": CLN_SOURCE, "omitted_shapes": omitted,
+              "derivation": "the sum of f^(2 lambda) over the partitions lambda of " + str(t // 2) + " with fewer "
+                            "than three parts of size at least 2 (hook-length formula; run_all.cln_rank)"}
+    text = ("Over Q, the matchings connectivity matrix H_" + str(t) + " (" + str(N) + " x " + str(N) + ") has rank " +
+            str(pred) + ".")
+    conj = add(formal, text, scope, "conjecture",
+               ctx.evidence({}, {}, "none yet: frozen before the look", "not run",
+                            stop="conjecture from " + CLN_SOURCE + ", frozen before the look; tested by the look"),
+               gives="unknown")
+    spec = {"kind": "A6a matchings rank by orbits", "t": t, "field": "Q",
+            "proposer": "skeinlab.krylov_orbit.propose_krylov_orbit", "checker": KRQ_CHECKER, "lemma": KRQ_LEMMA_FILE}
+    # the proposal is made only inside the look (HeldOut's generator form, as in a6_matchings_rank_test)
+    ho = HeldOut(None, ctx.log_path, ctx.store.ids, _generator=lambda: [KQ.propose_krylov_orbit(t)], _spec=spec,
+                 _encoder=lambda items: _orbit_items(t, items))
+    proposal = ho.look([conj])[0]
+    res, why = orbit_check(t, proposal)
+    if res is None:
+        ctx.failures.append("card 0007 H_" + str(t) + " certificate refused: " + why)
+    a, counts, q = proposal
+    crel = "a6a/matchings-orbit-rank-t" + str(t) + ".json"
+    ch = write_json(ctx.out, crel, {"t": t, "split": ho.split_id, "quotient": [list(row) for row in a],
+                                    "orbit_sizes": list(counts), "q": [str(x) for x in q], "check": res, "refused": why})
+    if res is None:
+        gives, extra = "unknown", {"stop": "certificate refused: " + why}
+    else:
+        gives, extra = ("yes" if res["rank"] == pred else "no"), dict(res)
+    add(formal, text, scope, "computed",
+        ctx.evidence({}, {crel: ch}, KRQ_CHECKER, ("rank " + str(res["rank"])) if res else "refused",
+                     split=ho.split_id, route="orbit quotient", **extra),
+        gives=gives, assumptions=[lemma_sid])
+    print("  A6a H_%d over Q by orbits: predicted %d, certificate %s [%s]" % (
+        t, pred, str(res["rank"]) if res else "refused", seconds(ctx.t_start)), flush=True)
+
+
 def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=None):
     """The exactness method at one k (cards A06 and A06-R1). sets: census_sets(...); lemma: the
     statement id of the target's factorisation lemma (an assumption of every upper bound); family:
@@ -2902,7 +3167,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
             ctx.evidence({}, {wrel: wh}, CHECKER + "; applied to each diagonal block (connected components of the "
                          "nonzero pattern; every entry outside the blocks checked to be 0)",
                          "pass" if ok else "FAIL: " + "; ".join(whys),
-                         **({} if ok else {"stop": "checker refused a block"})),
+                         **({} if ok else {"stop": "checker refused a block"})), gives="yes",
             assumptions=[lemma_sid]))
     Wnz = [[j for j in range(len(states)) if W[i][j]] for i in range(len(states))]
 
@@ -2975,7 +3240,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
             checker = "direct check: distinct unit vectors (rows of the identity matrix)"
         else:
             cert = certify_rank(rows, p) if rows else None
-            ok, why = check_certificate(rows, cert) if rows else (True, "empty")
+            ok, why = check_certificate(rows, cert, p) if rows else (True, "empty")
             dim = cert["rank"] if rows else 0
             checker = CHECKER + " (rank of the selected a-vectors)"
         full = dim == len(states)
@@ -2989,7 +3254,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
             (" (all of it)." if full else "."),
             scope, "computed" if ok else "estimate",
             ctx.evidence({}, {}, checker, ("pass: " if ok else "FAIL: ") + why,
-                         basis_pieces=bforms, **({} if ok else {"stop": "checker refused"})))
+                         basis_pieces=bforms, **({} if ok else {"stop": "checker refused"})), gives="yes")
         lower = None
         if bpieces and k <= A6_BASIS_TABLE_MAX_K[ctx.config][name]:
             fn, conv = PARAM_BY_NAME[name]
@@ -3071,7 +3336,7 @@ def a6_exact(ctx, tag, name, k, sets, outdir, lemma, random_tables=None, family=
                 sid, "computed",
                 ctx.evidence({}, {}, "the claims it rests on and the lemma it assumes", "computed",
                              realised_dimension=dim, states=len(states), lower_source=L[2] if L else None,
-                             lower_bound_claim=L[1] if L else None, **links),
+                             lower_bound_claim=L[1] if L else None, **links), gives="yes",
                 rests_on=[x for x in ([L[1]] if L else []) + [uclaim, rid] + fact_ids], assumptions=[lemma_sid])
             result[fld] = ("bounds", lo, U)
     print("  %s %s k=%d: states %d, W rank Q/GF(2) %d/%d, realised span %d/%d, result %s, evidence %s [%s]" % (
@@ -3146,6 +3411,7 @@ def stage_a6a(ctx):
         sets = [a6_sample_set(ctx, "A6a", name, k, out)] if k == 5 else []
         a6_exact(ctx, "A6a", name, k, sets, out, lemma, family=a6_family(ctx, name, k))
     a6_matchings_rank_test(ctx)
+    a6_orbit_rank_test(ctx)
 
 
 def a6_census_tables(ctx, tag, params, k, outdir):
@@ -3240,11 +3506,21 @@ def basis_block(vt, R, p):
     return R, [[vt[a][b][p] for b in R] for a in R]
 
 
-def store_formal(store, claim_id):
+def _store_record(store, claim_id):
     for rec in reversed(store.records):
         if rec["id"] == claim_id:
-            return rec["statement"]["formal"]
+            return rec
     raise KeyError(claim_id)
+
+
+def store_formal(store, claim_id):
+    return _store_record(store, claim_id)["statement"]["formal"]
+
+
+def store_statement(store, claim_id):
+    """Card D8-2: the statement id of a claim in the store. A statement that names another names it by this, which does
+    not change with the code version."""
+    return _store_record(store, claim_id)["statement_id"]
 
 
 def direct_refutation_search(fn, graphs):
@@ -3324,8 +3600,8 @@ def worker_command(name):
 def run_worker(name, ctx, store_path, prior, fresh):
     """Card S1-R4: run Track B stage `name` in an interpreter of its own (skeinlab/stagerun.py) and return its result
     ({"version", "interpreter", "inputs", "failures", "claims"}); StageRefused if it refused, stopped without a result,
-    or ran another code version than this run computed (a file of its closure was saved while the run was going). Its
-    failures join this run's."""
+    or ran another code version than this run computed (a file of its closure was saved while the run was going, or its
+    interpreter differs; card D8-2: the refusal says which). Its failures join this run's."""
     result = os.path.join(ctx.out, "worker-" + name + ".json")
     if os.path.exists(result):
         os.remove(result)
@@ -3344,17 +3620,19 @@ def run_worker(name, ctx, store_path, prior, fresh):
         raise StageRefused("stage " + name + "'s interpreter exited " + str(code))
     if res["version"] != ctx.version:
         raise StageRefused("stage " + name + " ran code version " + res["version"] + ", not this run's " + ctx.version +
-                           " (a file of its closure changed while the run was going); rerun it")
+                           " (what differs, the stage's first: " +
+                           stage_difference(name, res["version"], res["interpreter"]) + "); rerun it")
     ctx.failures.extend(res["failures"])
     return res
 
 
 def launch(argv):
     """Card S1-R5 (Codex Q's S1-R4 finding 4): the command line's entry. A run of the pipeline is pinned
-    (stagekit.pinned_refusal: hash seed 0, no optimisation, no PYTHON variable but PYTHONHASHSEED), so that two runs
+    (stagekit.pinned_refusal: hash seed 0, no optimisation, card D8-2: UTF-8 mode
+    stagekit.PINNED_UTF8, no PYTHON variable but PYTHONHASHSEED), so that two runs
     of the same code on the same files never differ by the interpreter's settings, and the interpreter named in every
     code version says so. If this interpreter is not pinned, the same command is started again in one that is (python
-    -B, this file, the same arguments, stagekit.pinned_env) and its exit status returned; a second interpreter that is
+    stagekit.PINNED_FLAGS, this file, the same arguments, stagekit.pinned_env) and its exit status returned; a second interpreter that is
     still not pinned refuses (exit 2) rather than start a third."""
     if pinned_refusal() is None:
         return main(argv)
@@ -3363,7 +3641,7 @@ def launch(argv):
         return 2
     env = pinned_env()
     env["SKEINLAB_PINNED_START"] = "1"
-    return subprocess.call([sys.executable, "-B", os.path.abspath(__file__)] + list(argv), env=env)
+    return subprocess.call([sys.executable] + PINNED_FLAGS + [os.path.abspath(__file__)] + list(argv), env=env)
 
 
 # card S1-R5: the end of this file's top level (see _DISPATCHER_BEGIN)

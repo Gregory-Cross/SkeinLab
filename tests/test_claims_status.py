@@ -44,17 +44,17 @@ class Records(unittest.TestCase):
         with self.assertRaises(FloatRefused):
             check_no_floats({"x": [1, {"y": a_float}]})
         with self.assertRaises(FloatRefused):
-            make_claim({"type": "t", "applies_to": "s", "v": a_float}, "t", "s", "computed", ev())
+            make_claim({"type": "t", "applies_to": "s", "v": a_float}, "t", "s", "computed", ev(), gives="yes")
 
     def test_kind_and_gives_validated(self):
         with self.assertRaises(ClaimError):
-            make_claim({"type": "t", "applies_to": "s"}, "t", "s", "proved", ev())
+            make_claim({"type": "t", "applies_to": "s"}, "t", "s", "proved", ev(), gives="yes")
         with self.assertRaises(ClaimError):
             make_claim({"type": "t", "applies_to": "s"}, "t", "s", "computed", ev(), gives="maybe")
         with self.assertRaises(ClaimError):
             make_claim({"type": "t", "applies_to": "s"}, "t", "s", "computed", ev(), gives="unknown")
         with self.assertRaises(ClaimError):
-            make_claim({"type": "t", "applies_to": "s"}, "t", "s", "computed", {"command": "x"})
+            make_claim({"type": "t", "applies_to": "s"}, "t", "s", "computed", {"command": "x"}, gives="yes")
 
 
 class StoreFile(unittest.TestCase):
@@ -151,7 +151,7 @@ class Status(unittest.TestCase):
             self.assertTrue(rd.circular)
         # independent grounded support for Q grounds P
         q2 = make_claim({"type": "test", "applies_to": "scope:t", "name": "Q"}, "proof of Q", "scope:t",
-                        "computed", ev())
+                        "computed", ev(), gives="yes")
         r = StatusReader([p, q, q2])
         self.assertEqual(r.read_statement(sid("Q")).value, "yes")
         self.assertEqual(r.read_statement(sid("P")).value, "yes")

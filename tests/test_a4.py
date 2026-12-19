@@ -124,7 +124,7 @@ class MatchingsMatrix(unittest.TestCase):
         ms, H = tsp.matrix(4)
         self.assertEqual(H, [[0, 1, 1], [1, 0, 1], [1, 1, 0]])
         c = certify_rank(H, 2)
-        self.assertTrue(check_certificate(H, c)[0])
+        self.assertTrue(check_certificate(H, c, 2)[0])
         self.assertEqual(c["rank"], 2)
 
 

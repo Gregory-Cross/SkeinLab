@@ -23,7 +23,8 @@ def ev():
 
 
 def claim(n, rests_on=()):
-    return make_claim({"type": "t", "n": n}, "statement " + str(n), "scope", "computed", ev(), rests_on=rests_on)
+    return make_claim({"type": "t", "n": n}, "statement " + str(n), "scope", "computed", ev(),
+    gives="yes", rests_on=rests_on)
 
 
 def quiet_main(argv):

@@ -7,7 +7,8 @@ A claim is a JSON object with these fields:
   scope         a census id or an instance id
   kind          one of KINDS (no scores, no ranks)
   gives         "yes" (evidence for), "no" (evidence against) or "unknown" (the run stopped,
-                e.g. at its budget; evidence["stop"] then names why)
+                e.g. at its budget; evidence["stop"] then names why); a conjecture gives
+                "unknown" (card D8-2)
   evidence      {"code_version", "command", "inputs", "outputs", "checker", ...}
   assumptions   names (statement ids or free names) the evidence used and did not discharge
   rests_on      ids of claims this claim depends on
@@ -41,7 +42,8 @@ def statement_id(formal, scope):
     return "stmt:" + sha256_of_obj({"formal": formal, "scope": scope})
 
 
-def make_claim(formal, text, scope, kind, evidence, gives="yes", assumptions=(), rests_on=()):
+def make_claim(formal, text, scope, kind, evidence, gives, assumptions=(), rests_on=()):
+    """Card D8-2 (outside review, M7): gives has no default, so no claim reads yes because its caller left it out."""
     rec = {
         "statement": {"formal": formal, "text": text},
         "statement_id": statement_id(formal, scope),
@@ -77,6 +79,8 @@ def validate_claim(rec, require_id=True):
         raise ClaimError("evidence must name " + ", ".join(EVIDENCE_KEYS))
     if rec["gives"] == "unknown" and not ev.get("stop"):
         raise ClaimError("an unknown result must name its stop")
+    if rec["kind"] == "conjecture" and rec["gives"] != "unknown":       # card D8-2 (outside review, M7)
+        raise ClaimError("a conjecture gives unknown, never " + rec["gives"] + ": it is no evidence for or against")
     if rec["kind"] == "proof":
         bound, reviewed, reviews = ev.get("bound"), ev.get("reviewed"), ev.get("review_sha256")
         if (not ev.get("review") or not isinstance(bound, dict) or not isinstance(reviewed, dict) or not reviewed

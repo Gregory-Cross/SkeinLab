@@ -23,6 +23,7 @@ from .util import (ABSENT, PRESENT, REFUSED_ATTRS, REFUSED_NAMES, canonical_json
                    loads_strict, opens_mark, read_bytes, read_mark, reads_since, sha256_hex, sha256_of_obj,
                    write_bytes, write_text)
 from .util import gate_exists, gate_mark, gate_read_bytes, gate_reads_since      # card S1-R6: the gate reader's log
+from .util import folder_digest                                                 # card D8-2: the standard library
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MISSING_FILE_SHA256 = "0" * 64     # recorded as the bound SHA-256 of a proof file that does not exist
@@ -57,6 +58,8 @@ def seconds(t0):
 
 
 def write_json(out, rel, obj):
+    """Write obj as canonical JSON to out/rel (gzip when rel ends in .gz) and return the SHA-256 that names the file
+    (util.content_sha256; card D8-2: of the decompressed bytes of a .gz)."""
     path = os.path.join(out, *rel.split("/"))
     if rel.endswith(".gz"):
         write_bytes(path, gzip.compress((canonical_json(obj) + "\n").encode("utf-8"), compresslevel=9, mtime=0))
@@ -86,7 +89,8 @@ class Ctx:
         ev.update(extra)
         return ev
 
-    def add(self, formal, text, scope, kind, ev, gives="yes", rests_on=(), assumptions=()):
+    def add(self, formal, text, scope, kind, ev, gives, rests_on=(), assumptions=()):
+        """Card D8-2 (outside review, M7): gives is stated by every caller, never a default."""
         return self.store.append(make_claim(formal, text, scope, kind, ev, gives=gives, rests_on=rests_on,
                                             assumptions=assumptions))
 
@@ -689,19 +693,21 @@ def proof_record_refusal(rec):
     return None
 
 
-def proof_staleness(rec, version_now, differs):
+def proof_staleness(rec, version_now, differs, difference=None):
     """Card S1-R5 (Claude A's lean on what a yes certifies; S1-R4 section 6 (c)): None if the stored proof claim `rec`
     would be written the same way now, else why not. Checked now: its read record (proof_record_refusal); its stage's
     code version against version_now; every file of its record against the disk (card S1-R6: differs(rel, mark) is
     None if the file at rel, relative to ROOT, is as recorded, else why not, an unreadable file included, so that
     evidence that cannot be read gives an explained unknown, never an exception); and its gate entry (gate_entry)
-    against what it read. The stored claim is history, as of the run that wrote it; this is its live reading."""
+    against what it read. The stored claim is history, as of the run that wrote it; this is its live reading. Card D8-2:
+    difference says which part of the code version differs (version_difference), when the caller knows."""
     bad = proof_record_refusal(rec)
     if bad:
         return bad
     ev = rec["evidence"]
     if ev["bound"][CODE_KEY] != version_now:
-        return "its stage's code version is now " + version_now + ", not the " + ev["bound"][CODE_KEY] + " it bound"
+        return ("its stage's code version is now " + version_now + ", not the " + ev["bound"][CODE_KEY] + " it bound" +
+                ("; what differs: " + difference if difference else ""))
     for rel, mark in sorted(ev["reads"]["inputs"].items()) + sorted(ev["reads"]["gate"].items()):
         why = differs(rel, mark)
         if why:
@@ -716,6 +722,11 @@ def proof_staleness(rec, version_now, differs):
 
 
 PINNED_SEED = "0"       # card S1-R5: the hash seed every run of the pipeline uses
+# Card D8-2 (outside review, M3): UTF-8 mode is pinned too. It was named in every code version but not pinned, so a
+# parent with another mode than the stage's interpreter computed another version and refused its own stage with a false
+# cause. 1 (on) is what POSIX already gives under the C locale and what Python 3.15 makes the default (PEP 686).
+PINNED_UTF8 = 1
+PINNED_FLAGS = ["-B", "-X", "utf8=" + str(PINNED_UTF8)]
 
 
 def hash_seed():
@@ -728,18 +739,54 @@ def hash_seed():
     return seed if seed not in ("", "random") else "random"
 
 
+# Card D8-2 (outside review, G4 and P10, option (c)): the folders of the standard library folder that are not the standard
+# library: packages installed later, and caches.
+STDLIB_SKIP = ("site-packages", "dist-packages", "__pycache__")
+_STDLIB = {}            # {standard library folder: its digest}, computed once in a process
+
+
+def stdlib_sha256():
+    """Card D8-2 (P10): the SHA-256 of the running interpreter's standard library, every .py file under its folder but
+    STDLIB_SKIP (util.folder_digest), computed once in a process (about half a second, 38 MB). StageRefused if a file
+    cannot be read or the folder holds none (a library in a zip file, say): an interpreter whose library cannot be named
+    gives no code version. Its extension modules are not hashed; the build string in sys.version names their build."""
+    folder = sysconfig.get_paths()["stdlib"]
+    if folder not in _STDLIB:
+        try:
+            digest, count = folder_digest(folder, STDLIB_SKIP)
+        except OSError as exc:
+            raise StageRefused("the standard library " + folder + " cannot be hashed (" +
+                               _bounded(type(exc).__name__ + ": " + str(exc)) + ")")
+        if not count:
+            raise StageRefused("the standard library folder " + folder + " holds no .py file, so it cannot be named in a "
+                               "code version")
+        _STDLIB[folder] = digest
+    return _STDLIB[folder]
+
+
 def interpreter():
-    """Card S1-R4 (Claude A): the interpreter a stage runs on, named, since it is not hashed: its version string (with
-    its build), its executable, its standard library folder, its platform, and the settings that can change an
-    answer from the same code and data (outside design review, gap G5 and check 4): whether string hashing is
-    randomised (the order of a set of strings) and whether text defaults to UTF-8; card S1-R5 (Codex Q's S1-R4
-    finding 4): the hash seed itself (hash_seed) and the optimisation level (python -O drops assert statements and
-    sets __debug__ false). It is part of every code version, so a proof reviewed under one interpreter reads unknown
-    under another."""
+    """Card S1-R4 (Claude A): the interpreter a stage runs on: its version string (with its build), its executable, its
+    standard library folder, its platform, and the settings that can change an answer from the same code and data
+    (outside design review, gap G5 and check 4): whether string hashing is randomised (the order of a set of strings)
+    and whether text defaults to UTF-8; card S1-R5 (Codex Q's S1-R4 finding 4): the hash seed itself (hash_seed) and
+    the optimisation level (python -O drops assert statements and sets __debug__ false); card D8-2 (P10): the bytecode
+    tag of its implementation (cache_tag) and the SHA-256 of its standard library (stdlib_sha256). Every code version
+    holds interpreter_identity of it, so a proof reviewed under one interpreter reads unknown under another."""
     return {"python": sys.version, "executable": _norm(sys.executable),
             "stdlib": _norm(sysconfig.get_paths()["stdlib"]), "platform": sys.platform,
             "hash_randomization": sys.flags.hash_randomization, "utf8_mode": sys.flags.utf8_mode,
-            "hash_seed": hash_seed(), "optimize": sys.flags.optimize}
+            "hash_seed": hash_seed(), "optimize": sys.flags.optimize,
+            "cache_tag": sys.implementation.cache_tag, "stdlib_sha256": stdlib_sha256()}
+
+
+# Card D8-2 (P10, option (c)): where the interpreter lies is recorded (interpreter) and not matched: the same build with
+# the same standard library bytes in another folder (a reinstall, a copied virtual environment) is the same interpreter.
+PATH_FIELDS = ("executable", "stdlib")
+
+
+def interpreter_identity(it):
+    """Card D8-2 (P10): the part of interpreter() that a code version holds: every field but PATH_FIELDS."""
+    return {k: v for k, v in it.items() if k not in PATH_FIELDS}
 
 
 def pinned_env():
@@ -753,11 +800,13 @@ def pinned_env():
 def pinned_refusal():
     """Card S1-R5 (Codex Q's S1-R4 finding 4): None if this interpreter runs pinned, as run_all starts the pipeline and
     each stage's own interpreter: string hashing not randomised (seed PINNED_SEED), no optimisation, the environment
-    read, and no variable beginning with PYTHON but PYTHONHASHSEED; otherwise what differs."""
+    read, card D8-2: UTF-8 mode PINNED_UTF8, and no variable beginning with PYTHON but PYTHONHASHSEED; otherwise what
+    differs."""
     f = sys.flags
-    if f.hash_randomization != 0 or f.optimize != 0 or f.ignore_environment:
+    if f.hash_randomization != 0 or f.optimize != 0 or f.ignore_environment or f.utf8_mode != PINNED_UTF8:
         return ("this interpreter is not pinned (hash randomisation " + str(f.hash_randomization) + ", optimisation " +
-                str(f.optimize) + ", environment ignored " + str(f.ignore_environment) + ")")
+                str(f.optimize) + ", environment ignored " + str(f.ignore_environment) + ", UTF-8 mode " +
+                str(f.utf8_mode) + ")")
     extra = sorted(k for k in os.environ if k.upper().startswith("PYTHON") and k.upper() != "PYTHONHASHSEED")
     if extra:
         return "this interpreter's environment sets " + ", ".join(extra)
@@ -766,16 +815,37 @@ def pinned_refusal():
 
 def pinned_interpreter():
     """Card S1-R5: interpreter() as a pinned interpreter of this executable names itself (hash seed PINNED_SEED, no
-    optimisation): what a stage's own interpreter, which run_all starts pinned, reports. In a pinned process it is
-    interpreter()."""
-    return dict(interpreter(), hash_randomization=0, hash_seed=PINNED_SEED, optimize=0)
+    optimisation, card D8-2: UTF-8 mode PINNED_UTF8): what a stage's own interpreter, which run_all starts pinned,
+    reports. In a pinned process it is interpreter()."""
+    return dict(interpreter(), hash_randomization=0, hash_seed=PINNED_SEED, optimize=0, utf8_mode=PINNED_UTF8)
 
 
 def named_version(files_digest, pinned=False):
     """Card S1-R4: a stage's code version, the SHA-256 of its files' digest (util.code_version or
     util.stage_code_version) together with the interpreter that runs it; card S1-R5: pinned=True for a stage that runs
     in its own, pinned interpreter (pinned_interpreter), whatever this process is."""
-    return sha256_of_obj({"files": files_digest, "interpreter": pinned_interpreter() if pinned else interpreter()})
+    return _version_of(files_digest, pinned_interpreter() if pinned else interpreter())
+
+
+def _version_of(files_digest, it):
+    return sha256_of_obj({"files": files_digest, "interpreter": interpreter_identity(it)})
+
+
+def version_difference(version, it, files_now, it_now):
+    """Card D8-2 (outside review, G4 and M3): which part of a code version differs, as a sentence: version and it are the
+    code version and the interpreter as recorded (a manifest entry's, or a stage interpreter's result's), files_now and
+    it_now the files' digest and the interpreter now. The code files are the same exactly when files_now with the
+    recorded interpreter gives the recorded version; the interpreter's fields are compared one by one."""
+    if not isinstance(it, dict) or "stdlib_sha256" not in it:
+        return ("not known: no interpreter was recorded, or it was recorded before card D8-2, which changed how a version "
+                "names its interpreter")
+    was, now = interpreter_identity(it), interpreter_identity(it_now)
+    parts = [] if _version_of(files_now, it) == version else ["the code files"]
+    fields = [k for k in sorted(set(was) | set(now)) if was.get(k) != now.get(k)]
+    if fields:
+        parts.append("the interpreter (" + "; ".join(k + " " + _bounded(repr(was.get(k))) + " then, " +
+                                                     _bounded(repr(now.get(k))) + " now" for k in fields) + ")")
+    return " and ".join(parts) if parts else "nothing this process can name (the record does not agree with itself)"
 
 
 def loaded_origins_refusal(root):
@@ -799,7 +869,8 @@ def loaded_origins_refusal(root):
                 return "the module " + name + " was loaded from " + str(origin) + ", not from " + want
             if name == "skeinlab":
                 if getattr(mod, "SELF_CHECKED", None) is not True:
-                    return "skeinlab/__init__.py: the code Python ran is not the code of the file's bytes"
+                    return ("skeinlab/__init__.py: the code Python ran is not the code of the file's bytes (card D8-2: "
+                            "the usual cause is a stale bytecode cache; delete the folder skeinlab/__pycache__)")
             elif getattr(getattr(spec, "loader", None), "skeinlab_snapshot_folder", None) != pkg:
                 return "the module " + name + " was not run from the package's snapshot (" + repr(spec.loader) + ")"
         elif top in sys.stdlib_module_names and not standard_module(mod):
@@ -828,11 +899,14 @@ def closure_refusal(root, closure):
 
 # card S1-R4: how a stage's own interpreter is started (run_all.run_worker); card S1-R5: without -E, so that it reads
 # PYTHONHASHSEED from the environment run_all gives it (pinned_env), which holds no other PYTHON variable
-WORKER_FLAGS = ["-B", "-s", "-S"]
+# Card D8-2 (outside review, M14): and with UTF-8 mode pinned (PINNED_FLAGS), and with the bytecode cache set to a path
+# inside the dispatcher's own file, as run_all sets its own: nothing can exist there, so no stale cache is ever read. The
+# path is relative to the repository root, the folder the worker is started in, so a root reached by a link is fine.
+WORKER_FLAGS = PINNED_FLAGS + ["-s", "-S", "-X", "pycache_prefix=run_all.py/no-bytecode-cache"]
 
 
 def worker_refusal(root, command, nargs):
-    """Card S1-R4: None if this process was started as run_all starts a stage's own interpreter: python -B -s -S -c
+    """Card S1-R4: None if this process was started as run_all starts a stage's own interpreter: python, WORKER_FLAGS, -c
     `command` followed by `nargs` arguments, in the folder root (so the module search path begins with root, no user
     folder adds to it, and the site module, with the .pth files of site-packages, does not run), card S1-R5: pinned
     (pinned_refusal: hash seed PINNED_SEED, no optimisation, and no PYTHON variable but PYTHONHASHSEED, so none adds to

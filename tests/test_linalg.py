@@ -63,7 +63,7 @@ class Determinants(unittest.TestCase):
         self.assertEqual(det_nonzero_q([[CHECK_PRIME]]), (True, "exact integer Bareiss"))
         self.assertFalse(det_nonzero_q([[1, 2], [2, 4]])[0])
         T = [[CHECK_PRIME, 0], [0, 1]]
-        ok, why = check_certificate(T, certify_rank(T, None))
+        ok, why = check_certificate(T, certify_rank(T, None), None)
         self.assertTrue(ok, why)
         self.assertIn("exact integer Bareiss", why)
 
@@ -71,7 +71,7 @@ class Determinants(unittest.TestCase):
 class Certificates(unittest.TestCase):
     def certify_and_check(self, T, p, expect=None):
         cert = certify_rank(T, p)
-        ok, why = check_certificate(T, cert)
+        ok, why = check_certificate(T, cert, p)
         self.assertTrue(ok, why)
         if expect is not None:
             self.assertEqual(cert["rank"], expect)
@@ -109,7 +109,7 @@ class NegativeControls(unittest.TestCase):
 
     def good(self, p=None):
         cert = certify_rank(self.T, p)
-        ok, why = check_certificate(self.T, cert)
+        ok, why = check_certificate(self.T, cert, p)
         self.assertTrue(ok, why)
         self.assertEqual(cert["rank"], 2)
         return cert
@@ -119,7 +119,7 @@ class NegativeControls(unittest.TestCase):
         bad = copy.deepcopy(cert)
         # rows 0 and 1 are proportional: the minor on them is singular
         bad["minor_rows"] = [0, 1]
-        ok, why = check_certificate(self.T, bad)
+        ok, why = check_certificate(self.T, bad, None)
         self.assertFalse(ok)
         self.assertIn("determinant is 0", why)
 
@@ -128,7 +128,7 @@ class NegativeControls(unittest.TestCase):
         for rows in ([0, 0], [0, 9], [-1, 0]):
             bad = copy.deepcopy(cert)
             bad["minor_rows"] = rows
-            self.assertFalse(check_certificate(self.T, bad)[0], rows)
+            self.assertFalse(check_certificate(self.T, bad, None)[0], rows)
 
     def test_wrong_coefficient(self):
         for p in (None, P_LARGE):
@@ -136,7 +136,7 @@ class NegativeControls(unittest.TestCase):
             bad = copy.deepcopy(cert)
             i, cs = bad["coefficients"][0]
             cs[0] = "7/3" if p is None else (cs[0] + 1) % p
-            ok, why = check_certificate(self.T, bad)
+            ok, why = check_certificate(self.T, bad, p)
             self.assertFalse(ok, p)
             self.assertIn("does not recombine", why)
 
@@ -145,18 +145,18 @@ class NegativeControls(unittest.TestCase):
         bad = copy.deepcopy(cert)
         x = next(i for i in range(4) if i not in cert["minor_rows"])
         bad["rank"] = 3
-        self.assertFalse(check_certificate(self.T, bad)[0])
+        self.assertFalse(check_certificate(self.T, bad, None)[0])
         bad["minor_rows"] = cert["minor_rows"] + [x]
-        self.assertFalse(check_certificate(self.T, bad)[0])  # only 2 columns
+        self.assertFalse(check_certificate(self.T, bad, None)[0])  # only 2 columns
 
     def test_missing_row_and_bad_format(self):
         cert = self.good()
         bad = copy.deepcopy(cert)
         bad["coefficients"] = bad["coefficients"][1:]
-        self.assertFalse(check_certificate(self.T, bad)[0])
+        self.assertFalse(check_certificate(self.T, bad, None)[0])
         bad = copy.deepcopy(cert)
         bad["coefficients"][0][1][0] = "0.5"
-        ok, why = check_certificate(self.T, bad)
+        ok, why = check_certificate(self.T, bad, None)
         self.assertFalse(ok)
         self.assertIn("form a or a/b", why)
 
@@ -165,7 +165,7 @@ class NegativeControls(unittest.TestCase):
         bad = copy.deepcopy(cert)
         bad["p"] = 2 ** 61 + 1
         bad["field"] = "GF(" + str(bad["p"]) + ")"
-        self.assertFalse(check_certificate(self.T, bad)[0])
+        self.assertFalse(check_certificate(self.T, bad, bad["p"])[0])
 
 
 class Independence(unittest.TestCase):

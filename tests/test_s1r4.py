@@ -424,8 +424,10 @@ class OwnInterpreter(Copy):
         code, res, text = self.worker("", "import skeinlab.outside; ")       # the command differs from the module's
         self.assertEqual((code, res), (2, None), text)
         self.assertIn("was not started as", text)
-        self.assertEqual(stagekit.WORKER_FLAGS, ["-B", "-s", "-S"])                 # card S1-R5: without -E
-        for flags in (["-B", "-s"], ["-B", "-S"], ["-B", "-E", "-s", "-S"]):        # site, user site, -E
+        W = stagekit.WORKER_FLAGS       # card S1-R5: without -E; card D8-2: UTF-8 mode pinned, no bytecode cache
+        self.assertEqual(W, ["-B", "-X", "utf8=1", "-s", "-S", "-X", "pycache_prefix=run_all.py/no-bytecode-cache"])
+        for flags in ([f for f in W if f != "-S"], [f for f in W if f != "-s"], ["-E"] + W,     # site, user site, -E
+                      W[:1] + W[3:], W[:5], ["-B", "-s", "-S"]):                                # card D8-2: either -X, both
             code, res, text = self.worker("", "", flags)
             self.assertEqual((code, res), (2, None), (flags, text))
             self.assertIn("was not started as", text)
@@ -454,12 +456,13 @@ class KeptBytes(Copy):
 class Interpreter(unittest.TestCase):
     def test_the_version_names_the_interpreter(self):
         it = stagekit.interpreter()
-        self.assertEqual(sorted(it), ["executable", "hash_randomization", "hash_seed", "optimize", "platform", "python",
-                                      "stdlib", "utf8_mode"])             # card S1-R5: the seed and optimisation too
+        self.assertEqual(sorted(it), ["cache_tag", "executable", "hash_randomization", "hash_seed", "optimize", "platform",
+                                      "python", "stdlib", "stdlib_sha256", "utf8_mode"])      # cards S1-R5 and D8-2
         self.assertEqual((it["python"], it["platform"]), (sys.version, sys.platform))
         self.assertEqual((it["hash_randomization"], it["utf8_mode"], it["optimize"]),
                          (sys.flags.hash_randomization, sys.flags.utf8_mode, sys.flags.optimize))
-        self.assertEqual(stagekit.named_version("d" * 64), sha256_of_obj({"files": "d" * 64, "interpreter": it}))
+        self.assertEqual(stagekit.named_version("d" * 64), sha256_of_obj(
+            {"files": "d" * 64, "interpreter": {k: v for k, v in it.items() if k not in ("executable", "stdlib")}}))
         self.assertEqual(run_all.stage_version("B1"),       # card S1-R5: B1's own interpreter is pinned
                          stagekit.named_version(run_all.stage_code_version(ROOT, run_all.TRACK_B_CODE["B1"]), True))
 

@@ -578,6 +578,7 @@ class Interpreter(unittest.TestCase):
         self.assertEqual(env["PYTHONHASHSEED"], stagekit.PINNED_SEED)
         self.assertEqual([k for k in env if k.upper().startswith("PYTHON")], ["PYTHONHASHSEED"])
         self.assertEqual(stagekit.pinned_interpreter()["hash_seed"], stagekit.PINNED_SEED)
+        self.assertEqual(stagekit.pinned_interpreter()["utf8_mode"], stagekit.PINNED_UTF8)         # card D8-2
 
 
 class ModuleWalker(unittest.TestCase):

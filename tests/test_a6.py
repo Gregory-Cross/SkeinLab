@@ -34,7 +34,8 @@ def quiet_main(argv, gate=None):
         return run_all.main(argv)
 
 
-A6_PROOFS = ("a6-factorisation-lemma", "a6-realisability-proof", "a6-krylov-rank-lemma")      # card A6-R4: Lemma KR
+A6_PROOFS = ("a6-factorisation-lemma", "a6-realisability-proof", "a6-krylov-rank-lemma",      # card A6-R4: Lemma KR
+             "a6-krylov-orbit-lemma")                                                          # card 0007: Lemma KR-Q
 
 
 def proof_gate(recs):
@@ -270,22 +271,23 @@ class ExactClaims(unittest.TestCase):
         formal = {"type": "a6-exact-rank", "applies_to": "s", "rank": 3, "lemma_statement": "stmt:lemma"}
         ev = dict(self.EV, lower_bound_claim="L", upper_bound_claim="U")
         text = "the connection rank is exactly 3"
-        good = make_claim(formal, text, "s", "computed", ev, rests_on=["L", "U"], assumptions=["stmt:lemma"])
+        good = make_claim(formal, text, "s", "computed", ev,
+        gives="yes", rests_on=["L", "U"], assumptions=["stmt:lemma"])
         check_scope(good)
         for rests in (["L"], ["U"], []):
             with self.assertRaises(ScopeRefused):
-                check_scope(make_claim(formal, text, "s", "computed", ev, rests_on=rests,
+                check_scope(make_claim(formal, text, "s", "computed", ev, gives="yes", rests_on=rests,
                                        assumptions=["stmt:lemma"]))
         with self.assertRaises(ScopeRefused):   # A6-I1: the lemma must be an assumption
-            check_scope(make_claim(formal, text, "s", "computed", ev, rests_on=["L", "U"]))
+            check_scope(make_claim(formal, text, "s", "computed", ev, gives="yes", rests_on=["L", "U"]))
         with self.assertRaises(ScopeRefused):   # the other A6 types may not state a value
-            check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", ev,
+            check_scope(make_claim(dict(formal, type="a6-rank-bounds"), text, "s", "computed", ev, gives="yes",
                                    rests_on=["L", "U"], assumptions=["stmt:lemma"]))
         with self.assertRaises(ScopeRefused):   # without the bounds named in its evidence
-            check_scope(make_claim(formal, text, "s", "computed", self.EV, rests_on=["L", "U"],
+            check_scope(make_claim(formal, text, "s", "computed", self.EV, gives="yes", rests_on=["L", "U"],
                                    assumptions=["stmt:lemma"]))
         with self.assertRaises(ScopeRefused):   # card A6-R4: a statement that names a claim
-            check_scope(make_claim(dict(formal, lower_bound_claim="L"), text, "s", "computed", ev,
+            check_scope(make_claim(dict(formal, lower_bound_claim="L"), text, "s", "computed", ev, gives="yes",
                                    rests_on=["L", "U"], assumptions=["stmt:lemma"]))
 
     def test_bounds_must_assume_the_lemma(self):
@@ -293,23 +295,23 @@ class ExactClaims(unittest.TestCase):
         for t in ("a6-state-matrix-rank", "a6-rank-bounds", "a6-realisability-proof"):
             formal = {"type": t, "applies_to": "s", "target": "perfect-codes", "lemma_statement": "stmt:lemma"}
             text = "the connection rank is at most 3"
-            check_scope(make_claim(formal, text, "s", "computed", self.EV, assumptions=["stmt:lemma"]))
+            check_scope(make_claim(formal, text, "s", "computed", self.EV, gives="yes", assumptions=["stmt:lemma"]))
             with self.assertRaises(ScopeRefused):
-                check_scope(make_claim(formal, text, "s", "computed", self.EV))
+                check_scope(make_claim(formal, text, "s", "computed", self.EV, gives="yes"))
             with self.assertRaises(ScopeRefused):
                 check_scope(make_claim({k: v for k, v in formal.items() if k != "lemma_statement"}, text, "s",
-                                       "computed", self.EV, assumptions=["stmt:lemma"]))
+                                       "computed", self.EV, gives="yes", assumptions=["stmt:lemma"]))
 
     def test_lemma_must_be_the_targets_own(self):
         from skeinlab.report import check_lemma_targets
         ev = dict(self.EV, review="R", review_sha256={"R": H1}, bound={"p": H1}, reviewed={"p": H1})
         lemma = make_claim({"type": "a6-factorisation-lemma", "applies_to": "lemma:x", "target": "hamiltonian-cycles"},
-                           "lemma", "lemma:x", "proof", ev)
+                           "lemma", "lemma:x", "proof", ev, gives="yes")
         bound = {"type": "a6-rank-bounds", "applies_to": "s", "lemma_statement": lemma["statement_id"]}
-        ok = make_claim(dict(bound, target="hamiltonian-cycles"), "t", "s", "computed", self.EV,
+        ok = make_claim(dict(bound, target="hamiltonian-cycles"), "t", "s", "computed", self.EV, gives="yes",
                         assumptions=[lemma["statement_id"]])
         check_lemma_targets([lemma, ok])
-        bad = make_claim(dict(bound, target="perfect-codes"), "t", "s", "computed", self.EV,
+        bad = make_claim(dict(bound, target="perfect-codes"), "t", "s", "computed", self.EV, gives="yes",
                          assumptions=[lemma["statement_id"]])
         with self.assertRaises(ScopeRefused):
             check_lemma_targets([lemma, bad])
@@ -318,25 +320,28 @@ class ExactClaims(unittest.TestCase):
         from skeinlab.claims import ClaimError
         f = {"type": "a6-factorisation-lemma", "applies_to": "lemma:x", "target": "t"}
         rv = {"review": "R", "review_sha256": {"R": H1}}
-        make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}, **rv))
+        make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}, **rv), gives="yes")
         with self.assertRaises(ClaimError):     # yes while the bound bytes differ
-            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2}, reviewed={"p": H1}, **rv))
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2}, reviewed={"p": H1}, **rv),
+            gives="yes")
         make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2}, reviewed={"p": H1}, stop="differs", **rv),
                    gives="unknown")
         with self.assertRaises(ClaimError):     # no named review
-            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}))
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}), gives="yes")
         with self.assertRaises(ClaimError):     # never "no"
             make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1}, **rv), gives="no")
         # A6-R3 (nit A6R2-N1): the review file's SHA-256 is required, every hash is 64 lowercase hex, and
         # bound and reviewed name the same objects
         with self.assertRaises(ClaimError):
-            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, review="R", bound={"p": H1}, reviewed={"p": H1}))
+            make_claim(f, "x", "lemma:x", "proof", dict(self.EV, review="R", bound={"p": H1}, reviewed={"p": H1}),
+            gives="yes")
         for bad in (None, "a", H2.upper(), H2[:63], H2 + "0", "g" * 64):
             with self.assertRaises(ClaimError):
-                make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": bad}, reviewed={"p": bad}, **rv))
+                make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": bad}, reviewed={"p": bad}, **rv),
+                gives="yes")
             with self.assertRaises(ClaimError):
                 make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H1}, reviewed={"p": H1},
-                                                           review="R", review_sha256={"R": bad}))
+                                                           review="R", review_sha256={"R": bad}), gives="yes")
         with self.assertRaises(ClaimError):
             make_claim(f, "x", "lemma:x", "proof", dict(self.EV, bound={"p": H2, "q": H1}, reviewed={"p": H1},
                                                        stop="differs", **rv), gives="unknown")
@@ -379,9 +384,9 @@ class Stages(unittest.TestCase):
         self.assertEqual(len(proofs), len(self.gate))
         self.assertEqual(sorted(self.gate), sorted(["A6:" + r["scope"] for r in self.of("a6-factorisation-lemma")] +
                                                    ["A6:proof:realisability:perfect-codes:every-k",
-                                                    "A6:" + run_all.A6R4_SCOPE]))
+                                                    "A6:" + run_all.A6R4_SCOPE, "A6:" + run_all.KRQ_SCOPE]))
         for r in proofs:
-            if r["statement"]["formal"]["type"] == "a6-krylov-rank-lemma":
+            if r["statement"]["formal"]["type"] in ("a6-krylov-rank-lemma", "a6-krylov-orbit-lemma"):
                 # card A6-R4: never reviewed, so a conjecture until a review is entered in the gate file
                 self.assertEqual((r["kind"], r["gives"]), ("conjecture", "unknown"))
                 self.assertIn("awaits its independent review", r["evidence"]["stop"])
@@ -394,6 +399,14 @@ class Stages(unittest.TestCase):
             rs = [r for r in self.first_recs if r["statement"]["formal"]["type"] == t]
             self.assertTrue(rs, t)
             self.assertEqual({reader.read_statement(r["statement_id"]).value for r in rs}, {"unknown"}, t)
+
+    def test_the_report_shows_the_orbit_certificate(self):
+        """Card 0007: REPORT.md renders Lemma KR-Q, its controls and its look, and calls the theorem proved."""
+        text = self.full["REPORT.md"].decode("utf-8")
+        for part in ("Lemma KR-Q statement (kind proof, card 0007): reads yes", "Controls (card 0007):",
+                     "Held-out test (card 0007): \"Over Q, the matchings connectivity matrix H_14",
+                     "gives rank 114114 and kernel dimension 21021", "not a new rank formula"):
+            self.assertIn(part, text)
 
     def test_run_and_readings(self):
         self.assertEqual(self.code, 0)

@@ -71,12 +71,13 @@ def put_bytes(path, data):
 
 def pinned_versions():
     """Card A6-R4-R1: {stage: code version} as a run computes it, from an interpreter started in the repository with
-    every PYTHON variable dropped and the hash seed 0, as the launcher pins it (Track A's code version names the
-    interpreter it runs in, and this test process's hash seed is not pinned)."""
+    every PYTHON variable dropped, the hash seed 0 and stagekit.PINNED_FLAGS, as the launcher pins it (Track A's
+    code version names the interpreter it runs in, and this test process's hash seed is not pinned)."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PYTHON")}
     env["PYTHONHASHSEED"] = "0"
     code = "import json, run_all; print(json.dumps({n: run_all.stage_version(n) for n in run_all.STAGES}))"
-    p = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, capture_output=True, timeout=TIMEOUT, env=env)
+    p = subprocess.run([sys.executable] + stagekit.PINNED_FLAGS + ["-c", code], cwd=ROOT, capture_output=True,
+                       timeout=TIMEOUT, env=env)
     assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
     return json.loads(p.stdout.decode("utf-8"))
 

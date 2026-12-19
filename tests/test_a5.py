@@ -123,9 +123,9 @@ class RankText(unittest.TestCase):
         formal = {"type": "a5-rank", "applies_to": "s", "param": "matchings", "k": 2, "field": "Q", "rank": 4,
                   "rows": 8, "bound_on_connection_rank": "lower"}
         ev = {"code_version": "x", "command": "x", "inputs": {}, "outputs": {}, "checker": "x"}
-        good = make_claim(formal, rank_text("Q", 8, "matchings", "s", 4, 2), "s", "computed", ev)
+        good = make_claim(formal, rank_text("Q", 8, "matchings", "s", 4, 2), "s", "computed", ev, gives="yes")
         check_scope(good)
-        bad = make_claim(formal, rank_text("Q", 8, "matchings", "s", 5, 2), "s", "computed", ev)
+        bad = make_claim(formal, rank_text("Q", 8, "matchings", "s", 5, 2), "s", "computed", ev, gives="yes")
         with self.assertRaises(ScopeRefused):
             check_scope(bad)
 

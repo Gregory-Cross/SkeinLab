@@ -431,6 +431,18 @@ def census_body(entries):
 # ---------------------------------------------------------------------------------------------------------
 # Solving one instance (proposers, then checkers)
 
+def _checked(checker, *args):
+    """Card D8-2 (outside review, M15): checker(*args), a function of skeinlab.tspcheck, or a refusal naming it when it
+    raises: a certificate malformed in a way the checker does not foresee (None for a 1-tree, say) is refused, never a
+    traceback. It stands here and not in tspcheck.py because the lemmas bind that source; the next card that has
+    tspcheck.py reviewed for another reason moves these checks into it. The mutation controls call the checkers directly,
+    so that a checker that raises on one of them stops the run instead of counting as a refusal."""
+    try:
+        return checker(*args)
+    except Exception as exc:
+        return TC.Refused("tspcheck." + checker.__name__ + " raised " + type(exc).__name__ + ": the certificate is malformed")
+
+
 def solve_instance(inst, tier, cfg, brute=False, enum_labels=False, labels=False, lp=None, exact=None):
     """Every method of the tier on one instance. Nothing here writes claims. Returns a dict R."""
     c, n, sym = inst.c, inst.n, inst.symmetric
@@ -439,7 +451,7 @@ def solve_instance(inst, tier, cfg, brute=False, enum_labels=False, labels=False
     ls = TB.local_search_tours(inst)
     for name in ("nn", "ls"):
         t, _ = ls[name]
-        cost = TC.check_tour(inst, list(t))
+        cost = _checked(TC.check_tour, inst, list(t))
         if TC.refused(cost):
             R["failures"].append("tour " + name + " refused: " + cost.reason)
         else:
@@ -453,7 +465,7 @@ def solve_instance(inst, tier, cfg, brute=False, enum_labels=False, labels=False
         R["work"]["dp"] = w
         R["dp_table_sha256"] = table_sha256(g)
         R["proposed"]["dp-potential"] = opt
-        chk = TC.check_potential(c, 0, g)
+        chk = _checked(TC.check_potential, c, 0, g)
         if TC.refused(chk):
             R["refusals"]["dp-potential"] = chk.reason
             R["failures"].append("own dynamic-program certificate refused: " + chk.reason)
@@ -466,11 +478,11 @@ def solve_instance(inst, tier, cfg, brute=False, enum_labels=False, labels=False
             path = TX.path_from_table(c, g, others, 0, end)
             if path is not None:
                 t = TX.canonical_tour(path, sym)
-                cost = TC.check_tour(inst, list(t))
+                cost = _checked(TC.check_tour, inst, list(t))
                 if not TC.refused(cost):
                     R["tours"]["dp"] = (list(t), cost)
             tours, complete = TX.walk_back(c, g, others, 0, chk["tour_bound"], CAP, sym)
-            bad = [t for t in tours if TC.check_tour(inst, list(t)) != chk["tour_bound"]]
+            bad = [t for t in tours if _checked(TC.check_tour, inst, list(t)) != chk["tour_bound"]]
             if bad:
                 R["failures"].append("a tour listed by L6 does not cost the tour bound")
             R["optimal_set"] = {"tours": tours, "complete": complete}
@@ -497,7 +509,7 @@ def solve_instance(inst, tier, cfg, brute=False, enum_labels=False, labels=False
         R["trajectory_L"] = traj
         R["proposed"]["one-tree"] = best
         R["certs"]["one-tree"] = cert
-        b = TC.check_one_tree(inst, cert)
+        b = _checked(TC.check_one_tree, inst, cert)
         if TC.refused(b):
             R["refusals"]["one-tree"] = b.reason
             R["failures"].append("own 1-tree certificate refused: " + b.reason)
@@ -531,14 +543,14 @@ def _take_lp(inst, R, method, res, checker):
         R["stops"][method] = "LP stopped (" + res["status"] + ") after " + str(res["work"]["pivots"]) + " pivots"
     else:
         R["proposed"][method] = res["value"]
-    chk = checker(inst, res["cert"])
+    chk = _checked(checker, inst, res["cert"])
     if TC.refused(chk):
         R["refusals"][method] = chk.reason
         R["failures"].append("own " + method + " certificate refused: " + chk.reason)
         return
     R["bounds"][method] = chk["bound"]
     if res["status"] == "optimal" and method in ("subtour-lp", "asym-subtour-lp"):
-        pv = TC.check_primal(inst, res["x"])
+        pv = _checked(TC.check_primal, inst, res["x"])
         if TC.refused(pv):
             R["stops"][method] = "primal point refused: " + pv.reason
         elif pv != chk["bound"]:
@@ -553,17 +565,27 @@ def _take_lp(inst, R, method, res, checker):
 def labels_by_tables(inst, opt_tour, opt, R):
     """Exact labels from the tables of tspexact.label_tables, each value checked on both sides: the lower side
     by check_potential (L1 path form for a_e; L4 for b_e), the upper side by a tour recovered from the same table
-    and checked by check_tour (it must use, or avoid, e). Returns {e: (a_e, b_e)} or None (failure recorded)."""
+    and checked by check_tour (it must use, or avoid, e). Returns {e: (a_e, b_e)} or None (failure recorded).
+
+    Card D8-2 (outside review, M2): what L4 needs of the proposer is checked, not taken over. The matrix of b_e's table
+    must be c + M 1_e, built here with M = 1 + (sum of row maxima) - (sum of row minima off the diagonal), so that every
+    tour using e costs more than every tour avoiding it; a table of another matrix (one other arc drifted, say) once
+    gave wrong labels that every later check passed. And the cities a table's columns stand for must be the checker's
+    own list, since a_e reads the bound of one column."""
     c, n, sym = inst.c, inst.n, inst.symmetric
+    M = 1 + sum(max(row) for row in c) - sum(min(c[v][u] for u in range(n) if u != v) for v in range(n))
     a_tables, b_tables = TX.label_tables(inst, tuple(opt_tour))
     star = set(TX.tour_edges(tuple(opt_tour), sym))
     checks = 0
     path_bounds = {}
     for s, (g, others) in a_tables.items():
-        chk = TC.check_potential(c, s, g)
+        chk = _checked(TC.check_potential, c, s, g)
         checks += 1
         if TC.refused(chk):
             R["failures"].append("label table from start " + str(s) + " refused: " + chk.reason)
+            return None
+        if list(others) != chk["others"]:
+            R["failures"].append("label table from start " + str(s) + " names other cities than its checker")
             return None
         path_bounds[s] = (chk, g, others)
     out = {}
@@ -575,16 +597,26 @@ def labels_by_tables(inst, opt_tour, opt, R):
         a_low = chk["path_bound"][j] + c[end][s]
         path = TX.path_from_table(c, g, others, s, j)
         tour = TX.canonical_tour(path, sym) if path is not None else None
-        cost = TC.check_tour(inst, list(tour)) if tour is not None else TC.Refused("no path")
+        cost = _checked(TC.check_tour, inst, list(tour)) if tour is not None else TC.Refused("no path")
         if TC.refused(cost) or cost != a_low or e not in set(TX.tour_edges(tour, sym)):
             R["failures"].append("label a for " + str(e) + " not confirmed by a tour")
             return None
         if e in star:
-            cm, gb, ob = b_tables[e]
-            chk_b = TC.check_potential(cm, 0, gb)
+            proposed, gb, ob = b_tables[e]
+            cm = [list(row) for row in c]
+            cm[u][v] += M
+            if sym:
+                cm[v][u] += M
+            if [list(row) for row in proposed] != cm:
+                R["failures"].append("label table for b of " + str(e) + " is of another matrix than c + M 1_e")
+                return None
+            chk_b = _checked(TC.check_potential, cm, 0, gb)
             checks += 1
             if TC.refused(chk_b):
                 R["failures"].append("label table for b of " + str(e) + " refused: " + chk_b.reason)
+                return None
+            if list(ob) != chk_b["others"]:
+                R["failures"].append("label table for b of " + str(e) + " names other cities than its checker")
                 return None
             b_low = chk_b["tour_bound"]
             m = n - 1
@@ -592,7 +624,7 @@ def labels_by_tables(inst, opt_tour, opt, R):
             endb = min(range(m), key=lambda a: (gb[full + a] + cm[ob[a]][0], a))
             pb = TX.path_from_table(cm, gb, ob, 0, endb)
             tb = TX.canonical_tour(pb, sym) if pb is not None else None
-            cb = TC.check_tour(inst, list(tb)) if tb is not None else TC.Refused("no path")
+            cb = _checked(TC.check_tour, inst, list(tb)) if tb is not None else TC.Refused("no path")
             if TC.refused(cb) or cb != b_low or e in set(TX.tour_edges(tb, sym)):
                 R["failures"].append("label b for " + str(e) + " not confirmed by a tour")
                 return None
@@ -653,14 +685,14 @@ def write_instance(ctx, entry, R, sids, cfg):
         "Instance " + short + ": " + str(inst.n) + " cities, " + ("symmetric costs, undirected tours" if inst.symmetric
                                                                   else "asymmetric costs, directed tours") +
         "; family " + fam + ", tier " + tier + "; its matrix has the recorded SHA-256.", scope, "computed",
-        ev("SHA-256 of the canonical JSON of the matrix", "computed"))
+        ev("SHA-256 of the canonical JSON of the matrix", "computed"), gives="yes")
     add(F("b1-metric"), "The cost matrix of " + short + " is symmetric and satisfies the triangle inequality.", scope,
         "computed", ev("skeinlab.tspinst.is_metric (every triple, exact)", "metric" if metric else "not metric"),
         gives="yes" if metric else "no")
     U, _, tmethod, T = best_tour(R)
     c_tour = add(F("b1-tour", tour=list(T), cost=U),
                  "The tour " + _tour_text(T) + " visits every city of " + short + " once and costs " + str(U) + ".",
-                 scope, "computed", ev("skeinlab.tspcheck.check_tour", "pass", method=tmethod))
+                 scope, "computed", ev("skeinlab.tspcheck.check_tour", "pass", method=tmethod), gives="yes")
     bids = {}
     for method in BOUND_ORDER:
         if method in R["bounds"]:
@@ -679,6 +711,7 @@ def write_instance(ctx, entry, R, sids, cfg):
                 F("b1-bound", method=method, lemma=METHOD_LEMMA[method], bound=_q(L), certificate_sha256=csha),
                 "Every tour of " + short + " costs at least " + _q(L) + " (method " + method + ", lemma " +
                 METHOD_LEMMA[method] + ").", scope, "computed", ev(METHOD_CHECKER[method], "pass", **extra),
+                gives="yes",
                 assumptions=[sids[METHOD_LEMMA[method]]])
         elif method in R["refusals"]:
             add(F("b1-bound", method=method, lemma=METHOD_LEMMA[method], bound=_q(R["proposed"].get(method, 0)),
@@ -692,7 +725,7 @@ def write_instance(ctx, entry, R, sids, cfg):
     # optimality of the best tour
     if Lc >= U:
         add(F("b1-optimal", tour=list(T), cost=U), "The tour " + _tour_text(T) + " of " + short + " is optimal.",
-            scope, "computed", ev("ceil(L) = U (lemma L3a)", "gap 0", bound_method=bmethod),
+            scope, "computed", ev("ceil(L) = U (lemma L3a)", "gap 0", bound_method=bmethod), gives="yes",
             rests_on=[c_tour, bids[bmethod]], assumptions=[sids["L3a"]])
     else:
         add(F("b1-optimal", tour=list(T), cost=U), "The tour " + _tour_text(T) + " of " + short + " is optimal.",
@@ -736,7 +769,7 @@ def write_instance(ctx, entry, R, sids, cfg):
                  ("each reversal pair counted once" if inst.symmetric else "directed") + ").")
         if "brute" in R:
             add(f_set, t_set, scope, "enumerated-with-coverage",
-                ev("count of tours visited", str(R["brute"]["count"]) + " tours", method="brute force"))
+                ev("count of tours visited", str(R["brute"]["count"]) + " tours", method="brute force"), gives="yes")
         if "optimal_set" in R:
             os_ = R["optimal_set"]
             same = os_["tours"] == list(base) and os_["complete"] == complete
@@ -763,7 +796,7 @@ def write_instance(ctx, entry, R, sids, cfg):
                  str(counts["optional"]) + " optional, " + str(counts["excluded"]) + " excluded).")
         if "labels_enum" in R:
             add(f_lab, t_lab, scope, "enumerated-with-coverage",
-                ev("every tour visited", "labels by enumeration", method="enumeration"))
+                ev("every tour visited", "labels by enumeration", method="enumeration"), gives="yes")
         if R.get("labels_dp") is not None:
             same = R["labels_dp"] == lab
             add(f_lab, t_lab, scope, "computed",
@@ -780,7 +813,7 @@ def write_instance(ctx, entry, R, sids, cfg):
             "The " + ("subtour" if inst.symmetric else "asymmetric subtour") + " LP of " + short + " has value " +
             _q(lv["value"]) + ".", scope, "computed",
             ev("skeinlab.tspcheck.check_primal (primal point) and the bound of the dual certificate", "equal",
-               primal=lv["x"]),
+               primal=lv["x"]), gives="yes",
             rests_on=[bids[lv["method"]]])
         out["lp"] = lv["value"]
     # fixings
@@ -789,7 +822,7 @@ def write_instance(ctx, entry, R, sids, cfg):
         add(F("b1-fixings", bound_method=fx["method"], U=fx["U"], required=fx["required"], excluded=fx["excluded"]),
             "Given the checked tour of cost " + str(fx["U"]) + " and the " + fx["method"] + " certificate: " +
             str(len(fx["required"])) + " edges are in every tour of cost at most U and " + str(len(fx["excluded"])) +
-            " in none (lemma L3c).", scope, "computed", ev("skeinlab.tspcheck.fixings", "computed"),
+            " in none (lemma L3c).", scope, "computed", ev("skeinlab.tspcheck.fixings", "computed"), gives="yes",
             rests_on=[c_tour, bids[fx["method"]]], assumptions=[sids["L3c"]])
         if lab:
             for e in fx["required"]:
@@ -1008,7 +1041,7 @@ def relabel_controls(entries, results, cfg):
         lab1 = sorted((r1.get("labels_dp") or {}).values())
         _, g, _, _ = TX.held_karp(inst.c)
         s2, h = relabel_potential(inst.c, g, p)
-        chk = TC.check_potential(copy.c, s2, h)
+        chk = _checked(TC.check_potential, copy.c, s2, h)
         ok = (r1.get("lp_value", {}).get("value") == r0.get("lp") and
               int(r1["bounds"].get("dp-potential", -1)) == r0.get("opt") and lab0 == lab1 and
               not TC.refused(chk) and chk["tour_bound"] == r0.get("opt") and
@@ -1059,7 +1092,7 @@ def observations(ctx, census_id, entries, results, sids):
         ctx.add({"type": "b1-observation", "applies_to": census_id, "milestone": MS, "family": fam, "tier": tier,
                  "ns": ns, "counts": counts}, text, census_id, "observation",
                 ctx.evidence({"census": census_id}, {}, "counts over the census claims", "counted",
-                             instances_sha256=sha256_of_obj(sorted(e["id"] for e in es))),
+                             instances_sha256=sha256_of_obj(sorted(e["id"] for e in es))), gives="yes",
                 assumptions=[sids[x] for x in lemmas])
 
 
@@ -1094,6 +1127,50 @@ CONJECTURES = (
 )
 
 
+def certified_opt(R):
+    """Card D8-2 (outside review, M4): (OPT, None) when the potential's tour bound is the cost of the best checked tour,
+    else (None, why). The bound alone is only a lower bound on OPT; the census claims already read it so (b1-opt)."""
+    bound, U = R["bounds"].get("dp-potential"), best_tour(R)[0]
+    if bound is None:
+        return None, "no dynamic-program bound passed its checker"
+    if U != bound:
+        return None, "the best checked tour costs " + str(U) + ", the dynamic-program bound is " + _q(bound)
+    return int(bound), None
+
+
+def heldout_results(rows, m):
+    """{conjecture: (reading, detail)} from the rows of the look (run_heldout), m being the held-out H1 size. Card D8-2
+    (outside review, M4): a row whose OPT, LP value or 1-tree bound is not known is open, never counted for or against:
+    a reading is yes or no only when every way of settling the open rows gives it, else unknown."""
+    results = {}
+    k1 = [r for r in rows if r["n"] <= 20 and r["family"] in SYM_FAMILIES + ("H1",)]
+    k1_open = [r["key"] for r in k1 if r["lp"] is None or r["one_tree"] is None]
+    k1_bad = [r["key"] for r in k1 if r["key"] not in k1_open and
+              TC.ceil_q(Fraction(r["one_tree"])) != TC.ceil_q(Fraction(r["lp"]))]
+    results["K1"] = ("no" if k1_bad else ("unknown" if k1_open else "yes"),
+                     {"instances": len(k1), "counterexamples": k1_bad, "lp_not_finished": k1_open})
+    k2 = [r for r in rows if r["n"] == 12 and r["family"] in ("F1", "F4", "F5")]
+    k2_open = [r["key"] for r in k2 if r["lp"] is None or r["opt"] is None]
+    k2_ok = sum(1 for r in k2 if r["key"] not in k2_open and TC.ceil_q(Fraction(r["lp"])) == r["opt"])
+    results["K2"] = ("yes" if k2 and k2_ok * 10 >= len(k2) * 9 else
+                     "no" if (k2_ok + len(k2_open)) * 10 < len(k2) * 9 else "unknown",
+                     dict({"instances": len(k2), "ceil_lp_equals_opt": k2_ok}, **({"open": k2_open} if k2_open else {})))
+    h = [r for r in rows if r["family"] == "H1"]
+    if h and h[0]["opt"] is not None and h[0]["lp"] is not None:
+        good = h[0]["opt"] == 10 + 4 * m and Fraction(h[0]["lp"]) == 9 + 3 * m
+        results["K3"] = ("yes" if good else "no", {"m": m, "opt": h[0]["opt"], "lp": h[0]["lp"], "U": h[0]["U"]})
+    else:
+        results["K3"] = ("unknown", {"m": m, "stop": "OPT or LP not computed"})
+    k4_all = [r for r in rows if r["metric"] and 6 <= r["n"] <= 16]
+    k4 = [r for r in k4_all if r["opt"] is not None and r["lp"] is not None]
+    k4_open = [r["key"] for r in k4_all if r["opt"] is None or r["lp"] is None]
+    k4_bad = [r["key"] for r in k4 if Fraction(r["opt"]) * Fraction(Fraction(r["lp"]).denominator, Fraction(r["lp"]).numerator)
+              > Fraction(*PUBLISHED_MAX[r["n"]])]
+    results["K4"] = ("no" if k4_bad else "unknown" if k4_open else "yes",
+                     dict({"instances": len(k4), "over": k4_bad}, **({"open": k4_open} if k4_open else {})))
+    return results
+
+
 def run_heldout(ctx, cfg, sids):
     spec = {"generator_version": TI.GENERATOR_VERSION, "salt": HELDOUT_SALT,
             "items": [list(x) for x in cfg["heldout"]["items"]], "h1_m": cfg["heldout"]["h1_m"],
@@ -1120,33 +1197,15 @@ def run_heldout(ctx, cfg, sids):
     for key, inst in items:
         lp = 21 if key.startswith("H1") else None
         R = solve_instance(inst, "H", cfg, lp=lp)
-        opt = int(R["bounds"]["dp-potential"]) if "dp-potential" in R["bounds"] else None
+        opt, opt_stop = certified_opt(R)
         lpv = R.get("lp_value", {}).get("value")
         ot = R["bounds"].get("one-tree")
         rows.append({"key": key, "id": TI.instance_id(inst), "n": inst.n, "family": key.split("/")[0],
                      "metric": TI.is_metric(inst.c), "opt": opt, "lp": _q(lpv) if lpv is not None else None,
                      "one_tree": _q(ot) if ot is not None else None, "U": best_tour(R)[0],
-                     "lp_stop": R["stops"].get("subtour-lp"), "failures": R["failures"]})
-    results = {}
-    k1 = [r for r in rows if r["n"] <= 20 and r["family"] in SYM_FAMILIES + ("H1",)]
-    k1_open = [r["key"] for r in k1 if r["lp"] is None]
-    k1_bad = [r["key"] for r in k1 if r["lp"] is not None and TC.ceil_q(Fraction(r["one_tree"])) != TC.ceil_q(Fraction(r["lp"]))]
-    results["K1"] = ("no" if k1_bad else ("unknown" if k1_open else "yes"),
-                     {"instances": len(k1), "counterexamples": k1_bad, "lp_not_finished": k1_open})
-    k2 = [r for r in rows if r["n"] == 12 and r["family"] in ("F1", "F4", "F5")]
-    k2_ok = sum(1 for r in k2 if r["lp"] is not None and r["opt"] is not None and TC.ceil_q(Fraction(r["lp"])) == r["opt"])
-    results["K2"] = ("yes" if k2 and k2_ok * 10 >= len(k2) * 9 else "no", {"instances": len(k2), "ceil_lp_equals_opt": k2_ok})
-    h = [r for r in rows if r["family"] == "H1"]
-    m = cfg["heldout"]["h1_m"]
-    if h and h[0]["opt"] is not None and h[0]["lp"] is not None:
-        good = h[0]["opt"] == 10 + 4 * m and Fraction(h[0]["lp"]) == 9 + 3 * m
-        results["K3"] = ("yes" if good else "no", {"m": m, "opt": h[0]["opt"], "lp": h[0]["lp"], "U": h[0]["U"]})
-    else:
-        results["K3"] = ("unknown", {"m": m, "stop": "OPT or LP not computed"})
-    k4 = [r for r in rows if r["metric"] and 6 <= r["n"] <= 16 and r["opt"] is not None and r["lp"] is not None]
-    k4_bad = [r["key"] for r in k4 if Fraction(r["opt"]) * Fraction(Fraction(r["lp"]).denominator, Fraction(r["lp"]).numerator)
-              > Fraction(*PUBLISHED_MAX[r["n"]])]
-    results["K4"] = ("no" if k4_bad else "yes", {"instances": len(k4), "over": k4_bad})
+                     "lp_stop": R["stops"].get("subtour-lp"), "failures": R["failures"],
+                     **({"opt_stop": opt_stop} if opt_stop else {})})
+    results = heldout_results(rows, m)
     for name, _ in CONJECTURES:
         val, detail = results[name]
         extra = {"detail": detail}
@@ -1187,7 +1246,8 @@ def run_b1(ctx, H):
             "The B1 discovery census " + census_id[11:27] + " holds " + str(len(entries)) + " instances, one per "
             "class up to relabelling (" + str(len(dropped)) + " repeats dropped), in tiers T1 to T3.", census_id,
             "computed", ctx.evidence({}, {"b1/census.json.gz": csha}, "skeinlab.tspinst.dedupe (exact isomorphism "
-                                     "search on invariant collisions)", "computed", dropped=[list(d) for d in dropped]))
+                                     "search on invariant collisions)", "computed", dropped=[list(d) for d in dropped]),
+                                     gives="yes")
     for n, (got, count) in sorted(f6.items()):
         scope = census_id
         ctx.add({"type": "b1-f6-census", "applies_to": scope, "milestone": MS, "n": n, "count": got},

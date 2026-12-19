@@ -24,7 +24,7 @@ import re
 
 from .claims import load, load_lines
 from .status import StatusReader
-from .util import exists, file_sha256, loads_strict, read_bytes, sha256_hex, text_lines
+from .util import exists, loads_strict, read_bytes, sha256_hex, text_lines
 
 RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-comparison", "checker-control",
                   "split", "gluing-prediction", "discovery-reaches-rank", "fresh-prediction",
@@ -38,7 +38,7 @@ RENDERED_TYPES = ("census", "census-subset", "table", "table-rank", "expected-co
                   "a6-state-matrix-rank", "a6-factorisation", "a6-factorisation-control", "a6-realisability",
                   "a6-basis-table", "a6-exact-rank", "a6-rank-bounds", "a6-factorisation-lemma", "a6-basis-rank",
                   "a6-realisability-proof", "a6-krylov-rank-lemma", "a6-matchings-rank-prediction",
-                  "a6-krylov-control",
+                  "a6-krylov-control", "a6-krylov-orbit-lemma", "a6-krylov-orbit-control",
                   "b1-lemma", "b1-census", "b1-f6-census", "b1-instance", "b1-metric", "b1-tour", "b1-bound",
                   "b1-opt", "b1-optimal", "b1-optimal-set", "b1-labels", "b1-lp-value", "b1-fixings", "b1-control",
                   "b1-observation", "b1-conjecture")
@@ -410,10 +410,11 @@ A6_NOTES = {
         "computed here), and minimality fails for every k >= 12. The GF(2) row follows "
         "from Cygan, Kratsch and Nederlof's rank of H_t over GF(2) (a literature comparison, not a new result)."),
     "maximal-independent-sets": (
-        "Reading (cards A06-R1, A6-R4): related to published work. 3^k for every k by hand proof (the factorisation "
-        "lemma plus the gadget products, whose k = 1 a-vectors have determinant 1); certified here for k <= 5. Over Q, "
-        "3^k is also a specialisation of Cai and Govorov (arXiv 1909.03693), Theorem 9.2, for a rigid twin-free "
-        "weighted target with three vertices."),
+        "Reading (cards A06-R1, A6-R4, D8-2): related to published work. 3^k is certified here for k <= 5. For every k, "
+        "3^k is an upper bound by the reviewed factorisation lemma (a stored proof); the matching lower bound for every "
+        "k, from gadget products whose k = 1 a-vectors have determinant 1 (handoffs/A6.md), is a hand argument "
+        "(INFERENCE) and not a stored proof. Over Q, 3^k is also a specialisation of Cai and Govorov (arXiv "
+        "1909.03693v2), Theorem 9.2, for a rigid twin-free weighted target with three vertices."),
     "perfect-codes": (
         "Reading (cards A06-R1, A6-I2, A6-R4): the strongest candidate; novelty not established. The upper bound "
         "|S_k| = sum_p C(k, p) (p + 2)^(k - p) (e.g.f. exp(x(2 + e^x)), OEIS A367874; also the entry T(k + 1, k + 1) "
@@ -482,8 +483,24 @@ def _a6_section(w, bt, status, ms, target):
           "; bound objects " + hashes(e.get("bound", {})) + "; review " + str(e.get("review") or "none yet") +
           "). " + r["statement"]["text"])
         w("")
+    for r in bt.get("a6-krylov-orbit-lemma", []):
+        f, e = r["statement"]["formal"], r["evidence"]
+        w("Lemma KR-Q statement (kind " + r["kind"] + ", card 0007): reads " + status(r) + ", given Lemma KR, which it "
+          "assumes (proof " + f["proof"] + "; bound objects " + hashes(e.get("bound", {})) + "; review " +
+          str(e.get("review") or "none yet") + "). " + r["statement"]["text"])
+        w("")
     for r in bt.get("a6-matchings-rank-prediction", []):
         if r["kind"] != "computed":
+            continue
+        if r["evidence"].get("route") == "orbit quotient":
+            f, e = r["statement"]["formal"], r["evidence"]
+            w("Held-out test (card 0007): \"" + r["statement"]["text"] + "\" Frozen as a conjecture before one look "
+              "(split `" + _short(str(e.get("split"))) + "`), from " + f["source"] + " (" + f["derivation"] + "), a "
+              "proved theorem: agreement confirms the theorem and the method, and is not a new rank formula. The "
+              "certificate on the orbit quotient (" + str(e.get("types")) + " partitions) gives rank " +
+              str(e.get("rank")) + " and kernel dimension " + str(e.get("kernel_dimension")) + ". It assumes Lemma "
+              "KR-Q; the statement reads " + status(r) + ".")
+            w("")
             continue
         f, e = r["statement"]["formal"], r["evidence"]
         w("Held-out test (card A6-R4): \"" + r["statement"]["text"] + "\" Frozen as a conjecture before one look "
@@ -497,6 +514,13 @@ def _a6_section(w, bt, status, ms, target):
         w("Controls (card A6-R4): the same route gives A4's certified ranks over Q at " +
           ", ".join("t = " + str(r["statement"]["formal"]["t"]) + " (" + str(r["evidence"].get("rank")) + " against " +
                     str(r["statement"]["formal"]["expected"]) + "; reads " + status(r) + ")" for r in kctl) + ".")
+        w("")
+    octl = bt.get("a6-krylov-orbit-control", [])
+    if octl:
+        w("Controls (card 0007): the certificate on the orbit quotient gives, over Q, " +
+          ", ".join("at t = " + str(r["statement"]["formal"]["t"]) + " rank " + str(r["evidence"].get("rank")) +
+                    " (against " + r["statement"]["formal"]["against"] + ", " + str(r["statement"]["formal"]["expected"]) +
+                    "; reads " + status(r) + ")" for r in octl) + ".")
         w("")
     w(A6_NOTES[target])
     w("")
@@ -663,7 +687,15 @@ def unknown_statements(claims_paths):
     conflicts it meets, and the first claim id. A statement that reads no is settled, not open, and is only counted.
     B5 ranks the open ones; B1 only lists them. Names of the B1 lemma statements are given beside the list."""
     paths = store_paths(claims_paths)
-    records = load_store(paths)
+    return unknown_statements_from([(name, read_bytes(p)) for name, p in zip(_store_names(paths), paths)])
+
+
+def unknown_statements_from(files):
+    """Card D8-2 (outside review, M8): unknown_statements from bytes already read, as build_report_from takes them: files,
+    [(store file name relative to the output folder, its bytes)] in store order."""
+    records = []
+    for _, data in files:
+        records.extend(load_lines(text_lines(data)))
     reader = StatusReader(records)
     seen, rows, names, settled_no = set(), [], {}, 0
     for rec in records:
@@ -682,7 +714,7 @@ def unknown_statements(claims_paths):
         rows.append({"statement_id": rec["statement_id"], "type": f.get("type"), "milestone": f.get("milestone"),
                      "scope": rec["scope"], "reading": rd.value, "missing": rd.missing, "conflicts": rd.conflicts,
                      "circular": rd.circular, "first_claim": rec["id"]})
-    return {"claims_sha256": {name: file_sha256(p) for name, p in zip(_store_names(paths), paths)},
+    return {"claims_sha256": {name: sha256_hex(data) for name, data in files},
             "statements_open": len(rows), "statements_no": settled_no,
             "names": names, "statements": rows}
 

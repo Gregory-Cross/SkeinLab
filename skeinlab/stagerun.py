@@ -6,16 +6,16 @@ Words, in mathematical terms: the closure of a stage is the set of package files
 stage's worker module by static imports; the stage's code version is the SHA-256 of the closure's bytes together with
 the interpreter that runs them (stagekit.named_version).
 
-run_all starts the interpreter as python -B -s -S -c "import skeinlab.<worker> as w; w.main()" <request>, in the
-repository root, with the pinned environment (card S1-R5: stagekit.pinned_env, PYTHONHASHSEED=0 and no other PYTHON
-variable), and the worker module calls run. run refuses (exit 2) unless the interpreter was started exactly so
+run_all starts the interpreter as python <stagekit.WORKER_FLAGS> -c "import skeinlab.<worker> as w; w.main()" <request>,
+in the repository root, with the pinned environment (card S1-R5: stagekit.pinned_env, PYTHONHASHSEED=0 and no other
+PYTHON variable), and the worker module calls run. run refuses (exit 2) unless the interpreter was started exactly so
 (stagekit.worker_refusal: no environment variable or user folder adds to the module search path, the site module
 does not run, so no .pth file of site-packages runs code before the stage, and the hash seed is 0), every module it
 loaded came from where the walk expects (stagekit.loaded_origins_refusal), and it has run or read no project code
 outside the closure (stagekit.closure_refusal), both before the stage and after it. So the closure's code version
 covers every line of project code that ran while the stage wrote its claims: a method attached to a closure class from
-a file outside the closure, or any other edit outside it, cannot reach the stage. The interpreter and its standard
-library are not hashed; they are named in the version.
+a file outside the closure, or any other edit outside it, cannot reach the stage. The version also names the interpreter,
+card D8-2: with the SHA-256 of its standard library (stagekit.interpreter).
 
 The request, the one argument after the command, is canonical JSON: {"stage", "config", "out", "store", "prior",
 "fresh", "log", "command", "result"}, with "store" the store file the stage appends to, "prior" the earlier store files

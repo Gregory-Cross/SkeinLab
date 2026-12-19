@@ -31,7 +31,7 @@ class Prediction(unittest.TestCase):
     def basis(self, T, disc):
         D = [[T[i][j] for j in disc] for i in disc]
         cert = certify_rank(D, None)
-        self.assertTrue(check_certificate(D, cert)[0])
+        self.assertTrue(check_certificate(D, cert, None)[0])
         return [disc[x] for x in cert["basis_rows"]]
 
     def test_gram_block_of_basis_rows_is_nonsingular(self):

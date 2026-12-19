@@ -1,6 +1,7 @@
 """Independent checker for rank certificates. Does not import skeinlab.linalg.
 
-check_certificate(T, cert) -> (ok, reason).
+check_certificate(T, cert, field) -> (ok, reason): field is the field asked for (None for Q, the prime p for GF(p)); a
+certificate over another field is refused (card D8-2, outside review M5: [[2]] has rank 1 over Q and 0 over GF(2)).
 
 (a) Lower bound: the r x r minor T[minor_rows][minor_cols] must be nonzero.
     Over Q: det(minor) mod CHECK_PRIME by Bareiss in GF(CHECK_PRIME); a nonzero residue proves
@@ -186,7 +187,7 @@ def check_mod_inverse(M, B, p):
     return True, "M B = I mod p checked"
 
 
-def check_certificate(T, cert):
+def check_certificate(T, cert, field):
     if not is_int_matrix(T):
         return False, "table is not a rectangular matrix of ints"
     nrows = len(T)
@@ -194,6 +195,8 @@ def check_certificate(T, cert):
     p, err = _parse_field(cert)
     if err:
         return False, err
+    if type(field) not in (int, type(None)) or p != field:
+        return False, "the certificate is over " + str(cert.get("field")) + ", not the field asked for"
     r = cert.get("rank")
     if not isinstance(r, int) or isinstance(r, bool) or r < 0 or r > min(nrows, ncols):
         return False, "bad rank"

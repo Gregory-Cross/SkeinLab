@@ -67,11 +67,11 @@ class OverclaimGuard(unittest.TestCase):
         scope = "census:x"
         formal = {"type": "table-rank", "applies_to": scope, "param": "p", "k": 2, "field": "Q", "rank": 3,
                   "rows": 5, "bound_on_connection_rank": "lower"}
-        check_scope(make_claim(formal, rank_text("Q", 5, "p", scope, 3, 2), scope, "computed", ev()))
+        check_scope(make_claim(formal, rank_text("Q", 5, "p", scope, 3, 2), scope, "computed", ev(), gives="yes"))
         with self.assertRaises(ScopeRefused):
-            check_scope(make_claim(formal, rank_text("Q", 5, "p", scope, 4, 2), scope, "computed", ev()))
+            check_scope(make_claim(formal, rank_text("Q", 5, "p", scope, 4, 2), scope, "computed", ev(), gives="yes"))
         with self.assertRaises(ScopeRefused):
-            check_scope(make_claim(formal, "The table has rank exactly 3.", scope, "computed", ev()))
+            check_scope(make_claim(formal, "The table has rank exactly 3.", scope, "computed", ev(), gives="yes"))
 
 
 # ---------------------------------------------------------------- R1-N3 (end to end through run_all)
@@ -88,8 +88,8 @@ class NegativePathsThroughRunAll(TempDir):
             res["failures_NN"] += 1
             return res
 
-        def accept_controls(T, cert):
-            ok, why = real_cc(T, cert)
+        def accept_controls(T, cert, field):
+            ok, why = real_cc(T, cert, field)
             return (True, "accepted by the test") if not ok else (ok, why)
 
         A.structure_constants, A.fresh_prediction_check, run_all.check_certificate = bad_closure, bad_fresh, accept_controls
