@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0075-eight-left",
+  "head": "7230663995ed85b1c1662f1a3caf55aeed2b4537",
+  "status": "SEALED",
+  "summary": "All eight incumbent-limited holds closed after one checked cheaper tour on each graph; cached subtour bounds then covered all eight, with no consistent fit separation.",
+  "done_at": "2026-12-19T22:38:25.994423117Z"
+}

@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0074-landscape-deep",
+  "head": "92053ebec9c1127a623513b9805aec2323582add",
+  "status": "SEALED",
+  "summary": "Landscape beat a single same-budget best tour, but its lift disappeared after including all tied best tours found; no new deletion rule or joint gate pass.",
+  "done_at": "2026-12-19T22:38:25.994423117Z"
+}
