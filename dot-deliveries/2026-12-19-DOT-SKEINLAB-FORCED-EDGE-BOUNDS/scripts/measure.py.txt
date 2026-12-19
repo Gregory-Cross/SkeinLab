@@ -1,0 +1,220 @@
+"""Frozen forced-edge experiment on sealed public B1 populations only."""
+from collections import defaultdict
+import csv
+from fractions import Fraction as Q
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import sys
+from time import perf_counter_ns
+
+from skeinlab.forced_bounds import Instance,close,tree_bound
+from skeinlab.forced_bounds_check import audit_lp,audit_tree,check_lp,check_tree
+
+
+def checked(d,expected,n):
+    s=(d/"OUTPUT_BINDINGS.json").read_bytes()
+    assert hashlib.sha256(s).hexdigest()==expected
+    m=json.loads(s)
+    assert len(m["files"])==n
+    for r in m["files"]:
+        p=Path(r["path"])
+        assert not p.is_absolute() and ".." not in p.parts and not (d/p).is_symlink()
+        b=(d/p).read_bytes()
+        assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"]
+
+
+def tsv(p):
+    with p.open(encoding="utf-8",newline="") as f:
+        return list(csv.DictReader(f,delimiter="\t"))
+
+
+def canon(xs):
+    if isinstance(xs,list):
+        return tuple(canon(x) for x in xs)
+    return xs
+
+
+def packed(vals):
+    return [[i,str(v)] for i,v in enumerate(vals) if v]
+
+
+def main(repo,prev12,prev13,prev14,log):
+    a,b,d,out=map(Path,(prev12,prev13,prev14,log))
+    checked(a,"0ea87cdeac827080abf341d2ea2d999841eb7e8ae11a0aa3c605784f4e793790",19)
+    checked(b,"56895c805a22e4dbae255f9dc398bfaffdaf582477e9b229cb22e0cb0e96a5e9",22)
+    checked(d,"11613ff9793d958d7a8534950b37637950a705eba8409860f1c18372ebfcad61",22)
+    read=runpy.run_path(str(a/"scripts/compare.py.txt"))
+    src,certs,lab,lp,tours=read["corpus"](repo)
+    C={g["id"]:g for g in src if g["symmetric"] and g["id"] in lab}
+    y={(k,(u,v)):(fi,fo) for k in C for u,v,fi,fo in lab[k]}
+    assert len(C)==660 and len(y)==16698
+    targets={}
+    old={}
+    def insert(k,e,kind,meta=None):
+        assert (k,e) not in targets and (k,e) in y
+        targets[k,e]=kind
+        if meta is not None:
+            old[k,e]=meta
+    for r in tsv(d/"logs/remaining.tsv"):
+        insert(r["B1_id"],tuple(int(s,16) for s in r["edge"]),"open",r["prior_band"])
+    for (k,e),(fi,fo) in y.items():
+        if fi<=fo:
+            insert(k,e,"protected","optional" if fi==fo else "required")
+    for k,e,ww,fi,fo in json.loads((a/"EXPECTED-26.json").read_bytes()):
+        insert(k,tuple(e),"0012","2-exchange")
+    for line in (b/"logs/certificates.jsonl").read_bytes().splitlines():
+        k,e,fi,fo,proof=json.loads(line)
+        insert(k,tuple(e),"0013","+".join(sorted(proof)))
+    for line in (d/"logs/certificates.jsonl").read_bytes().splitlines():
+        r=json.loads(line)
+        insert(r["id"],tuple(r["edge"]),"0014","+".join(sorted(r["certificates"])))
+    assert [sum(v==x for v in targets.values()) for x in ("open","protected","0012","0013","0014")]==[382,6484,26,32,10]
+    group=defaultdict(list)
+    for (k,e),panel in targets.items():
+        group[k].append((e,panel))
+    assert len(group)==660
+    counts=defaultdict(lambda:defaultdict(int))
+    stamps=defaultdict(lambda:defaultdict(int))
+    success=defaultdict(lambda:defaultdict(set))
+    eligible=defaultdict(set)
+    capital=defaultdict(int)
+    caps=defaultdict(lambda:defaultdict(int))
+    cost_stats=defaultdict(lambda:defaultdict(int))
+    quality=defaultdict(int)
+    overlaps=defaultdict(lambda:defaultdict(int))
+    ref_cases=defaultdict(list)
+    ledger=[]
+    audit=[]
+    certificates=[]
+    for k,items in group.items():
+        g=C[k]
+        c=tuple(map(tuple,g["c"]))
+        def cost(t):
+            assert tuple(sorted(t))==tuple(range(len(c)))
+            return sum(c[u][v] for u,v in zip(t,t[1:]+t[:1]))
+        tour=min(tours[k],key=lambda t:(cost(t),t))
+        U=cost(tour)
+        v=certs[k]["one-tree"]
+        p=tuple(Q(x,v["D"]) for x in v["p"])
+        s=perf_counter_ns()
+        I=Instance(c)
+        root=I.root()
+        if not root.B.solve(384):
+            raise ArithmeticError("unforced setup cap")
+        root.require_opt()
+        capital["G_shared_ns"]+=perf_counter_ns()-s
+        tc=certs[k]["subtour-lp"]
+        seed=tuple(sorted({(I.canon(sum(1<<j for j in cut)),()) for cut,y0 in zip(tc["cuts"],tc["mu"]) if Q(y0)>0}))
+        for e,panel in items:
+            eligible[panel].add(k)
+            fi,fo=y[k,e]
+            vals={}
+            sts={}
+            passing={}
+            if panel!="protected":
+                assert fi>fo
+            else:
+                assert fi<=fo
+            s=perf_counter_ns()
+            L=tree_bound(c,e,p)
+            stamps[panel]["T_work"]+=perf_counter_ns()-s
+            s=perf_counter_ns()
+            assert audit_tree(c,e,p,L,tour)==(L,U)
+            if L>U:
+                assert check_tree(c,e,p,L,tour)==e
+                passing["T"]=[list(map(str,p)),str(L)]
+            stamps[panel]["T_check"]+=perf_counter_ns()-s
+            vals["T"]=L
+            sts["T"]="exact-stored-penalties"
+            s=perf_counter_ns()
+            M=root.fork(e)
+            ok=M.B.solve(384)
+            if ok: M.require_opt()
+            sts["G"]="optimal" if ok else "pivot-cap"
+            cost_stats[panel]["G_pivots"]+=M.B.work
+            v0=M.values()
+            stamps[panel]["G_work"]+=perf_counter_ns()-s
+            versions=[("G",0,v0)]
+            s=perf_counter_ns()
+            for row in seed:
+                M.add(row)
+            st,it,ca,oa=close(M,False,384,28,0)
+            sts["S"]=st
+            cost_stats[panel]["S_pivots"]+=it
+            cost_stats[panel]["S_cuts"]+=ca
+            versions.append(("S",1,M.values()))
+            stamps[panel]["S_work"]+=perf_counter_ns()-s
+            s=perf_counter_ns()
+            st,it,ca,oa=close(M,True,384,28,16)
+            sts["P"]=st
+            cost_stats[panel]["P_pivots"]+=it
+            cost_stats[panel]["P_subtours"]+=ca
+            cost_stats[panel]["P_odd"]+=oa
+            versions.append(("P",2,M.values()))
+            stamps[panel]["P_work"]+=perf_counter_ns()-s
+            for mode,tag,(cuts,pi,mu,z,L) in versions:
+                s=perf_counter_ns()
+                args=(c,e,tag,cuts,pi,mu,z,L,tour)
+                assert audit_lp(*args)==(L,U)
+                vals[mode]=L
+                if L>U:
+                    assert check_lp(*args)==e
+                    passing[mode]=[tag,cuts,packed(pi),packed(mu),packed(z),str(L)]
+                stamps[panel][mode+"_check"]+=perf_counter_ns()-s
+            if all(sts[x]=="optimal" for x in "GSP"):
+                assert vals["T"]<=vals["S"] and vals["G"]<=vals["S"]<=vals["P"]
+            for rung,st in sts.items():
+                caps[panel][rung+"/"+st]+=1
+                assert vals[rung]<=fi,("invalid lower bound vs DP",k,e,rung)
+            if passing:
+                assert panel!="protected",("FALSE EXCLUSION",k,e)
+                assert read["two_minima"](c,e)==(fi,fo) and fi>U
+                certificates.append(dict(id=k,e=e,panel=panel,method=old[k,e],tour=tour,force=fi,avoid=fo,proof=passing))
+                counts[panel]["union"]+=1
+                success[panel]["union"].add(k)
+                for tag in passing:
+                    counts[panel][tag]+=1
+                    success[panel][tag].add(k)
+                first=next(tag for tag in ("T","G","S","P") if tag in passing)
+                counts[panel]["first_"+first]+=1
+                success[panel]["first_"+first].add(k)
+            else:
+                first="-"
+            if panel.startswith("00"):
+                for name in old[k,e].split("+"):
+                    overlaps[panel+"/"+name]["targets"]+=1
+                    for tag in passing:
+                        overlaps[panel+"/"+name][tag]+=1
+                audit.append((k,e[0],e[1],panel,old[k,e],U,fi,fo,*(str(vals[x]) for x in ("T","G","S","P")),first))
+            if panel=="open":
+                m=max(vals.values())
+                why="closed" if passing else "incumbent-limited" if fi<=U else "bound-limited"
+                if not passing and any(sts[x]!="optimal" for x in "GSP") and fi>U:
+                    why="cap-or-bound-limited"
+                quality[why]+=1
+                quality["best_beyond_exact_avoid"]+=m>fo
+                quality["best_hits_forced_exact"]+=m==fi
+                ledger.append((k,e[0],e[1],old[k,e],U,fi,fo,*(str(vals[x]) for x in ("T","G","S","P")),
+                               str(U-m),str(fi-m),U-fo,first,why,sts["S"],sts["P"]))
+            for mode in passing:
+                ref_cases[panel+"/"+mode].append(k)
+    assert counts["open"]["T"]==0 and not counts["protected"]
+    def save(n,s): (out/n).write_text(s,encoding="utf-8",newline="\n")
+    def sheet(n,header,rows): save(n,"\t".join(header)+"\n"+"".join("\t".join(map(str,r))+"\n" for r in rows))
+    hdr="id u v prior_bucket U exact_force exact_avoid T G S P U_minus_best exact_force_minus_best U_minus_avoid first reason S_status P_status".split()
+    sheet("frontier.tsv",hdr,ledger)
+    sheet("remaining.tsv",hdr,[r for r in ledger if r[14]=="-"])
+    sheet("overlap.tsv","id u v card family U exact_force exact_avoid T G S P first".split(),audit)
+    save("certificates.jsonl","".join(json.dumps(v,separators=(",",":"),sort_keys=True)+"\n" for v in certificates))
+    save("instance-counts.json",json.dumps({k:{i:v.count(i) for i in sorted(set(v))} for k,v in ref_cases.items()},sort_keys=True)+"\n")
+    pat={k:len(v) for k,v in eligible.items()}
+    dat=dict(population=pat,closures=counts,distinct_instances={k:{a:len(x) for a,x in v.items()} for k,v in success.items()},
+             statuses=caps,timing_ns=stamps,root_setup=capital,pivots_and_cuts=cost_stats,
+             frontier=quality,by_prior_family=overlaps,protected_optional=sum(fi==fo for fi,fo in (y[x] for x in targets if targets[x]=="protected")),
+             protected_required=sum(fi<fo for fi,fo in (y[x] for x in targets if targets[x]=="protected")))
+    save("outcomes.json",json.dumps(dat,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(dat,sort_keys=True))
+if __name__=="__main__":
+    main(*sys.argv[1:])

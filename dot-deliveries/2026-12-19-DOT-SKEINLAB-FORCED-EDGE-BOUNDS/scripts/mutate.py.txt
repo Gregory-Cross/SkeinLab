@@ -1,0 +1,77 @@
+"""Behavioral mutation of all named refusals and selected meaningful weakenings."""
+import ast
+from pathlib import Path
+import sys
+import unittest
+import test_forced_bounds as t
+
+source=Path(sys.argv[1]).read_text()
+names=("BoundRefused","audit_lp","audit_tree","check_lp","check_tree")
+original=[vars(t)[k] for k in names]
+sites={}
+for a in ast.walk(ast.parse(source)):
+    if isinstance(a,ast.If) and len(a.body)==1 and isinstance(a.body[0],ast.Raise):
+        tag=a.body[0].exc.args[0].value
+        assert tag not in sites
+        sites[tag]=a.lineno
+assert set(sites)==set(t.witnesses())
+
+
+class Delete(ast.NodeTransformer):
+    def __init__(self,line): self.line=line
+    def visit_If(self,node):
+        return ast.copy_location(ast.Pass(),node) if self.line==node.lineno else self.generic_visit(node)
+
+
+def using(code,all_tests):
+    ns={}
+    exec(compile(code,sys.argv[1],"exec"),ns)
+    for k in names: setattr(t,k,ns[k])
+    res=unittest.TestResult()
+    suite=unittest.defaultTestLoader.loadTestsFromTestCase(t.BoundTests) if all_tests else t.BoundTests("test_each_refusal")
+    suite.run(res)
+    for k,v in zip(names,original): setattr(t,k,v)
+    return ns,res
+
+
+for tag,line in sorted(sites.items(),key=lambda a:a[1]):
+    ns,res=using(ast.fix_missing_locations(Delete(line).visit(ast.parse(source))),False)
+    f,args=t.witnesses()[tag]
+    try:
+        ns[{"lp":"audit_lp","tree":"audit_tree","strict":"check_lp"}[f]](*args)
+        outcome="ACCEPT"
+    except ns["BoundRefused"] as exc:
+        outcome=str(exc)
+    assert outcome!=tag and not res.errors and len(res.failures)==1 and tag in res.failures[0][0].id(),(tag,outcome,res.errors,res.failures)
+    print("deleted",tag,"->",outcome)
+
+
+strong=[
+("last_matrix_shape","len(r)!=n for r in c)","len(r)!=n for r in c[:-1])"),
+("last_cost_row","for r in c for x in r","for r in c[:-1] for x in r"),
+("off_diagonal","any(c[i][j]!=c[j][i] for j in range(i))","False"),
+("last_diagonal","for i in range(n)):\n        raise BoundRefused(\"SYMMETRY\")","for i in range(n-1)):\n        raise BoundRefused(\"SYMMETRY\")"),
+("bool_in_tour","any(type(i) is not int for i in t)","any(type(i) is not int for i in t[:-1])"),
+("range_only_tour","tuple(sorted(t))!=tuple(range(n))","any(not 0<=i<n for i in t)"),
+("last_cut","for mask,T in cuts:","for mask,T in cuts[:-1]:"),
+("odd_parity","len(T)%2==0 or ",""),
+("all_teeth_cross","for f in T)):\n            raise BoundRefused(\"ODD_CUT\")","for f in T[:-1])):\n            raise BoundRefused(\"ODD_CUT\")"),
+("distinct_teeth","tuple(sorted(set(T)))!=T","tuple(sorted(T))!=T"),
+("exact_vector_tail","all(_number(v) for v in x)","all(_number(v) for v in x[:-1])"),
+("last_cut_multiplier","any(y<0 for y in mu)","any(y<0 for y in mu[:-1])"),
+("last_box_multiplier","any(y<0 for y in z)","any(y<0 for y in z[:-1])"),
+("all_dual_rows","enumerate(E):","enumerate(E[:-1]):"),
+("only_first_dual_row","enumerate(E):","enumerate(E[:1]):"),
+("charge_all_z","-sum(z)","-sum(z[:-1])"),
+("target_degree_rhs","(2-(v in e))*pi[v]","2*pi[v]"),
+("target_cut_rhs","-cut_value(mask,T,e)",""),
+("signed_target_rhs","-cut_value(mask,T,e)","-max(0,cut_value(mask,T,e))"),
+("incumbent_wrap","for i in range(n))\n\n\ndef _values","for i in range(n-1))\n\n\ndef _values"),
+("nonstrict_tie","if L<=U:","if L<U:"),
+]
+for tag,old,new in strong:
+    assert source.count(old)==1,(tag,source.count(old))
+    _,res=using(source.replace(old,new),True)
+    assert all("BoundRefused:" in trace.strip().splitlines()[-1] for _,trace in res.errors),(tag,res.errors)
+    assert res.failures or res.errors,(tag,"survived")
+    print("weakened",tag,"->",len(res.failures),"assertion failure(s),",len(res.errors),"unexpected named refusal(s)")
