@@ -1,0 +1,72 @@
+{
+  "private_archive": {
+    "file": "SkeinLab-0034-Replay.zip",
+    "bytes": 35437,
+    "sha256": "54da59cc13914136ed9fcece254f7f746a91135ef19f802faba74386b559b037",
+    "members": [
+      {
+        "path": "main/out/summary.json",
+        "sha256": "97601f07854eebbb14c57ae7556868b09618c1d0427df5d1c386e183cb9c91d5",
+        "bytes": 10547
+      },
+      {
+        "path": "main/out/t06-cut.json",
+        "sha256": "1fe9fccf990d2abd3c736e1febc405020f5af21ed7253177aebe6a96c6437bd4",
+        "bytes": 2809
+      },
+      {
+        "path": "main/out/t06-descriptors.json",
+        "sha256": "0ba56f0537041d8bbf24fa21cf3efad0256d7f3b0940a451c2e6ae58d46dc203",
+        "bytes": 7228
+      },
+      {
+        "path": "main/out/t08-cut.json",
+        "sha256": "822266e3dddf5ee55f93c4507d573b2e551c9a6573f6cc9699e6336937be082b",
+        "bytes": 3757
+      },
+      {
+        "path": "main/out/t08-descriptors.json",
+        "sha256": "306b0183234b60adad256f37fb419b74c6b4ccb3979ed886c464029f8000c6f8",
+        "bytes": 21461
+      },
+      {
+        "path": "main/out/t10-cut.json",
+        "sha256": "ab93990ebc66f7814bf23123a57f44077b8a5003acb125d28cca4960c9ca0056",
+        "bytes": 4706
+      },
+      {
+        "path": "main/out/t10-descriptors.json",
+        "sha256": "ec04da0c1ed4f46e690e51d7ff196701859caba813acb324e801c1274a2b2b5d",
+        "bytes": 64304
+      },
+      {
+        "path": "main/out/t12-cut.json",
+        "sha256": "93e89b1ef148ad08f350941618ad6360bde28abaa4fcb6ea6e8f2ebb69f346b4",
+        "bytes": 5648
+      },
+      {
+        "path": "main/out/t12-descriptors.json",
+        "sha256": "9969661b55c2cdfca12b89780c45794fbd3ba53d7eff58888a3acb6892262485",
+        "bytes": 191779
+      },
+      {
+        "path": "main/out/t14-cut.json",
+        "sha256": "4cc7a8cba53639be46b046c5bff4e5e9606167ea4e7b6d234a8c5f6d7b324dff",
+        "bytes": 6592
+      },
+      {
+        "path": "main/out/t14-descriptors.json",
+        "sha256": "1c89ed7e1c414d35b555de14957a946654cc7e187019ec185fb25115b41a0389",
+        "bytes": 566313
+      },
+      {
+        "path": "riderB/private/0034-RIDER-B-REPLAY.zip",
+        "sha256": "a20a69ed58b88c681473086e10a2b89b51f32800749457cb3f138fad0011c469",
+        "bytes": 15172
+      }
+    ]
+  },
+  "report": "REPORT.md",
+  "kernel_vectors": "KERNELS.json",
+  "source_base": "d1e51d930ed5a58335aca705fe63bc21087eb48f"
+}

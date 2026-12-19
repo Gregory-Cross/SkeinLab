@@ -1,0 +1,25 @@
+2026-12-19T11:46:30.259000789Z to 2026-12-19T11:46:31.426999073Z
+Initial combined control/matrix invocation. Exited 1 at a diagnostic assertion that
+the *symmetric* witness-vs-witness arm also had an alternating cycle. The projection
+had already replayed and its obstruction had passed. Removed the expectation of
+a symmetric cycle (the symmetric arm was exploratory); made the positive
+certificate explicit instead. No inputs/cuts/rows or primary criterion changed.
+
+2026-12-19T11:46:44.629853922Z to 2026-12-19T11:46:45.861267820Z
+First successful combined replay: proof/crossing controls and concrete witnesses,
+projection and symmetric matrices; checked topological permutation. JSON records
+internal start/end of controls and witness calculation separately.
+
+2026-12-19T11:46:55.227231312Z to 2026-12-19T11:46:56.060005135Z
+Successful read-only follow-up calculation: symmetric support row weights,
+partner XOR-difference distribution, bitwise-inclusion comparison.
+
+2026-12-19T11:47:01.612554056Z to 2026-12-19T11:47:02.041770112Z
+Successful read-only calculation of contracted arc directions by index half
+to find short explicit self-order (exploratory secondary interpretation).
+
+2026-12-19T11:47:33,201008816+00:00
+{"crossing_histogram": {"0": 2, "1": 128, "2": 127, "3": 255}, "exact_ckn_overlap": [], "noncrossing_count": 2, "noncrossing_row_indices": [255, 511], "past_edge_embedding": {"all_active_endpoints_cofacial": false, "faces": 44, "max_cofacial_active_endpoints": 18, "max_face_active_endpoints": [[44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 63]]}, "past_plus_reserved_edge_embedding": {"all_active_endpoints_cofacial": false, "faces": 45, "max_cofacial_active_endpoints": 18, "max_face_active_endpoints": [[44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 63]]}, "projection_nonzeros": 54658, "projection_zero_diagonal_count": 364, "utc_end": "2026-12-19T11:47:34.426473+00:00", "utc_start": "2026-12-19T11:47:33.240067+00:00"}
+projection cycle [0, 1] [7, 15]
+symmetric cycle None []
+2026-12-19T11:47:34,436537606+00:00

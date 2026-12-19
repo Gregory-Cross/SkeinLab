@@ -1,0 +1,40 @@
+"""Replay Rider B concrete state and rank receipts without its proposer."""
+from hashlib import sha256
+from pathlib import Path
+import sys
+
+import check31
+
+
+def main():
+    casepath,seedpath,receiptpath,resultpath=(Path(x) for x in sys.argv[1:])
+    case,first,results=[check31.loads_checked(x.read_text(encoding="utf8")) for x in
+                        (casepath,seedpath,resultpath)]
+    check31.require(sha256(casepath.read_bytes()).hexdigest()==results["cut_sha256"],"CUT_DIGEST")
+    graph=check31.prepare_case(case)
+    expected={"direct":"direct","original-seedless":"original_seedless",
+              "provided-direct-seed":"direct_seed"}
+    arm = {}
+    for line in receiptpath.read_text(encoding="utf8").splitlines():
+        blob=check31.loads_checked(line)
+        name,r=blob["arm"],blob["proof"]
+        check31.require(name in expected and name not in arm,"ARM_BINDING")
+        arm[name],rank=check31.check_record(case,graph,r)
+        check31.require(rank==results["basis_checked"][expected[name]],"RANK_SUMMARY")
+        check31.require(all(r[k]==v for k,v in results["observations"][expected[name]].items()),
+                        "SOURCE_COUNTER_SUMMARY")
+        if name in ("direct","provided-direct-seed"):
+            check31.require(r["hits"][0]==first,"FIRST_DIRECT_SEED")
+            if name=="provided-direct-seed":
+                check31.require(r["seed"]==first["edges"],"PROVIDED_SEED")
+    check31.require(set(arm)==set(expected),"MISSING_ARM")
+    one,two=arm["direct"],arm["provided-direct-seed"]
+    both=one&two
+    overlap=dict(intersection=len(both),union=len(one|two),direct_only=len(one-two),
+                 injected_only=len(two-one),intersection_rank=check31.rank_set(both,case["t"]))
+    check31.require(overlap==results["overlap"],"OVERLAP_SUMMARY")
+    print("PASS: all three fixed-cut arms, first direct seed, concrete rows, ranks, and overlaps")
+
+
+if __name__=="__main__":
+    main()

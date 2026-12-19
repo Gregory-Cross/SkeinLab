@@ -1,0 +1,82 @@
+{
+  "basis_checked": {
+    "direct": 128,
+    "direct_seed": 58,
+    "original_seedless": 0
+  },
+  "cut_sha256": "dfb88a248199429217da75a8f5519e44b517ceb4dccadd9ffaf6cb26f778f561",
+  "first_direct_seed_leaves": 2,
+  "first_direct_seed_nodes": 44,
+  "first_direct_seed_sha256": "91fd31e456c59b2800f149e8bb6ade8d3a346ac8a4402312738c848ea750a15a",
+  "freeze_sha": "e839ceaaf4e0d2ae4040ce63f447950d6ea8494b",
+  "independent_stage": {
+    "capacity_ok": 6,
+    "examined": 23,
+    "max_active": 19,
+    "name": "strip-cylinder-t16",
+    "selected": [
+      2,
+      45,
+      36,
+      -2,
+      -171
+    ],
+    "status": "ready"
+  },
+  "observations": {
+    "direct": {
+      "cap": 128,
+      "covers": 0,
+      "filters": {
+        "k": 1043
+      },
+      "kept": 128,
+      "leaves": 15334,
+      "moves": 0,
+      "nodes": 80000,
+      "prior_raw": 764,
+      "raw": 694,
+      "reason": "node-budget",
+      "status": "capped"
+    },
+    "direct_seed": {
+      "cap": 128,
+      "covers": 338,
+      "filters": {
+        "k": 119
+      },
+      "kept": 58,
+      "leaves": 0,
+      "moves": 80000,
+      "nodes": 0,
+      "prior_raw": 84,
+      "raw": 69,
+      "reason": "move-budget",
+      "status": "capped"
+    },
+    "original_seedless": {
+      "cap": 128,
+      "covers": 0,
+      "filters": {
+        "k": 2023
+      },
+      "kept": 0,
+      "leaves": 2023,
+      "moves": 0,
+      "nodes": 12000,
+      "prior_raw": 67,
+      "raw": 0,
+      "reason": "node-budget",
+      "status": "capped"
+    }
+  },
+  "overlap": {
+    "direct_only": 630,
+    "injected_only": 5,
+    "intersection": 64,
+    "intersection_rank": 58,
+    "union": 699
+  },
+  "source_input_sha256": "80c41c1b30cc32a4137b5a8956c4999a2464aa5998f5b856586a08c73740921f",
+  "source_panel_sha256": "0d7c0dfb9cd1bedcb12405b87e301b5681d47814b0e48d9b27f41c24d40718a3"
+}

@@ -1,0 +1,29 @@
+import json
+from collections import deque
+from datetime import datetime,timezone
+from pathlib import Path
+base=Path('/tmp/d34/repo/dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY/logs/cylinder-t20')
+def check():
+    raw=[e for p in sorted(base.glob('*basis*.json')) for e in json.loads(p.read_text())]
+    nums=[int(e['row'],16) for e in raw]
+    n=len(nums);assert n==512
+    cols=set(range(n)); rows=set(range(n)); reductions=[]
+    while rows:
+        possible=[]
+        for i in sorted(rows):
+            cc=[c for c in cols if (nums[i]>>c)&1]
+            if len(cc)==1:possible.append((i,cc[0]))
+        if not possible:break
+        i,c=possible[0];rows.remove(i);cols.remove(c);reductions.append((i,c))
+    e={}; ww=0
+    for x in nums:
+        ww+=x.bit_count()
+        while x:
+            a=x.bit_length()-1
+            if a not in e:e[a]=x;break
+            x^=e[a]
+    assert len(e)==n
+    print(json.dumps(dict(n=n,rank=len(e),support=ww,peeled=len(reductions),remaining=len(rows),min_original_row_ones=min(x.bit_count() for x in nums),max_original_row_ones=max(x.bit_count() for x in nums)),sort_keys=True))
+start=datetime.now(timezone.utc).isoformat()
+try:check()
+finally:print(json.dumps(dict(start_utc=start,end_utc=datetime.now(timezone.utc).isoformat())))

@@ -1,0 +1,439 @@
+"""Card 0034: exhaustive two-sided census for five fixed unmodified strip cuts.
+No weighted objective, optimization, general solver or imported proposer.
+"""
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+from functools import lru_cache
+from itertools import combinations, product
+import json
+from pathlib import Path
+
+T_LIST = (6, 8, 10, 12, 14)
+LIMIT = 10000000
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def fail(message):
+    raise ValueError(message)
+
+
+def grid(rows):
+    """Plain four-column strip, same labels and order as 0031."""
+    edges = []
+    for x in range(4 * rows):
+        if x + rows < 4 * rows:
+            edges.append((x, x + rows))
+        if (x + 1) % rows:
+            edges.append((x, x + 1))
+    return tuple(sorted(edges))
+
+
+def select(t):
+    """Replay and select the width-t event of the published 0031 criterion."""
+    n = 4 * t
+    edges = grid(t)
+    ending = [[] for i in range(n)]
+    forget = [[] for i in range(n)]
+    last = list(range(n))
+    for e, (x, y) in enumerate(edges):
+        ending[y].append(e)
+        last[x] = max(last[x], y)
+    for x, y in enumerate(last):
+        forget[y].append(x)
+    examined = admitted = 0
+    best = None
+    for ci, close in enumerate(edges):
+        if close[0] != 0:
+            break
+        live, retired, processed = set(close), set(), set()
+        remaining = set(range(len(edges))) - {ci}
+        step = -1
+        for position in range(n):
+            events = [] if position in close else [('i', position)]
+            events.extend(('e', e) for e in ending[position] if e != ci)
+            events.extend(('f', x) for x in forget[position] if x not in close)
+            for kind, target in events:
+                step += 1
+                if kind == 'i':
+                    live.add(target)
+                elif kind == 'e':
+                    processed.add(target)
+                    remaining.remove(target)
+                else:
+                    live.remove(target)
+                    retired.add(target)
+                if len(live) != t:
+                    continue
+                examined += 1
+                allow = live | retired
+                demand = set(range(n)) - retired - set(close)
+                p, q = Counter(), Counter()
+                for e in processed:
+                    u, v = edges[e]
+                    if u in allow and v in allow:
+                        p[u] += 1
+                        p[v] += 1
+                for e in remaining:
+                    u, v = edges[e]
+                    if u in demand and v in demand:
+                        q[u] += 1
+                        q[v] += 1
+                if any(p[x] < (2 if x in retired else 1) for x in allow):
+                    continue
+                if any(q[x] < (1 if x in live else 2) for x in demand):
+                    continue
+                admitted += 1
+                score = (min(p[x] for x in live), sum(p[x] for x in live),
+                         len(retired), -ci, -step)
+                if best is None or score > best['criterion']:
+                    best = dict(close=close, boundary=tuple(sorted(live)),
+                                interior=tuple(sorted(retired)),
+                                past=tuple(edges[e] for e in sorted(processed)),
+                                future=tuple(edges[e] for e in sorted(remaining)),
+                                index=step, kind=kind, target=target, criterion=score)
+    if best is None:
+        return dict(t=t,n=n,edges=edges,status='no-stage',
+                    examined=examined, capacity_ok=admitted)
+    best.update(t=t,n=n,edges=edges,status='ready',
+                examined=examined,capacity_ok=admitted)
+    return best
+
+
+def trace(selected, boundary, required):
+    """Validate a witness by explicitly walking paths in the selected graph."""
+    adj = {x: [] for x in required}
+    seen_edges = set()
+    for u, v in selected:
+        if (u,v) in seen_edges or u not in adj or v not in adj:
+            fail('improper selected edge')
+        seen_edges.add((u,v))
+        adj[u].append(v)
+        adj[v].append(u)
+    ports = {v: i for i, v in enumerate(boundary)}
+    if any(len(neighbors) != (1 if v in ports else 2) for v, neighbors in adj.items()):
+        fail('wrong selected degree')
+    seen, pairs = set(), []
+    for a in boundary:
+        if a in seen:
+            continue
+        prev, v = -1, a
+        while True:
+            if v in seen:
+                fail('revisited path vertex')
+            seen.add(v)
+            nxt = next((w for w in adj[v] if w != prev), None)
+            if nxt is None:
+                break
+            prev, v = v, nxt
+        if v not in ports:
+            fail('wrong path endpoint')
+        pairs.append((ports[a], ports[v]))
+    if seen != set(required):
+        fail('unvisited cyclic component')
+    return tuple(sorted(pairs))
+
+
+class Capped(Exception):
+    pass
+
+
+def enumerate_side(n, edges, boundary, interiors, close=None, limit=LIMIT):
+    """Enumerate every degree-legal forest, preserving first witness/descriptor.
+
+    The suffix's close edge is mandatory and already present; its two boundary
+    endpoints therefore have zero demand in the remaining support.
+    """
+    required = set(boundary) | set(interiors)
+    rem = [int(v in required) + int(v in interiors) for v in range(n)]
+    selected = []
+    if close is not None:
+        selected.append(close)
+        for v in close:
+            if v not in boundary:
+                fail('close outside boundary')
+            rem[v] -= 1
+    adj = [[] for _ in range(n)]
+    for u, v in edges:
+        if rem[u] and rem[v]:
+            adj[u].append(v)
+            adj[v].append(u)
+    groups = list(range(n))
+    if close is not None:
+        groups[close[1]] = close[0]
+    hits = {}
+    nodes = leaves = 0
+
+    def root(v):
+        while groups[v] != v:
+            v = groups[v]
+        return v
+
+    def recurse():
+        nonlocal nodes, leaves
+        if nodes == limit:
+            raise Capped()
+        nodes += 1
+        pivot = None
+        choices = None
+        for v in range(n):
+            need = rem[v]
+            if need == 0:
+                continue
+            parent = root(v)
+            available = [w for w in adj[v] if rem[w] and root(w) != parent]
+            count = len(available)
+            count = count if need == 1 else count * (count - 1) // 2
+            if count == 0:
+                return
+            if choices is None or count < choices:
+                choices = count
+                pivot = v
+                options = available
+                if count == 1:
+                    break
+        if pivot is None:
+            leaves += 1
+            subset = tuple(sorted(selected))
+            m = trace(subset, boundary, required)
+            if m not in hits:
+                hits[m] = (subset, 1)
+            else:
+                hits[m] = (hits[m][0], hits[m][1] + 1)
+            return
+        parent = root(pivot)
+        need = rem[pivot]
+        for bundle in combinations(options, need):
+            other_roots = [root(w) for w in bundle]
+            if len(other_roots) != len(set(other_roots)):
+                continue
+            rem[pivot] = 0
+            for w, r in zip(bundle, other_roots):
+                rem[w] -= 1
+                groups[r] = parent
+                selected.append((min(pivot,w), max(pivot,w)))
+            recurse()
+            for w, r in zip(reversed(bundle), reversed(other_roots)):
+                rem[w] += 1
+                groups[r] = r
+                selected.pop()
+            rem[pivot] = need
+
+    try:
+        recurse()
+        status = 'exhausted'
+    except Capped:
+        status = 'capped'
+    return dict(status=status, decision_nodes=nodes, covers=leaves,
+                descriptors=len(hits),limit=limit), hits
+
+
+def merge_is_cycle(a, b, t):
+    """Check connectivity of two matchings; both incident edge layers retained."""
+    adj = [[] for _ in range(t)]
+    for i, j in a + b:
+        adj[i].append(j)
+        adj[j].append(i)
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for j in adj[i]:
+            if j not in seen:
+                todo.append(j)
+                seen.add(j)
+    return len(seen) == t
+
+
+@lru_cache(maxsize=None)
+def columns(t):
+    """CKN columns: bit i is historical 0031 port-chain orientation i."""
+    order = []
+    for bits in range(1 << (t // 2 - 1)):
+        right = 0
+        edges = []
+        for i in range(t // 2 - 1):
+            lo, hi = 2 * i + 1, 2 * i + 2
+            enter, leave = (lo, hi) if (bits >> i) & 1 else (hi, lo)
+            edges.append(tuple(sorted((right, enter))))
+            right = leave
+        edges.append((right, t - 1))
+        order.append(tuple(sorted(edges)))
+    return tuple(order)
+
+
+def ckn(m, t):
+    return sum(1 << i for i, side in enumerate(columns(t)) if merge_is_cycle(m,side,t))
+
+
+def reduce_rows(rows, cols):
+    basis = {}
+    for row in rows:
+        while row:
+            j = (row & -row).bit_length() - 1
+            if j in basis:
+                row ^= basis[j]
+            else:
+                basis[j] = row
+                break
+    nulls = []
+    for j in range(cols):
+        if j in basis:
+            continue
+        v = 1 << j
+        for k in sorted(basis, reverse=True):
+            if (basis[k] & v).bit_count() & 1:
+                v |= 1 << k
+        nulls.append(v)
+    if len(basis) + len(nulls) != cols:
+        fail('rank/nullity')
+    if any((b & v).bit_count() & 1 for b, v in product(basis.values(), nulls)):
+        fail('kernel orthogonality')
+    return len(basis), nulls
+
+
+def ranked(rows, cols, include_vectors=True):
+    rank, nulls = reduce_rows(rows, cols)
+    report = dict(rank=rank, columns=cols, right_nullity=len(nulls))
+    if include_vectors:
+        report['kernel'] = [format(v, 'x') for v in nulls]
+    return report
+
+
+def parts(V, edges):
+    adj = {x: set() for x in V}
+    for u,v in edges:
+        if u in adj and v in adj:
+            adj[u].add(v)
+            adj[v].add(u)
+    rest = set(adj)
+    while rest:
+        seen = {rest.pop()}
+        todo = list(seen)
+        while todo:
+            found = adj[todo.pop()] & rest
+            rest -= found
+            seen |= found
+            todo.extend(found)
+        yield seen
+
+
+def exits(cut, cover):
+    n, boundary, close = cut['n'], cut['boundary'], cut['close']
+    demand = {v: 1 if v in boundary else 2 for v in range(n)
+              if v not in cut['interior'] and v not in close}
+    use = tuple((u,v) for u,v in cut['future'] if u in demand and v in demand)
+    degrees = Counter(x for e in use for x in e)
+    if any(degrees[v] < d for v,d in demand.items()):
+        return 'capacity'
+    if any(sum(demand.get(v,0) for v in p) & 1 for p in parts(range(n),cut['future'])):
+        return 'static_parity'
+    if len(tuple(parts(range(n),use + cover + (close,)))) != 1:
+        return 'connectivity'
+    if any(sum(demand[v] for v in p) & 1 for p in parts(demand,use)):
+        return 'strong_parity'
+    return None
+
+
+def compare_prior(cut, path):
+    old = next(x for x in json.loads(path.read_text()) if x['family']=='strip-grid')
+    for k in ('close','boundary','interior','past','edges','capacity_ok','examined'):
+        if json.loads(json.dumps(cut[k])) != old[k]:
+            fail(f'0031 published t14 cut mismatch: {k}')
+    for k in ('index','kind','target','criterion'):
+        if json.loads(json.dumps(cut[k])) != old['stage'][k]:
+            fail(f'0031 published t14 event mismatch: {k}')
+
+
+def dump(path, obj):
+    path.write_text(json.dumps(obj,sort_keys=True,indent=2)+'\n')
+
+
+def case(t, output, prior):
+    print(utc(), f't={t} START', flush=True)
+    cut = select(t)
+    if cut['status'] == 'no-stage':
+        dump(output / f't{t:02d}-cut.json',cut)
+        print(utc(), f't={t} END no-stage', flush=True)
+        return dict(t=t,status='no-stage')
+    if t == 14 and prior is not None:
+        compare_prior(cut,prior)
+    dump(output / f't{t:02d}-cut.json',cut)
+    B,n= cut['boundary'],cut['n']
+    suffix_interior = sorted(set(range(n)) - set(B) - set(cut['interior']))
+    print(utc(), f't={t} prefix START', flush=True)
+    prefix, A = enumerate_side(n,cut['past'],B,cut['interior'])
+    print(utc(), f't={t} prefix END {prefix}', flush=True)
+    print(utc(), f't={t} suffix START', flush=True)
+    suffix, S = enumerate_side(n,cut['future'],B,suffix_interior,cut['close'])
+    print(utc(), f't={t} suffix END {suffix}', flush=True)
+    af, sf = sorted(A), sorted(S)
+    kap = 1 << (t // 2 - 1)
+    exit_codes = {m: exits(cut,A[m][0]) for m in af}
+    rankrows = {m: ckn(m,t) for m in af}
+    if any(not v for v in rankrows.values()):
+        fail('unexpected zero CKN row')
+    dual = ckn
+    reduced = []
+    receipts = []
+    all_connected = 0
+    witness = {}
+    for m in af:
+        bits = 0
+        for j, s in enumerate(sf):
+            if merge_is_cycle(m,s,t):
+                bits |= 1 << j
+        reduced.append(bits)
+        if bits:
+            j = (bits & -bits).bit_length() - 1
+            witness[m] = j
+            all_connected += bits.bit_count()
+            if exit_codes[m] is not None:
+                fail('necessary filter rejected legal completion')
+        rec = dict(matching=m,cover=A[m][0],multiplicity=A[m][1],
+                   row=format(rankrows[m],'x'),filter=exit_codes[m],
+                   first_compatible_suffix=witness.get(m), compatible_count=bits.bit_count())
+        receipts.append(rec)
+    dump(output / f't{t:02d}-descriptors.json',
+         dict(prefix=receipts, suffix=[dict(matching=m,cover=S[m][0],multiplicity=S[m][1],
+                                         row=format(dual(m,t),'x')) for m in sf],
+              ckn_columns=columns(t), boundary=B,
+              indexing='matchings index 0-based into ascending boundary list; hex bit i = CKN orientation i; suffix witness index is 0-based'))
+    eligible=[m for m in af if exit_codes[m] is None]
+    connected=[m for m in af if m in witness]
+    rc = ranked(reduced,len(sf),include_vectors=True)
+    data=dict(t=t,status='exhausted' if prefix['status']==suffix['status']=='exhausted' else 'capped',
+              index=cut['index'], close=cut['close'], rank_cap=kap,
+              prefix=prefix, suffix=suffix, past_rows=ranked(rankrows.values(),kap),
+              filter_outcomes=dict(Counter(exit_codes[m] or 'passed' for m in af)),
+              filtered_descriptors=len(eligible), filtered_rows=ranked((rankrows[m] for m in eligible),kap),
+              completable_descriptors=len(connected), completable_rows=ranked((rankrows[m] for m in connected),kap),
+              suffix_rows=ranked((dual(m,t) for m in sf),kap),
+              actual_compatibility=dict(rc,rows=len(af),nonzero_rows=len(connected),
+                                        compatible_pairs=all_connected))
+    print(utc(),f't={t} END {json.dumps(data,sort_keys=True)}',flush=True)
+    return data
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument('--out', required=True, type=Path)
+    args.add_argument('--marker', default=Path('/tmp/d34/FREEZE_OK'), type=Path)
+    args.add_argument('--prior', type=Path)
+    args.add_argument('--t', type=int, nargs='+', choices=T_LIST, default=T_LIST)
+    opts = args.parse_args()
+    if not opts.marker.is_file():
+        fail('prospective freeze marker missing')
+    opts.out.mkdir(parents=True,exist_ok=True)
+    print(utc(), 'RUN START', flush=True)
+    summary = []
+    for t in opts.t:
+        summary.append(case(t,opts.out,opts.prior))
+        dump(opts.out / 'summary.json',summary)
+    print(utc(), 'RUN END', flush=True)
+
+
+if __name__ == '__main__':
+    main()

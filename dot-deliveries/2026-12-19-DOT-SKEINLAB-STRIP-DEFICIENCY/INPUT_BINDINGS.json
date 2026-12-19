@@ -1,0 +1,47 @@
+{
+  "verification": "Read-only Get-FileHash on acer1, case-insensitive SHA-256 comparison against the sealed pointer and card table",
+  "pointer_sha256": "fe13f1433b90fb81e4e0607f183ae66a8224368adc0d16a86386f5fb1342aadc",
+  "card_sha256": "beec199df8fa70d35b4fc5dd7bae0d2544b5be09c4a423e624b3829a915c7968",
+  "acceptance_commit": "540e9c1931e79715802cc24872647f50158fd4bb",
+  "parent_commit": "d1e51d930ed5a58335aca705fe63bc21087eb48f",
+  "freeze_commit": "e839ceaaf4e0d2ae4040ce63f447950d6ea8494b",
+  "verified_named_inputs": [
+    {
+      "name": "owner-record-2026-12-19-skeinlab-boundary-state-direction.json",
+      "sha256": "fe6192f7f0c99fd380792de824dac5040b4caa27d470444c7fdd1664f0c9589e",
+      "bytes": 1304
+    },
+    {
+      "name": "owner-record-2026-12-19-skeinlab-boundary-state-direction.jsonl",
+      "sha256": "13475050a84e8d7a9e8a4f83d7a233578311345876628ccc9c7336c047fb4708",
+      "bytes": 1021
+    },
+    {
+      "name": "owner-record-2026-12-19-dot-queue-standing-authorization.json",
+      "sha256": "81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+      "bytes": 1123
+    },
+    {
+      "name": "DOT-QUEUE-RULES-R1.md",
+      "sha256": "d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73",
+      "bytes": 5377
+    },
+    {
+      "name": "DOT-RULES-R2.md",
+      "sha256": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "bytes": 3550
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "c0992537c972c2c24e5f436565da66ad0087646d17e0d72f5fb2165eeefbe6db",
+      "bytes": 371,
+      "role": "owner-side Card 0031 seal"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "sha256": "34e5fd94aa2c7941edb638bbef54e4335a00e268f3f4d3b92227fbc31033dff8",
+      "bytes": 2944,
+      "role": "Card 0031 reviewer seal"
+    }
+  ]
+}

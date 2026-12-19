@@ -1,0 +1,11 @@
+{
+  "archive": "0034-RIDER-B-REPLAY.zip",
+  "bytes": 15172,
+  "members": {
+    "RECEIPTS.jsonl": {
+      "bytes": 345422,
+      "sha256": "727df5f46ae9cb7aa58f763c590f93a1e8cc401cfcb0e093a3e0a55ecfe0a9d2"
+    }
+  },
+  "sha256": "a20a69ed58b88c681473086e10a2b89b51f32800749457cb3f138fad0011c469"
+}

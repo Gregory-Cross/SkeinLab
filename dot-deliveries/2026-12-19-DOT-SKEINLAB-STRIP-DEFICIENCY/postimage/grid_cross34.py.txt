@@ -1,0 +1,120 @@
+import json
+from pathlib import Path
+from itertools import combinations
+from datetime import datetime,timezone
+import sys
+from collections import defaultdict
+
+BASE=Path('/tmp/d34/repo/dot-deliveries/2026-12-19-DOT-SKEINLAB-WIDE-BOUNDARY')
+def readsrc(path,name):
+    import types
+    src=(BASE/'postimage'/path).read_text()
+    m=types.ModuleType(name)
+    sys.modules[name]=m
+    exec(compile(src,path,'exec'),m.__dict__)
+    return m
+for name in ('prior23','prior29','feasible29','run31'):
+    m=readsrc('author/'+name+'.py.txt',name)
+from run31 import choose
+from prior23 import _block
+check=readsrc('checker/check31.py.txt','check31')
+
+def covers(n,edges,deg,reverse=False):
+    order=list(range(n))
+    if reverse:order.reverse()
+    idx={v:i for i,v in enumerate(order)}
+    cand=[[] for _ in order]
+    for a,b in edges:
+        if idx[a]>idx[b]:a,b=b,a
+        if deg[a]>0 and deg[b]>0:cand[idx[a]].append(b)
+    rem=list(deg)
+    ways=[]
+    stats=dict(nodes=0,degree_covers=0)
+    out=defaultdict(int)
+    def go(i):
+        stats['nodes']+=1
+        if stats['nodes']>10_000_000:raise OverflowError
+        if i==n:
+            stats['degree_covers']+=1
+            adj=[[] for _ in range(n)]
+            for a,b in ways:
+                adj[a].append(b);adj[b].append(a)
+            vseen=set(); p=[]
+            for a in range(n):
+                if deg[a]!=1 or a in vseen:continue
+                vseen.add(a); u=a; prev=-1
+                while True:
+                    onward=[x for x in adj[u] if x!=prev]
+                    if not onward:break
+                    prev,u=u,onward[0]
+                    if u in vseen:raise AssertionError('closed path')
+                    vseen.add(u)
+                p.append(tuple(sorted((a,u))))
+            if len(vseen)==sum(d>0 for d in deg):out[tuple(sorted(p))]+=1
+            return
+        a=order[i]; pool=[b for b in cand[i] if rem[b]>0]
+        for sel in combinations(pool,rem[a]):
+            ways.extend((a,b) for b in sel)
+            for b in sel:rem[b]-=1
+            go(i+1)
+            for b in sel:rem[b]+=1
+            if sel:del ways[-len(sel):]
+    go(0)
+    return out,stats
+def one_cycle(a,b,t):
+    nbr=defaultdict(list)
+    for x,y in a+b:nbr[x].append(y);nbr[y].append(x)
+    if len(nbr)!=t or any(len(v)!=2 for v in nbr.values()):return False
+    seen=set()
+    stack=[next(iter(nbr))]
+    while stack:
+        u=stack.pop()
+        if u in seen:continue
+        seen.add(u);stack.extend(nbr[u])
+    return len(seen)==t
+
+def rank_null(mat,d):
+    piv={}
+    for row in mat:
+        while row:
+            i=row.bit_length()-1
+            if i in piv: row^=piv[i]
+            else:piv[i]=row;break
+    basis=[]
+    for j in range(d):
+        if j in piv:continue
+        x=1<<j
+        for i in sorted(piv):
+            if (piv[i]&x).bit_count()%2:x|=1<<i
+        assert all((y&x).bit_count()%2==0 for y in mat)
+        basis.append([i for i in range(d) if (x>>i)&1])
+    return [len(piv),basis]
+
+def census(t):
+    n=4*t
+    edges0,*_=_block(t,0,'grid')
+    ee=sorted(edges0)
+    c=choose('strip-grid',t,n,ee,list(range(n)))
+    if c['status']!='ready':return {'status':'no-stage','t':t}
+    pe=set(c['past'])
+    fe=set(ee)-pe-{c['close']}
+    b=c['boundary']; intro=c['interior']; cl=c['close']
+    p=[int(i in b)+2*int(i in intro) for i in range(n)]
+    q=[2-p[i]-int(i in cl) for i in range(n)]
+    pref,ps=covers(n,pe,p)
+    suff,ss=covers(n,fe,q)
+    suff={tuple(sorted(m+(cl,))) for m in suff}
+    live=[m for m in pref if any(one_cycle(m,s,t) for s in suff)]
+    conv=lambda m:tuple((b.index(i),b.index(j)) for i,j in m)
+    cols=check.ckn_columns(t)
+    d=len(cols)
+    row=lambda m:sum(1<<k for k,a in enumerate(cols) if one_cycle(conv(m),tuple((i,j) for i,j in enumerate(a) if i<j),t))
+    result=dict(t=t,stage=c['stage']['index'],target=c['stage']['target'],boundary=b,close=cl,legal=len(pref),suffix=len(suff),live=len(live),legal_rank_kernel=rank_null([row(m) for m in pref],d),live_rank_kernel=rank_null([row(m) for m in live],d),past_stats=ps,future_stats=ss)
+    return result
+
+start=datetime.now(timezone.utc).isoformat()
+try:
+    for t in (6,8,10,12,14):
+        print(json.dumps(census(t),sort_keys=True),flush=True)
+finally:
+    print(json.dumps(dict(start_utc=start,end_utc=datetime.now(timezone.utc).isoformat())),flush=True)

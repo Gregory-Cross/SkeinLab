@@ -1,0 +1,179 @@
+"""Rider B: replace one seed search only, preserving the original traversal."""
+import argparse
+import csv
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import audit_stage31
+import check31
+import run31
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def wrap_timing(log, action, fn):
+    start = utc()
+    code, exc = "pass", None
+    try:
+        return fn()
+    except BaseException as e:
+        code, exc = "fail", str(e)
+        raise
+    finally:
+        log.write(run31.js(dict(action=action, start_utc=start, end_utc=utc(), status=code, error=exc)) + "\n")
+        log.flush()
+
+
+def wire(raw):
+    """Apply the exact JSON data boundary used by 0031's checker."""
+    return check31.loads_checked(run31.js(raw))
+
+
+def same_cut(base, chosen):
+    historical = [x for x in base if x["name"] == "strip-cylinder-t16"]
+    require(len(historical) == 1, "historical case not uniquely identified")
+    q = historical[0]
+    require(q == wire(chosen), "original proposer chose a different cut")
+    graph = check31.prepare_case(q)
+    require(graph is not None, "historical cylinder cut is not ready")
+    return q, graph
+
+
+def enumerate_with_first(q):
+    original = run31.search
+    first = []
+
+    def record_first(n,t,adj,limit,status,reverse,visit):
+        require(not reverse and limit == run31.NODE_LIMIT, "unexpected direct seed path")
+        def observe(cover):
+            raw = len(status['hits'])
+            stopped = visit(cover)
+            # First passing descriptor is the first added witness. In the
+            # original direct arm raw count is finalized at end; capture via
+            # the original cover predicates, not by changing enumeration.
+            if not first:
+                m = run31.induced(n,t,cover)
+                if m is not None and run31.adapter(q)(m) is None:
+                    first.append((cover, status["nodes"], status["leaves"]))
+            assert len(status['hits']) == raw
+            return stopped
+        return original(n,t,adj,limit,status,reverse,observe)
+
+    with patch.object(run31,"search",record_first):
+        rec = wire(run31.report(q,"enumerated"))
+    require(len(first)==1 and rec["hits"][0]["edges"] == wire(first[0][0]),
+            "captured seed disagrees with first direct receipt")
+    cover,nodes,leaves=first[0]
+    return rec,cover,nodes,leaves
+
+
+def inject_first(q, seed):
+    called = 0
+
+    def supply(n,t,adj,limit,status,reverse,accept):
+        nonlocal called
+        called += 1
+        require(called==1 and reverse and limit==run31.SEED_LIMIT and
+                status["name"]==q["name"] and status["method"]=="seeded",
+                "unexpected search call; no other stage may be replaced")
+        require(accept(seed) is True, "original seeded arm did not accept supplied witness")
+        return True
+
+    with patch.object(run31,"search",supply):
+        rec = wire(run31.report(q,"seeded"))
+    require(called==1 and rec.get("seed")==wire(seed),
+            "injected arm did not record the supplied seed")
+    return rec
+
+
+def match_old(r, old):
+    fieldmap = {"status":"status", "reason":"reason", "raw":"raw", "kept":"kept",
+                "cap":"cap", "prior_raw":"seen_before_filters", "nodes":"nodes",
+                "moves":"moves", "covers":"visited_covers"}
+    numbers = set(fieldmap)-{"status","reason"}
+    require(all(r[k] == (int(old[v]) if k in numbers else old[v])
+                for k,v in fieldmap.items()), "baseline no longer reproduces pinned PANEL.csv")
+    require(all(r["filters"].get(k,0)==int(old[v]) for k,v in
+                zip("cpkD",("capacity","static_parity","connectivity","strong_parity"),strict=True)),
+            "baseline gate counters differ from PANEL.csv")
+
+
+def compare(q, graph, en, fst, seedless, seeded):
+    pairs={}
+    ranks={}
+    for key, r in (("direct",en),("original_seedless",seedless),("direct_seed",seeded)):
+        pairs[key],ranks[key] = check31.check_record(q,graph,r)
+        require(r["moves"]<=run31.NODE_LIMIT and r["raw"]<=run31.ROW_LIMIT
+                and r["covers"]<=run31.COVER_LIMIT, "record exceeded a frozen cap")
+    singleton=wire(dict(name=q["name"],method="seeded",status="capped",nodes=0,
+                        raw=1,kept=1,cap=en["cap"],seed=fst["edges"],hits=[fst]))
+    require(check31.check_record(q,graph,singleton)[1]==1, "first seed certificate failed")
+    inter=pairs["direct"]&pairs["direct_seed"]
+    return dict(
+        observations={key:{k:r[k] for k in
+            ("status","reason","nodes","leaves","raw","kept","cap","prior_raw","moves","covers","filters")}
+            for key,r in (("direct",en),("original_seedless",seedless),("direct_seed",seeded))},
+        overlap=dict(intersection=len(inter),
+                     intersection_rank=check31.rank_set(inter,q["t"]),
+                     union=len(pairs["direct"]|pairs["direct_seed"]),
+                     direct_only=len(pairs["direct"]-pairs["direct_seed"]),
+                     injected_only=len(pairs["direct_seed"]-pairs["direct"])),
+        basis_checked=ranks,
+    )
+
+
+def run(historical, panel, freeze, logs, private):
+    marker=freeze.read_text(encoding="utf8").strip()
+    require(len(marker)==40 and set(marker)<=set("0123456789abcdef"),"published freeze not verified")
+    require((run31.NODE_LIMIT,run31.SEED_LIMIT,run31.ROW_LIMIT,run31.COVER_LIMIT)==(80000,12000,1200,4000),
+            "pinned caps changed")
+    old=check31.loads_checked(historical.read_text(encoding="utf8"))
+    args=[z for z in run31.cases() if z[:2]==("strip-cylinder",16)]
+    require(len(args)==1,"expected one historical cylinder argument")
+    with panel.open(encoding="utf8",newline="") as f:
+        baselines={x["method"]:x for x in csv.DictReader(f) if x["case"]=="strip-cylinder-t16"}
+    with (logs/"RUNS.jsonl").open("x",encoding="utf8") as log:
+        q,graph=wrap_timing(log,"pinned-cut-replay",lambda:same_cut(old,run31.choose(*args[0])))
+        stage=wrap_timing(log,"independent-maximum-score-cut-replay",lambda:audit_stage31.inspect(q))
+        en,seed,nodes,leaves=wrap_timing(log,"original-direct",lambda:enumerate_with_first(q))
+        wrap_timing(log,"verify-first-direct-witness",lambda:check31.check_record(q,graph,wire(dict(
+            name=q["name"],method="seeded",status="capped",nodes=0,raw=1,kept=1,cap=en["cap"],
+            seed=en["hits"][0]["edges"],hits=[en["hits"][0]]))))
+        original=wrap_timing(log,"original-seed-finder-and-switches",lambda:wire(run31.report(q,"seeded")))
+        seeded=wrap_timing(log,"original-switches-with-first-direct-seed",lambda:inject_first(q,seed))
+        wrap_timing(log,"published-counter-replay",lambda:(match_old(en,baselines["enumerated"]),
+                                                          match_old(original,baselines["seeded"])))
+        results=wrap_timing(log,"independent-witness-rank-and-overlap-replay",
+                           lambda:compare(q,graph,en,en["hits"][0],original,seeded))
+    results.update(dict(independent_stage=stage, cut_sha256=sha256((run31.js(q)+"\n").encode()).hexdigest(),
+                        source_panel_sha256=sha256(panel.read_bytes()).hexdigest(),
+                        source_input_sha256=sha256(historical.read_bytes()).hexdigest(),
+                        freeze_sha=marker,first_direct_seed_nodes=nodes,first_direct_seed_leaves=leaves,
+                        first_direct_seed_sha256=sha256((run31.js(seed)+"\n").encode()).hexdigest()))
+    (logs/"RESULTS.json").write_text(json.dumps(results,indent=2,sort_keys=True)+"\n",encoding="utf8")
+    (logs/"CUT.json").write_text(run31.js(q)+"\n",encoding="utf8")
+    (logs/"FIRST-SEED.json").write_text(run31.js(en["hits"][0])+"\n",encoding="utf8")
+    (private/"RECEIPTS.jsonl").write_text("".join(run31.js(dict(arm=tag,proof=r))+"\n" for tag,r in
+        (("direct",en),("original-seedless",original),("provided-direct-seed",seeded))),encoding="utf8")
+    print(json.dumps(results,indent=2,sort_keys=True))
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("historical",type=Path)
+    p.add_argument("panel",type=Path)
+    p.add_argument("freeze",type=Path)
+    p.add_argument("logs",type=Path)
+    p.add_argument("private",type=Path)
+    a=p.parse_args()
+    run(a.historical,a.panel,a.freeze,a.logs,a.private)

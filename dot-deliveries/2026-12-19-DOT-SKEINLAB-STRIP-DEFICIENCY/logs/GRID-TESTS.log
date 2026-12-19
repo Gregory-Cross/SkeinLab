@@ -1,0 +1,17 @@
+2026-12-19T11:47:03Z
+test_all_emitted_rows_match_0031_alternating_projection (__main__.TestCensus.test_all_emitted_rows_match_0031_alternating_projection) ... <frozen importlib._bootstrap>:530: DeprecationWarning: the load_module() method is deprecated and slated for removal in Python 3.15; use exec_module() instead
+ok
+test_cap_does_not_masquerade_as_exhaustion (__main__.TestCensus.test_cap_does_not_masquerade_as_exhaustion) ... ok
+test_cycle_island_never_becomes_descriptor (__main__.TestCensus.test_cycle_island_never_becomes_descriptor) ... ok
+test_exhaustivity_small_comparison (__main__.TestCensus.test_exhaustivity_small_comparison) ... ok
+test_known_nullspace_with_unpivoted_internal_column (__main__.TestCensus.test_known_nullspace_with_unpivoted_internal_column) ... ok
+test_repeated_edges_are_retained_between_matching_layers (__main__.TestCensus.test_repeated_edges_are_retained_between_matching_layers) ... ok
+test_reserved_edge_consumes_one_degree_at_both_anchors (__main__.TestCensus.test_reserved_edge_consumes_one_degree_at_both_anchors) ... ok
+test_suffix_comb_shape_on_every_cited_cut (__main__.TestCensus.test_suffix_comb_shape_on_every_cited_cut) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.061s
+
+OK
+2026-12-19T11:47:03Z
+exit=0

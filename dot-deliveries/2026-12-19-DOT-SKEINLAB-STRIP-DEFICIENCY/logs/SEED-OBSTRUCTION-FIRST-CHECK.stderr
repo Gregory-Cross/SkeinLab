@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/tmp/d34/riderB/work/check_seed_obstruction34.py", line 38, in <module>
+    check(case,seed)
+  File "/tmp/d34/riderB/work/check_seed_obstruction34.py", line 18, in check
+    require((35,36) in selected and (35,51) in selected and
+  File "/tmp/d34/riderB/work/check31.py", line 22, in require
+    raise Refusal(reason)
+check31.Refusal: SEED_LACKS_NEAR_PATH

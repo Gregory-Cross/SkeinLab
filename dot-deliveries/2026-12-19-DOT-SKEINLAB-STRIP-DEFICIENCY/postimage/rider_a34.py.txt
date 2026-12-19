@@ -1,0 +1,407 @@
+"""Card 0034 Rider A. Exact, finite matrix/embedding audit of the published 512 rows."""
+import argparse
+from collections import deque
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+
+FILES = [f"cylinder-t20-basis-{i:02d}.json" for i in range(4)] + ["cylinder-t20-input.json"]
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_bound(folder):
+    parent = folder.parent.parent
+    manifest = json.loads((parent / "OUTPUT_BINDINGS.json").read_text())
+    def find(node, path):
+        if isinstance(node, dict):
+            if node.get("path") == path:
+                yield node
+            for child in node.values():
+                yield from find(child, path)
+        if isinstance(node, list):
+            for child in node:
+                yield from find(child, path)
+    data = {}
+    bindings = {}
+    for name in FILES:
+        path = folder / name
+        raw = path.read_bytes()
+        records = list(find(manifest, path.relative_to(parent).as_posix()))
+        digest = sha256(raw).hexdigest()
+        assert len(records) == 1 and records[0]["sha256"] == digest, name
+        data[name] = json.loads(raw)
+        bindings[name] = digest
+    return [row for name in FILES[:-1] for row in data[name]], data[FILES[-1]], bindings
+
+
+def mates(matching, boundary):
+    index = {v: i for i, v in enumerate(boundary)}
+    partners = [-1] * len(index)
+    assert len(matching) * 2 == len(index)
+    for left, right in matching:
+        a, b = index[left], index[right]
+        assert a != b and partners[a] == partners[b] == -1
+        partners[a], partners[b] = b, a
+    return tuple(partners)
+
+
+def pairs(mate):
+    return sorted((i, n) for i, n in enumerate(mate) if i < n)
+
+
+def ckn(t):
+    for bits in range(1 << (t // 2 - 1)):
+        prev = 0
+        matching = []
+        for k, lo in enumerate(range(1, t - 2, 2)):
+            enter = lo + (1 - ((bits >> k) & 1))
+            matching.append((prev, enter))
+            prev = 2 * lo + 1 - enter
+        matching.append((prev, t - 1))
+        yield mates(matching, range(t))
+
+
+def h(a, b):
+    # Single component of the 2-regular union including parallel copies.
+    seen = {0}
+    todo = [0]
+    while todo:
+        v = todo.pop()
+        for dst in (a[v], b[v]):
+            if dst not in seen:
+                seen.add(dst)
+                todo.append(dst)
+    return len(seen) == len(a)
+
+
+def crossing_pairs(mate):
+    edges = pairs(mate)
+    return [(a, b, c, d) for a, b in edges for c, d in edges if a < c < b < d]
+
+
+def concrete_matching(selected, bound, interior, owned):
+    allowed = set(bound) | set(interior)
+    adj = {v: [] for v in allowed}
+    edges = [tuple(e) for e in selected]
+    assert len(set(edges)) == len(edges) and set(edges) <= owned
+    for a, b in edges:
+        adj[a].append(b)
+        adj[b].append(a)
+    assert all(len(adj[v]) == 1 for v in bound)
+    assert all(len(adj[v]) == 2 for v in interior)
+    seen = set()
+    matching = []
+    for v in bound:
+        if v in seen:
+            continue
+        start, previous = v, None
+        while True:
+            assert v not in seen
+            seen.add(v)
+            nxt = [w for w in adj[v] if w != previous]
+            if not nxt:
+                break
+            assert len(nxt) == 1
+            previous, v = v, nxt[0]
+        matching.append((start, v))
+    assert seen == allowed
+    return mates(matching, bound)
+
+
+def gf2_rank(row_masks):
+    basis = {}
+    for x in row_masks:
+        while x:
+            shift = x.bit_length() - 1
+            if shift not in basis:
+                basis[shift] = x
+                break
+            x ^= basis[shift]
+    return len(basis)
+
+
+def find_matching(matrix):
+    size = len(matrix)
+    partner = [-1] * size
+    def augment(r, visited):
+        for c in matrix[r]:
+            if c in visited:
+                continue
+            visited.add(c)
+            if partner[c] == -1 or augment(partner[c], visited):
+                partner[c] = r
+                return True
+        return False
+    for r in range(size):
+        assert augment(r, set()), ("singular support", r)
+    result = [-1] * size
+    for c, r in enumerate(partner):
+        result[r] = c
+    return result
+
+
+def first_cycle(matrix, p):
+    n = len(p)
+    # Prefer the smallest certificate: a two-edge swap between matched pairs.
+    keyset = [set(row) for row in matrix]
+    for i in range(n):
+        for j in range(i + 1, n):
+            if p[j] in keyset[i] and p[i] in keyset[j]:
+                return [i, j]
+    inverse = {c: r for r, c in enumerate(p)}
+    color = [0] * n
+    stack = []
+    def walk(r):
+        stack.append(r)
+        color[r] = 1
+        for c in matrix[r]:
+            q = inverse[c]
+            if q == r:
+                continue
+            if color[q] == 1:
+                return stack[stack.index(q):]
+            if not color[q]:
+                hit = walk(q)
+                if hit:
+                    return hit
+        color[r] = 2
+        stack.pop()
+        return None
+    for r in range(n):
+        if not color[r]:
+            result = walk(r)
+            if result:
+                return result
+    return None
+
+
+def verify_matching(matrix, perm):
+    assert sorted(perm) == list(range(len(matrix)))
+    assert all(perm[r] in matrix[r] for r in range(len(matrix)))
+
+
+def tri_obstruction(matrix):
+    p = find_matching(matrix)
+    verify_matching(matrix, p)
+    cycle = first_cycle(matrix, p)
+    if cycle:
+        q = p.copy()
+        for i, row in enumerate(cycle):
+            q[row] = p[cycle[(i + 1) % len(cycle)]]
+        assert q != p
+        verify_matching(matrix, q)
+    else:
+        q = None
+    upper = None
+    if cycle is None:
+        inverse = {c: r for r, c in enumerate(p)}
+        arcs = [[inverse[c] for c in cols if c != p[r]] for r, cols in enumerate(matrix)]
+        incoming = [0 for _ in p]
+        for adjacent in arcs:
+            for j in adjacent:
+                incoming[j] += 1
+        todo = deque(i for i in range(len(p)) if incoming[i] == 0)
+        order = []
+        while todo:
+            i = todo.popleft()
+            order.append(i)
+            for j in arcs[i]:
+                incoming[j] -= 1
+                if incoming[j] == 0:
+                    todo.append(j)
+        assert sorted(order) == list(range(len(p)))
+        columns = [p[i] for i in order]
+        position = {c: k for k, c in enumerate(columns)}
+        assert all(columns[k] in matrix[i] and
+                   all(position[c] >= k for c in matrix[i]) for k, i in enumerate(order))
+        upper = {"row_permutation": order, "column_permutation": columns}
+    return {"perfect_matching": p, "alternating_cycle_rows": cycle,
+            "cycle_original_columns": [p[i] for i in cycle] if cycle else [],
+            "second_perfect_matching": q, "upper_unitriangular": upper,
+            "independent_permutation_triangular_possible": cycle is None}
+
+
+def follow_cycle(a, b, start=0):
+    v = start
+    result = [v]
+    for k in range(len(a)):
+        v = (a if k % 2 == 0 else b)[v]
+        result.append(v)
+        if v == start:
+            break
+    return result
+
+
+def cylinder_faces(n, width, edges, boundary):
+    # Radius decreases with ring index; the columns run counterclockwise.
+    # Clockwise reflection or choosing the outside face is immaterial.
+    adj = {i: set() for i in range(n)}
+    for a, b in edges:
+        adj[a].add(b)
+        adj[b].add(a)
+    rotations = []
+    for v in range(n):
+        r, c = divmod(v, width)
+        rotation = [v - width, width * r + (c + 1) % width,
+                    v + width, width * r + (c - 1) % width]
+        ring = [w for w in rotation if w in adj[v]]
+        assert set(ring) == adj[v] and len(ring) == len(adj[v])
+        rotations.append(ring)
+    unseen = {(u, v) for u in adj for v in adj[u]}
+    faces = []
+    while unseen:
+        start = min(unseen)
+        edge = start
+        face = []
+        while True:
+            unseen.remove(edge)
+            a, b = edge
+            face.append(a)
+            rotation = rotations[b]
+            edge = b, rotation[(rotation.index(a) + 1) % len(rotation)]
+            if edge == start:
+                break
+        faces.append(face)
+    active = set(boundary)
+    incident = [sorted(active & set(face)) for face in faces]
+    vertices = {u for u in adj if adj[u]}
+    reach = {min(vertices)}
+    todo = list(reach)
+    while todo:
+        v = todo.pop()
+        for u in adj[v] - reach:
+            reach.add(u)
+            todo.append(u)
+    assert reach == vertices  # Euler check here is for a connected rotation system.
+    assert len(vertices) - len(edges) + len(faces) == 2
+    max_incident = max(map(len, incident))
+    return {"faces": len(faces), "max_cofacial_active_endpoints": max_incident,
+            "max_face_active_endpoints": [face for face in incident if len(face) == max_incident],
+            "all_active_endpoints_cofacial": max_incident == len(active)}
+
+
+def run_controls():
+    start = utc()
+    cols = tuple(ckn(20))
+    assert all(h(a, b) == (i ^ j == 511)
+               for i, a in enumerate(cols) for j, b in enumerate(cols))
+    planted = tri_obstruction([[511 ^ i] for i in range(512)])
+    assert planted["independent_permutation_triangular_possible"]
+    assert not tri_obstruction([[0, 1], [0, 1]])["independent_permutation_triangular_possible"]
+    assert tri_obstruction([[0, 1], [1]])["independent_permutation_triangular_possible"]
+    assert tri_obstruction([[0, 1], [1, 2], [0, 2]])["alternating_cycle_rows"] is not None
+    assert not crossing_pairs(mates([(0, 3), (1, 2)], range(4)))
+    assert crossing_pairs(mates([(0, 2), (1, 3)], range(4))) == [(0, 2, 1, 3)]
+    assert h(cols[0], cols[-1]) and not h(cols[0], cols[0])
+    return {"utc_start": start, "utc_end": utc(), "control_status": "PASS",
+            "CKN_20_nonzero_entries": 512, "CKN_unique_perfect_matching": "bitwise complement",
+            "positive_triangular_2x2": "checked", "negative_2cycle_and_3cycle": "checked",
+            "nested_and_interleaved_chords": "checked"}
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("folder", type=Path)
+    args.add_argument("out", type=Path)
+    args.add_argument("--freeze-marker", type=Path, required=True)
+    cfg = args.parse_args()
+    freeze = cfg.freeze_marker.read_text().strip()
+    assert len(freeze) == 40 and all(c in "0123456789abcdef" for c in freeze)
+    control = run_controls()
+    start = utc()
+    items, info, bindings = read_bound(cfg.folder)
+    bound, interior = info["boundary"], info["interior"]
+    owned = {tuple(e) for e in info["past"]}
+    t = info["t"]
+    assert len(items) == 512 and t == len(bound) == 20 and info["stage"]["index"] == 211
+    desc = [mates(x["matching"], bound) for x in items]
+    assert len(set(desc)) == len(desc)
+    assert desc == [concrete_matching(x["edges"], bound, interior, owned) for x in items]
+    cols = tuple(ckn(t))
+    m = [[j for j, col in enumerate(cols) if h(a, col)] for a in desc]
+    row_masks = [sum(1 << j for j in row) for row in m]
+    assert row_masks == [int(x["row"], 16) for x in items]
+    assert gf2_rank(row_masks) == len(items)
+    certificate = tri_obstruction(m)
+    assert certificate["alternating_cycle_rows"]
+    crows = certificate["alternating_cycle_rows"]
+    ccols = certificate["cycle_original_columns"]
+    certificate.update({"cycle_row_labelled_matchings": [items[i]["matching"] for i in crows],
+                        "cycle_column_labelled_matchings": [
+                            [[bound[u], bound[v]] for u, v in pairs(cols[j])] for j in ccols],
+                        "local_matrix": [[int(j in m[i]) for j in ccols] for i in crows],
+                        "nonzero_alternating_walks": [[
+                            [bound[u] for u in follow_cycle(desc[r], cols[c])] for c in ccols if c in m[r]]
+                            for r in crows]})
+    counts = [len(crossing_pairs(a)) for a in desc]
+    hist = {str(n): counts.count(n) for n in sorted(set(counts))}
+    noncross = [i for i, n in enumerate(counts) if n == 0]
+    standard = {a: j for j, a in enumerate(cols)}
+    overlap = [(i, standard[a]) for i, a in enumerate(desc) if a in standard]
+    sym = [[j for j, other in enumerate(desc) if h(a, other)] for a in desc]
+    sym_rank = gf2_rank(sum(1 << j for j in row) for row in sym)
+    assert sym_rank == len(items)
+    sym_certificate = tri_obstruction(sym)
+    assert all(i not in row for i, row in enumerate(sym))
+    # A compact archive-index formula, independently checked against every
+    # entry; stronger than merely reporting an arbitrary topological sort.
+    order = list(range(254, -1, -1)) + [256, 511, 255] + list(range(257, 511))
+    assert sorted(order) == list(range(512))
+    coord = {r: a for a, r in enumerate(order)}
+    explicit = [i ^ 256 for i in range(512)]
+    explicit[0], explicit[255], explicit[256], explicit[511] = (255, 0, 511, 256)
+    assert sym_certificate["perfect_matching"] == explicit
+    assert all(order[511 - a] == explicit[i] for a, i in enumerate(order))
+    assert all(coord[i] + coord[j] <= 511 for i, adjacent in enumerate(sym) for j in adjacent)
+    assert all(explicit[i] in row for i, row in enumerate(sym))
+    subset_counterexample = next(((coord[i], 511 - coord[j], i, j)
+                                  for i, row in enumerate(sym) for j in row
+                                  if coord[i] & ~(511 - coord[j])), None)
+    assert subset_counterexample is not None
+    result = {"utc_start": control["utc_start"], "utc_end": utc(), "controls": control,
+              "witness_run_utc_start": start, "freeze_commit": freeze, "input_sha256": bindings,
+              "boundary_cyclic_convention": bound,
+              "projection_shape": [len(m), len(cols)], "projection_rank_gf2": len(items),
+              "projection_nonzeros": sum(map(len, m)),
+              "projection_min_row_nonzeros": min(map(len, m)),
+              "projection_max_row_nonzeros": max(map(len, m)),
+              "projection_zero_diagonal_count": sum(i not in row for i, row in enumerate(m)),
+              "projection_independent_permutation_certificate": certificate,
+              "projection_row_weight_histogram": {str(k): sum(len(row) == k for row in m)
+                                                  for k in sorted(set(map(len, m)))},
+              "symmetry_check_witness_vs_witness": {
+                  "rank_gf2": sym_rank, "zero_diagonal_count": len(sym),
+                  "nonzeros": sum(map(len, sym)),
+                  "compact_complement_code": {
+                      "row_order_formula": "254..0 descending, 256,511,255, 257..510 ascending",
+                      "column_order_formula": "reverse row order",
+                      "ones_on_original_antidiagonal_after_common_reindexing": 512,
+                      "entries_strictly_above_antidiagonal_in_a_plus_b_order": 0,
+                      "one_not_comparable_by_bitwise_subset": subset_counterexample,
+                      "subset_counterexample_fields": [
+                          "row_code", "column_code", "witness_row_index", "witness_column_index"]},
+                  "independent_permutation_certificate": sym_certificate},
+              "projected_rows_sha256": sha256(("\n".join(f"{r:0128x}" for r in row_masks)+"\n").encode()).hexdigest(),
+              "noncrossing_count": len(noncross), "noncrossing_row_indices": noncross,
+              "noncrossing_row_matchings": [items[i]["matching"] for i in noncross],
+              "crossing_histogram": hist, "exact_ckn_overlap": overlap,
+              "past_edge_embedding": cylinder_faces(info["n"], t, owned, bound),
+              "past_plus_reserved_edge_embedding": cylinder_faces(
+                  info["n"], t, owned | {tuple(info["close"])}, bound)}
+    result["utc_end"] = utc()
+    cfg.out.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
+    print(json.dumps({k: result[k] for k in ["utc_start", "utc_end", "projection_nonzeros",
+          "projection_zero_diagonal_count", "noncrossing_count", "noncrossing_row_indices",
+          "crossing_histogram", "exact_ckn_overlap", "past_edge_embedding", "past_plus_reserved_edge_embedding"]},
+          sort_keys=True))
+    print("projection cycle", crows, ccols)
+    print("symmetric cycle", sym_certificate["alternating_cycle_rows"],
+          sym_certificate["cycle_original_columns"])
+
+
+if __name__ == "__main__":
+    main()

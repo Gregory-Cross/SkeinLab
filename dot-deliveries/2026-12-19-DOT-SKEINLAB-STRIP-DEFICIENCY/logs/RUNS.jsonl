@@ -1,0 +1,12 @@
+{"action":"pinned-cut-replay","end_utc":"2026-12-19T11:46:09.428818Z","error":null,"start_utc":"2026-12-19T11:46:09.427460Z","status":"pass"}
+{"action":"independent-maximum-score-cut-replay","end_utc":"2026-12-19T11:46:09.429574Z","error":null,"start_utc":"2026-12-19T11:46:09.428853Z","status":"pass"}
+{"action":"original-direct","end_utc":"2026-12-19T11:46:10.260792Z","error":null,"start_utc":"2026-12-19T11:46:09.429591Z","status":"pass"}
+{"action":"verify-first-direct-witness","end_utc":"2026-12-19T11:46:10.261601Z","error":null,"start_utc":"2026-12-19T11:46:10.260840Z","status":"pass"}
+{"action":"original-seed-finder-and-switches","end_utc":"2026-12-19T11:46:10.378429Z","error":null,"start_utc":"2026-12-19T11:46:10.261622Z","status":"pass"}
+{"action":"original-switches-with-first-direct-seed","end_utc":"2026-12-19T11:46:10.463070Z","error":null,"start_utc":"2026-12-19T11:46:10.378474Z","status":"pass"}
+{"action":"published-counter-replay","end_utc":"2026-12-19T11:46:10.463138Z","error":null,"start_utc":"2026-12-19T11:46:10.463111Z","status":"pass"}
+{"action":"independent-witness-rank-and-overlap-replay","end_utc":"2026-12-19T11:46:10.625643Z","error":null,"start_utc":"2026-12-19T11:46:10.463148Z","status":"pass"}
+{"action":"pinned-checker-negative-controls","start_utc":"2026-12-19T11:46:29.528144236Z","end_utc":"2026-12-19T11:46:29.577535453Z","exit_code":0}
+{"action":"fixed-seed-proper-cycle-obstruction-check","start_utc":"2026-12-19T11:46:48.452998255Z","end_utc":"2026-12-19T11:46:48.484539809Z","exit_code":1}
+{"action":"fixed-seed-proper-cycle-obstruction-recheck","start_utc":"2026-12-19T11:46:53.511545756Z","end_utc":"2026-12-19T11:46:53.554588879Z","exit_code":0}
+{"action":"standalone-replay-no-proposer","start_utc":"2026-12-19T11:47:00.187435929Z","end_utc":"2026-12-19T11:47:00.425944273Z","exit_code":0}

@@ -1,0 +1,1 @@
+{"case": "strip-cylinder-t16", "cycle": [35, 36, 52, 51], "full_completion_exists": false, "unique_forced_future_edges": {"36": [36, 52], "51": [51, 52]}}

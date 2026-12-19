@@ -1,0 +1,6 @@
+{"width": 6, "exact_future_support": true, "future_edges": 6}
+{"width": 8, "exact_future_support": true, "future_edges": 10}
+{"width": 10, "exact_future_support": true, "future_edges": 14}
+{"width": 12, "exact_future_support": true, "future_edges": 18}
+{"width": 14, "exact_future_support": true, "future_edges": 22}
+{"start_utc": "2026-12-19T11:47:26.330940+00:00", "end_utc": "2026-12-19T11:47:26.331309+00:00"}

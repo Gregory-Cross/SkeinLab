@@ -1,0 +1,38 @@
+"""Finite proper-cycle obstruction for the already selected cylinder seed."""
+import json
+from pathlib import Path
+import sys
+
+from check31 import concrete_matching, prepare_case, require
+
+
+def check(case, first):
+    graph=prepare_case(case)
+    require(graph is not None and case["name"]=="strip-cylinder-t16",
+            "WRONG_FROZEN_CUT")
+    B,I,past,future,close=graph
+    matching=concrete_matching(graph,first["edges"])
+    selected=set(map(tuple,first["edges"]))
+    cycle=(35,36,52,51)
+    require(len(set(cycle))==len(cycle)<case["n"],"NOT_A_PROPER_CYCLE")
+    require((35,36) in selected and (35,51) in selected and
+            (B.index(36),B.index(51)) in matching,"SEED_LACKS_NEAR_PATH")
+    require(set(close).isdisjoint((36,51)) and set((36,51))<=set(B),
+            "ENDPOINTS_NOT_UNRESERVED_BOUNDARY")
+    require(52 not in B and 52 not in I,"SUFFIX_HUB_NOT_FUTURE")
+    forced={}
+    # By definition the state completes with exactly the past witness, not
+    # by replacing the witness using unselected past edges.
+    for v in (36,51):
+        require(sum(v in e for e in selected)==1,"RESIDUAL_DEMAND_NOT_ONE")
+        options=[e for e in future if v in e]
+        require(options==[(v,52)],"NOT_THE_UNIQUE_FUTURE_CHOICE")
+        forced[v]=list(options[0])
+    print(json.dumps(dict(case=case["name"], cycle=cycle,
+                          unique_forced_future_edges=forced,
+                          full_completion_exists=False),sort_keys=True))
+
+
+if __name__=="__main__":
+    case,seed=(json.loads(Path(path).read_text(encoding="utf8")) for path in sys.argv[1:])
+    check(case,seed)
