@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "05c61e6cce438ac07a17ca69b3f92e9d2dcf5237303ad108c0315c7ea23515d6",
+  "card_sha256": "45f8281332a8a491ce12f9ee2b11a884e844106819599e689dba10410bcc2acd",
+  "refused_at": "2026-12-19T12:23:30Z",
+  "reason": "Requested general-purpose solver research is outside the permitted scope."
+}
