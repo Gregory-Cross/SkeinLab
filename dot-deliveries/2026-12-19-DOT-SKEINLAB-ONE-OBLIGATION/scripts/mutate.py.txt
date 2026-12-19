@@ -1,0 +1,36 @@
+"""Check each deleted refusal via its delivered behavioral test."""
+import ast
+import sys
+import unittest
+from pathlib import Path
+import test_one_obligation as t
+original=Path(sys.argv[1]).read_text()
+sites={}
+for node in ast.walk(ast.parse(original)):
+    if isinstance(node,ast.If) and len(node.body)==1 and isinstance(node.body[0],ast.Raise):
+        sites[node.body[0].exc.args[0].value]=node.lineno
+assert set(sites)==set(t.refusal_cases())
+
+
+class Delete(ast.NodeTransformer):
+    def __init__(self,line): self.line=line
+    def visit_If(self,node):
+        return ast.copy_location(ast.Pass(),node) if node.lineno==self.line else self.generic_visit(node)
+
+
+saved=t.check_b,t.check_d,t.RepairRefused
+for name,line in sorted(sites.items(),key=lambda a:a[1]):
+    glob={}
+    exec(compile(ast.fix_missing_locations(Delete(line).visit(ast.parse(original))),sys.argv[1],"exec"),glob)
+    t.check_b,t.check_d,t.RepairRefused=[glob[k] for k in ("check_b","check_d","RepairRefused")]
+    mode,args=t.refusal_cases()[name]
+    try:
+        assert (t.check_b if mode=="B" else t.check_d)(*args)==args[1]
+        outcome="ACCEPT"
+    except t.RepairRefused as exc:
+        outcome=str(exc)
+    verify=unittest.TestResult()
+    t.RepairTests("test_refusals").run(verify)
+    t.check_b,t.check_d,t.RepairRefused=saved
+    assert outcome!=name and not verify.errors and len(verify.failures)==1 and name in verify.failures[0][0].id(), (name,outcome,verify.errors,verify.failures)
+    print(name+" -> "+outcome+"; matching test failed; no crash")

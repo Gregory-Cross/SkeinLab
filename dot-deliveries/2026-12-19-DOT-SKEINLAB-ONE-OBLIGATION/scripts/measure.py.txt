@@ -1,0 +1,125 @@
+"""Card 0014 frozen public discovery replay. Run after verified Git freeze."""
+from collections import defaultdict
+import csv
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import sys
+from time import perf_counter_ns
+
+from skeinlab.one_obligation import propose_b,propose_d,port_plans
+from skeinlab.one_obligation_check import check_b,check_d
+
+
+def sealed(d,h,n):
+    path=d/"OUTPUT_BINDINGS.json"
+    value=path.read_bytes()
+    assert hashlib.sha256(value).hexdigest()==h
+    m=json.loads(value)
+    assert len(m["files"])==n
+    seen=set()
+    for row in m["files"]:
+        sub=Path(row["path"])
+        assert not sub.is_absolute() and ".." not in sub.parts and sub not in seen
+        seen.add(sub)
+        f=d/sub
+        assert not f.is_symlink()
+        b=f.read_bytes()
+        assert len(b)==row["bytes"] and hashlib.sha256(b).hexdigest()==row["sha256"]
+
+
+def readtsv(p):
+    with p.open(encoding="utf-8",newline="") as f:
+        return list(csv.DictReader(f,delimiter="\t"))
+
+
+def main(repo,p12,p13,out):
+    p12,p13,out=map(Path,(p12,p13,out))
+    sealed(p12,"0ea87cdeac827080abf341d2ea2d999841eb7e8ae11a0aa3c605784f4e793790",19)
+    sealed(p13,"56895c805a22e4dbae255f9dc398bfaffdaf582477e9b229cb22e0cb0e96a5e9",22)
+    # Import function definitions only. Does not start the prior comparison.
+    ref=runpy.run_path(str(p12/"scripts/compare.py.txt"))
+    raw,_,labels,_,_=ref["corpus"](repo)
+    ID={r["index"]:r["B1_id"] for r in readtsv(p13/"logs/cases.tsv")}
+    costs={r["id"]:tuple(map(tuple,r["c"])) for r in raw if r["symmetric"] and r["id"] in labels}
+    y={(k,(i,j)):(mi,mo) for k in costs for i,j,mi,mo in labels[k]}
+    assert (len(costs),len(y))==(660,16698)
+    target=defaultdict(list)
+    used=set()
+    protected={(k,e) for (k,e),(fi,fo) in y.items() if fi<=fo}
+    seen_protected=set()
+    for lab in ("X","O","R"):
+        for r in readtsv(p13/"logs"/("open-"+lab+".tsv")):
+            k=ID[r["case"]]
+            e=tuple(int(x,16) for x in r["uv"])
+            assert (k,e) not in used and r["label"]==lab
+            pre=r["triage"]
+            band=pre if pre in ("B","D") else "multi" if lab=="X" else "protected"
+            f,o=y[k,e]
+            assert f-o==int(r["gap"]) and lab==("X" if f>o else "R" if f<o else "O")
+            if band=="protected":
+                seen_protected.add((k,e))
+            used.add((k,e))
+            target[band].append((r,k,e))
+    assert seen_protected==protected and len({k for k,e in protected})==660
+    assert [len(target[k]) for k in ("B","D","multi","protected")]==[18,26,348,6484]
+    t=perf_counter_ns(); plans=port_plans(); init_ns=perf_counter_ns()-t
+    totals=defaultdict(lambda:defaultdict(int))
+    time=defaultdict(lambda:defaultdict(int))
+    work=defaultdict(lambda:defaultdict(int))
+    reasons=defaultdict(lambda:defaultdict(int))
+    ledger=[]; receipts=[]; opengaps=defaultdict(int); by_rule=defaultdict(int)
+    for band in ("B","D","multi","protected"):
+        for r,k,e in target[band]:
+            c=costs[k]
+            findings={}
+            report={}
+            for arm,propose,check in (("B",propose_b,check_b),("D",propose_d,check_d)):
+                s=perf_counter_ns()
+                cert,reason,calls=propose(c,e,plans)
+                time[band][arm+"_search"]+=perf_counter_ns()-s
+                work[band][arm+"_K_calls"]+=calls
+                assert reason!="baseline",(band,k,e,arm)
+                if cert is None:
+                    report[arm]=reason
+                    reason0=reason.split(":",1)[0]
+                    reasons[band][arm+"_"+reason0]+=1
+                else:
+                    s=perf_counter_ns()
+                    assert check(c,e,*cert)==e
+                    time[band][arm+"_check"]+=perf_counter_ns()-s
+                    totals[band][arm]+=1
+                    findings[arm]=cert
+                    report[arm]="closed"
+                    if arm=="B":
+                        by_rule["B_with_four_leaf" if any(m==3 for a,b,m,p in cert[1]) else "B_direct_three"]+=1
+                    else:
+                        by_rule["D_with_four_leaf" if any(w!=-1 for _,w in cert[2]) else "D_direct_three"]+=1
+            if findings:
+                f,o=y[k,e]
+                assert band!="protected" and f>o,"FALSE EXCLUSION"
+                assert ref["two_minima"](c,e)==(f,o)
+                totals[band]["union"]+=1
+                totals[band]["both"]+=len(findings)==2
+                receipts.append(dict(case=r["case"],id=k,edge=e,prior_band=band,force=f,avoid=o,certificates=findings))
+            elif band!="protected":
+                opengaps[r["gap"]]+=1
+            if band!="protected":
+                ledger.append((r["case"],k,r["uv"],band,r["gap"],report["B"],report["D"],"closed" if findings else "open",r["B_detail"],r["D_path"],r["D_one_edge"]))
+    out.mkdir(parents=True,exist_ok=True)
+    def save(n,x): (out/n).write_text(x,encoding="utf-8",newline="\n")
+    head="index\tB1_id\tedge\tprior_band\tgap\tB_result\tD_result\tstatus\tprior_blocker\tprior_compatible_path\tprior_mark\n"
+    save("frontier.tsv",head+"".join("\t".join(map(str,r))+"\n" for r in ledger))
+    save("remaining.tsv",head+"".join("\t".join(map(str,r))+"\n" for r in ledger if r[7]=="open"))
+    save("certificates.jsonl","".join(json.dumps(r,separators=(",",":"),sort_keys=True)+"\n" for r in receipts))
+    result=dict(cohort={k:len(v) for k,v in target.items()}, certified=totals,
+                per_certificate_shape=by_rule, reasons=reasons,search_and_check_ns=time,
+                plan_setup_ns=init_ns,work=work,remaining_excluded_gap_hist=opengaps,
+                protected_optional=sum(y[x][0]==y[x][1] for x in protected),
+                protected_required=sum(y[x][0]<y[x][1] for x in protected),
+                owner_rule_no_random_baseline=True)
+    save("outcomes.json",json.dumps(result,sort_keys=True,indent=2)+"\n")
+    print(json.dumps(result,sort_keys=True))
+if __name__=="__main__":
+    main(*sys.argv[1:])
