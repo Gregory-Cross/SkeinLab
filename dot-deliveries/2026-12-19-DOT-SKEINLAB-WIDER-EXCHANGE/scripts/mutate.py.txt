@@ -1,0 +1,38 @@
+"""Behavioral deletion mutants, outside the repository, one refusal per mutant."""
+import ast
+from pathlib import Path
+import sys
+import unittest
+import test_wider_exchange as t
+
+source=Path(sys.argv[1]).read_text()
+cases=t.refusal_cases()
+test_states=(t.check_block,t.check_path,t.WiderRefused)
+sites={}
+for node in ast.walk(ast.parse(source)):
+    if isinstance(node,ast.If) and len(node.body)==1 and isinstance(node.body[0],ast.Raise):
+        sites[node.body[0].exc.args[0].value]=node.lineno
+
+class Delete(ast.NodeTransformer):
+    def __init__(self,line): self.line=line
+    def visit_If(self,node):
+        return ast.copy_location(ast.Pass(),node) if node.lineno==self.line else self.generic_visit(node)
+
+assert set(sites)==set(cases)
+for tag,line in sorted(sites.items(),key=lambda x:x[1]):
+    ns={}
+    exec(compile(ast.fix_missing_locations(Delete(line).visit(ast.parse(source))),sys.argv[1],"exec"),ns)
+    t.check_block,t.check_path,t.WiderRefused=(ns[n] for n in ("check_block","check_path","WiderRefused"))
+    mode,args=cases[tag]
+    try:
+        val=(t.check_block if mode=="block" else t.check_path)(*args)
+        assert val==args[1]
+        outcome="ACCEPT"
+    except t.WiderRefused as err:
+        outcome=str(err)
+    assert outcome!=tag
+    res=unittest.TestResult()
+    t.WiderTests("test_refusals").run(res)
+    t.check_block,t.check_path,t.WiderRefused=test_states
+    assert not res.errors and len(res.failures)==1 and tag in res.failures[0][0].id(), (tag,res.errors,res.failures)
+    print(tag+" -> "+outcome+"; matching test failed; no crash")

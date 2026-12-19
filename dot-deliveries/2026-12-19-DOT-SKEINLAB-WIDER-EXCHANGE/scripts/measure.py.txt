@@ -1,0 +1,139 @@
+"""Frozen public discovery measurement; run only after the branch freeze."""
+from collections import defaultdict
+from pathlib import Path
+from time import perf_counter_ns
+import hashlib
+import json
+import runpy
+import sys
+
+from skeinlab.exchange import propose_exclusion
+from skeinlab.exchange_check import check_exclusion
+from skeinlab.wider_exchange import block_candidate, path_candidate, reach_candidate
+from skeinlab.wider_exchange_check import check_block,check_path
+
+
+def s(xs):
+    return "".join("0123456789ab"[i] for i in xs)
+
+
+def run(repo, prior, logs):
+    parent=Path(prior)
+    code=parent/"scripts/compare.py.txt"
+    assert hashlib.sha256(code.read_bytes()).hexdigest()=="45a412481a6ae594e51677e46307a7bd54296611f77bf7f48f21e7ac68b412b4"
+    ref=runpy.run_path(str(code))
+    C,certs,labels,lp,tours=ref["corpus"](repo)
+    counts=defaultdict(int)
+    eligible=[]; base26=[]
+    for g in C:
+        k=g["id"]
+        if k not in labels: continue
+        if not g["symmetric"]:
+            counts["asymmetric_labelled"]+=1
+            continue
+        assert k in lp
+        c=tuple(map(tuple,g["c"]))
+        U=min(sum(c[i][j] for i,j in zip(t,t[1:]+t[:1])) for t in tours[k])
+        L,r=ref["dual"](c,certs[k]["subtour-lp"]); assert L<=U
+        for i,j,mi,mo in labels[k]:
+            e=i,j
+            counts["labels"]+=1
+            if L+max(0,r[e])>U:
+                assert mi>mo; counts["LP"]+=1; continue
+            if L+max(0,-r[e])>U:
+                assert mi<mo; counts["LP_required"]+=1; continue
+            if ref["forced_one_tree"](c,e,certs[k]["one-tree"])>U:
+                assert mi>mo; counts["one_tree"]+=1; continue
+            q=propose_exclusion(c,e)
+            if q is not None:
+                assert check_exclusion(c,e,*q)==e and mi>mo
+                counts["card12"]+=1; base26.append((k,e))
+                continue
+            eligible.append((g,c,e,mi,mo))
+    expected={(k,tuple(e)) for k,e,_,_,_ in json.loads((parent/"EXPECTED-26.json").read_bytes())}
+    assert set(base26)==expected
+    assert (counts["labels"],counts["LP"],counts["one_tree"],counts["card12"],len(eligible))==(16698,8475,1289,26,6908)
+    dlog=Path(logs)
+    certificates=[]
+    rows=[]
+    ids={}
+    allset={a:set() for a in ("B","C","D")}
+    timing=defaultdict(int)
+    work=defaultdict(int)
+    gap=defaultdict(int)
+    profiles=defaultdict(int)
+    openn=defaultdict(int)
+    fams=defaultdict(lambda:defaultdict(int))
+    differences=defaultdict(int)
+    for g,c,e,mi,mo in eligible:
+        k=g["id"]; key=(k,e); f=g["family"]
+        label="X" if mi>mo else "O" if mi==mo else "R"
+        profiles[label]+=1; fams[f]["population"]+=1
+        t=perf_counter_ns(); b,nb,wb=block_candidate(c,e); timing["B_search"]+=perf_counter_ns()-t
+        work["B_pairs"]+=wb[0]; work["B_continuations"]+=wb[1]
+        t=perf_counter_ns(); q,nc,wc=path_candidate(c,e); timing["C_search"]+=perf_counter_ns()-t
+        work["C_cuts"]+=wc
+        t=perf_counter_ns(); d,path,wd=reach_candidate(c,e); timing["D_search"]+=perf_counter_ns()-t
+        work["D_dfs_calls"]+=wd
+        assert not q or d
+        verified={}
+        for mode,cert in (("B",b),("C",q),("D",d)):
+            if cert is None: continue
+            t=perf_counter_ns()
+            assert (check_block(c,e,*cert) if mode=="B" else check_path(c,e,*cert))==e
+            timing[mode+"_check"]+=perf_counter_ns()-t
+            assert label=="X", (k,e,mode,mi,mo)
+            allset[mode].add(key); fams[f][mode]+=1
+            verified[mode]=cert
+        if verified:
+            exact=ref["two_minima"](c,e)
+            assert exact==(mi,mo)
+            certificates.append([k,list(e),mi,mo,verified])
+            continue
+        assert path and set(path)==set(range(len(c)))-set(e)
+        u,v=e
+        assert all(c[u][v]+c[a][b]<=max(c[u][a]+c[v][b],c[u][b]+c[v][a]) for a,b in zip(path,path[1:]))
+        openn[label]+=1; fams[f]["open_"+label]+=1
+        near="protected" if label!="X" else "none"
+        missing_edge=""
+        if label=="X":
+            gap[str(mi-mo)]+=1
+            if nb and nb[0]==1:
+                near="B"
+            else:
+                for a,b0 in zip(path,path[1:]):
+                    doomed,_,steps=reach_candidate(c,e,(a,b0))
+                    work["diagnostic_D_dfs_calls"]+=steps
+                    if doomed is not None:
+                        near="D"
+                        missing_edge=s(sorted((a,b0)))
+                        break
+                if near=="none":
+                    near="B-multi" if nb else "D-multi"
+        n=len(c)
+        idx=ids.setdefault(k, (len(ids),f,n))[0]
+        if nb:
+            cnt,total,w,(a,b0,(fail,p,t,margin))=nb
+            rb=f"{cnt}/{total}:{s((w,a,b0,p,t))}:{fail}:{margin}"
+        else: rb="-"
+        want,leaves,degrees,cut=nc
+        rc=f"{want if want is not None else '-'}:{s(leaves)}:{s(degrees)}:{s(cut[2]) or '-'}:{cut[0]}"
+        rows.append((idx,s(e),label,mi-mo,near,rb,rc,s(path),missing_edge or "-"))
+        differences[near]+=1
+    union=set.union(*allset.values())
+    summary=dict(counts=counts,eligible=len(eligible),exact_labels=profiles,
+                 hits={m:len(t) for m,t in allset.items()},union=len(union),
+                 exclusive={a:len(v-set.union(*(s0 for b0,s0 in allset.items() if a!=b0))) for a,v in allset.items()},
+                 pairwise={a:{b0:len(v&s0) for b0,s0 in allset.items()} for a,v in allset.items()},
+                 open_labels=openn,nearest=differences,excluded_open_gap_hist=gap,work=work,timing_ns=timing,family=fams)
+    def save(name,text): (dlog/name).write_text(text,encoding="utf-8",newline="\n")
+    save("outcomes.json",json.dumps(summary,sort_keys=True,indent=2)+"\n")
+    save("certificates.jsonl","".join(json.dumps(x,separators=(",",":"),sort_keys=True)+"\n" for x in certificates))
+    save("cases.tsv","index\tB1_id\tfamily\tn\n"+"".join(f"{i}\t{k}\t{f}\t{n}\n" for k,(i,f,n) in ids.items()))
+    head="case\tuv\tlabel\tgap\ttriage\tB_detail\tC_detail\tD_path\tD_one_edge"
+    # Partition transport by case class so all rows remain readable/viewable in GitHub.
+    for label in ("X","O","R"):
+        save("open-"+label+".tsv",head+"\n"+"".join("\t".join(map(str,r))+"\n" for r in rows if r[2]==label))
+    print(json.dumps(summary,sort_keys=True))
+if __name__=="__main__":
+    run(*sys.argv[1:])
