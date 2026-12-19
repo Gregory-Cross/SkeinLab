@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "2e47dfecf3e0556762308ec352e2a6573509883a4506567bacf24b142b03acdb",
+  "card_sha256": "ac60682a22b939ad7dd229080db5e4f65f1d8e4ac0e166366949c09a2484b9f6",
+  "accepted_at": "2026-12-19T23:27:35Z",
+  "branch": "dot/0088-review-compiler-core"
+}
