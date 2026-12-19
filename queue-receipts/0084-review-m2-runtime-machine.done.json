@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0084-review-m2-runtime-machine",
+  "head": "4a1d9866e2fd40aa2eb061f16cec001576ef0b62",
+  "status": "SEALED",
+  "summary": "Two runtime failure-reporting bugs and one witness test gap found; 24 portable arithmetic rows pass. No Windows run or installation.",
+  "done_at": "2026-12-19T23:18:00Z"
+}
