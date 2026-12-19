@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "2c78b1287d4e04cbaf661238d78e774503130068e88d1a0d50ce1514d178b610",
+  "card_sha256": "6e58ac17b80ec252841642a73c271f3d0f12b5b75ac9045fc8c9978f571c900a",
+  "refused_at": "2026-12-19T22:39:04.0373206Z",
+  "reason": "The raw owner-line file’s SHA-256 does not match the hash sealed in the direction record."
+}
