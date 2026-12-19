@@ -1,0 +1,562 @@
+[
+  {
+    "name": "line-t14",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 220,
+    "capacity_ok": 168,
+    "selected": [
+      12,
+      180,
+      0,
+      0,
+      -101
+    ]
+  },
+  {
+    "name": "chords-t14",
+    "status": "ready",
+    "max_active": 18,
+    "examined": 234,
+    "capacity_ok": 168,
+    "selected": [
+      12,
+      180,
+      0,
+      0,
+      -101
+    ]
+  },
+  {
+    "name": "circle-t14",
+    "status": "ready",
+    "max_active": 16,
+    "examined": 205,
+    "capacity_ok": 132,
+    "selected": [
+      12,
+      180,
+      3,
+      0,
+      -128
+    ]
+  },
+  {
+    "name": "thinned-t14",
+    "status": "ready",
+    "max_active": 15,
+    "examined": 131,
+    "capacity_ok": 89,
+    "selected": [
+      5,
+      120,
+      0,
+      0,
+      -71
+    ]
+  },
+  {
+    "name": "relabelled-t14",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 220,
+    "capacity_ok": 168,
+    "selected": [
+      12,
+      180,
+      0,
+      -32,
+      -101
+    ]
+  },
+  {
+    "name": "staggered-t14",
+    "status": "ready",
+    "max_active": 16,
+    "examined": 155,
+    "capacity_ok": 103,
+    "selected": [
+      8,
+      150,
+      0,
+      -1,
+      -86
+    ]
+  },
+  {
+    "name": "strip-grid-t14",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 14,
+    "capacity_ok": 2,
+    "selected": [
+      1,
+      37,
+      31,
+      0,
+      -144
+    ]
+  },
+  {
+    "name": "strip-cylinder-t14",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 23,
+    "capacity_ok": 6,
+    "selected": [
+      2,
+      39,
+      32,
+      -2,
+      -151
+    ]
+  },
+  {
+    "name": "random-circle-t14",
+    "status": "ready",
+    "max_active": 18,
+    "examined": 172,
+    "capacity_ok": 99,
+    "selected": [
+      9,
+      150,
+      0,
+      0,
+      -86
+    ]
+  },
+  {
+    "name": "random-staggered-t14",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 293,
+    "capacity_ok": 115,
+    "selected": [
+      8,
+      168,
+      3,
+      -5,
+      -118
+    ]
+  },
+  {
+    "name": "line-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 284,
+    "capacity_ok": 224,
+    "selected": [
+      14,
+      238,
+      0,
+      0,
+      -132
+    ]
+  },
+  {
+    "name": "chords-t16",
+    "status": "ready",
+    "max_active": 20,
+    "examined": 316,
+    "capacity_ok": 224,
+    "selected": [
+      14,
+      238,
+      0,
+      0,
+      -132
+    ]
+  },
+  {
+    "name": "circle-t16",
+    "status": "ready",
+    "max_active": 18,
+    "examined": 269,
+    "capacity_ok": 182,
+    "selected": [
+      14,
+      238,
+      3,
+      0,
+      -162
+    ]
+  },
+  {
+    "name": "thinned-t16",
+    "status": "ready",
+    "max_active": 17,
+    "examined": 247,
+    "capacity_ok": 112,
+    "selected": [
+      9,
+      179,
+      2,
+      -7,
+      -119
+    ]
+  },
+  {
+    "name": "relabelled-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 284,
+    "capacity_ok": 224,
+    "selected": [
+      14,
+      238,
+      0,
+      -30,
+      -132
+    ]
+  },
+  {
+    "name": "staggered-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 438,
+    "capacity_ok": 177,
+    "selected": [
+      10,
+      218,
+      1,
+      -1,
+      -129
+    ]
+  },
+  {
+    "name": "strip-grid-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 14,
+    "capacity_ok": 2,
+    "selected": [
+      1,
+      43,
+      35,
+      0,
+      -164
+    ]
+  },
+  {
+    "name": "strip-cylinder-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 23,
+    "capacity_ok": 6,
+    "selected": [
+      2,
+      45,
+      36,
+      -2,
+      -171
+    ]
+  },
+  {
+    "name": "random-circle-t16",
+    "status": "ready",
+    "max_active": 20,
+    "examined": 503,
+    "capacity_ok": 199,
+    "selected": [
+      11,
+      248,
+      3,
+      -14,
+      -163
+    ]
+  },
+  {
+    "name": "random-staggered-t16",
+    "status": "ready",
+    "max_active": 19,
+    "examined": 479,
+    "capacity_ok": 185,
+    "selected": [
+      11,
+      228,
+      3,
+      -9,
+      -153
+    ]
+  },
+  {
+    "name": "line-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 356,
+    "capacity_ok": 288,
+    "selected": [
+      16,
+      304,
+      0,
+      0,
+      -167
+    ]
+  },
+  {
+    "name": "chords-t18",
+    "status": "ready",
+    "max_active": 22,
+    "examined": 410,
+    "capacity_ok": 288,
+    "selected": [
+      16,
+      304,
+      0,
+      0,
+      -167
+    ]
+  },
+  {
+    "name": "circle-t18",
+    "status": "ready",
+    "max_active": 20,
+    "examined": 341,
+    "capacity_ok": 240,
+    "selected": [
+      16,
+      304,
+      3,
+      0,
+      -200
+    ]
+  },
+  {
+    "name": "thinned-t18",
+    "status": "ready",
+    "max_active": 20,
+    "examined": 129,
+    "capacity_ok": 100,
+    "selected": [
+      9,
+      204,
+      2,
+      -1,
+      -134
+    ]
+  },
+  {
+    "name": "relabelled-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 356,
+    "capacity_ok": 288,
+    "selected": [
+      16,
+      304,
+      0,
+      -14,
+      -167
+    ]
+  },
+  {
+    "name": "staggered-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 419,
+    "capacity_ok": 331,
+    "selected": [
+      11,
+      273,
+      1,
+      -1,
+      -159
+    ]
+  },
+  {
+    "name": "strip-grid-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 14,
+    "capacity_ok": 2,
+    "selected": [
+      1,
+      49,
+      39,
+      0,
+      -184
+    ]
+  },
+  {
+    "name": "strip-cylinder-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 23,
+    "capacity_ok": 6,
+    "selected": [
+      2,
+      51,
+      40,
+      -2,
+      -191
+    ]
+  },
+  {
+    "name": "random-circle-t18",
+    "status": "ready",
+    "max_active": 22,
+    "examined": 338,
+    "capacity_ok": 223,
+    "selected": [
+      11,
+      258,
+      0,
+      0,
+      -144
+    ]
+  },
+  {
+    "name": "random-staggered-t18",
+    "status": "ready",
+    "max_active": 21,
+    "examined": 300,
+    "capacity_ok": 222,
+    "selected": [
+      12,
+      268,
+      2,
+      -1,
+      -168
+    ]
+  },
+  {
+    "name": "line-t20",
+    "status": "ready",
+    "max_active": 23,
+    "examined": 436,
+    "capacity_ok": 360,
+    "selected": [
+      18,
+      378,
+      0,
+      0,
+      -206
+    ]
+  },
+  {
+    "name": "chords-t20",
+    "status": "ready",
+    "max_active": 24,
+    "examined": 496,
+    "capacity_ok": 360,
+    "selected": [
+      18,
+      378,
+      0,
+      0,
+      -206
+    ]
+  },
+  {
+    "name": "circle-t20",
+    "status": "ready",
+    "max_active": 22,
+    "examined": 421,
+    "capacity_ok": 306,
+    "selected": [
+      18,
+      378,
+      3,
+      0,
+      -242
+    ]
+  },
+  {
+    "name": "thinned-t20",
+    "status": "ready",
+    "max_active": 22,
+    "examined": 204,
+    "capacity_ok": 165,
+    "selected": [
+      11,
+      262,
+      0,
+      0,
+      -148
+    ]
+  },
+  {
+    "name": "relabelled-t20",
+    "status": "ready",
+    "max_active": 23,
+    "examined": 436,
+    "capacity_ok": 360,
+    "selected": [
+      18,
+      378,
+      0,
+      -42,
+      -206
+    ]
+  },
+  {
+    "name": "staggered-t20",
+    "status": "ready",
+    "max_active": 22,
+    "examined": 284,
+    "capacity_ok": 208,
+    "selected": [
+      11,
+      314,
+      0,
+      0,
+      -174
+    ]
+  },
+  {
+    "name": "strip-grid-t20",
+    "status": "ready",
+    "max_active": 23,
+    "examined": 14,
+    "capacity_ok": 2,
+    "selected": [
+      1,
+      55,
+      43,
+      0,
+      -204
+    ]
+  },
+  {
+    "name": "strip-cylinder-t20",
+    "status": "ready",
+    "max_active": 23,
+    "examined": 23,
+    "capacity_ok": 6,
+    "selected": [
+      2,
+      57,
+      44,
+      -2,
+      -211
+    ]
+  },
+  {
+    "name": "random-circle-t20",
+    "status": "ready",
+    "max_active": 24,
+    "examined": 386,
+    "capacity_ok": 271,
+    "selected": [
+      12,
+      320,
+      0,
+      0,
+      -177
+    ]
+  },
+  {
+    "name": "random-staggered-t20",
+    "status": "ready",
+    "max_active": 23,
+    "examined": 303,
+    "capacity_ok": 183,
+    "selected": [
+      11,
+      314,
+      1,
+      0,
+      -183
+    ]
+  }
+]

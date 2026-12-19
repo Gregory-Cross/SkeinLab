@@ -1,0 +1,215 @@
+{
+  "cases": [
+    {
+      "after_filters": {
+        "rank": 8,
+        "raw": 8
+      },
+      "before_filters": {
+        "rank": 8,
+        "raw": 27
+      },
+      "cap": 64,
+      "exits": {
+        "k": 19,
+        "pass": 8
+      },
+      "family": "0023-chained-K4",
+      "methods_equal": true,
+      "t": 14
+    },
+    {
+      "after_filters": {
+        "rank": 64,
+        "raw": 64
+      },
+      "before_filters": {
+        "rank": 64,
+        "raw": 64
+      },
+      "cap": 64,
+      "exits": {
+        "pass": 64
+      },
+      "family": "CKN-full-cap",
+      "methods_equal": true,
+      "t": 14
+    },
+    {
+      "after_filters": {
+        "rank": 16,
+        "raw": 16
+      },
+      "before_filters": {
+        "rank": 16,
+        "raw": 16
+      },
+      "cap": 64,
+      "exits": {
+        "pass": 16
+      },
+      "family": "CKN-quarter-rank",
+      "methods_equal": true,
+      "t": 14
+    },
+    {
+      "after_filters": {
+        "rank": 16,
+        "raw": 16
+      },
+      "before_filters": {
+        "rank": 16,
+        "raw": 81
+      },
+      "cap": 128,
+      "exits": {
+        "k": 65,
+        "pass": 16
+      },
+      "family": "0023-chained-K4",
+      "methods_equal": true,
+      "t": 16
+    },
+    {
+      "after_filters": {
+        "rank": 128,
+        "raw": 128
+      },
+      "before_filters": {
+        "rank": 128,
+        "raw": 128
+      },
+      "cap": 128,
+      "exits": {
+        "pass": 128
+      },
+      "family": "CKN-full-cap",
+      "methods_equal": true,
+      "t": 16
+    },
+    {
+      "after_filters": {
+        "rank": 32,
+        "raw": 32
+      },
+      "before_filters": {
+        "rank": 32,
+        "raw": 32
+      },
+      "cap": 128,
+      "exits": {
+        "pass": 32
+      },
+      "family": "CKN-quarter-rank",
+      "methods_equal": true,
+      "t": 16
+    },
+    {
+      "after_filters": {
+        "rank": 16,
+        "raw": 16
+      },
+      "before_filters": {
+        "rank": 16,
+        "raw": 81
+      },
+      "cap": 256,
+      "exits": {
+        "k": 65,
+        "pass": 16
+      },
+      "family": "0023-chained-K4",
+      "methods_equal": true,
+      "t": 18
+    },
+    {
+      "after_filters": {
+        "rank": 256,
+        "raw": 256
+      },
+      "before_filters": {
+        "rank": 256,
+        "raw": 256
+      },
+      "cap": 256,
+      "exits": {
+        "pass": 256
+      },
+      "family": "CKN-full-cap",
+      "methods_equal": true,
+      "t": 18
+    },
+    {
+      "after_filters": {
+        "rank": 64,
+        "raw": 64
+      },
+      "before_filters": {
+        "rank": 64,
+        "raw": 64
+      },
+      "cap": 256,
+      "exits": {
+        "pass": 64
+      },
+      "family": "CKN-quarter-rank",
+      "methods_equal": true,
+      "t": 18
+    },
+    {
+      "after_filters": {
+        "rank": 32,
+        "raw": 32
+      },
+      "before_filters": {
+        "rank": 32,
+        "raw": 243
+      },
+      "cap": 512,
+      "exits": {
+        "k": 211,
+        "pass": 32
+      },
+      "family": "0023-chained-K4",
+      "methods_equal": true,
+      "t": 20
+    },
+    {
+      "after_filters": {
+        "rank": 512,
+        "raw": 512
+      },
+      "before_filters": {
+        "rank": 512,
+        "raw": 512
+      },
+      "cap": 512,
+      "exits": {
+        "pass": 512
+      },
+      "family": "CKN-full-cap",
+      "methods_equal": true,
+      "t": 20
+    },
+    {
+      "after_filters": {
+        "rank": 128,
+        "raw": 128
+      },
+      "before_filters": {
+        "rank": 128,
+        "raw": 128
+      },
+      "cap": 512,
+      "exits": {
+        "pass": 128
+      },
+      "family": "CKN-quarter-rank",
+      "methods_equal": true,
+      "t": 20
+    }
+  ],
+  "freeze_sha256": "f3cb4d7b7d6d6692cc5ce1a1254003b3c7264ca68d422344b24dcfbf7e873f73",
+  "instances23_sha256": "4b8536741ec47152afc4b7caf820a0376784d0ba2db11b42bf1ed745abc634fa",
+  "rows_sha256": "4f64ecb1f65e27346d867293401cab2c8c3d4b6a1148e4557b641c1cdacba9d7"
+}

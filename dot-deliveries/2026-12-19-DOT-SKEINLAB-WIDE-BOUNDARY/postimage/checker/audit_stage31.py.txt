@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Independent full scan of the predeclared fixed-stage selection.
+
+Starts from the supplied immutable supports and orders; does not import
+the case generator, use projector rows, or perform path-cover searches.
+"""
+import argparse
+import json
+from pathlib import Path
+
+from check31 import loads_checked, require
+
+
+def inspect(q):
+    order = q['stage']['order']
+    n, t = q['n'], q['t']
+    require(sorted(order) == list(range(n)), 'STAGE_ORDER')
+    E = tuple(tuple(e) for e in q['edges'])
+    xy = {e: j for j, e in enumerate(E)}
+    P = {v: j for j, v in enumerate(order)}
+    incidence = {v: set() for v in order}
+    dead = dict(P)
+    times = {}
+    for u,v in E:
+        incidence[u].add(v); incidence[v].add(u)
+        dead[u] = max(dead[u],P[v]); dead[v] = max(dead[v],P[u])
+        times[u,v] = max(P[u],P[v])
+
+    capacities, examined, max_active = 0, 0, 0
+    answer = None
+    for a in E:
+        if order[0] not in a:
+            continue
+        close = set(a)
+        front, old, past = set(close), set(), set()
+        pastadj = {u:set() for u in order}
+        futureadj = {u:incidence[u].copy() for u in order}
+        u,v = a
+        futureadj[u].remove(v); futureadj[v].remove(u)
+
+        events = [(p,k,v) for v,p in P.items() for k in [0] if v not in close]
+        events += [(times[e],1,i) for i,e in enumerate(E) if e != a]
+        events += [(dead[v],2,v) for v in order if v not in close]
+        for at, (_p, kind, residue) in enumerate(sorted(events)):
+            if kind == 0:
+                front.add(residue)
+            elif kind == 1:
+                u,v = E[residue]
+                past.add((u,v)); futureadj[u].remove(v); futureadj[v].remove(u)
+                pastadj[u].add(v); pastadj[v].add(u)
+            else:
+                front.remove(residue)
+                old.add(residue)
+            max_active = max(max_active, len(front))
+            if len(front) != t:
+                continue
+            examined += 1
+            target = front | old
+            before = {v:len(pastadj[v] & target) for v in target}
+            if any(before[v] < (1 if v in front else 2) for v in target):
+                continue
+            residual = set(order) - old - close
+            if any(len(futureadj[v] & residual) < (1 if v in front else 2) for v in residual):
+                continue
+            capacities += 1
+            value = (min(before[v] for v in front),
+                     sum(before[v] for v in front),len(old),-xy[a],-at)
+            if answer is None or value > answer['criterion']:
+                answer = dict(criterion=value, index=at, kind='ief'[kind],
+                              target=residue, close=a, past=sorted(past),
+                              boundary=sorted(front),interior=sorted(old))
+    require(max_active == q['max_active'] and capacities == q['capacity_ok']
+            and examined == q['examined'], 'STAGE_SCAN_COUNTS')
+    require((answer is None) == (q['status']=='no-stage'), 'STAGE_SELECTION_STATUS')
+    if answer:
+        for key in ('index','kind','target'):
+            require(q['stage'][key] == answer[key], 'STAGE_SELECTION')
+        require(tuple(q['stage']['criterion']) == answer['criterion'], 'STAGE_SCORE')
+        for key in ('boundary','interior'):
+            require(q[key] == answer[key], 'STAGE_PROJECTION')
+        require(tuple(q['close']) == answer['close'] and
+                sorted(map(tuple,q['past'])) == answer['past'], 'STAGE_OWNERSHIP')
+    return dict(name=q['name'],status=q['status'],max_active=max_active,
+                examined=examined,capacity_ok=capacities,
+                selected=answer['criterion'] if answer else None)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('inputs',type=Path)
+    p.add_argument('summary',type=Path)
+    a=p.parse_args()
+    cases=loads_checked(a.inputs.read_text(encoding='utf-8'))
+    out=[]
+    for q in cases:
+        from check31 import Refusal
+        try:
+            out.append(inspect(q))
+        except Refusal as e:
+            raise Refusal(q['name']+': '+str(e)) from e
+    a.summary.write_text(json.dumps(out, indent=2)+'\n',encoding='utf-8')
+    print(f'PASS: {len(out)} independent stage selections; examined '
+          f'{sum(q["examined"] for q in out)}; capacity-admitted '
+          f'{sum(q["capacity_ok"] for q in out)}')
+
+
+if __name__=='__main__':
+    main()

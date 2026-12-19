@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Refusal controls for the verifier, not a solver."""
+import copy
+import unittest
+
+import check31 as ck
+
+
+def tiny():
+    case = dict(name='test-k4', family='synthetic', t=4, n=4,
+                edges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],
+                past=[[0,2],[0,3],[1,2],[1,3]],
+                boundary=[0,1,2,3], interior=[], close=[0,1],
+                stage={'kind':'e','index':5,'target':4,'order':[0,1,2,3]}, status='ready')
+    hits = [
+        {'edges':[[0,2],[1,3]], 'matching':[[0,2],[1,3]]},
+        {'edges':[[0,3],[1,2]], 'matching':[[0,3],[1,2]]},
+    ]
+    rows = [
+        dict(name=case['name'], method='enumerated', status='exhausted',
+             nodes=3, raw=2, kept=2, cap=2, hits=copy.deepcopy(hits)),
+        dict(name=case['name'], method='seeded', status='seed-component-exhausted',
+             nodes=7, raw=2, kept=2, cap=2, hits=copy.deepcopy(hits)),
+    ]
+    return case, rows
+
+
+class TestCheck31(unittest.TestCase):
+    def test_shared_k4(self):
+        g, rows = tiny()
+        s, = ck.audit([g], rows)
+        self.assertEqual((s['intersection'], s['union'], s['union_rank']),
+                         (2,2,2))
+        self.assertTrue(s['same_descriptors'])
+
+    def test_missing_enumeration(self):
+        g, rows = tiny()
+        rows[0]['hits'].pop()
+        rows[0]['raw'] = rows[0]['kept'] = 1
+        with self.assertRaisesRegex(ck.Refusal, 'ENUM_OMITS'):
+            ck.audit([g], rows)
+        rows[0]['status'] = 'capped'
+        s, = ck.audit([g], rows)
+        self.assertEqual((s['enumerated_only'],s['seeded_only']), (0,1))
+        self.assertEqual((s['intersection_rank'],s['union_rank']), (1,2))
+
+    def test_tamper_pairing(self):
+        g, rows = tiny()
+        rows[0]['hits'][0]['matching']=[[0,3],[1,2]]
+        with self.assertRaisesRegex(ck.Refusal, 'PAIRING_MISMATCH'):
+            ck.audit([g], rows)
+
+    def test_future_edge_attack(self):
+        g, rows = tiny()
+        rows[0]['hits'][0]['edges'][0]=[2,3]
+        with self.assertRaisesRegex(ck.Refusal, 'EDGE_NOT_OWNED'):
+            ck.audit([g], rows)
+
+    def test_interior_cycle_attack(self):
+        g, rows = tiny()
+        cycle=[[4,5],[4,6],[5,6]]
+        stage=ck.boundary_graph(7, g['boundary'], [4,5,6],
+                                g['past']+cycle, [[2,3]], (0,1))
+        with self.assertRaisesRegex(ck.Refusal, 'SELECTED_CYCLE'):
+            ck.concrete_matching(stage, rows[0]['hits'][0]['edges']+cycle)
+
+    def test_forged_rank(self):
+        g, rows = tiny()
+        rows[0]['kept']=1
+        with self.assertRaisesRegex(ck.Refusal, 'CLAIMED_RANK'):
+            ck.audit([g], rows)
+
+    def test_projection_row_mutation(self):
+        g, rows = tiny()
+        rows[0]['hits'][0]['row']='3'
+        with self.assertRaisesRegex(ck.Refusal, 'PROJECTION_ROW_MISMATCH'):
+            ck.audit([g], rows)
+
+    def test_duplicate_descriptor(self):
+        g, rows = tiny()
+        rows[0]['hits'][1]=copy.deepcopy(rows[0]['hits'][0])
+        with self.assertRaisesRegex(ck.Refusal, 'DUPLICATE_MATCHING'):
+            ck.audit([g], rows)
+
+    def test_capacity(self):
+        g, rows = tiny()
+        stage=ck.boundary_graph(4, g['boundary'], [], g['past'], [], (0,1))
+        with self.assertRaisesRegex(ck.Refusal, 'RESIDUAL_capacity'):
+            ck.check_record(g, stage, rows[0])
+
+    def test_stage_tamper(self):
+        g, rows = tiny()
+        g['stage']['index'] += 1
+        with self.assertRaisesRegex(ck.Refusal, 'STAGE_EVENT_MISMATCH'):
+            ck.audit([g], rows)
+
+    def test_receipt_coverage(self):
+        g, rows = tiny()
+        with self.assertRaisesRegex(ck.Refusal, 'MISSING_CASE_METHOD'):
+            ck.audit([g], rows[:1])
+        with self.assertRaisesRegex(ck.Refusal, 'DUPLICATE_CASE_METHOD'):
+            ck.audit([g], rows + rows[:1])
+
+    def test_bool_is_not_counter(self):
+        g, rows = tiny()
+        rows[0]['nodes']=True
+        with self.assertRaisesRegex(ck.Refusal, 'NONNEGATIVE_COUNTER'):
+            ck.audit([g], rows)
+
+    def test_duplicate_json_key(self):
+        with self.assertRaisesRegex(ck.Refusal, 'DUPLICATE_JSON_KEY'):
+            ck.loads_checked('{"a":1,"a":1}')
+
+    def test_all_ckn_columns_small(self):
+        for t in (2,4,6,8,10):
+            cols=ck.ckn_columns(t)
+            basis={}
+            for c in cols:
+                m=tuple((u,v) for u,v in enumerate(c) if u < v)
+                row=ck.row31(m,t)
+                self.assertEqual(row.bit_count(),1)
+                self.assertTrue(ck.add_row(row,basis))
+            self.assertEqual(len(basis), 1 << (t//2-1))
+
+
+if __name__ == '__main__':
+    unittest.main()

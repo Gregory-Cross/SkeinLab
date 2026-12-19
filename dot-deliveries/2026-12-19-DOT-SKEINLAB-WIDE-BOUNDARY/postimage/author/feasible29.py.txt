@@ -1,0 +1,607 @@
+"""Card 0029 exact banded-tour path DP, adapted from Card 0026.
+
+The checking implementation does not import this module. The only value
+operations used by the exact solver and its telemetry are integer operations.
+"""
+from functools import lru_cache
+from time import perf_counter_ns
+
+
+class BoundaryCensored(RuntimeError):
+    """A frozen budget was reached before any optimum could be returned."""
+    def __init__(self, summary, stop, payload=None):
+        super().__init__(stop["reason"])
+        self.summary = summary
+        self.stop = stop
+        self.payload = payload
+
+
+class BoundaryRankBug(RuntimeError):
+    """Do not interpret an impossible rank/row as a censored performance run."""
+
+
+def rank_limit(t):
+    return 1 if t == 0 else 1 << (t // 2 - 1)
+
+
+def _bits(mask):
+    while mask:
+        one = mask & -mask
+        yield one.bit_length() - 1
+        mask ^= one
+
+
+def _components(adj, allowed):
+    """Masks of components of the graph restricted to the supplied vertices."""
+    out = []
+    unseen = allowed
+    while unseen:
+        visit = unseen & -unseen
+        comp = visit
+        unseen ^= visit
+        while visit:
+            one = visit & -visit
+            visit ^= one
+            nbr = adj[one.bit_length() - 1] & unseen
+            unseen ^= nbr
+            comp |= nbr
+            visit |= nbr
+        out.append(comp)
+    return out
+
+
+class _Future:
+    """Suffix-only facts bound to one branch and its current edge event."""
+    def __init__(self, n, edges, close):
+        self.n = n
+        self.a, self.b, _ = edges[close]
+        self.anchors = (1 << self.a) | (1 << self.b)
+        self.all_bits = (1 << n) - 1
+        self.suffix = [0] * n
+        for i, (a, b, _) in enumerate(edges):
+            if i != close:
+                self.suffix[a] |= 1 << b
+                self.suffix[b] |= 1 << a
+        self.static = None
+        self.profiles = {}
+        self.connections = {}
+        self.strong = {}
+
+    def advance(self, a, b):
+        self.suffix[a] &= ~(1 << b)
+        self.suffix[b] &= ~(1 << a)
+        # Vertex introductions/forgets change no suffix edge or given
+        # profile facts. Actual edge events invalidate both caches.
+        self.static = None
+        self.profiles.clear()
+        self.connections.clear()
+        self.strong.clear()
+
+    def _make_profile(self, ones, twos):
+        # The closing edge is already reserved and its two degrees
+        # are subtracted from residual demand, even when the anchor's
+        # prefix has no selected edge yet.
+        once = (ones & ~self.anchors) | (self.anchors & ~ones)
+        twice = self.all_bits & ~(ones | twos | self.anchors)
+        positive = once | twice
+        for v in _bits(positive):
+            wanted = 2 if twice & (1 << v) else 1
+            can = self.suffix[v] & positive
+            if can.bit_count() < wanted:
+                return ("c", [v, wanted, can]), None
+        if self.static is None:
+            self.static = _components(self.suffix, self.all_bits)
+        for comp in self.static:
+            total = (once & comp).bit_count() + 2 * (twice & comp).bit_count()
+            if total & 1:
+                return ("p", [comp, total]), None
+        # Prefix paths are represented by their two endpoints. Every
+        # omitted vertex is an internal degree-two path vertex.
+        live = positive | ones | self.anchors
+        parts = _components(self.suffix, positive)
+        positive_count = len(parts)
+        parts.extend(1 << v for v in _bits(live & ~positive))
+        if len(parts) == 1:
+            return None, None
+        vertex_parts = [0] * self.n
+        for i, C in enumerate(parts):
+            for v in _bits(C):
+                vertex_parts[v] = i
+        return None, (live, parts, vertex_parts, positive_count, once, twice)
+
+    def fail(self, state):
+        _, ones, twos, matching, _, _ = state
+        key = ones, twos
+        profile = self.profiles.get(key)
+        if profile is None:
+            profile = self._make_profile(ones, twos)
+            self.profiles[key] = profile
+        proof, structure = profile
+        if proof is not None:
+            return proof
+        if structure is None:
+            return None
+        key = ones, twos, matching
+        if key in self.connections:
+            return self.connections[key]
+        result = self._connect(structure, matching)
+        self.connections[key] = result
+        return result
+
+    def _connect(self, structure, matching):
+        live, parts, which, _, _, _ = structure
+        links = list(range(len(parts)))
+        def find(i):
+            while links[i] != i:
+                links[i] = links[links[i]]
+                i = links[i]
+            return i
+        groups = len(parts)
+        for a, b in (*matching, (self.a, self.b)):
+            i, j = find(which[a]), find(which[b])
+            if i != j:
+                links[i] = j
+                groups -= 1
+                if groups == 1:
+                    return None
+        index = (live & -live).bit_length() - 1
+        first = find(which[index])
+        reached = 0
+        for i, C in enumerate(parts):
+            if find(i) == first:
+                reached |= C
+        return "k", [reached, live]
+
+    def strong_fail(self, state):
+        """D is tried only after c,p,k have all passed.
+
+        The positive-only suffix components have already been computed
+        for k, which goes on to merge them through selected paths and the
+        closing edge. D inspects the components *before* those mergers.
+        """
+        _, ones, twos, _, _, _ = state
+        key = ones, twos
+        if key not in self.strong:
+            proof, structure = self.profiles[key]
+            if proof is not None:
+                raise RuntimeError("D must follow F")
+            answer = None
+            if structure is not None:
+                _, parts, _, positive_count, once, twice = structure
+                for i in range(positive_count):
+                    part = parts[i]
+                    total = (part & once).bit_count() + 2 * (part & twice).bit_count()
+                    if total & 1:
+                        answer = ("D", [part, total])
+                        break
+            # If the possible live graph already consisted of one part,
+            # either this is the sole positive component (total residual
+            # demand is even) or there is none.
+            self.strong[key] = answer
+        return self.strong[key]
+
+
+def _projector():
+    """A cold, bounded memo of CKN basis-column rows on normalized mates."""
+    def encoded(mate):
+        t = len(mate)
+        if t <= 2:
+            return 1
+        x, u, v = t - 3, t - 2, t - 1
+        # CKN Definition 3.1: at append-0, contract the fixed pair
+        # (x,v) and relabel surviving u as x for the smaller instance.
+        low = 0
+        a, b = mate[x], mate[v]
+        if a != v:
+            short = list(mate[:-2])
+            if a == u:
+                short[x] = b
+                short[b] = x
+            elif b != u:
+                p = mate[u]
+                short[x] = p
+                short[p] = x
+                short[a] = b
+                short[b] = a
+            low = memo(tuple(short))
+        # At append-1, the fixed pair is (u,v). A shared pair
+        # makes a separate 2-cycle at every size t > 2.
+        high = 0
+        a, b = mate[u], mate[v]
+        if a != v:
+            short = list(mate[:-2])
+            short[a] = b
+            short[b] = a
+            high = memo(tuple(short))
+        return low | (high << rank_limit(t - 2))
+
+    memo = lru_cache(maxsize=32768)(encoded)
+
+    def project(match):
+        if len(match) <= 1:
+            return 1
+        vertices = sorted(v for p in match for v in p)
+        index = {v: i for i, v in enumerate(vertices)}
+        mate = [None] * len(vertices)
+        for a, b in match:
+            x, y = index[a], index[b]
+            mate[x] = y
+            mate[y] = x
+        return memo(tuple(mate))
+
+    return project
+
+
+def _input(n, edges, order, incumbent, mode, cap, stage_cap):
+    if type(n) is not int or n < 4 or type(edges) is not tuple:
+        raise ValueError("graph domain")
+    if (type(order) not in (tuple, list) or len(order) != n
+            or any(type(i) is not int for i in order)
+            or sorted(order) != list(range(n))):
+        raise ValueError("vertex order")
+    if type(mode) is not str or mode not in ("raw", "rank", "policy"):
+        raise ValueError("solver mode")
+    if (type(cap) is not int or cap <= 0
+            or type(stage_cap) is not int or stage_cap <= 0):
+        raise ValueError("candidate caps")
+    costs = {}
+    prev = (-1, -1)
+    lo = [None] * n
+    for e in edges:
+        if type(e) is not tuple or len(e) != 3 or any(type(a) is not int for a in e):
+            raise ValueError("edge type")
+        a, b, c = e
+        if not (0 <= a < b < n and c >= 0 and (a, b) > prev):
+            raise ValueError("edge data")
+        prev = (a, b)
+        costs[prev] = c
+        for v in (a, b):
+            if lo[v] is None or c < lo[v]:
+                lo[v] = c
+    upper = None
+    if incumbent is not None:
+        if (type(incumbent) not in (tuple, list) or len(incumbent) != n
+                or any(type(v) is not int for v in incumbent)
+                or sorted(incumbent) != list(range(n))):
+            raise ValueError("incumbent permutation")
+        upper = 0
+        for i, v in enumerate(incumbent):
+            e = tuple(sorted((incumbent[i - 1], v)))
+            if e not in costs:
+                raise ValueError("incumbent support")
+            upper += costs[e]
+    return upper, tuple(0 if a is None else a for a in lo)
+
+
+def _schedule(n, edges, order, close):
+    """Anchors stay live; process an edge at its later introduction."""
+    pos = [0] * n
+    for i, v in enumerate(order):
+        pos[v] = i
+    last = pos.copy()
+    emit = [[] for _ in range(n)]
+    leave = [[] for _ in range(n)]
+    anchors = edges[close][:2]
+    for i, (a, b, _) in enumerate(edges):
+        epos = max(pos[a], pos[b])
+        last[a] = max(last[a], epos)
+        last[b] = max(last[b], epos)
+        if i != close:
+            emit[epos].append(i)
+    for v, end in enumerate(last):
+        if v not in anchors:
+            leave[end].append(v)
+    steps = []
+    for i, v in enumerate(order):
+        if v not in anchors:
+            steps.append(("i", v))
+        steps.extend(("e", j) for j in emit[i])
+        steps.extend(("f", w) for w in leave[i])
+    return steps
+
+
+def _add(state, a, b, cost, edge_bit, pair_bits, residual, anchor_bits):
+    mask, ones, twos, match, w, r = state
+    if pair_bits & (twos | (ones & anchor_bits)):
+        return None
+    if (a, b) in match:
+        return None
+    p, q = a, b
+    rest = []
+    for x, y in match:
+        if a == x or a == y:
+            p = x + y - a
+        elif b == x or b == y:
+            q = x + y - b
+        else:
+            rest.append((x, y))
+    rest.append((min(p, q), max(p, q)))
+    return (mask | edge_bit, ones ^ pair_bits, twos | (ones & pair_bits),
+            tuple(sorted(rest)), w + cost, r + residual)
+
+
+def _tour(n, edges, mask):
+    adj = [[] for _ in range(n)]
+    for i, (a, b, _) in enumerate(edges):
+        if mask & (1 << i):
+            adj[a].append(b)
+            adj[b].append(a)
+    tour = [0]
+    prev = -1
+    while len(tour) < n:
+        cur = tour[-1]
+        tour.append(next(v for v in adj[cur] if v != prev))
+        prev = cur
+    return tour
+
+
+def _choose(eligible, mode, project, measures):
+    """Pick cheapest descriptors and optionally their weighted row basis."""
+    groups = {}
+    for s in eligible:
+        key = s[1], s[2]
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(s)
+    keep = []
+    drops = []
+    same = rank = 0
+    detail = {}
+    for (ones, twos), group in groups.items():
+        same_before, rank_before = same, rank
+        t = ones.bit_count()
+        limit = rank_limit(t)
+        distinct = len({s[3] for s in group})
+        reduce = mode != "raw"
+        group.sort(key=lambda s: (s[4], s[0]))
+        outcomes = {}
+        pivots = {}
+        basis_masks = []
+        kept_here = 0
+        for s in group:
+            mask, _, _, match, _, _ = s
+            if match in outcomes:
+                proof = outcomes[match]
+                if type(proof) is int:
+                    drops.append([mask, "d", proof])
+                    same += 1
+                else:
+                    # Unique cheapest descriptor was itself GF(2)-dominated.
+                    # Keep only direct witnesses to live states in the receipt.
+                    drops.append([mask, "g", proof])
+                    rank += 1
+                continue
+            if reduce and distinct > 1:
+                val = project(match)
+                expression = 0
+                while val:
+                    bit = val.bit_length()
+                    row = pivots.get(bit)
+                    if row is None:
+                        break
+                    val ^= row[0]
+                    expression ^= row[1]
+                if not val:
+                    if not expression:
+                        raise BoundaryRankBug(("zero CKN row", t, match))
+                    proof = []
+                    while expression:
+                        low = expression & -expression
+                        proof.append(basis_masks[low.bit_length() - 1])
+                        expression ^= low
+                    outcomes[match] = proof
+                    drops.append([mask, "g", proof])
+                    rank += 1
+                    continue
+                pivots[bit] = val, expression ^ (1 << len(basis_masks))
+                basis_masks.append(mask)
+            outcomes[match] = mask
+            keep.append(s)
+            kept_here += 1
+        if mode != "raw" and kept_here > limit:
+            raise BoundaryRankBug(("rank cap", t, limit, kept_here))
+        measures[ones, twos][8:13] = [
+            len(group), distinct, kept_here, same-same_before, rank-rank_before,
+        ]
+        # Per t: max distinct profile, max retained profile, rank limit,
+        # number of profiles, number with eager or thresholded reduction.
+        if t not in detail:
+            detail[t] = [t, distinct, kept_here, limit, 1, int(reduce)]
+        else:
+            row = detail[t]
+            row[1] = max(row[1], distinct)
+            row[2] = max(row[2], kept_here)
+            row[4] += 1
+            row[5] += int(reduce)
+    return keep, drops, same, rank, [detail[t] for t in sorted(detail)]
+
+
+def solve(n, edges, order, incumbent, mode, cap=250000, stage_cap=18000,
+          *, future_feasibility=False, positive_parity=False):
+    """Return checked-replay input and metrology; never an optimum on a cap.
+
+    Stage lists contain original edge masks, just as in the 0022 receipt
+    format. 'd' cites a retained equal descriptor; 'g' implies exact XOR of
+    retained no-heavier whole rows; 'b' is a strict bound in doubled units.
+    The 'c', 'p', 'k' rows witness inherited F in that order. Optional
+    'D' witnesses the first odd positive-demand component after F passes.
+    """
+    if type(future_feasibility) is not bool:
+        raise ValueError("future feasibility mode")
+    if type(positive_parity) is not bool or (positive_parity and not future_feasibility):
+        raise ValueError("positive parity requires F")
+    upper, pi = _input(n, edges, order, incumbent, mode, cap, stage_cap)
+    floorsum = sum(pi)
+    slack = None if upper is None else upper - floorsum
+    signed = tuple(2 * c - pi[a] - pi[b] for a, b, c in edges)
+    free = sum(min(0, v) for v in signed)
+    edge_bits = tuple((1 << a) | (1 << b) for a, b, _ in edges)
+    all_bits = (1 << n) - 1
+    project = _projector() if mode != "raw" else None
+    best = None
+    bm = None
+    branches = []
+    summary = []
+    offered = 0
+    for close, (a, b, fee) in enumerate(edges):
+        if order[0] not in (a, b):
+            continue
+        anchors = edge_bits[close]
+        active = {a, b}
+        schedule = _schedule(n, edges, order, close)
+        future = _Future(n, edges, close) if future_feasibility else None
+        base = 2 * floorsum + signed[close] + free - min(0, signed[close])
+        states = [(0, 0, 0, (), 0, 0)]
+        stages = []
+        for stage, (event, x) in enumerate(schedule):
+            stage_start = perf_counter_ns()
+            bound_ns = 0
+            future_ns = 0
+            strong_ns = 0
+            bw = 1 << x
+            if event == "i":
+                active.add(x)
+                can = states
+            elif event == "f":
+                active.remove(x)
+                can = [s for s in states if s[2] & bw]
+            else:
+                can = list(states)
+                base -= min(0, signed[x])
+                u, v, w = edges[x]
+                if future is not None:
+                    update_start = perf_counter_ns()
+                    future.advance(u, v)
+                    future_ns = perf_counter_ns() - update_start
+                if len(can) <= stage_cap and offered + len(can) <= cap:
+                    for s in states:
+                        z = _add(s, u, v, w, bw, edge_bits[x], signed[x], anchors)
+                        if z is not None:
+                            can.append(z)
+                            if len(can) > stage_cap or offered + len(can) > cap:
+                                break
+            width = len(active) - 1
+            t = max((s[1].bit_count() for s in can), default=0)
+            if len(can) > stage_cap or offered + len(can) > cap:
+                raise BoundaryCensored(summary, {
+                    "reason": "stage-cap" if len(can) > stage_cap else "total-cap",
+                    "close": close, "stage": stage, "event": event, "x": x,
+                    "bag": tuple(sorted(active)), "width": width, "t_lower_bound": t,
+                    "candidate_lower_bound": len(can), "candidates_before": offered,
+                    "cap": cap, "stage_cap": stage_cap,
+                }, {"opt": None, "tour": None, "branches": branches + [[close, stages]]})
+            offered += len(can)
+            future_drops = []
+            # One exact degree profile per two global masks. Include profiles
+            # even when every candidate is removed before descriptor choice.
+            # ones,twos,t,offered,c,p,k,D,eligible,distinct,kept,d,g,b
+            measures = {}
+            for s in can:
+                key = s[1], s[2]
+                row = measures.get(key)
+                if row is None:
+                    row = measures[key] = [*key, s[1].bit_count(), *([0]*11)]
+                row[3] += 1
+            c_count = p_count = k_count = 0
+            strong_n = strong_count = 0
+            if future is not None:
+                begun = perf_counter_ns()
+                feasible = []
+                for state in can:
+                    proof = future.fail(state)
+                    if proof is None:
+                        feasible.append(state)
+                    else:
+                        kind, witness = proof
+                        future_drops.append([state[0], kind, witness])
+                        measures[state[1], state[2]][4 + "cpk".index(kind)] += 1
+                        if kind == "c":
+                            c_count += 1
+                        elif kind == "p":
+                            p_count += 1
+                        else:
+                            k_count += 1
+                future_ns += perf_counter_ns() - begun
+                if positive_parity:
+                    begun = perf_counter_ns()
+                    strong_n = len(feasible)
+                    passed = []
+                    for state in feasible:
+                        proof = future.strong_fail(state)
+                        if proof is None:
+                            passed.append(state)
+                        else:
+                            kind, witness = proof
+                            measures[state[1], state[2]][7] += 1
+                            future_drops.append([state[0], kind, witness])
+                            strong_count += 1
+                    feasible = passed
+                    strong_ns = perf_counter_ns() - begun
+            else:
+                feasible = can
+            on = (event == "e" and upper is not None
+                  and mode == "policy" and 2 * stage >= len(schedule)
+                  and width >= 8 and slack <= n)
+            b_drops = []
+            gap_min = gap_max = None
+            near = 0
+            if on:
+                start = perf_counter_ns()
+                eligible = []
+                twice = 2 * upper
+                for s in feasible:
+                    lower = base + s[5]
+                    gap = lower - twice
+                    gap_min = gap if gap_min is None else min(gap_min, gap)
+                    gap_max = gap if gap_max is None else max(gap_max, gap)
+                    if gap > 0:
+                        b_drops.append([s[0], "b", lower])
+                        measures[s[1], s[2]][13] += 1
+                    else:
+                        near += int(gap >= -2)
+                        eligible.append(s)
+                bound_ns = perf_counter_ns() - start
+            else:
+                eligible = feasible
+            choose_start = perf_counter_ns()
+            try:
+                keep, drops, same, rank, profiles = _choose(eligible, mode, project, measures)
+            except BoundaryRankBug as e:
+                raise BoundaryRankBug((close, stage, event, x, *e.args)) from e
+            choose_ns = perf_counter_ns() - choose_start
+            drops = future_drops + b_drops + drops
+            degree_profiles = sorted(measures.values())
+            all_bins = {}
+            for row in degree_profiles:
+                t_row = row[2]
+                point = all_bins.setdefault(t_row, [t_row, 0, 0, 0, 0, 0])
+                for i in range(1, 6):
+                    point[i] += row[2+i]
+            summary.append({
+                "close": close, "stage": stage, "total_stages": len(schedule),
+                "event": event, "x": x, "bag": tuple(sorted(active)), "width": width,
+                "candidates": len(can), "kept": len(keep), "t": t, "profiles": profiles,
+                "same_drops": same, "rank_drops": rank, "bound_drops": len(b_drops),
+                "transfer": bool(on), "attempts": len(feasible) if on else 0,
+                "gap_min": gap_min, "gap_max": gap_max, "near_gap": near,
+                "incumbent_excess": slack, "bound_ns": bound_ns,
+                "future_checks": len(can) if future is not None else 0,
+                "capacity_drops": c_count, "parity_drops": p_count,
+                "connection_drops": k_count, "future_ns": future_ns,
+                "strong_parity_checks": strong_n, "strong_parity_drops": strong_count,
+                "strong_parity_ns": strong_ns,
+                "choose_ns": choose_ns, "stage_ns": perf_counter_ns() - stage_start,
+                "future_profiles": sorted(all_bins.values()) if future is not None else [],
+                "all_candidate_t": [r[:2] for r in sorted(all_bins.values())],
+                "degree_profiles": degree_profiles,
+            })
+            stages.append([[s[0] for s in keep], drops])
+            states = keep
+        for mask, ones, twos, m, w, _ in states:
+            if ones == anchors and twos == (all_bits ^ anchors) and m == ((a, b),):
+                if best is None or w + fee < best:
+                    best = w + fee
+                    bm = mask | (1 << close)
+        branches.append([close, stages])
+    return {"opt": best, "tour": None if bm is None else _tour(n, edges, bm),
+            "branches": branches}, summary

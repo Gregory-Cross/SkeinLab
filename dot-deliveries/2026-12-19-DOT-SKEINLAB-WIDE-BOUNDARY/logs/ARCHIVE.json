@@ -1,0 +1,32 @@
+{
+  "archive": "SkeinLab-0031-Full-Replay.zip",
+  "bytes": 1309937,
+  "sha256": "4b8f992c4ee916452b7e6906ac4a586ed4ceb905f70e88a386f02fcd0c1d2818",
+  "members": [
+    {
+      "name": "inputs.json",
+      "sha256": "5aa289ce4a19cda4567f224b29ebe0b595158ce7b2567538f00525ae7f3fec32",
+      "bytes": 101815
+    },
+    {
+      "name": "receipts.jsonl",
+      "sha256": "073e3fd47c9f78bc8a4b92bcf23f8e441f2f3321d7ac0607b4b32a4d7ed5da51",
+      "bytes": 18255989
+    },
+    {
+      "name": "control-rows.jsonl",
+      "sha256": "4f64ecb1f65e27346d867293401cab2c8c3d4b6a1148e4557b641c1cdacba9d7",
+      "bytes": 1305934
+    },
+    {
+      "name": "control-summary.json",
+      "sha256": "b1daeb5785ea6d050fff7ff4d22cda3cf6ffb6421647d8e60fe5a80af913c902",
+      "bytes": 3947
+    },
+    {
+      "name": "checked.json",
+      "sha256": "15b11da8f9341abcb1a5da73a20ab6bb0831fc02d3021c576eb38e3505825eb3",
+      "bytes": 20219
+    }
+  ]
+}

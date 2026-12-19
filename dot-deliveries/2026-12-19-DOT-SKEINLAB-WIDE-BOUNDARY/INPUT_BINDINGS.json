@@ -1,0 +1,26 @@
+{
+  "card_sha256": "68a8d9dcaa09e747c0f14883a68bf91e42d6435fe6339a30f9edca9a9abd52c9",
+  "pointer_sha256": "42ed80331c68beadf3d7455fd3afa8bd9a0e1c3af51bd8dcb320a4220ce58c1c",
+  "direction_sha256": "fe6192f7f0c99fd380792de824dac5040b4caa27d470444c7fdd1664f0c9589e",
+  "acceptance_commit": "2130ace05f4b93c91971e4379b5c9538789a9a56",
+  "verified_acer1_inputs": [
+    "owner-record-2026-12-19-skeinlab-boundary-state-direction.json fe6192f7f0c99fd380792de824dac5040b4caa27d470444c7fdd1664f0c9589e",
+    "owner-record-2026-12-19-skeinlab-boundary-state-direction.jsonl 13475050a84e8d7a9e8a4f83d7a233578311345876628ccc9c7336c047fb4708",
+    "owner-record-2026-12-19-dot-queue-standing-authorization.json 81c869b799f899721163469755d4208e7e46cd872ab6aa397e14eadcb2e50400",
+    "DOT-QUEUE-RULES-R1.md d8a995c97233944d30613b7dd6578043b0c124d5a1fbfcf761c5b0970dee0e73",
+    "DOT-RULES-R2.md 84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+    "OUTPUT_BINDINGS.json 1cc22fb435df8820d34fc5e1fb98a60dab6b6a8d49c63d90541e865ac9313a7f",
+    "OUTPUT_BINDINGS.json 2e2879896291b097298bfdc7f726259ffcbe807f02311ffc582765b698e4b19a",
+    "OUTPUT_BINDINGS.json 4377495c9db67aea93c1a0e82def5531b287aefd955b3057f6ae0882c40a1aca"
+  ],
+  "artifacts": [
+    {
+      "commit": "3b4117acfdee83e4eb3899e8227ff6818abf7a00",
+      "role": "0029 propagation predicates, band/circle topology, and branch base"
+    },
+    {
+      "commit": "0a6bffb0f049b511fc55241db40e98735b1620c8",
+      "role": "0023 plain strip, cylinder and historical gadget control"
+    }
+  ]
+}

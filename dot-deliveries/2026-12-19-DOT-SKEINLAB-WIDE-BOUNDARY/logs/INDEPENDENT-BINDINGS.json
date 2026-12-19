@@ -1,0 +1,61 @@
+{
+  "members": [
+    {
+      "path": "check31.py",
+      "sha256": "46138f0cbfeebb6703cd7c5e14785b833b2c72f8d980958392c4ada38d8ef307",
+      "bytes": 17699
+    },
+    {
+      "path": "test_check31.py",
+      "sha256": "7b60f37bfb98d70d5d3aaeb3ce9ecda228ede1e8c59f9fe244a07cba1440506a",
+      "bytes": 4657
+    },
+    {
+      "path": "audit_stage31.py",
+      "sha256": "5945f4c43a590dec3ec2521bf007205e99a4704f2b3576075d7927f59128208b",
+      "bytes": 4407
+    },
+    {
+      "path": "REPLAY.md",
+      "sha256": "515753c849f6a074bd7f6423021cc798db1a0f42312134d52bdba6b538d4719a",
+      "bytes": 2666
+    },
+    {
+      "path": "controls.log",
+      "sha256": "725d2f8e3b5581e79b9e3aab96090febaae69d2f1df2c2ddffec1ba38d2aee84",
+      "bytes": 1145
+    },
+    {
+      "path": "audit.log",
+      "sha256": "c3aefae48ee5bbf891018195f71d20ea710161f420ae38450e6049951439f510",
+      "bytes": 37
+    },
+    {
+      "path": "stages.log",
+      "sha256": "e8501f15d3f030d6f971d095c4f280959329b0711d80331d13145c69109d7693",
+      "bytes": 78
+    },
+    {
+      "path": "CHECKED.json",
+      "sha256": "15b11da8f9341abcb1a5da73a20ab6bb0831fc02d3021c576eb38e3505825eb3",
+      "bytes": 20219
+    },
+    {
+      "path": "STAGES.json",
+      "sha256": "ce0f2e736e9871726d279844b1315a67311b4e57bd5d8ce0f3e0e60153c504e6",
+      "bytes": 8082
+    }
+  ],
+  "subject_inputs": [
+    {
+      "path": "../out/inputs.json",
+      "sha256": "5aa289ce4a19cda4567f224b29ebe0b595158ce7b2567538f00525ae7f3fec32",
+      "bytes": 101815
+    },
+    {
+      "path": "../out/receipts.jsonl",
+      "sha256": "073e3fd47c9f78bc8a4b92bcf23f8e441f2f3321d7ac0607b4b32a4d7ed5da51",
+      "bytes": 18255989
+    }
+  ]
+}

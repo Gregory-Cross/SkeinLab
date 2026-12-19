@@ -1,0 +1,16 @@
+"""Recheck the public cylinder-t20 finite basis certificate."""
+import argparse, json
+from pathlib import Path
+from check31 import loads_checked, prepare_case, check_record
+def main():
+ p=argparse.ArgumentParser();p.add_argument('directory',type=Path);a=p.parse_args()
+ g=loads_checked((a.directory/'cylinder-t20-input.json').read_text())
+ hit=[]
+ for f in sorted(a.directory.glob('cylinder-t20-basis-*.json')):
+  hit.extend(loads_checked(f.read_text()))
+ graph=prepare_case(g)
+ r=dict(name=g['name'],method='enumerated',status='capped',nodes=0,raw=512,kept=512,cap=512,hits=hit)
+ matches,rank=check_record(g,graph,r)
+ assert len(matches)==rank==512
+ print('PASS: 512 independent checked descriptors at t=20 in the original cylinder support')
+if __name__=='__main__':main()

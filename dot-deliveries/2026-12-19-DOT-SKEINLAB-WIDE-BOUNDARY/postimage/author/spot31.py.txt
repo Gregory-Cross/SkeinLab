@@ -1,0 +1,39 @@
+"""Independent proof audit of the record-bearing Card 0031 t20 cylinder."""
+import argparse
+import json
+from hashlib import sha256
+from pathlib import Path
+from controls31 import Case, ckn, gates, need, rank_proof, rank_replay, witness_mate
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('inputs',type=Path);p.add_argument('receipts',type=Path)
+    p.add_argument('out',type=Path); args=p.parse_args()
+    inp=next(x for x in json.loads(args.inputs.read_text()) if x['name']=='strip-cylinder-t20')
+    rr=next(x for x in map(json.loads,args.receipts.read_text().splitlines())
+            if x['name']==inp['name'] and x['method']=='enumerated')
+    own=frozenset(map(tuple,inp['past']));edges=frozenset(map(tuple,inp['edges']))
+    close=tuple(inp['close']); need(close in edges-own,'bad reserved edge')
+    case=Case('natural-cylinder-spot',inp['t'],inp['n'],tuple(inp['boundary']),tuple(inp['interior']),
+              own,(edges-own)-{close},frozenset(),frozenset(),0,0)
+    rank_input=[]
+    for i,row in enumerate(rr['hits']):
+        selected=frozenset(map(tuple,row['edges']))
+        m=witness_mate(case,selected)
+        g,why=gates(case,selected|{close})
+        need(g=='pass',('failed inherited filter',i,g,why))
+        rank_input.append(m)
+    need(len(rank_input)==len(set(rank_input))==rr['raw'],'raw count')
+    cap=1<<(case.t//2-1)
+    cols=tuple(ckn(case.t,i) for i in range(cap))
+    piv,receipts=rank_proof(rank_input,cols)
+    rnk=rank_replay(rank_input,cols,receipts,len(piv))
+    need(rnk==rr['kept']==cap,'rank mismatch')
+    def h(f):return sha256(f.read_bytes()).hexdigest()
+    out=dict(case=inp['name'],method=rr['method'],raw=len(rank_input),rank=rnk,cap=cap,
+      status=rr['status'],reason=rr['reason'],boundary=case.boundary,close=close,stage=inp['stage'],
+      inputs_sha256=h(args.inputs),receipts_sha256=h(args.receipts),
+      proof='Independent fixed-forest and c/p/k/D tests on all recorded witnesses; matching-connectivity rows by alternating motion, then independent BFS + XOR replay.')
+    args.out.write_text(json.dumps(out,indent=2,sort_keys=True)+'\n')
+    print(json.dumps(out,sort_keys=True))
+if __name__=='__main__':main()

@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""Independent finite boundary-state and matching-rank witness verifier.
+
+No proposer import. Verifies concrete path covers, support geometry, residual
+exits, and a GF(2) basis against independently generated CKN columns.
+"""
+from __future__ import annotations
+
+import argparse
+from functools import lru_cache
+import json
+import re
+from pathlib import Path
+
+
+class Refusal(ValueError):
+    pass
+
+
+def require(test, reason):
+    if not test:
+        raise Refusal(reason)
+
+
+def integer(i):
+    return type(i) is int
+
+
+def path_edge(raw, n):
+    require(isinstance(raw, (list, tuple)) and len(raw) in (2, 3),
+            'EDGE_SHAPE')
+    a, b = raw[:2]
+    require(integer(a) and integer(b) and 0 <= a < b < n, 'EDGE_DOMAIN')
+    if len(raw) == 3:
+        require(integer(raw[2]), 'WEIGHT_DOMAIN')
+    return a, b
+
+
+def unique_pairs(raw, n, reason):
+    require(isinstance(raw, (list, tuple)), reason)
+    pairs = tuple(path_edge(e, n) for e in raw)
+    require(len(set(pairs)) == len(pairs), reason)
+    return pairs
+
+
+def vertexset(raw, n, reason):
+    require(isinstance(raw, (list, tuple)), reason)
+    require(all(integer(v) and 0 <= v < n for v in raw), reason)
+    require(len(set(raw)) == len(raw), reason)
+    return tuple(raw)
+
+
+def boundary_graph(n, boundary, interior, past, future, close):
+    """Return normalized immutable graph sections, preserving boundary order."""
+    require(integer(n) and n > 1, 'GRAPH_ORDER')
+    b = vertexset(boundary, n, 'BOUNDARY')
+    a = vertexset(interior, n, 'INTERIOR')
+    require(len(b) >= 2 and len(b) % 2 == 0 and len(b) <= 20,
+            'BOUNDARY_WIDTH')
+    require(not set(a) & set(b), 'REGION_OVERLAP')
+    past = unique_pairs(past, n, 'PAST_EDGES')
+    future = unique_pairs(future, n, 'FUTURE_EDGES')
+    require(not set(past) & set(future), 'EDGE_OWNERSHIP_OVERLAP')
+    active = set(a) | set(b)
+    require(all(u in active and v in active for u, v in past),
+            'PAST_SCOPE')
+    require(all(u not in a and v not in a for u, v in future),
+            'FORGOTTEN_FUTURE_EDGE')
+    require(all(u in b for u in close) and close not in set(past) | set(future), 'CLOSE_OWNERSHIP')
+    return b, a, past, future, close
+
+
+def concrete_matching(graph, selected):
+    """Walk each concrete path from its first endpoint; detect closed islands."""
+    b, a, past, _future, _close = graph
+    required = set(a) | set(b)
+    adj = {v: [] for v in required}
+    allowed = set(past)
+    require(isinstance(selected, (list, tuple)), 'SELECTION')
+    seen_edges = set()
+    for raw in selected:
+        require(isinstance(raw, (list, tuple)) and len(raw) == 2
+                and all(integer(v) for v in raw), 'SELECTED_EDGE')
+        u, v = raw
+        require((u, v) in allowed, 'EDGE_NOT_OWNED')
+        require((u, v) not in seen_edges, 'SELECTED_DUPLICATE')
+        seen_edges.add((u, v))
+        adj[u].append(v)
+        adj[v].append(u)
+    require(all(len(adj[v]) == 1 for v in b)
+            and all(len(adj[v]) == 2 for v in a), 'PROFILE_DEGREE')
+    seen_vertices, paths = set(), []
+    order = {v: i for i, v in enumerate(b)}
+    for v in b:
+        if v in seen_vertices:
+            continue
+        start = v
+        previous = None
+        while True:
+            require(v not in seen_vertices, 'SELECTED_CYCLE')
+            seen_vertices.add(v)
+            nxt = [x for x in adj[v] if x != previous]
+            if not nxt:
+                break
+            require(len(nxt) == 1, 'SELECTED_NOT_PATH')
+            previous, v = v, nxt[0]
+        require(v in order and v != start, 'PATH_ENDPOINT')
+        paths.append(tuple(sorted((order[start], order[v]))))
+    require(seen_vertices == required, 'SELECTED_CYCLE')
+    return tuple(sorted(paths))
+
+
+def canonical_matching(matching, t):
+    require(isinstance(matching, (list, tuple)), 'MATCHING_DOMAIN')
+    m = unique_pairs(matching, t, 'MATCHING_DUPLICATE')
+    require(sorted(u for pair in m for u in pair) == list(range(t)),
+            'MATCHING_DEGREE')
+    require(tuple(sorted(m)) == m, 'MATCHING_ORDER')
+    return m
+
+
+def partners(matching, count):
+    mate = [None] * count
+    for u, v in matching:
+        mate[u], mate[v] = v, u
+    return mate
+
+
+@lru_cache(maxsize=16)
+def ckn_columns(t):
+    """Known CKN matching basis on {0},{1,2},...,{t-1}.
+
+    Generate via ports; use a distinct alternating-cycle test below rather
+    than the prior implementation's graph traversal.
+    """
+    out = []
+    for bits in range(1 << (t // 2 - 1)):
+        mate = [None] * t
+        right = 0
+        for i, lo in enumerate(range(1, t - 2, 2)):
+            hi = lo + 1
+            if (bits >> i) & 1:
+                enter, leave = lo, hi
+            else:
+                enter, leave = hi, lo
+            mate[right] = enter
+            mate[enter] = right
+            right = leave
+        mate[right] = t - 1
+        mate[-1] = right
+        out.append(tuple(mate))
+    return tuple(out)
+
+
+def row31(matching, t):
+    mate = partners(matching, t)
+    out = 0
+    for i, col in enumerate(ckn_columns(t)):
+        v = 0
+        # Applying both matchings at each step traces alternating vertices
+        # in the connected component of 0. The first return is after |C|/2.
+        for k in range(t // 2):
+            v = col[mate[v]]
+            if v == 0:
+                if k == t // 2 - 1:
+                    out |= 1 << i
+                break
+    require(out != 0, 'ZERO_MATCHING_ROW')
+    return out
+
+
+def add_row(row, basis):
+    """Least-significant pivots (independent of previous leading-bit tape)."""
+    while row:
+        pivot = row & -row
+        if pivot not in basis:
+            basis[pivot] = row
+            return True
+        row ^= basis[pivot]
+    return False
+
+
+def connected_parts(vertices, edges):
+    adj = {v: set() for v in vertices}
+    for u, v in edges:
+        if u in adj and v in adj:
+            adj[u].add(v)
+            adj[v].add(u)
+    parts, unseen = [], set(vertices)
+    while unseen:
+        seed = min(unseen)
+        unseen.remove(seed)
+        part = {seed}
+        todo = [seed]
+        while todo:
+            u = todo.pop()
+            found = adj[u] & unseen
+            unseen -= found
+            part.update(found)
+            todo.extend(found)
+        parts.append(tuple(sorted(part)))
+    return tuple(parts)
+
+
+def residual_exits(graph, selected, n):
+    """Recompute the four inherited necessary residual feasibility exits.
+
+    Reserved close endpoints have zero remaining demand because their
+    extra edge will be the prescribed closing edge.
+    """
+    b, a, _past, future, close = graph
+    need = {v: 1 if v in b else 2 for v in range(n) if v not in a and v not in close}
+    deg = {v: 0 for v in need}
+    for u, v in future:
+        if u in need and v in need:
+            deg[u] += 1
+            deg[v] += 1
+    for v, d in need.items():
+        if deg[v] < d:
+            return 'capacity'
+    static = connected_parts(range(n), future)
+    if any(sum(need.get(v, 0) for v in p) % 2 for p in static):
+        return 'static_parity'
+    usable = tuple((u, v) for u, v in future if u in need and v in need)
+    # Replay actual selected path edges rather than the proposer's projected
+    # matching bridges; each path's interior is connected to its endpoints.
+    if len(connected_parts(range(n), usable + tuple(map(tuple, selected)) + (close,))) != 1:
+        return 'connectivity'
+    positive = connected_parts(tuple(need), future)
+    if any(sum(need[v] for v in p) % 2 for p in positive):
+        return 'strong_parity'
+    return None
+
+
+def _pairs_hook(items):
+    out = {}
+    for k, v in items:
+        require(k not in out, 'DUPLICATE_JSON_KEY')
+        out[k] = v
+    return out
+
+
+def _constant(_x):
+    raise Refusal('INVALID_JSON_NUMBER')
+
+
+def loads_checked(s):
+    return json.loads(s, object_pairs_hook=_pairs_hook, parse_constant=_constant)
+
+
+METHODS = ('enumerated', 'seeded')
+
+
+def replay_stage(n, edges, graph, stage):
+    require(type(stage) is dict, 'STAGE_SCHEMA')
+    require({'order', 'index', 'kind', 'target'} <= set(stage), 'STAGE_SCHEMA')
+    order = vertexset(stage['order'], n, 'STAGE_ORDER')
+    require(len(order) == n, 'STAGE_ORDER')
+    index = stage['index']
+    require(integer(index) and index >= 0, 'STAGE_INDEX')
+    require(stage['kind'] in ('i', 'e', 'f') and integer(stage['target']),
+            'STAGE_EVENT')
+    boundary, interior, past, _future, close = graph
+    pos = {v: j for j, v in enumerate(order)}
+    due = [pos[v] for v in range(n)]
+    at = []
+    for u, v in edges:
+        time = max(pos[u], pos[v])
+        due[u] = max(due[u], time)
+        due[v] = max(due[v], time)
+        at.append(time)
+    active, retired, seen = set(close), set(), set()
+    step = -1
+    for j, v in enumerate(order):
+        events = [] if v in close else [('i', v)]
+        events += [('e', k) for k, time in enumerate(at)
+                   if time == j and edges[k] != close]
+        events += [('f', u) for u in range(n) if due[u] == j and u not in close]
+        for kind, value in events:
+            step += 1
+            if kind == 'i':
+                active.add(value)
+            elif kind == 'e':
+                seen.add(edges[value])
+            else:
+                active.remove(value)
+                retired.add(value)
+            if step == index:
+                require((kind, value) == (stage['kind'], stage['target']),
+                        'STAGE_EVENT_MISMATCH')
+                require(active == set(boundary) and retired == set(interior),
+                        'STAGE_VERTEX_PARTITION')
+                require(seen == set(past), 'STAGE_PAST_MISMATCH')
+                return
+    raise Refusal('STAGE_PAST_END')
+
+
+def prepare_case(g):
+    always = {'name', 'family', 't', 'n', 'edges', 'stage', 'status'}
+    stage_only = {'past', 'boundary', 'interior', 'close'}
+    require(type(g) is dict and always <= set(g), 'INPUT_SCHEMA')
+    for k in ('name', 'family'):
+        require(type(g[k]) is str and g[k], 'CASE_NAME')
+    require(g['status'] in ('ready', 'no-stage'), 'INPUT_STATUS')
+    n, t = g['n'], g['t']
+    require(integer(n) and n > 1 and integer(t) and 2 <= t <= 20
+            and t % 2 == 0, 'INPUT_WIDTH')
+    edges = unique_pairs(g['edges'], n, 'SUPPORT_EDGES')
+    require(tuple(sorted(edges)) == edges, 'SUPPORT_ORDER')
+    if g['status'] == 'no-stage':
+        return None
+    require(stage_only <= set(g) and n >= t, 'STAGE_FIELDS')
+    close = path_edge(g['close'], n)
+    require(close in edges, 'CLOSE_NOT_SUPPORT')
+    past = unique_pairs(g['past'], n, 'PAST_EDGES')
+    require(tuple(sorted(past)) == past and set(past) <= set(edges),
+            'PAST_NOT_SUPPORT')
+    known = set(past)
+    require(close not in known, 'CLOSE_ALREADY_OWNED')
+    future = tuple(e for e in edges if e not in known and e != close)
+    graph = boundary_graph(n, g['boundary'], g['interior'], past, future, close)
+    b = graph[0]
+    require(len(b) == t and tuple(sorted(b)) == b, 'INPUT_BOUNDARY_PROFILE')
+    replay_stage(n, edges, graph, g['stage'])
+    return graph
+
+
+@lru_cache(maxsize=49152)
+def _row_cache(m, t):
+    return row31(m, t)
+
+
+def check_record(g, graph, r):
+    expect = {'name', 'method', 'status', 'nodes', 'raw', 'kept', 'cap', 'hits'}
+    require(type(r) is dict and expect <= set(r), 'RECEIPT_SCHEMA')
+    require(r['name'] == g['name'], 'WRONG_CASE')
+    require(r['method'] in METHODS, 'RECEIPT_METHOD')
+    sts = ('exhausted', 'capped', 'no-stage') if r['method'] == 'enumerated' else (
+        'seed-component-exhausted', 'capped', 'no-stage', 'no-seed')
+    require(r['status'] in sts, 'RECEIPT_STATUS')
+    require((g['status'] == 'no-stage') == (r['status'] == 'no-stage'),
+            'STAGE_STATUS')
+    for k in ('nodes', 'raw', 'kept', 'cap'):
+        require(integer(r[k]) and r[k] >= 0, 'NONNEGATIVE_COUNTER')
+    n, t = g['n'], g['t']
+    cap = 1 << (t // 2 - 1)
+    require(r['cap'] == cap, 'BAD_RANK_CAP')
+    require(type(r['hits']) is list and len(r['hits']) == r['raw'], 'RAW_COUNT')
+    require(r['kept'] <= min(cap, r['raw']), 'KEPT_EXCEEDS_CAP_OR_ROWS')
+    if r['status'] in ('no-seed', 'no-stage'):
+        require(not r['hits'], 'UNREACHED_HAS_HITS')
+    if graph is None:
+        return set(), 0
+    b, _i, _past, _future, _close = graph
+    if 'seed' in r:
+        require(r['method'] == 'seeded' and r['hits'], 'WRONG_SEED_RECEIPT')
+        require(r['seed'] == r['hits'][0]['edges'], 'WRONG_SEED_RECEIPT')
+    used = set()
+    pivots = {}
+    for h in r['hits']:
+        require(type(h) is dict and {'edges', 'matching'} <= set(h), 'HIT_SCHEMA')
+        claimed = canonical_matching_on_vertices(h['matching'], b, n)
+        m = concrete_matching(graph, h['edges'])
+        require(m == claimed, 'PAIRING_MISMATCH')
+        require(m not in used, 'DUPLICATE_MATCHING_WITNESS')
+        used.add(m)
+        why = residual_exits(graph, h['edges'], n)
+        require(why is None, 'UNSAFE_RESIDUAL_' + str(why))
+        # Once the entire D-dimensional GF(2) space is spanned, later
+        # concrete rows cannot raise its rank. Still check every witness.
+        row = None
+        if 'row' in h:
+            word = h['row']
+            require(type(word) is str and re.fullmatch(r'[1-9a-f][0-9a-f]*',word)
+                    and len(word) <= (cap+3)//4, 'PROJECTION_ROW_ENCODING')
+            row = _row_cache(m,t)
+            require(word == format(row,'x'), 'PROJECTION_ROW_MISMATCH')
+        if len(pivots) < cap:
+            add_row(row if row is not None else _row_cache(m,t), pivots)
+    rank = len(pivots)
+    require(rank == r['kept'], 'CLAIMED_RANK')
+    return used, rank
+
+
+def canonical_matching_on_vertices(raw, b, n):
+    require(type(raw) is list, 'MATCHING_DOMAIN')
+    pairs = unique_pairs(raw, n, 'MATCHING_DUPLICATE')
+    pos = {v: i for i, v in enumerate(b)}
+    require(all(u in pos and v in pos for u, v in pairs), 'MATCHING_ENDPOINT')
+    return canonical_matching(tuple((pos[u], pos[v]) for u, v in pairs),
+                              len(b))
+
+
+def rank_set(matching_set, t):
+    pivots = {}
+    cap = 1 << (t // 2 - 1)
+    for m in sorted(matching_set):
+        if len(pivots) == cap:
+            break
+        add_row(_row_cache(m, t), pivots)
+    return len(pivots)
+
+
+def compare_case(g, pair, hits):
+    a, b = (hits[g['name'], k][0] for k in METHODS)
+    only_a, only_b = a - b, b - a
+    # An exhausted enumerated tape purports to cover the whole graph, not
+    # just a connected component of solutions at a seed.
+    if pair['enumerated']['status'] == 'exhausted':
+        require(not only_b, 'EXHAUSTIVE_ENUM_OMITS_SEEDED_WITNESS')
+    if a == b:
+        u = i = hits[g['name'], 'enumerated'][1]
+    else:
+        i = rank_set(a & b, g['t'])
+        ra, rb = (hits[g['name'], k][1] for k in METHODS)
+        if ra == pair['enumerated']['cap'] or rb == pair['seeded']['cap']:
+            u = pair['enumerated']['cap']
+        elif not only_b:
+            u = ra
+        elif not only_a:
+            u = rb
+        else:
+            u = rank_set(a | b, g['t'])
+    return {
+        'name': g['name'],
+        'family': g['family'],
+        't': g['t'],
+        'enumerated_status': pair['enumerated']['status'],
+        'seeded_status': pair['seeded']['status'],
+        'enumerated_raw': len(a),
+        'seeded_raw': len(b),
+        'enumerated_rank': hits[g['name'], 'enumerated'][1],
+        'seeded_rank': hits[g['name'], 'seeded'][1],
+        'cap': pair['enumerated']['cap'],
+        'intersection': len(a & b),
+        'union': len(a | b),
+        'enumerated_only': len(only_a),
+        'seeded_only': len(only_b),
+        'intersection_rank': i,
+        'union_rank': u,
+        'same_descriptors': a == b,
+        'both_reached': bool(a and b),
+    }
+
+
+def read_records(path):
+    import gzip
+    op = gzip.open if Path(path).suffix == '.gz' else open
+    with op(path, 'rt', encoding='utf-8') as f:
+        for line in f:
+            require(bool(line.strip()), 'BLANK_RECEIPT_LINE')
+            yield loads_checked(line)
+
+
+def audit(inputs, records):
+    require(type(inputs) is list, 'INPUT_PANEL_SCHEMA')
+    cases, graphs = {}, {}
+    for g in inputs:
+        x = prepare_case(g)
+        require(g['name'] not in cases, 'DUPLICATE_INPUT_CASE')
+        cases[g['name']], graphs[g['name']] = g, x
+    summary, bycase, hits = [], {}, {}
+    for r in records:
+        require(type(r) is dict, 'RECEIPT_SCHEMA')
+        name, method = r.get('name'), r.get('method')
+        require(type(name) is str and name in cases, 'UNKNOWN_CASE')
+        require(type(method) is str and method in METHODS, 'UNKNOWN_METHOD')
+        key = name, method
+        require(key not in hits, 'DUPLICATE_CASE_METHOD')
+        try:
+            hits[key] = check_record(cases[name], graphs[name], r)
+        except Refusal as e:
+            raise Refusal(f'{name}/{method}: {e}') from e
+        bycase.setdefault(name, {})[method] = r
+    for name, g in cases.items():
+        pair = bycase.get(name)
+        require(pair is not None and set(pair) == set(METHODS), 'MISSING_CASE_METHOD')
+        summary.append(compare_case(g, pair, hits))
+    return summary
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('inputs')
+    p.add_argument('receipts')
+    p.add_argument('--summary', required=True)
+    args = p.parse_args()
+    g = loads_checked(Path(args.inputs).read_text(encoding='utf-8'))
+    s = audit(g, read_records(args.receipts))
+    out = {'checked_cases': len(s), 'checked_records': len(s)*2, 'cases': s}
+    Path(args.summary).write_text(json.dumps(out, indent=2) + '\n', encoding='utf-8')
+    print(f'PASS: {len(s)} cases with two records each')
+
+
+if __name__ == '__main__':
+    main()

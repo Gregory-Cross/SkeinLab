@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Separate exact replay of Card 0031 controls, not a TSP solver.
+
+Only fixed partial supports at t=14,16,18,20 are studied. The inherited
+stress arm instantiates pinned 0023's published _stress constructor,
+then directly enumerates a named processed edge partition; it does
+not rerun the 0023 path DP. The two other supports are deliberately
+planted, not natural samples. No output may be generated until the
+coordinator has locked the control design.
+"""
+
+import argparse
+import ast
+from collections import Counter, deque
+from dataclasses import dataclass
+from hashlib import sha256
+from itertools import combinations, product
+import json
+from pathlib import Path
+
+
+def need(test, reason):
+    if not test:
+        raise ValueError(reason)
+
+
+def edge(a, b):
+    need(a != b, "loop")
+    return (a, b) if a < b else (b, a)
+
+
+def adjs(vertices, edges):
+    rows = {v: set() for v in vertices}
+    for a, b in edges:
+        rows[a].add(b)
+        rows[b].add(a)
+    return rows
+
+
+def components(rows):
+    unvisited = set(rows)
+    while unvisited:
+        front = [min(unvisited)]
+        saw = set(front)
+        while front:
+            for w in rows[front.pop()] - saw:
+                saw.add(w)
+                front.append(w)
+        unvisited.difference_update(saw)
+        yield saw
+
+
+def orbit(p, q):
+    """Connectedness of a pair of perfect matchings in 0-based mates."""
+    # Each application walks two alternating edges. For a single
+    # alternating Hamilton cycle this visits t/2 vertices of one parity.
+    a = q[p[0]]
+    steps = 1
+    while a:
+        a = q[p[a]]
+        steps += 1
+    return 2 * steps == len(p)
+
+
+def ckn(t, code):
+    """Standard CKN columns: {0},{1,2},...,{t-1} groups."""
+    m = [None] * t
+    prev = 0
+    for i in range(t // 2 - 1):
+        u = 2*i + 1
+        l = u + ((code >> i) & 1)
+        r = 2*u + 1 - l
+        m[l] = prev
+        m[prev] = l
+        prev = r
+    m[prev] = t-1
+    m[t-1] = prev
+    return tuple(m)
+
+
+def mate_edges(m):
+    return frozenset((a, b) for a, b in enumerate(m) if a < b)
+
+
+def normal(pairs, boundary):
+    pos = {v:i for i,v in enumerate(boundary)}
+    m = [None] * len(boundary)
+    for a,b in pairs:
+        x,y = pos[a],pos[b]
+        need(m[x] is None and m[y] is None, "endpoint repeated")
+        m[x],m[y] = y,x
+    need(None not in m, "missing endpoint")
+    return tuple(m)
+
+
+def pms(vertices, allowed):
+    """Exact, direct perfect matching enumeration on the fixed support."""
+    rows = adjs(vertices, allowed)
+    def rec(unused):
+        if not unused:
+            yield frozenset()
+            return
+        a = min(unused)
+        for b in sorted(rows[a] & unused):
+            for more in rec(unused - {a,b}):
+                yield more | {edge(a,b)}
+    return rec(frozenset(vertices))
+
+
+def band_rows(t, fixed):
+    """Local perturbation from the seed: gray flips of free choices."""
+    free = t // 2 - 1 - fixed
+    return {mate_edges(ckn(t, (i ^ (i >> 1)) << fixed)) for i in range(1 << free)}
+
+
+def witness_mate(case, selected):
+    need(selected <= case.processed, "unowned selected edge")
+    local = adjs(case.boundary + case.interior, selected)
+    B = set(case.boundary)
+    for v, ns in local.items():
+        need(len(ns) == (1 if v in B else 2), "incorrect selected degree")
+    pairs = []
+    for C in components(local):
+        pair = sorted(C & B)
+        need(len(pair) == 2 and sum(len(local[v]) for v in C) == 2*(len(C)-1),
+             "premature cycle or unpaired component")
+        pairs.append(tuple(pair))
+    return normal(pairs, case.boundary)
+
+
+def gates(case, selected):
+    """Independent formulations of 0029 c,p,k,D, at this cut.
+
+    There is no separate reserved close edge: all opposite-side
+    edges, including the cycle-closing portion, are in case.future.
+    """
+    S = adjs(range(case.n), selected)
+    U = adjs(range(case.n), case.future)
+    rem = {v: 2 - len(S[v]) for v in S}
+    P = {v for v in rem if rem[v]}
+    up = {v: U[v] & P for v in P}
+    for v in sorted(P):
+        if len(up[v]) < rem[v]:
+            return "c", [v,rem[v],sorted(up[v])]
+    for C in components(U):
+        s = sum(rem[v] for v in C)
+        if s & 1:
+            return "p", [sorted(C),s]
+    union = {v: S[v] | up.get(v,set()) for v in S}
+    C = next(components(union))
+    if len(C) != case.n:
+        return "k", [sorted(C)]
+    for C in components(up):
+        s = sum(rem[v] for v in C)
+        if s & 1:
+            return "D", [sorted(C),s]
+    return "pass", []
+
+
+def is_hamilton(n, edges):
+    rows = adjs(range(n), edges)
+    return all(len(x) == 2 for x in rows.values()) and len(next(components(rows))) == n
+
+
+def rank_proof(rows, columns):
+    pivots = {}
+    witnesses = []
+    for i,m in enumerate(rows):
+        raw = sum((1 << j) for j,c in enumerate(columns) if orbit(m,c))
+        x, used = raw, []
+        need(x != 0, "impossible zero compatibility row")
+        while x:
+            j = x.bit_length()-1
+            if j not in pivots:
+                pivots[j] = (x,i)
+                break
+            y,k = pivots[j]
+            x ^= y
+            used.append(k)
+        witnesses.append((hex(raw), used, hex(x)))
+    return pivots, witnesses
+
+
+def rank_replay(rows, columns, proof, want):
+    """Replay without orbit() or rank_proof(), using BFS and stored XORs."""
+    trans = {}
+    leaders = set()
+    for i,(m,p) in enumerate(zip(rows,proof,strict=True)):
+        raw, used, residual = p
+        value = 0
+        for j,q in enumerate(columns):
+            saw, dfs = {0}, [0]
+            while dfs:
+                v = dfs.pop()
+                for u in (m[v],q[v]):
+                    if u not in saw:
+                        saw.add(u)
+                        dfs.append(u)
+            if len(saw) == len(m):
+                value |= 1 << j
+        need(value == int(raw,16), "compatibility row mismatch")
+        need(len(used) == len(set(used)), "repeated certificate pivot")
+        for k in used:
+            need(k in trans, "unknown certificate pivot")
+            value ^= trans[k]
+        need(value == int(residual,16), "wrong XOR")
+        if value:
+            leader = value.bit_length()-1
+            need(leader not in leaders, "duplicate certificate leading bit")
+            leaders.add(leader)
+            trans[i] = value
+    need(len(leaders) == want, "rank witness disagrees")
+    return len(leaders)
+
+
+@dataclass(frozen=True)
+class Case:
+    family: str
+    t: int
+    n: int
+    boundary: tuple
+    interior: tuple
+    processed: frozenset
+    future: frozenset
+    seed_prefix: frozenset
+    seed_future: frozenset
+    want_raw_before: int
+    want_rank: int
+
+
+def source_stress(path):
+    """Use only three known pure functions from pinned author source."""
+    data = path.read_bytes()
+    need(sha256(data).hexdigest() ==
+         "4b8536741ec47152afc4b7caf820a0376784d0ba2db11b42bf1ed745abc634fa",
+         "source is not the pinned 0023 support constructor")
+    source = ast.parse(data, filename=path.name)
+    functions = {"_edge", "_walk_cycle", "_stress"}
+    nodes = [f for f in source.body if isinstance(f,ast.FunctionDef) and f.name in functions]
+    need({f.name for f in nodes} == functions, "source function mismatch")
+    target = {"combinations":combinations}
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),path.name,"exec"), target)
+    return target["_stress"]
+
+
+def block_pairs(inner):
+    if len(inner) == 2:
+        a,b = inner
+        return (frozenset({edge(a,b)}),)
+    a,b,c,d = inner
+    return tuple(frozenset(e) for e in (
+        (edge(a,b),edge(c,d)), (edge(a,c),edge(b,d)),
+        (edge(a,d),edge(b,c))))
+
+
+def inherited(t, constructor):
+    tree, ring, _, _ = constructor(t)
+    N = max(v for uv in tree for v in uv)+1
+    b, i, blocks, spokes, local = [], [], [], set(), set()
+    at = 1
+    for s in (4,)*(t//4)+(2,)*(t % 4 == 2):
+        inside = tuple(range(at,at+s))
+        bound = tuple(range(at+s,at+2*s))
+        at += 2*s
+        i.extend(inside)
+        b.extend(bound)
+        blocks.append(inside)
+        spokes.update(edge(a,c) for a,c in zip(inside,bound))
+        local.update(combinations(inside,2))
+    P = frozenset(spokes | local)
+    E = frozenset(tree)
+    need(P <= E, "fixed 0023 cut not on source support")
+    R = frozenset(edge(v,ring[j-1]) for j,v in enumerate(ring))
+    case = Case("0023-chained-K4",t,N,tuple(b),tuple(i),P,E-P,R&P,R-P,
+                3**(t//4),2**(t//4))
+    # Seed family is the certified source tour plus combinations of
+    # local modifications inside ancestral K4 blocks; build separately
+    # from vertex-first enumeration to exercise equality.
+    alternatives = [block_pairs(vs) for vs in blocks]
+    seed = (frozenset(spokes)|frozenset().union(*ps) for ps in product(*alternatives))
+    enum = (frozenset(spokes)|mm for mm in pms(i,local))
+    return case,seed,enum
+
+
+def planted(t, fixed):
+    k = t//2-1
+    columns = [ckn(t,a) for a in range(1<<k)]
+    # Independent support description: chain union of adjacent groups,
+    # with prescribed orientation at the first fixed groups if needed.
+    groups = ((0,),)+tuple((x,x+1) for x in range(1,t-1,2))+((t-1,),)
+    P=set()
+    for j,(U,V) in enumerate(zip(groups[:-1],groups[1:])):
+        uok = U[-1:] if 1<=j<=fixed else U
+        vok = V[:1] if 1<=j+1<=fixed else V
+        P.update(edge(x,y) for x in uok for y in vok)
+    P=frozenset(P)
+    F={(j,t+j) for j in range(t)}
+    for U,V in zip(groups[:-1],groups[1:]):
+        F.update(edge(t+x,t+y) for x in U for y in V)
+    seed=mate_edges(columns[0])
+    tail=frozenset({(j,t+j) for j in range(t)} |
+                   {(t+x,t+y) for x,y in mate_edges(columns[(1<<k)-1])})
+    N=1<<(k-fixed)
+    case=Case("CKN-full-cap" if fixed==0 else "CKN-quarter-rank",
+              t,2*t,tuple(range(t)),(),P,frozenset(F),seed,tail,N,N)
+    # Independently certify an exact completion for every planted row,
+    # not just the synthetic seed.
+    certs={}
+    for a in range(0,1<<k,1<<fixed):
+        X=mate_edges(columns[a])
+        Y=frozenset({(j,t+j) for j in range(t)} |
+                   {(t+x,t+y) for x,y in mate_edges(columns[a ^ ((1<<k)-1)])})
+        need(X <= P and Y <= F and is_hamilton(2*t,X|Y), "planted complement not legal")
+        certs[X]=a
+    return case,band_rows(t,fixed),pms(range(t),P),certs
+
+
+def replay_case(case, seed_rows, enum_rows, logical_certs, write):
+    t=case.t
+    cap=1<<(t//2-1)
+    need(not case.processed & case.future, "edge ownership conflict")
+    need(case.seed_prefix<=case.processed and case.seed_future<=case.future and
+         is_hamilton(case.n,case.seed_prefix|case.seed_future), "initial tour invalid")
+    a,b=set(seed_rows),set(enum_rows)
+    need(case.seed_prefix in a and case.seed_prefix in b, "seed not reached")
+    need(a==b, "seeded and enumerated row witnesses disagree")
+    need(len(a)==case.want_raw_before, "raw input count disagrees")
+    if logical_certs is not None:
+        need(set(logical_certs)==b, "missing full-cycle witnesses on planted rows")
+    before=[]
+    kept=[]
+    exits=Counter()
+    path_data={"family":case.family,"t":t,"n":case.n,"boundary":case.boundary,
+               "inside":case.interior,"processed":sorted(case.processed),
+               "future":sorted(case.future),"seed_prefix":sorted(case.seed_prefix),
+               "seed_future":sorted(case.seed_future),
+               "certificate_basis":"ckn-lsb-group-left; compare union connectivity",
+               "cap":cap}
+    for choice in sorted(a,key=lambda w:sorted(w)):
+        M=witness_mate(case,choice)
+        status, why=gates(case,choice)
+        exits[status]+=1
+        entry={"mate":M,"selected":sorted(choice),"exit":status,"why":why}
+        if logical_certs is not None:
+            entry["certified_completion_basis_code"] = logical_certs[choice] ^ (cap-1)
+            need(status == "pass", "soundness: witnessed full cycle rejected")
+        before.append(entry)
+        if status == "pass":
+            kept.append(entry)
+    columns = tuple(ckn(t,i) for i in range(cap))
+    for label, tokens in (("before_filters",before),("after_filters",kept)):
+        M=[e["mate"] for e in tokens]
+        need(len(M)==len(set(M)), "duplicate control trace")
+        pivots, proof = rank_proof(M,columns)
+        rank=rank_replay(M,columns,proof,len(pivots))
+        need(rank<=cap and rank==case.want_rank, label+" rank outside expected control")
+        for j,(e,p) in enumerate(zip(tokens,proof,strict=True)):
+            write(dict(type="row",family=case.family,t=t,method_stage=label,id=j,
+                       **e,projection=p[0],xor=p[1],reduced=p[2]))
+        path_data[label]={"raw":len(M),"rank":rank}
+    if case.family=="0023-chained-K4":
+        need(len(kept)==case.want_rank and exits["k"]==len(a)-len(kept) and
+             set(exits)<= {"pass","k"}, "unexpected K4 future graph exit counts")
+    else:
+        need(len(kept)==len(a)==len(logical_certs), "planted pass count")
+    write(dict(type="case",**path_data))
+    return dict(family=case.family,t=t,cap=cap,methods_equal=True,exits=dict(exits),
+                before_filters=path_data["before_filters"],
+                after_filters=path_data["after_filters"])
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--freeze",type=Path,required=True)
+    parser.add_argument("--instances23",type=Path,required=True)
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    frozen=args.freeze.read_bytes()
+    need(b"CKN" in frozen and b"K4" in frozen, "freeze missing named controls")
+    stress=source_stress(args.instances23)
+    args.out.mkdir(parents=True,exist_ok=True)
+    summaries=[]
+    with (args.out/"control-rows.jsonl").open("w",encoding="utf-8") as f:
+        def write(row):
+            f.write(json.dumps(row,sort_keys=True,separators=(",",":"))+"\n")
+        for t in (14,16,18,20):
+            case,S,E=inherited(t,stress)
+            summaries.append(replay_case(case,S,E,None,write))
+            for b in (0,2):
+                case,S,E,W=planted(t,b)
+                summaries.append(replay_case(case,S,E,W,write))
+    s={"freeze_sha256":sha256(frozen).hexdigest(),
+       "instances23_sha256":sha256(args.instances23.read_bytes()).hexdigest(),
+       "rows_sha256":sha256((args.out/"control-rows.jsonl").read_bytes()).hexdigest(),
+       "cases":summaries}
+    (args.out/"control-summary.json").write_text(json.dumps(s,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+    print(json.dumps(s,sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

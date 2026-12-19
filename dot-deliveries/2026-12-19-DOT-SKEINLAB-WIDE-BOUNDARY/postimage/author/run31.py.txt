@@ -1,0 +1,263 @@
+"""Finite cut census; no optimization, exact tour solver or completion claims."""
+import argparse
+from collections import Counter, deque
+from hashlib import sha256
+from itertools import combinations
+import json
+from pathlib import Path
+from random import Random
+from feasible29 import _Future, _projector
+from prior29 import FAMILIES, support, band_order
+from prior23 import _block
+
+NODE_LIMIT=80000
+SEED_LIMIT=12000
+ROW_LIMIT=1200
+COVER_LIMIT=4000
+T=(14,16,18,20)
+def edge(a,b): return (min(a,b),max(a,b))
+def js(x): return json.dumps(x,sort_keys=True,separators=(',',':'))
+
+def cases():
+    for t in T:
+        n=t+4
+        for family in FAMILIES:
+            edges=support(family,t,n)
+            adj=[set() for _ in range(n)]
+            for a,b in edges:adj[a].add(b);adj[b].add(a)
+            yield family,t,n,edges,band_order(adj,family)
+        for family in ('grid','cylinder'):
+            edges,*_= _block(t,0,family)
+            yield 'strip-'+family,t,4*t,sorted(edges),list(range(4*t))
+        for family in ('circle','staggered'):
+            rng=Random(int.from_bytes(sha256(f'skein31|random|{family}|{t}'.encode()).digest(),'big'))
+            k=len(support(family,t,n))
+            ee=sorted(rng.sample(tuple(combinations(range(n),2)),k))
+            yield 'random-'+family,t,n,ee,list(range(n))
+
+def choose(family,t,n,ee,order):
+    pe=[0]*n
+    P=[[] for _ in order]; F=[[] for _ in order]
+    pos={v:i for i,v in enumerate(order)}
+    for idx,(a,b) in enumerate(ee):
+        pe[a]|=1<<b
+        pe[b]|=1<<a
+        P[max(pos[a],pos[b])].append(idx)
+    for v in order:
+        later=max([pos[v]]+[pos[x] for x in order if (pe[v]>>x)&1])
+        F[later].append(v)
+    base=dict(name=f'{family}-t{t:02}',family=family,t=t,n=n,edges=ee,edge_count=len(ee))
+    score=None; chosen=None; examined=0; passed=0; widths=set()
+    allv=(1<<n)-1
+    for ci,close in enumerate(ee):
+        if order[0] not in close:continue
+        anchors=set(close); am=sum(1<<v for v in anchors)
+        active=set(anchors); retired=set(); seen=[]
+        future=pe[:]; past=[0]*n
+        a,b=close
+        future[a]^=1<<b;future[b]^=1<<a
+        step=-1
+        def inspect(kind,target):
+            nonlocal examined,passed,score,chosen,step
+            step+=1
+            widths.add(len(active))
+            if len(active)!=t:return
+            examined+=1
+            ba=sum(1<<v for v in active);re=sum(1<<v for v in retired)
+            allowed=ba|re
+            future_positive=allv&~(re|am)
+            if any((past[v]&allowed).bit_count()<(2 if v in retired else 1) for v in active|retired):return
+            if any((future[v]&future_positive).bit_count()<(1 if v in active else 2) for v in range(n) if (future_positive>>v)&1):return
+            passed+=1
+            pp=[(past[v]&allowed).bit_count() for v in active]
+            key=(min(pp),sum(pp),len(retired),-ci,-step)
+            if score is None or key>score:
+                score=key
+                chosen=dict(close=close,boundary=sorted(active),interior=sorted(retired),past=[ee[i] for i in sorted(seen)],stage=dict(order=order,index=step,kind=kind,target=target,criterion=key))
+        for index,v in enumerate(order):
+            if v not in anchors:
+                active.add(v);inspect('i',v)
+            for ei in P[index]:
+                if ei==ci:continue
+                a,b=ee[ei];seen.append(ei)
+                future[a]^=1<<b;future[b]^=1<<a
+                past[a]|=1<<b;past[b]|=1<<a
+                inspect('e',ei)
+            for u in sorted(F[index]):
+                if u not in anchors:
+                    active.remove(u);retired.add(u);inspect('f',u)
+        assert len(seen)==len(ee)-1
+    base.update(examined=examined,capacity_ok=passed,max_active=max(widths,default=0))
+    if chosen:
+        base.update(status='ready',**chosen)
+        base['stage'].update(examined=examined,capacity_ok=passed)
+    else:
+        base.update(status='no-stage',stage={'order':order,'examined':examined,'capacity_ok':passed})
+    return base
+
+def induced(n,target,cover):
+    adj=[[] for _ in range(n)]
+    for a,b in cover:adj[a].append(b);adj[b].append(a)
+    if any(len(adj[v])!=target[v] for v in range(n)):return None
+    seen=set(); endpoints=[]
+    for a in range(n):
+        if target[a]!=1 or a in seen:continue
+        seen.add(a);last=-1;v=a
+        while True:
+            more=[u for u in adj[v] if u!=last]
+            if not more:break
+            u=more[0]
+            if u in seen:return None
+            seen.add(u);last,v=v,u
+        endpoints.append(edge(a,v))
+    if len(seen)!=sum(x>0 for x in target):return None
+    return tuple(sorted(endpoints))
+
+class Budget(Exception): pass
+
+def search(n,target,adj,limit,status,reverse,test):
+    rem=target[:]; par=list(range(n)); picked=[]
+    def find(v):
+        while par[v]!=v:v=par[v]
+        return v
+    def explore():
+        if status['nodes']>=limit:raise Budget('node-budget')
+        status['nodes']+=1
+        best=None;opts=None;avail=None
+        for v in range(n):
+            d=rem[v]
+            if d==0:continue
+            k=find(v)
+            opts1=[w for w in adj[v] if rem[w] and find(w)!=k]
+            m=len(opts1) if d==1 else len(opts1)*(len(opts1)-1)//2
+            if not m:return False
+            key=(m,-v if reverse else v)
+            if best is None or key<best:
+                best=key;opts=opts1;avail=v
+        if best is None:
+            status['leaves']+=1
+            return test(tuple(sorted(picked)))
+        outcomes=combinations(opts,rem[avail])
+        if reverse:outcomes=reversed(tuple(outcomes))
+        for neighbors in outcomes:
+            edges=[edge(avail,w) for w in neighbors]
+            if len(neighbors)==2 and find(neighbors[0])==find(neighbors[1]):continue
+            saves=[]
+            for w,e in zip(neighbors,edges):
+                a,b=find(avail),find(w)
+                assert a!=b
+                par[b]=a;saves.append(b)
+                rem[avail]-=1;rem[w]-=1;picked.append(e)
+            stop=explore()
+            for b,w in zip(reversed(saves),reversed(neighbors)):
+                par[b]=b;rem[avail]+=1;rem[w]+=1;picked.pop()
+            if stop:return True
+        return False
+    return explore()
+
+def adapter(case):
+    n=case['n'];edges=[tuple(x)+(1,) for x in case['edges']]
+    close_i=case['edges'].index(case['close'])
+    f=_Future(n,edges,close_i)
+    for a,b in case['past']:f.advance(a,b)
+    masks=[sum(1<<v for v in case[j]) for j in ('boundary','interior')]
+    def why(match):
+        s=(0,*masks,match,0,0)
+        bad=f.fail(s)
+        if bad is None:bad=f.strong_fail(s)
+        return bad[0] if bad else None
+    return why
+
+def report(case,method):
+    t=case['t']; n=case['n']; cap=1<<(t//2-1)
+    out=dict(name=case['name'],method=method,nodes=0,raw=0,kept=0,cap=cap,hits=[],leaves=0,moves=0,reason=None,prior_raw=0,filters={},status='no-stage',covers=0)
+    if case['status']!='ready': return out
+    targ=[0]*n
+    for v in case['boundary']:targ[v]=1
+    for v in case['interior']:targ[v]=2
+    ee=set(map(tuple,case['past'])); adj=[[] for _ in range(n)]
+    for a,b in sorted(ee):
+        if targ[a] and targ[b]:adj[a].append(b);adj[b].append(a)
+    why=adapter(case)
+    hits={};before=set();rejects=Counter();crank=_projector()
+    def witness(cover):
+        m=induced(n,targ,cover)
+        if m is None:return False
+        before.add(m)
+        q=why(m)
+        if q:
+            rejects[q]+=1
+            return False
+        if m not in hits:hits[m]=cover
+        return True
+    def enter(cover):
+        witness(cover)
+        if len(hits)>=ROW_LIMIT:raise Budget('descriptor-budget')
+        return False
+    def seed_test(cover):
+        if witness(cover):
+            seed.append(cover)
+            return True
+        return False
+    try:
+        if method=='enumerated':
+            search(n,targ,adj,NODE_LIMIT,out,False,enter)
+            out['status']='exhausted'
+        else:
+            seed=[]
+            search(n,targ,adj,SEED_LIMIT,out,True,seed_test)
+            if not seed:out['status']='no-seed'
+            else:
+                seen={seed[0]}; todo=deque(seed);out['seed']=seed[0];out['covers']=1
+                while todo:
+                    cover=todo.popleft(); se=set(cover)
+                    for i,j in combinations(range(len(cover)),2):
+                        a,b=cover[i];c,d=cover[j]
+                        for minus in (((a,c),(b,d)),((a,d),(b,c))):
+                            if out['moves']>=NODE_LIMIT:raise Budget('move-budget')
+                            out['moves']+=1
+                            x,y=map(lambda ab:edge(*ab),minus)
+                            if x==y or x not in ee or y not in ee or x in se or y in se:continue
+                            new=tuple(sorted((se-{cover[i],cover[j]})|{x,y}))
+                            if new in seen:continue
+                            # Count only degree-compatible acyclic covers; rejected fronts
+                            # are recorded in the coverage budget but never entered.
+                            if induced(n,targ,new) is None:continue
+                            if len(seen)>=COVER_LIMIT:raise Budget('cover-budget')
+                            seen.add(new);out['covers']=len(seen)
+                            if witness(new):todo.append(new)
+                            if len(hits)>=ROW_LIMIT:raise Budget('descriptor-budget')
+                out['status']='seed-component-exhausted'
+    except Budget as e:
+        out['status']='capped';out['reason']=str(e)
+    piv={}
+    out['hits']=[]
+    for m,cover in hits.items():
+        row=crank(m); x=row
+        while x:
+            k=x.bit_length()-1
+            if k not in piv:piv[k]=x;break
+            x^=piv[k]
+        out['hits'].append(dict(edges=cover,matching=m,row=format(row,'x')))
+    if len(piv)>cap:raise RuntimeError('rank above cap')
+    out.update(raw=len(hits),kept=len(piv),prior_raw=len(before),filters=dict(rejects))
+    return out
+
+def run(out,freeze_marker):
+    if not freeze_marker.is_file():raise RuntimeError('remote freeze not verified')
+    out.mkdir(parents=True,exist_ok=True)
+    U=[choose(*x) for x in cases()]
+    (out/'inputs.json').write_text(js(U)+'\n')
+    with (out/'receipts.jsonl').open('w') as f:
+        for case in U:
+            for method in ('enumerated','seeded'):
+                r=report(case,method)
+                f.write(js(r)+'\n');f.flush()
+                print(r['name'],method,r['status'],r['raw'],r['kept'],r['cap'],r['reason'],flush=True)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('out',type=Path)
+    p.add_argument('--freeze-marker', type=Path, default=Path('FREEZE_OK'))
+    options=p.parse_args()
+    run(options.out,options.freeze_marker)
