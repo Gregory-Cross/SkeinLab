@@ -1,0 +1,88 @@
+"""Unified certificate dispatch: the scope is the exact original cost matrix."""
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations
+from . import exchange_check
+from . import wider_exchange_check
+from . import one_obligation_check
+from . import forced_bounds_check
+
+
+class PipelineRefused(ValueError):
+    """This object does not certify the requested original edge exclusion."""
+
+
+def matrix_id(c):
+    s="TSP-SYM-v1\n"+"\n".join(",".join(str(Fraction(x)) for x in r) for r in c)
+    return sha256(s.encode("ascii")).hexdigest()
+
+
+def forced_min(c,e):
+    """Independent exact continuation proof, only for the scoped diagnostic."""
+    n=forced_bounds_check._domain(c,e)
+    s,v=e
+    full=(1<<n)-1
+    memo={}
+    def extend(a,left):
+        if not left:
+            return c[a][s]
+        key=(a,left)
+        if key not in memo:
+            memo[key]=min(c[a][b]+extend(b,left^(1<<b)) for b in range(n) if left&(1<<b))
+        return memo[key]
+    return c[s][v]+extend(v,full^(1<<s)^(1<<v))
+
+
+def priced(c,t):
+    return forced_bounds_check._tour(c,t,len(c))
+
+
+def verify(c,e,certificate):
+    """Return e only on a checked exact original-cost certificate."""
+    if type(certificate) is not tuple or len(certificate)!=5:
+        raise PipelineRefused("ENVELOPE")
+    version,key,target,tag,p=certificate
+    if type(version) is not int or version!=1 or type(key) is not str:
+        raise PipelineRefused("VERSION")
+    if target!=e or type(target) is not tuple or not forced_bounds_check._edge(target,len(c)):
+        raise PipelineRefused("TARGET")
+    forced_bounds_check._domain(c,e)
+    if key!=matrix_id(c):
+        raise PipelineRefused("MATRIX_BIND")
+    arity={"L":6,"T":3,"X":2,"B":2,"Q":2,"RB":2,"RD":3,"F":2}
+    if type(tag) is not str or tag not in arity or type(p) is not tuple or len(p)!=arity[tag]:
+        raise PipelineRefused("PAYLOAD")
+    try:
+        if tag=="L":
+            rung,rows,pi,mu,L,t=p
+            if (type(rows) is not tuple or type(pi) is not tuple or type(mu) is not tuple
+                    or len(pi)!=len(c) or len(rows)!=len(mu)):
+                raise PipelineRefused("LP_SHAPE")
+            za=[]
+            for a,b in combinations(range(len(c)),2):
+                if (a,b)==e:
+                    continue
+                val=pi[a]+pi[b]-c[a][b]+sum(y*forced_bounds_check.cut_value(mask,teeth,(a,b)) for (mask,teeth),y in zip(rows,mu))
+                za.append(max(0,val))
+            return forced_bounds_check.check_lp(c,e,rung,rows,pi,mu,tuple(za),L,t)
+        if tag=="T":
+            return forced_bounds_check.check_tree(c,e,*p)
+        if tag=="X":
+            return exchange_check.check_exclusion(c,e,*p)
+        if tag=="B":
+            return wider_exchange_check.check_block(c,e,*p)
+        if tag=="Q":
+            return wider_exchange_check.check_path(c,e,*p)
+        if tag=="RB":
+            return one_obligation_check.check_b(c,e,*p)
+        if tag=="RD":
+            return one_obligation_check.check_d(c,e,*p)
+        L,t=p
+        U=priced(c,t)
+        if not forced_bounds_check._number(L) or forced_min(c,e)!=L:
+            raise PipelineRefused("FORCED_VALUE")
+        if L<=U:
+            raise PipelineRefused("FORCED_TIE")
+        return e
+    except (TypeError,IndexError,KeyError,AttributeError) as exc:
+        raise PipelineRefused("MALFORMED_PROOF") from exc

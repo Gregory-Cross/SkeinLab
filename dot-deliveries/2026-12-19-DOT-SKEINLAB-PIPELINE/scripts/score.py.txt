@@ -1,0 +1,155 @@
+"""After byte-sealing blind outputs: independent replay first, then score labels."""
+from collections import defaultdict
+from fractions import Fraction as Q
+from itertools import combinations
+from pathlib import Path
+import csv
+import hashlib
+import json
+import subprocess
+import sys
+from skeinlab.pipeline_check import verify,forced_min,priced,matrix_id
+from skeinlab.forced_bounds_check import BoundRefused
+
+
+def thaw(x):
+    if isinstance(x,list):
+        return tuple(map(thaw,x))
+    if isinstance(x,dict) and set(x)=={"q"}:
+        return Q(x["q"])
+    return x
+
+
+def main(repo,pin15,bundle,raw,seal,output):
+    a,b,ss,O=map(Path,(bundle,raw,seal,output))
+    x0=a.read_bytes(); x1=b.read_bytes()
+    stamps=json.loads(ss.read_bytes())
+    assert [hashlib.sha256(q).hexdigest() for q in (x0,x1)]==[stamps["projection"],stamps["blind"]]
+    C={r["id"]:tuple(map(tuple,r["c"])) for r in json.loads(x0)}
+    R={r["id"]:r for r in map(json.loads,x1.splitlines())}
+    assert set(C)==set(R)
+    rejected=0
+    done={}
+    for k,r in R.items():
+        c=C[k]
+        assert r["matrix"]==matrix_id(c)
+        assert tuple(map(str,[priced(c,tuple(t)) for t in r["tours"]]))==tuple(r["prices"])
+        V={}
+        for stage,z in r["proof"]:
+            z=thaw(z); e=z[2]
+            assert e not in V and verify(c,e,z)==e
+            V[e]=stage
+            rejected+=1
+        done[k]=V
+    # Only the scorer reaches the public labels, after complete original-matrix certificate replay.
+    rawlab=subprocess.check_output(["git","-C",repo,"show","986fabba382541a142f3b2c0cd36958b99de8cd7:results/claims/B1.jsonl"])
+    assert hashlib.sha256(rawlab).hexdigest()=="bad761d3180eabc4175492921f4235587721a1f8e0eea1f49153e251f9b5d507"
+    y={}
+    for line in rawlab.splitlines():
+        r=json.loads(line); f=r["statement"]["formal"]; k=f.get("applies_to")
+        if r["gives"]!="yes" or f["type"]!="b1-labels" or k not in C:
+            continue
+        rows=tuple(map(tuple,f["labels"]))
+        if k in y:
+            assert y[k]==rows
+        else:
+            y[k]=rows
+    assert len(y)==660 and sum(len(z) for z in y.values())==16698
+    bins=defaultdict(lambda:defaultdict(int))
+    stage=defaultdict(lambda:defaultdict(int))
+    totals=defaultdict(int)
+    stats=defaultdict(int)
+    instances=[]
+    remaining=[]
+    full={}
+    controls=[]
+    for k,rows in y.items():
+        r=R[k]; c=C[k]; n=len(c)
+        assert {tuple(z[:2]) for z in rows}==set(combinations(range(n),2))
+        opt=min(min(mi,mo) for i,j,mi,mo in rows)
+        base,loc,best=map(Q,r["prices"])
+        assert base>=loc>=best>=opt
+        if r["hk"]:
+            controls.append((k,n,*r["hk"]))
+        b0=bins[n]; b0["instances"]+=1
+        t=done[k]
+        X=K=O0=R0=0
+        m={tuple(q[0]):q[1:] for q in r["unresolved"]}
+        assert set(m)==set(combinations(range(n),2))-t.keys()
+        for i,j,mi,mo in rows:
+            e=i,j; full[k,e]=(mi,mo)
+            if mi<=mo:
+                assert e not in t,("FALSE EXCLUSION",k,e)
+                if mi<mo:
+                    R0+=1
+                else:
+                    O0+=1
+                continue
+            X+=1
+            if e in t:
+                K+=1
+                stage[t[e]]["edges"]+=1
+            else:
+                G,S,P,d=m[e]
+                remaining.append((k,n,i,j,mi,mo,str(best),G,S,P,d))
+        for st in set(t.values()):
+            stage[st]["instances"]+=1
+        b0["excluded"]+=X
+        b0["proved"]+=K
+        b0["optional"]+=O0
+        b0["required"]+=R0
+        b0["fully_covered_instances"]+=K==X
+        totals["some_proofs"]+=K>0
+        totals["fully_covered_instances"]+=K==X
+        totals["unproved"]+=X-K
+        for tag,val in (("nn",base),("local",loc),("final",best)):
+            b0[tag+"_opt"]+=val==opt
+            totals[tag+"_opt"]+=val==opt
+            totals[tag+"_gap_sum"]+=val-opt
+            totals[tag+"_gap_max"]=max(totals[tag+"_gap_max"],val-opt)
+        b0["total_ns"]+=r["total_ns"]
+        totals["improved_by_local"]+=loc<base
+        totals["improved_after_local"]+=best<loc
+        totals["search_caps"]+=r["work"][2]
+        for name,ns in r["times"].items():
+            totals[name+"_ns"]+=ns
+        for name,t0 in r["stats"].items():
+            stats[name]+=t0
+        instances.append((k,n,X,K,O0,R0,opt,str(base),str(loc),str(best),str(base-opt),str(loc-opt),str(best-opt),
+                          r["total_ns"],r["work"][0],r["work"][1],int(r["work"][2]),json.dumps(r["counts"],separators=(",",":"))))
+    assert sum(v["proved"] for v in bins.values())==sum(len(done[k]) for k in y)
+    prior=Path(pin15)
+    s=(prior/"OUTPUT_BINDINGS.json").read_bytes()
+    assert hashlib.sha256(s).hexdigest()=="32d3127ccbd0d7076a6db0edf5932f74bb347064407b71d9575ee78466bfb8c1"
+    ledger=(prior/"logs/remaining.tsv").read_bytes()
+    p0=next(r for r in json.loads(s)["files"] if r["path"]=="logs/remaining.tsv")
+    assert hashlib.sha256(ledger).hexdigest()==p0["sha256"]
+    focus=[]
+    for r in csv.DictReader(ledger.decode("utf-8").splitlines(),delimiter="\t"):
+        if r["reason"]!="bound-limited":
+            continue
+        k=r["id"]; e=int(r["u"]),int(r["v"]); c=C[k]; run=R[k]
+        tour=tuple(run["tours"][-1]); U=priced(c,tour)
+        old=(r["U"],r["T"],r["G"],r["S"],r["P"])
+        L=forced_min(c,e)
+        assert L==full[k,e][0]
+        cert=None
+        if e not in done[k] and L>U:
+            cert=(1,matrix_id(c),e,"F",(L,tour))
+            assert verify(c,e,cert)==e
+        focus.append(dict(id=k,edge=e,old=old,new_U=U,exact_force=L,exact_avoid=full[k,e][1],
+                          incumbent=tour,primary=done[k].get(e),
+                          primary_bounds=next((z[1:] for z in run["unresolved"] if tuple(z[0])==e),None),
+                          targeted=cert))
+    assert len(focus)==2
+    def save(n,s): (O/n).write_text(s,encoding="utf-8",newline="\n")
+    def sheet(n,head,rows): save(n,"\t".join(head.split())+"\n"+"".join("\t".join(map(str,q))+"\n" for q in rows))
+    sheet("instances.tsv","id n excluded proved optional required OPT raw_U local_U final_U raw_gap local_gap final_gap pipeline_ns moves nodes cap stages",instances)
+    sheet("open.tsv","id n u v exact_force exact_avoid U G S P P_status",remaining)
+    sheet("hk-controls.tsv","id n cold_status cold_bound cold_ns masters pivots S_status S_bound S_ns projection_ns",controls)
+    save("focus.json",json.dumps(focus,indent=2,sort_keys=True)+"\n")
+    v=dict(selector=len(R),scored=len(y),replayed=rejected,bins=bins,statistics=stats,stages=stage,totals=totals)
+    save("outcomes.json",json.dumps(v,sort_keys=True,indent=2)+"\n")
+    print(json.dumps(v,sort_keys=True))
+if __name__=="__main__":
+    main(*sys.argv[1:])

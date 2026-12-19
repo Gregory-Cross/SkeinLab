@@ -1,0 +1,54 @@
+"""Behavioral envelope deletion and weakened-condition mutants."""
+import ast
+from pathlib import Path
+import sys
+import unittest
+import test_pipeline as t
+from skeinlab.forced_bounds_check import BoundRefused
+
+source=Path(sys.argv[1]).read_text()
+defs=[(a.body[0].exc.args[0].value,a.lineno) for a in ast.walk(ast.parse(source))
+      if isinstance(a,ast.If) and len(a.body)==1 and isinstance(a.body[0],ast.Raise)]
+assert {k for k,v in defs}==set(t.refusals())
+package="skeinlab"
+
+
+class Delete(ast.NodeTransformer):
+    def __init__(self,line): self.line=line
+    def visit_If(self,node):
+        return ast.copy_location(ast.Pass(),node) if node.lineno==self.line else self.generic_visit(node)
+
+
+def run(code):
+    z={"__package__":package}
+    exec(compile(code,sys.argv[1],"exec"),z)
+    check,err=t.verify,t.PipelineRefused
+    t.verify=z["verify"]
+    t.PipelineRefused=z["PipelineRefused"]
+    x=unittest.TestResult()
+    t.PipelineTests("test_refusals").run(x)
+    t.verify,t.PipelineRefused=check,err
+    return z,x
+
+
+for tag,line in sorted(defs,key=lambda x:x[1]):
+    z,x=run(ast.fix_missing_locations(Delete(line).visit(ast.parse(source))))
+    try:
+        assert z["verify"](*t.refusals()[tag])==t.refusals()[tag][1]
+        out="ACCEPT"
+    except (z["PipelineRefused"],BoundRefused) as exc:
+        out=str(exc)
+    assert tag!=out and len(x.failures)==1 and not x.errors,(tag,out,x.errors)
+    print("deleted",tag,"->",out)
+for tag,a,b in (
+    ("version_bool","type(version) is not int or version!=1","version!=1"),
+    ("target_value","target!=e or ",""),
+    ("binding_value","key!=matrix_id(c)","len(key)!=64"),
+    ("payload_tuple","type(p) is not tuple or ",""),
+    ("threshold_tie","if L<=U:","if L<U:"),
+    ("exact_force","or forced_min(c,e)!=L","or forced_min(c,e)>L"),
+):
+    assert source.count(a)==1
+    _,x=run(source.replace(a,b))
+    assert x.failures and not x.errors,(tag,x.errors)
+    print("weakened",tag,"caught")

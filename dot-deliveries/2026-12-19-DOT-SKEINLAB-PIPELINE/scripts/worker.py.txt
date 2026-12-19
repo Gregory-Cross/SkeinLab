@@ -1,0 +1,50 @@
+"""Run one computation with no read capability after imports, on projected stdin."""
+from fractions import Fraction as Q
+import json
+import sys
+from time import perf_counter_ns
+from skeinlab.pipeline import run,timing_control
+from skeinlab.one_obligation import port_plans
+
+
+def audit(event,args):
+    if event=="open" or event.startswith(("subprocess.", "socket.", "ctypes.", "os.exec", "os.spawn", "os.system")):
+        raise PermissionError("blind worker cannot open files or spawn/connect")
+
+
+def wire(obj):
+    if type(obj) is Q:
+        return {"q":str(obj)}
+    raise TypeError(type(obj))
+
+
+def main():
+    sys.addaudithook(audit)
+    try:
+        open("oracle-canary","rb")
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("blind read not refused")
+    cases=json.load(sys.stdin)
+    plans=port_plans()
+    seen=set()
+    for r in cases:
+        if set(r)!={"id","n","family","c","pi","rows","p"}:
+            raise ValueError("non-projected fields")
+        k=r["id"]; n=r["n"]; c=tuple(map(tuple,r["c"]))
+        assert n==len(c) and all(type(x) is int for row in c for x in row)
+        pi=tuple(map(Q,r["pi"])); p=tuple(map(Q,r["p"]))
+        rows=tuple((m,Q(y)) for m,y in r["rows"])
+        t=perf_counter_ns()
+        digest,tours,prices,counts,times,work,proof,open0,stats=run(c,pi,rows,p,plans)
+        ns=perf_counter_ns()-t
+        hk=None if n in seen else timing_control(c,rows,tours[2])
+        seen.add(n)
+        print(json.dumps(dict(id=k,n=n,matrix=digest,tours=tours,prices=prices,counts=counts,times=times,
+                              total_ns=ns,work=work,proof=proof,unresolved=open0,stats=stats,hk=hk),
+                         default=wire,separators=(",",":")))
+
+
+if __name__=="__main__":
+    main()

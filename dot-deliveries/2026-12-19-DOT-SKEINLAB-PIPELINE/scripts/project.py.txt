@@ -1,0 +1,44 @@
+"""Projection only. This program never opens label/optimum/gap artifacts."""
+import hashlib
+import gzip
+import json
+import subprocess
+import sys
+from fractions import Fraction as Q
+
+PIN="986fabba382541a142f3b2c0cd36958b99de8cd7"
+
+
+def blob(repo,p,h):
+    x=subprocess.check_output(["git","-C",repo,"show",PIN+":"+p])
+    if hashlib.sha256(x).hexdigest()!=h:
+        raise ValueError("HASH MISMATCH "+p)
+    return json.loads(gzip.decompress(x))
+
+
+def main(repo):
+    g=blob(repo,"results/b1/census.json.gz","f7bf4d3e7c05a0fbe476125bb8c7f8a7f223dbe6a9856b9f8e2d6a329d9d6a4f")
+    certs=blob(repo,"results/b1/certificates.json.gz","09e9caeb5b31d924cb02fa1764ed2ad3a9fc95a4de1ea3976f2ae6b69e066d00")
+    cases=[]
+    for r in g["instances"]:
+        n=r["n"]
+        if not r["symmetric"] or not 4<=n<=12:
+            continue
+        i=r["id"]; c=r["c"]; ct=certs[i]
+        tree=ct["one-tree"]; lp=ct["subtour-lp"]
+        out={}
+        full=(1<<n)-1
+        for cut,y0 in zip(lp["cuts"],lp["mu"],strict=True):
+            m=sum(1<<i for i in cut); m=min(m,full^m)
+            y=Q(y0)
+            assert 0<m<full and y>=0
+            if y: out[m]=out.get(m,0)+y
+        cases.append(dict(id=i,n=n,family=r["family"],c=c,pi=lp["pi"],
+                          rows=[[m,str(y)] for m,y in sorted(out.items())],
+                          p=[str(Q(x,tree["D"])) for x in tree["p"]]))
+    assert len({c["id"] for c in cases})==len(cases)
+    print(json.dumps(sorted(cases,key=lambda a:a["id"]),separators=(",",":")))
+
+
+if __name__=="__main__":
+    main(*sys.argv[1:])
