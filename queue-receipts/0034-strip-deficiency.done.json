@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0034-strip-deficiency",
+  "head": "39c49d82009fb2755a13a5d1962a3d5a25ea10f8",
+  "status": "SEALED",
+  "summary": "Exact grid deficiency first breaks at t=6; t=14 has rank 1 of 64, and both cylinder checks are sealed.",
+  "done_at": "2026-12-19T11:48:48Z"
+}
