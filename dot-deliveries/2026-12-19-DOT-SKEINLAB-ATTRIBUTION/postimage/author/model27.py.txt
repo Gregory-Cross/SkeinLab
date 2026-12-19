@@ -1,0 +1,751 @@
+"""Card 0027 fixed ridge-logit, private logits, and paired AP evaluation.
+
+No generator is imported and no new input is opened by the training stage.
+Feature rows are float advisory scores only; labels are external exact truth.
+"""
+import argparse
+import csv
+from collections import defaultdict
+from datetime import datetime, timezone
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+from scipy.optimize import minimize
+from scipy.special import expit
+
+SALTS = (25001, 25002, 25003, 25004, 25005)
+TARGETS = ("excluded", "optional", "difficulty")
+ORIGINAL_TARGETS = ("excluded", "difficulty", "optional")
+TIE_EXTRAS = ("tie__best_seed_count", "tie__edge_count", "tie__edge_share", "tie__tour_count")
+ARMS = ("CT", "CTF", "CTS", "CTSF", "CTSF_dup")
+CONTRASTS = (("F|T", "CTF", "CT"), ("S|T", "CTS", "CT"), ("F|S", "CTSF", "CTS"),
+             ("S|F", "CTSF", "CTF"), ("F+S|T", "CTSF", "CT"),
+             ("F_replication|F", "CTSF_dup", "CTSF"))
+ALPHAS = (.001, .01, .1)
+MAXITER = 120
+TRAIN_CAP = 12
+GTOL = 3e-5
+FTOL = 1e-9
+BOOT_REPS = 199
+BOOT_SEED = 270027
+SHUFFLE_SEEDS = tuple(range(270101, 270120))
+FIT_BLOCKS = frozenset("F")
+BLOCK_ORDER = {q: i for i, q in enumerate("CGTSF")}
+
+
+def key(*xs):
+    return int.from_bytes(sha256("\x1f".join(map(str, xs)).encode()).digest()[:16], "big")
+
+
+def dump(p, obj):
+    p = Path(p)
+    q = p.with_suffix(p.suffix + ".in_progress")
+    with q.open("w", encoding="utf8") as f:
+        json.dump(obj, f, allow_nan=False, sort_keys=True, indent=2)
+        f.write("\n")
+    q.replace(p)
+
+
+class JoinedDev:
+    """Row-wise lazy sidecar; never duplicate the full old feature matrix."""
+    def __init__(self, base, sidecar):
+        if len(base) != len(sidecar):
+            raise ValueError("development tie sidecar rows differ")
+        self.base, self.sidecar = base, sidecar
+        self.shape = (len(base), base.shape[1] + sidecar.shape[1])
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, ix):
+        rows, cols = ix
+        if cols != slice(None):
+            raise ValueError("unsupported sidecar read")
+        return np.concatenate((self.base[rows, :], self.sidecar[rows, :]), axis=1)
+
+
+def read_dev(path, ties=None):
+    p = Path(path)
+    index = json.loads((p / "index.json").read_text())
+    x = np.load(p / "X.npy", mmap_mode="r", allow_pickle=False)
+    y = np.load(p / "targets.npy", mmap_mode="r", allow_pickle=False)
+    names = index["names"]
+    if len(names) != len(set(names)) or x.shape != (index["rows"], len(names)):
+        raise ValueError("bad dev feature schema")
+    named_y = tuple(index.get("targets", ORIGINAL_TARGETS))
+    if set(TARGETS) != set(named_y) or y.shape != (len(x), len(TARGETS)):
+        raise ValueError("bad dev target schema")
+    cases = [
+        dict(r, lo=r["start"], hi=r["end"]) for r in index["groups"]
+    ]
+    validate_cases(cases, len(x))
+    if ties is not None:
+        side = np.load(ties, mmap_mode="r", allow_pickle=False)
+        if side.dtype != np.float32 or side.shape != (len(x), len(TIE_EXTRAS)):
+            raise ValueError("wrong development tie sidecar shape or dtype")
+        x, names = JoinedDev(x, side), names + list(TIE_EXTRAS)
+    return x, y[:, [named_y.index(t) for t in TARGETS]], names, cases
+
+
+def validate_cases(cases, size):
+    pos = 0
+    ids = set()
+    for r in cases:
+        if r["lo"] != pos or r["hi"] - pos != r["n"] * (r["n"] - 1) // 2 or r["id"] in ids:
+            raise ValueError("broken row-to-instance mapping")
+        ids.add(r["id"])
+        pos = r["hi"]
+    if pos != size:
+        raise ValueError("missing row-to-instance mapping")
+
+
+def read_blocks(path, names):
+    with open(path, newline="", encoding="utf8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    if [r["column"] for r in rows] != names[:len(rows)]:
+        raise ValueError("mismatched base column mapping")
+    blocks = [r["block"] for r in rows]
+    for name in names[len(rows):]:
+        if not name.startswith(("t__", "tie__")):
+            raise ValueError("unregistered new column: " + name)
+        blocks.append("T")
+    if not set(blocks) <= set(BLOCK_ORDER):
+        raise ValueError("unknown feature block: " + str(set(blocks) - set(BLOCK_ORDER)))
+    return blocks
+
+
+def split(cases, ids, salt, phase):
+    """Hash order within family×n; same whole cases across arms and targets."""
+    families = defaultdict(list)
+    for j in ids:
+        r = cases[j]
+        families[(r["family"], r["n"])].append(j)
+    hold = set()
+    for ids0 in families.values():
+        if phase == "outer":
+            fn = lambda j: (key("split25", salt, cases[j]["id"]), j)
+        elif phase == "inner":
+            fn = lambda j: (key("inner27", salt, cases[j]["id"]), j)
+        else:
+            raise ValueError("unknown split phase")
+        ordered = sorted(ids0, key=fn)
+        k = max(1, len(ordered) // 5) if len(ordered) > 1 else 0
+        hold.update(ordered[:k])
+    return [j for j in ids if j not in hold], [j for j in ids if j in hold]
+
+
+def training_rows(y, cases, ids, cap=None, salt=0, target=""):
+    """Equal total graph weight; optionally sample within class with mass conserved."""
+    rows, weights = [], []
+    for j in ids:
+        r = cases[j]
+        sub = y[r["lo"]:r["hi"]]
+        kept = np.flatnonzero(sub >= 0)
+        if not len(kept):
+            continue
+        if cap is None:
+            rows.extend(kept + r["lo"])
+            weights.extend([1. / len(kept)] * len(kept))
+            continue
+        for z in (0, 1):
+            v = np.flatnonzero(sub == z)
+            k = min(len(v), cap)
+            if not k:
+                continue
+            q = v if len(v) == k else np.sort(np.random.default_rng(
+                key("sample27", salt, target, r["id"], z)).choice(v, k, replace=False))
+            rows.extend(q + r["lo"])
+            weights.extend([len(v) / (k * len(kept))] * k)
+    ix = np.array(rows, dtype=np.int64)
+    w = np.array(weights, dtype=np.float64)
+    if not len(w) or not np.isin(y[ix], (0, 1)).all():
+        raise ValueError("no or malformed eligible training labels")
+    w /= w.sum()
+    return ix, y[ix].astype(np.float32), w
+
+
+def preprocess(x, rows, w, blocks):
+    """Weighted, train-only population scaling; exact float64 standardized duplicates.
+
+    Signed zero is canonicalized so exact numeric equality and the byte key agree.
+    Hash matches still require elementwise equality. Canonical reps prefer controls.
+    """
+    p = x.shape[1]
+    means = np.empty(p)
+    scales = np.empty(p)
+    constants = []
+    first_by_hash = defaultdict(list)
+    alias = {}
+    raw = np.asfortranarray(np.asarray(x[rows, :], dtype=np.float32))
+    zfull = np.empty((len(rows), p), dtype=np.float32, order="F")
+    for j in sorted(range(p), key=lambda j: (BLOCK_ORDER[blocks[j]], j)):
+        col = np.asarray(raw[:, j], dtype=np.float64)
+        if not np.isfinite(col).all():
+            raise ValueError("nonfinite training feature " + str(j))
+        means[j] = w @ col
+        if np.all(col == col[0]):
+            constants.append(j)
+            scales[j] = 1
+            continue
+        scales[j] = np.sqrt(w @ np.square(col - means[j]))
+        if not np.isfinite(scales[j]):
+            raise ValueError("bad training scale")
+        if scales[j] <= 0:
+            raise ValueError("nonconstant column has zero scale")
+        z = (col - means[j]) / scales[j]
+        z[z == 0] = 0.
+        zfull[:, j] = z
+        digest = sha256(z.astype("<f8", copy=False).tobytes()).hexdigest()
+        exemplar = None
+        for j0 in first_by_hash[digest]:
+            cmp = (np.asarray(raw[:, j0], dtype=np.float64) - means[j0]) / scales[j0]
+            if np.array_equal(z, cmp):
+                exemplar = j0
+                break
+        if exemplar is None:
+            alias[j] = j
+            first_by_hash[digest].append(j)
+        else:
+            alias[j] = exemplar
+    if not len(alias):
+        raise ValueError("all training columns constant")
+    return means, scales, alias, sorted(constants), zfull
+
+
+def layouts(blocks, aliases):
+    requested = (
+        frozenset("CGT"), frozenset("CGTF"), frozenset("CGTS"),
+        frozenset("CGTSF"), frozenset("CGTSF"),
+    )
+    out = {}
+    for arm, types in zip(ARMS, requested, strict=True):
+        js = sorted((j for j in aliases if blocks[j] in types),
+                    key=lambda j: (BLOCK_ORDER[blocks[j]], j))
+        if arm != "CTSF_dup":
+            # Provenance columns retained, even when training-identical.
+            out[arm] = js
+        else:
+            # One train-derived standardized column per exact equality group.
+            # The fixed holdout projection uses only the canonical source.
+            keep = {}
+            for j in js:
+                keep.setdefault(aliases[j], j)
+            out[arm] = list(keep.values())
+    return out
+
+
+def ridge(a, y, w, alpha):
+    p = float(y @ w)
+    if not 0 < p < 1:
+        raise ValueError("one training class")
+    t0 = perf_counter()
+    w32 = w.astype(np.float32)
+    d = a.shape[1]
+
+    def fg(v):
+        logits = a @ v[1:].astype(np.float32)
+        logits += np.float32(v[0])
+        r = w32 * (expit(logits) - y)
+        v1 = v[1:]
+        loss = np.dot(w, np.logaddexp(0, logits) - y * logits) + .5 * alpha * (v1 @ v1)
+        grad = np.r_[r.sum(dtype=np.float64), a.T @ r + alpha * v1]
+        return float(loss), grad
+
+    init = np.zeros(d + 1)
+    init[0] = np.log(p / (1 - p))
+    result = minimize(fg, init, jac=True, method="L-BFGS-B",
+                      options=dict(maxiter=MAXITER, gtol=GTOL, ftol=FTOL, maxls=30))
+    final_grad = float(np.max(np.abs(result.jac)))
+    if not np.isfinite(result.x).all() or not np.isfinite(result.fun) or not np.isfinite(final_grad):
+        raise ValueError("ridge did not produce a finite result")
+    stat = dict(alpha=alpha, success=bool(result.success), status=int(result.status),
+                msg=str(result.message), nit=int(result.nit), nfev=int(result.nfev),
+                fun=float(result.fun), grad_inf=final_grad, seconds=perf_counter()-t0)
+    # A capped result remains a finite frozen-budget fit (explicit diagnostics).
+    # Only abnormal line-search failures with a material gradient are rejected.
+    if result.status not in (0, 1) and final_grad > 10 * GTOL:
+        raise RuntimeError(f"abnormal ridge termination {stat}")
+    return result.x, stat
+
+
+def unscale(v, cols, means, scales, p):
+    terms = np.zeros(p, dtype=np.float64)
+    np.add.at(terms, cols, v[1:] / scales[cols])
+    return np.r_[v[0] - means @ terms, terms]
+
+
+def predict(x, raw_coefficients):
+    return x @ raw_coefficients[1:] + raw_coefficients[0]
+
+
+def fit_one(x, yt, cases, names, blocks, target, salt):
+    if yt.shape != (len(x),) or not np.isin(yt, (-1, 0, 1)).all():
+        raise ValueError("bad target labels")
+    outer, _ = split(cases, list(range(len(cases))), salt, "outer")
+    inner, inner_val = split(cases, outer, salt, "inner")
+    if set(inner).intersection(inner_val) or not set(inner).union(inner_val) == set(outer):
+        raise AssertionError("bad inner graph split")
+    vrows, vy, vw = training_rows(yt, cases, inner_val)
+    vx = np.ascontiguousarray(x[vrows, :], dtype=np.float32)
+    models = {}
+    inner_manifest = {}
+    source = {"target": target, "salt": salt, "names": names,
+              "train_graphs": len(outer), "inner_train_graphs": len(inner),
+              "valid_graphs": len(inner_val), "valid_rows": len(vrows),
+              "outer_train_ids_sha256": sha256("\n".join(cases[j]["id"] for j in outer).encode()).hexdigest(),
+              "inner_train_ids_sha256": sha256("\n".join(cases[j]["id"] for j in inner).encode()).hexdigest(),
+              "inner_validation_ids_sha256": sha256("\n".join(cases[j]["id"] for j in inner_val).encode()).hexdigest()}
+    for phase, ids in (("inner", inner), ("refit", outer)):
+        ix, y, w = training_rows(yt, cases, ids, TRAIN_CAP, salt, target)
+        means, scales, aliases, constants, normalized = preprocess(x, ix, w, blocks)
+        source[phase] = {
+            "rows": len(ix), "positive_weight": float(w @ y),
+            "normalizer_mean": means.tolist(), "normalizer_sd": scales.tolist(),
+            "constant_columns": constants,
+            "alias_columns_to_representative": sorted([j, k] for j, k in aliases.items() if j != k),
+        }
+        for arm, cols in layouts(blocks, aliases).items():
+            a = np.asfortranarray(normalized[:, cols], dtype=np.float32)
+            stats = []
+            for alpha in (ALPHAS if phase == "inner" else (inner_manifest[arm]["alpha"],)):
+                v, stat = ridge(a, y, w, alpha)
+                collapsed_raw = unscale(v, cols, means, scales, len(names))
+                if phase == "inner":
+                    v_logits = predict(vx, collapsed_raw)
+                    if not np.isfinite(v_logits).all():
+                        raise ValueError("nonfinite validation score")
+                    stat["val_loss"] = float(vw @ (np.logaddexp(0, v_logits) - vy * v_logits))
+                    stats.append(stat)
+                else:
+                    models[arm] = dict(alpha=alpha, cols=cols, coefficients=v.tolist(),
+                                       raw_coefficients=collapsed_raw.tolist(), optimizer=stat,
+                                       validation=inner_manifest[arm]["stats"])
+            if phase == "inner":
+                selected = min(stats, key=lambda q: (q["val_loss"], -q["alpha"]))
+                inner_manifest[arm] = dict(alpha=selected["alpha"], stats=stats)
+        del normalized
+    source["models"] = models
+    return source
+
+
+def model_path(p, salt, target):
+    return Path(p) / f"model-s{salt}-{target}.json"
+
+
+def train(dev, blocks_path, output, salts=SALTS, targets=TARGETS, ties=None):
+    x, y, names, cases = read_dev(dev, ties)
+    blocks = read_blocks(blocks_path, names)
+    out = Path(output)
+    out.mkdir(parents=True, exist_ok=True)
+    for salt in salts:
+        for target in targets:
+            dest = model_path(out, salt, target)
+            if dest.exists():
+                raise FileExistsError(dest)
+            print(f"TRAIN {salt} {target} {datetime.now(timezone.utc).isoformat()}", flush=True)
+            obj = fit_one(x, y[:, TARGETS.index(target)], cases, names, blocks, target, salt)
+            dump(dest, obj)
+            arm_s = {a: [obj["models"][a]["alpha"], obj["models"][a]["optimizer"]["grad_inf"]] for a in ARMS}
+            print(f"MODEL {dest.name} {len(obj['refit']['alias_columns_to_representative'])=} {arm_s}", flush=True)
+
+
+def read_models(path):
+    beta, shifts = [], []
+    names = None
+    for salt in SALTS:
+        for target in TARGETS:
+            obj = json.loads(model_path(path, salt, target).read_text())
+            if (obj["salt"], obj["target"]) != (salt, target) or set(obj["models"]) != set(ARMS):
+                raise ValueError("wrong model identity")
+            if names is None:
+                names = obj["names"]
+            if names != obj["names"]:
+                raise ValueError("model feature disagreement")
+            for arm in ARMS:
+                beta.append(obj["models"][arm]["raw_coefficients"])
+    flat = np.ascontiguousarray(np.array(beta, dtype=np.float64).T)
+    if flat.shape != (len(names) + 1, len(SALTS) * len(TARGETS) * len(ARMS)):
+        raise AssertionError("unexpected score tensor")
+    shifts = [i for i, (_, target, arm) in enumerate(
+        (salt, target, arm) for salt in SALTS for target in TARGETS for arm in ARMS
+    ) if target != "difficulty" and arm in ("CT", "CTSF")]
+    return names, flat, shifts
+
+
+def score_chunk(chunk, models, output):
+    """Private arrays. Logit tensor [row,salt,target,arm], labels as producer supplied."""
+    names, flat, shifted_cols = models
+    x, y, cases = chunk["x"], chunk["y"], chunk["cases"]
+    validate_cases(cases, len(x))
+    given_targets = tuple(chunk.get("targets", ORIGINAL_TARGETS))
+    if set(given_targets) != set(TARGETS):
+        raise ValueError("chunk target names disagreement")
+    y = y[:, [given_targets.index(t) for t in TARGETS]]
+    raw = np.asarray(chunk["raw_labels"], dtype=np.int8)
+    sh = np.asarray(chunk["shift_hard"], dtype=np.int8)
+    if raw.shape != (len(y),) or sh.shape != (len(y),) or not np.isin(raw, (0, 1, 2)).all() or not np.isin(sh, (0,1)).all():
+        raise ValueError("missing or malformed all-edge exact labels or shifted cheap-open")
+    hard = y[:, TARGETS.index("difficulty")] == 1
+    protected = raw > 0
+    if (np.any(~hard & protected) or np.any((sh != 1) & protected)
+            or not np.array_equal(y[:, TARGETS.index("excluded")], np.where(hard, (raw==0).astype(np.int8), -1))
+            or not np.array_equal(y[:, TARGETS.index("optional")], np.where(hard & protected, (raw==1).astype(np.int8), -1))):
+        raise ValueError("cheap exclusion or task cohort disagrees with exact protection")
+    if (names != list(chunk["names"]) or x.shape != (len(y), len(names))
+            or y.shape != (len(x), len(TARGETS))
+            or not np.isin(y, (-1, 0, 1)).all()
+            or not np.isfinite(x).all()):
+        raise ValueError("invalid score input")
+    shape = (len(x), len(SALTS), len(TARGETS), len(ARMS))
+    regular = np.asarray(x, dtype=np.float64) @ flat[1:, :] + flat[0, :]
+    shifted = np.full_like(regular, np.nan)
+    source = chunk.get("xs")
+    if source is not None:
+        if source.shape != x.shape or not np.isfinite(source).all():
+            raise ValueError("wrong or nonfinite shifted feature matrix")
+        shifted[:, shifted_cols] = np.asarray(source, dtype=np.float64) @ flat[1:, shifted_cols] + flat[0, shifted_cols]
+    if not np.isfinite(regular).all() or (source is not None and not np.isfinite(shifted[:, shifted_cols]).all()):
+        raise ValueError("nonfinite computed scores")
+    with Path(output).open("wb") as f:
+        np.savez_compressed(f, y=np.asarray(y, dtype=np.int8), logits=regular.reshape(shape),
+                            shifted_logits=shifted.reshape(shape),
+                            cases_json=np.array(json.dumps(cases, separators=(",", ":"), allow_nan=False)),
+                            shifted_hard=sh, raw_labels=raw,
+                            salts=np.array(SALTS), targets=np.array(TARGETS), arms=np.array(ARMS))
+    return len(cases), len(x)
+
+
+def ap(scores, labels, weights=None):
+    """P/R step integral with endpoint precision at each exact score tie."""
+    if len(scores) != len(labels) or len(scores) == 0 or not np.any(labels == 1):
+        return float("nan")
+    if weights is None:
+        weights = np.ones(len(labels))
+    order = np.argsort(-scores, kind="stable")
+    s, y, w = scores[order], labels[order], weights[order]
+    end = np.r_[np.flatnonzero(s[:-1] != s[1:]), len(s)-1]
+    true = np.cumsum(w * y)[end]
+    all_counts = np.cumsum(w)[end]
+    return float(np.diff(np.r_[0, true]) @ (true / all_counts) / true[-1])
+
+
+def aps(scores, labels):
+    """Score r by a; labels r by z. Unweighted within-graph AP a by z."""
+    if labels.shape[0] != scores.shape[0] or not len(scores):
+        raise ValueError("invalid AP array")
+    order = np.argsort(-scores, axis=0, kind="stable")
+    ordered = np.take_along_axis(scores, order, axis=0)
+    end = np.concatenate((ordered[:-1] != ordered[1:], np.ones((1, scores.shape[1]), bool)), axis=0)
+    sorted_lab = labels[order]
+    r = len(scores)
+    rank = np.arange(1, r+1)
+    next_end = np.minimum.accumulate(np.where(end, rank[:, None], r)[::-1], axis=0)[::-1]
+    truth = np.cumsum(sorted_lab, axis=0, dtype=np.float64)
+    precisions = np.take_along_axis(truth, next_end[:, :, None]-1, axis=0) / next_end[:, :, None]
+    return np.sum(sorted_lab * precisions, axis=0) / labels.sum(axis=0)
+
+
+def graph_metrics(scores, labels, cid, pool, target, shifts=None):
+    """One record on the unshifted eligibility/labels and the frozen shift replay."""
+    ny = int(np.sum(labels == 1))
+    nny = int(np.sum(labels == 0))
+    if ny == 0:
+        return dict(npos=ny, nneg=nny)
+    ok = labels >= 0
+    y = labels[ok]
+    shuffle = [np.random.default_rng(key("shuffle27", s, pool, target, cid)).permutation(y)
+               for s in SHUFFLE_SEEDS]
+    matrix = aps(scores[ok].reshape(len(y), -1), np.stack([y, *shuffle], axis=1))
+    base = matrix[:, 0].reshape(len(SALTS), len(ARMS))
+    null = matrix[:, 1:].reshape(len(SALTS), len(ARMS), len(SHUFFLE_SEEDS))
+    rec = dict(npos=ny, nneg=nny, ap=base, null=null)
+    if shifts is not None:
+        sub = shifts[ok][:, :, [ARMS.index("CT"), ARMS.index("CTSF")]]
+        if np.isfinite(sub).all():
+            rec["shift_ap"] = aps(sub.reshape(len(y), -1), y[:, None])[:, 0].reshape(len(SALTS), 2)
+    return rec
+
+
+def intervals(data, metadata, seed):
+    """Stratified paired bootstrap. 199 same paired replicates for all columns."""
+    if not len(data):
+        return None, None, None
+    by = defaultdict(list)
+    for j, r in enumerate(metadata):
+        by[(r["family"], r["n"])].append(j)
+    rng = np.random.default_rng(seed)
+    res = np.zeros((BOOT_REPS, *data.shape[1:]), dtype=np.float64)
+    se_sq = np.zeros(data.shape[1:], dtype=np.float64)
+    for _, ids in sorted(by.items()):
+        ix = np.array(ids)
+        # Chunk bootstrap accumulation to keep less than 192 MiB per slice.
+        for k in range(0, BOOT_REPS, 20):
+            end = min(k+20, BOOT_REPS)
+            sampled = rng.integers(0, len(ix), size=(end-k, len(ix)))
+            res[k:end] += np.sum(data[ix[sampled]], axis=1)
+        if len(ix) > 1:
+            se_sq += len(ix) * np.var(data[ix], axis=0, ddof=1)
+    quantiles = np.quantile(res / len(data), (.025, .975), axis=0)
+    mde = (1.959963984540054 + .8416212335729143) * np.sqrt(se_sq) / len(data)
+    if len(data) < 2:
+        return quantiles[0], quantiles[1], None
+    return quantiles[0], quantiles[1], mde
+
+
+def metric_slices(pool, cases):
+    full = list(range(len(cases)))
+    if pool == "id":
+        good = [j for j, q in enumerate(cases) if q["family"] != "nonmetric"]
+        special = [j for j, q in enumerate(cases) if q["family"] == "nonmetric"]
+        base = [("all", full), ("gate", good), ("nonmetric", special)]
+    else:
+        base = [("all", full)]
+    by = defaultdict(list)
+    for j, q in enumerate(cases):
+        by["family:"+q["family"]].append(j)
+        by["n:"+str(q["n"])].append(j)
+        by["family:"+q["family"]+":n:"+str(q["n"])].append(j)
+    return base + list(sorted(by.items()))
+
+
+def public_records(path, results, pool, compressed):
+    target_cols = ["graph", "pool", "family", "n", "target", "salt", "arm", "positive", "negative",
+                   "AP", "shuffle_mean_AP", "shift_AP"]
+    with compressed(path, "wt", newline="") as f:
+        w = csv.DictWriter(f, target_cols)
+        w.writeheader()
+        for j, item in enumerate(results):
+            meta = item["case"]
+            case_token = str(j+1).zfill(6)
+            for target in TARGETS:
+                r = item[target]
+                for i, salt in enumerate(SALTS):
+                    for k, arm in enumerate(ARMS):
+                        raw = r["ap"][i, k] if "ap" in r else None
+                        null = float(r["null"][i, k].mean()) if "null" in r else None
+                        shift = (r["shift_ap"][i, ("CT", "CTSF").index(arm)]
+                                 if "shift_ap" in r and arm in ("CT", "CTSF") else None)
+                        w.writerow(dict(graph=case_token, pool=pool, family=meta["family"], n=meta["n"],
+                                        target=target, salt=salt, arm=arm, positive=r["npos"],
+                                        negative=r["nneg"], AP=raw, shuffle_mean_AP=null, shift_AP=shift))
+
+
+def _with_rows(cases, ids):
+    return np.concatenate([np.arange(cases[j]["lo"], cases[j]["hi"], dtype=np.int64) for j in ids])
+
+
+def _score_stats(cases, y, scores, recs, pool, sid, indices):
+    sm = []
+    ctr = []
+    shifts_out = []
+    for ix, target in enumerate(TARGETS):
+        records = [recs[j][target] for j in indices]
+        pos = [j for j, r in zip(indices, records, strict=True) if r["npos"]]
+        both = [j for j, r in zip(indices, records, strict=True) if r["npos"] and r["nneg"]]
+        rec_both = [recs[j][target] for j in both]
+        p, q = sum(r["npos"] for r in records), sum(r["nneg"] for r in records)
+        eligible = sum(1 for r in records if r["npos"] + r["nneg"] > 0)
+        seed = key("bootstrap27", BOOT_SEED, pool, target, sid)
+        apm = np.stack([r["ap"] for r in rec_both]) if both else np.empty((0, len(SALTS), len(ARMS)))
+        apsp = np.stack([recs[j][target]["ap"] for j in pos]) if pos else None
+        null = np.stack([r["null"] for r in rec_both]).mean(axis=0) if both else None
+        ctrdata = np.stack([apm[:, :, ARMS.index(a)] - apm[:, :, ARMS.index(b)]
+                            for _, a, b in CONTRASTS], axis=2)
+        lo, hi, mde = intervals(ctrdata, [cases[j] for j in both], seed)
+        pool_ap = np.full((len(SALTS), len(ARMS)), np.nan, dtype=np.float64)
+        pars = dict(pool=pool, slice=sid, target=target, graphs=len(indices), graphs_eligible=eligible,
+                    graphs_both=len(both), graphs_positive=len(pos), edges_positive=p, edges_negative=q,
+                    label_prevalence=p/(p+q) if p+q else None, under20=len(both)<20)
+        if p and q:
+            rows = _with_rows(cases, indices)
+            labels = y[rows, ix]
+            wt = np.concatenate([
+                np.full(cases[j]["hi"] - cases[j]["lo"], 1. / max(1, r["npos"]+r["nneg"]))
+                for j, r in zip(indices, records, strict=True)])
+            use = labels >= 0
+            rows, labels, wt = rows[use], labels[use], wt[use]
+            for salt_i in range(len(SALTS)):
+                for k in range(len(ARMS)):
+                    pool_ap[salt_i, k] = ap(scores[rows, salt_i, ix, k], labels, wt)
+        elif p:
+            pool_ap.fill(1.)
+        for i, salt in enumerate(SALTS):
+            for k, arm in enumerate(ARMS):
+                macro = float(apm[:, i, k].mean()) if both else None
+                null_mean = float(null[i, k].mean()) if both else None
+                sm.append(dict(pars, salt=salt, arm=arm, macro=macro,
+                               positive_graphs_AP=float(apsp[:, i, k].mean()) if pos else None,
+                               pooled=float(pool_ap[i, k]) if p else None,
+                               shuffle_mean=null_mean,
+                               shuffle_median=float(np.median(null[i, k])) if both else None,
+                               shuffle_low=float(np.min(null[i, k])) if both else None,
+                               shuffle_high=float(np.max(null[i, k])) if both else None,
+                               near_shuffle=abs(macro-null_mean)<.01 if both else None))
+            for k, (name, a, b) in enumerate(CONTRASTS):
+                ia, ib = ARMS.index(a), ARMS.index(b)
+                delta = float(ctrdata[:, i, k].mean()) if both else None
+                base = float(apm[:, i, ib].mean()) if both else None
+                ctr.append(dict(pars, salt=salt, contrast=name, arm=a, reference=b, delta=delta,
+                                low=float(lo[i, k]) if both else None,
+                                high=float(hi[i, k]) if both else None,
+                                mde=float(mde[i, k]) if mde is not None else None,
+                                headroom=None if base is None else 1.-base,
+                                fraction_headroom=delta/(1.-base) if both and base<1 else None,
+                                pooled_delta=float(pool_ap[i, ia]-pool_ap[i, ib]) if p else None,
+                                clears=bool(both and delta>=.01 and lo[i, k]>0)))
+        if target != "difficulty" and both and all("shift_ap" in r for r in rec_both):
+            raw = apm[:, :, [ARMS.index("CT"), ARMS.index("CTSF")]]
+            shifted = np.stack([r["shift_ap"] for r in rec_both])
+            step = shifted-raw
+            change = step[:, :, 1]-step[:, :, 0]
+            pack = np.concatenate((step, change[..., None]), axis=2)
+            sl, sh, _ = intervals(pack, [cases[j] for j in both], seed)
+            for i, salt in enumerate(SALTS):
+                shifts_out.append(dict(pars, salt=salt,
+                                       CT_original=float(raw[:, i, 0].mean()),
+                                       CT_shift=float(shifted[:, i, 0].mean()),
+                                       CT_delta_low=float(sl[i, 0]), CT_delta_high=float(sh[i, 0]),
+                                       CTSF_original=float(raw[:, i, 1].mean()),
+                                       CTSF_shift=float(shifted[:, i, 1].mean()),
+                                       CTSF_delta_low=float(sl[i, 1]), CTSF_delta_high=float(sh[i, 1]),
+                                       contrast_original=float((raw[:, i, 1]-raw[:, i, 0]).mean()),
+                                       contrast_shift=float((shifted[:, i, 1]-shifted[:, i, 0]).mean()),
+                                       contrast_change=float(change[:, i].mean()),
+                                       contrast_change_low=float(sl[i, 2]), contrast_change_high=float(sh[i, 2])))
+    return sm, ctr, shifts_out
+
+
+def csv_write(path, rows):
+    if not rows:
+        raise ValueError(f"no rows for {path}")
+    with open(path, "w", newline="", encoding="utf8") as f:
+        out = csv.DictWriter(f, fieldnames=list(rows[0]))
+        out.writeheader()
+        out.writerows(rows)
+
+
+def evaluate_pool(pool, paths, output):
+    """From saved private scores only: never opens feature or generator data."""
+    cases, y, z, results, shifted, common = [], [], [], [], [], set()
+    start = 0
+    paths = list(paths)
+    if not paths:
+        raise ValueError("no score chunks")
+    for path in paths:
+        with np.load(path, allow_pickle=False) as pack:
+            if tuple(pack["salts"]) != SALTS or tuple(pack["targets"]) != TARGETS or tuple(pack["arms"]) != ARMS:
+                raise ValueError(f"wrong NPZ axes: {path}")
+            yy, zz, zs = pack["y"], pack["logits"], pack["shifted_logits"]
+            sh = pack["shifted_hard"]
+            raw = pack["raw_labels"]
+            gg = json.loads(str(pack["cases_json"]))
+        validate_cases(gg, len(yy))
+        if (yy.shape != (len(zz), len(TARGETS)) or zz.shape != (len(yy), len(SALTS), len(TARGETS), len(ARMS))
+                or zz.shape != zs.shape or not np.isin(yy, (-1, 0, 1)).all() or not np.isfinite(zz).all()
+                or len(sh) != len(yy) or not np.isin(sh, (0, 1)).all()
+                or raw.shape != (len(yy),) or not np.isin(raw, (0,1,2)).all()):
+            raise ValueError(f"corrupt NPZ data: {path}")
+        if not np.isfinite(zs[:, :, :2, :][:, :, :, [0, 3]]).all():
+            raise ValueError("missing original-cohort finite shifted logits")
+        if not np.isnan(zs[:, :, :, [1, 2, 4]]).all() or not np.isnan(zs[:, :, 2, :]).all():
+            raise ValueError("out-of-scope shifted scores")
+        hard = yy[:, TARGETS.index("difficulty")] == 1
+        if (np.any((sh != 1) & (raw > 0)) or np.any(~hard & (raw > 0))
+                or not np.array_equal(yy[:, TARGETS.index("excluded")], np.where(hard, (raw==0).astype(np.int8), -1))
+                or not np.array_equal(yy[:, TARGETS.index("optional")], np.where(hard & (raw>0), (raw==1).astype(np.int8), -1))):
+            raise ValueError("inconsistent hard cohort")
+        for meta in gg:
+            if meta.get("pool", pool) != pool:
+                raise ValueError("unexpected pool")
+            if meta["id"] in common:
+                raise ValueError("cross-chunk graph repeated")
+            common.add(meta["id"])
+            lo, hi = meta["lo"], meta["hi"]
+            m = dict(meta, lo=lo+start, hi=hi+start)
+            cases.append(m)
+            result = {"case": m}
+            for ix, target in enumerate(TARGETS):
+                result[target] = graph_metrics(zz[lo:hi, :, ix, :], yy[lo:hi, ix], meta["id"], pool, target,
+                                               None if target == "difficulty" else zs[lo:hi, :, ix, :])
+            results.append(result)
+        start += len(yy)
+        y.append(yy)
+        z.append(zz)
+        shifted.append(sh)
+    y, z, sh = np.concatenate(y), np.concatenate(z), np.concatenate(shifted)
+    validate_cases(cases, len(y))
+    p = Path(output)
+    p.mkdir(parents=True, exist_ok=True)
+    arms, contrasts, shift_contrasts, masks = [], [], [], []
+    for sid, ix in metric_slices(pool, cases):
+        if not len(ix):
+            continue
+        ar, co, st = _score_stats(cases, y, z, results, pool, sid, ix)
+        arms.extend(ar)
+        contrasts.extend(co)
+        shift_contrasts.extend(st)
+        ix0 = _with_rows(cases, ix)
+        orig = y[ix0, TARGETS.index("difficulty")] == 1
+        later = sh[ix0] == 1
+        entry, exit = np.sum(~orig & later), np.sum(orig & ~later)
+        uni, inter = np.sum(orig | later), np.sum(orig & later)
+        masks.append(dict(pool=pool, slice=sid, graphs=len(ix), edges=len(ix0), original_hard=int(orig.sum()),
+                          shifted_hard=int(later.sum()), entries=int(entry), exits=int(exit),
+                          intersection=int(inter), union=int(uni), jaccard=float(inter/uni) if uni else None))
+    public_records(p / f"INSTANCES-{pool}.csv.gz", results, pool, gzip.open)
+    csv_write(p / f"ARMS-{pool}.csv", arms)
+    csv_write(p / f"CONTRASTS-{pool}.csv", contrasts)
+    csv_write(p / f"MASKS-{pool}.csv", masks)
+    if shift_contrasts:
+        csv_write(p / f"SHIFTS-{pool}.csv", shift_contrasts)
+    gate_slice = "gate" if pool == "id" else "all"
+    gate_result = {target: {} for target in TARGETS}
+    for q in contrasts:
+        if q["slice"] == gate_slice and q["contrast"] == "F|S":
+            gate_result[q["target"]][q["salt"]] = q
+    dump(p / f"GATE-{pool}.json", gate_result)
+    return gate_result
+
+
+def evaluate_gate(output):
+    p = Path(output)
+    gh = {pool: json.loads((p / f"GATE-{pool}.json").read_text()) for pool in ("id", "annulus")}
+    both = {t: [s for s in SALTS if all(
+        gh[pool][t].get(str(s), {}).get("clears") for pool in ("id", "annulus")
+    )] for t in TARGETS}
+    obj = {t: dict(common_salts=both[t], common_pass=len(both[t]) >= 4, qualifies=(t != "difficulty"
+                         and len(both[t]) >= 4)) for t in TARGETS}
+    dump(p / "GATE.json", obj)
+    return obj
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="cmd", required=True)
+    training = commands.add_parser("train")
+    for arg in ("dev", "blocks", "out"):
+        training.add_argument("--"+arg, required=True, type=Path)
+    training.add_argument("--ties", required=True, type=Path)
+    training.add_argument("--salts", nargs="+", type=int, choices=SALTS, default=SALTS)
+    training.add_argument("--targets", nargs="+", choices=TARGETS, default=TARGETS)
+    evaluating = commands.add_parser("evaluate")
+    evaluating.add_argument("pool")
+    evaluating.add_argument("chunks", nargs="+", type=Path)
+    evaluating.add_argument("--out", required=True, type=Path)
+    gate = commands.add_parser("gate")
+    gate.add_argument("--out", required=True, type=Path)
+    arg = parser.parse_args()
+    if arg.cmd == "train":
+        train(arg.dev, arg.blocks, arg.out, arg.salts, arg.targets, arg.ties)
+    elif arg.cmd == "evaluate":
+        evaluate_pool(arg.pool, arg.chunks, arg.out)
+    else:
+        print(json.dumps(evaluate_gate(arg.out), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

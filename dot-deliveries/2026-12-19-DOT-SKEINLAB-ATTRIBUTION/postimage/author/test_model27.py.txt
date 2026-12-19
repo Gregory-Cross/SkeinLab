@@ -1,0 +1,97 @@
+"""Synthetic-only independent hand checks and an end-to-end one-salt fit smoke."""
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from sklearn.metrics import average_precision_score
+
+import model27 as m
+
+
+def test_scoring():
+    score = np.array([.5,1,.5,.1,.5])
+    y = np.array([1,1,0,1,0])
+    # Tied group contributes 2/4 for the new positive at that precision.
+    want = (1 + .5 + .6) / 3
+    assert abs(m.ap(score,y) - want) < 1e-15
+    assert abs(m.aps(score[:,None],y[:,None]).item()-want) < 1e-15
+    rng = np.random.default_rng(27)
+    scores = rng.integers(-2,3,(12,13))
+    labels = rng.integers(0,2,(12,11))
+    train = m.aps(scores,labels)
+    assert np.allclose(train,np.array([
+        [average_precision_score(labels[:,j],scores[:,i]) for j in range(11)] for i in range(13)
+    ]),rtol=0,atol=4e-15)
+    weights = rng.uniform(.1,2,12)
+    for i in range(13):
+        for j in range(11):
+            assert abs(m.ap(scores[:,i],labels[:,j],weights) -
+                       average_precision_score(labels[:,j],scores[:,i],sample_weight=weights)) < 1e-14
+
+
+def synthetic():
+    rng = np.random.default_rng(25)
+    cases = [dict(id=f"s{i}",pool="id",family="one" if i%2 else "two",
+                  n=4,lo=6*i,hi=6*i+6) for i in range(60)]
+    labels = np.array([[1,-1,1],[-1,-1,0],[0,0,1],[0,1,1],[-1,-1,0],[1,-1,1]]*len(cases), dtype=np.int8)
+    x = rng.normal(size=(len(labels),7)).astype(np.float32)
+    x[:,5] = x[:,0]*2
+    x[:,6] = 9
+    x[:,4] = x[:,1] + labels[:,0]*.5
+    names = ["A","B","tie__x","struc","fit","dup","always"]
+    types = ["C","G","T","S","F","F","F"]
+    return x, labels, cases, names, types
+
+
+def test_train():
+    x, labels, cases, names, types = synthetic()
+    union = set(range(len(cases)))
+    outer, hold = m.split(cases, list(union), 25001, "outer")
+    inner, val = m.split(cases, outer, 25001, "inner")
+    assert set(outer) | set(hold) == union and not set(outer) & set(hold)
+    assert set(inner) | set(val) == set(outer) and not set(inner) & set(val)
+    info = m.fit_one(x, labels[:,0], cases, names, types, "excluded", 25001)
+    assert info["refit"]["constant_columns"] == [6]
+    assert info["refit"]["alias_columns_to_representative"] == [[5,0]]
+    assert info["models"]["CT"]["cols"] == [0,1,2]
+    assert info["models"]["CTF"]["cols"] == [0,1,2,4,5]
+    assert info["models"]["CTS"]["cols"] == [0,1,2,3]
+    assert info["models"]["CTSF"]["cols"] == [0,1,2,3,4,5]
+    assert info["models"]["CTSF_dup"]["cols"] == [0,1,2,3,4]
+    for value in info["models"].values():
+        assert len(value["validation"]) == len(m.ALPHAS)
+        mu = np.asarray(info["refit"]["normalizer_mean"])
+        sd = np.asarray(info["refit"]["normalizer_sd"])
+        cols = value["cols"]
+        b = value["coefficients"]
+        b0 = (((x[:,cols]-mu[cols])/sd[cols])@b[1:])+b[0]
+        assert np.allclose(b0,m.predict(x,np.asarray(value["raw_coefficients"])),atol=3e-14,rtol=1e-14)
+    return info
+
+
+def test_archive(info):
+    x, labels, cases, names, _ = synthetic()
+    with tempfile.TemporaryDirectory(prefix="model27-hand-") as base:
+        p = Path(base)
+        for salt in m.SALTS:
+            for target in m.TARGETS:
+                m.dump(m.model_path(p, salt, target), dict(info, salt=salt, target=target))
+        models = m.read_models(p)
+        z = p / "logits.npz"
+        m.score_chunk(dict(x=x, xs=x.copy(), y=labels, names=names, cases=cases,
+                           targets=m.TARGETS, shift_hard=(labels[:,2]==1),
+                           raw_labels=np.where(labels[:,0]!=0,0,np.where(labels[:,1]==1,1,2))), models, z)
+        gates = m.evaluate_pool("id", [z], p / "stats")
+        assert all(r["delta"] is not None for g in gates.values() for r in g.values())
+        with np.load(z,allow_pickle=False) as npz:
+            for a in [0,3]:
+                assert np.array_equal(npz["logits"][:,:,:2,a], npz["shifted_logits"][:,:,:2,a])
+        import csv
+        with (p/"stats/SHIFTS-id.csv").open() as fd:
+            assert all(float(r["contrast_change"]) == 0 for r in csv.DictReader(fd))
+
+
+if __name__ == "__main__":
+    test_scoring()
+    test_archive(test_train())
+    print("model27 synthetic AP, dedup, finite training, archive and shift replay: PASS")
