@@ -149,7 +149,11 @@ def main(repo,pin15,bundle,raw,seal,output):
     sheet("hk-controls.tsv","id n cold_status cold_bound cold_ns masters pivots S_status S_bound S_ns projection_ns",controls)
     save("focus.json",json.dumps(focus,indent=2,sort_keys=True)+"\n")
     v=dict(selector=len(R),scored=len(y),replayed=rejected,bins=bins,statistics=stats,stages=stage,totals=totals)
-    save("outcomes.json",json.dumps(v,sort_keys=True,indent=2)+"\n")
-    print(json.dumps(v,sort_keys=True))
+    def exact_json(x):
+        if type(x) is Q:
+            return x.numerator if x.denominator==1 else str(x)
+        raise TypeError(type(x))
+    save("outcomes.json",json.dumps(v,sort_keys=True,indent=2,default=exact_json)+"\n")
+    print(json.dumps(v,sort_keys=True,default=exact_json))
 if __name__=="__main__":
     main(*sys.argv[1:])
