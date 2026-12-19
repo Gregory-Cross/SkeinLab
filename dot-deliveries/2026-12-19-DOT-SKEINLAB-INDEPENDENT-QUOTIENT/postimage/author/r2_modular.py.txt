@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Independent full-matrix rank, no spectral inputs. Use run_r2.sh."""
+from argparse import ArgumentParser
+from ctypes import CDLL, c_int, c_longlong, c_size_t, c_void_p
+from hashlib import sha256
+import json
+from math import factorial, isqrt, prod
+from pathlib import Path
+import resource
+from time import monotonic
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+PRIMES = (1_000_003, 1_000_033, 1_000_037)
+LIB = CDLL(str(ROOT / 'r2_matrix.so'))
+LIB.build_adjacency.argtypes = [c_int, c_void_p, c_int, c_int]
+LIB.build_adjacency.restype = c_longlong
+LIB.factor_panel.argtypes = [c_void_p, c_void_p, c_int, c_int, c_int, c_void_p, c_void_p, c_void_p]
+LIB.factor_panel.restype = c_int
+LIB.subtract_double.argtypes = [c_void_p, c_void_p, c_size_t, c_int]
+LIB.subtract_double.restype = None
+LIB.subtract_int32.argtypes = [c_void_p, c_int, c_void_p, c_int, c_int, c_int]
+LIB.subtract_int32.restype = None
+
+
+def prime(p):
+    return p > 1 and all(p % k for k in range(2, isqrt(p) + 1))
+
+
+def sha(arr):
+    return sha256(memoryview(np.ascontiguousarray(arr)).cast('B')).hexdigest()
+
+
+def adjacency(t, threads):
+    n = prod(range(1, t, 2))
+    a = np.empty((n, n), dtype=np.uint8)
+    checked = LIB.build_adjacency(t, a.ctypes.data, n, threads)
+    assert checked > 0
+    assert not np.any(a.diagonal())
+    deg = 2 ** (t // 2 - 1) * factorial(t // 2 - 1)
+    for i in range(0, n, 256):
+        assert np.array_equal(a[i:i + 256, :], a[:, i:i + 256].T)
+        assert np.all(a[i:i + 256, :].sum(axis=1) == deg)
+    return a, checked, deg
+
+
+def subtract_d(a, b, p):
+    assert a.flags.c_contiguous and b.flags.c_contiguous and a.shape == b.shape
+    LIB.subtract_double(a.ctypes.data, b.ctypes.data, a.size, p)
+
+
+def triangular_top(l, a, p):
+    # Exact forward substitution L_11*U_trailing = top original trailing.
+    n = a.shape[0]
+    if n <= 1:
+        return
+    k = n // 2
+    triangular_top(l[:k, :k], a[:k], p)
+    subtract_d(a[k:], l[k:, :k] @ a[:k], p)
+    triangular_top(l[k:, k:], a[k:], p)
+
+
+def elimination(original, p, block, progress=False):
+    assert prime(p) and 3 <= p < 2 ** 20 and 1 <= block <= 256
+    a = np.array(original, dtype=np.int32, order='C', copy=True)
+    rows, cols = a.shape
+    assert len(original.shape) == 2 and original.min() >= -(p // 2) and original.max() <= p // 2
+    original_row_ids = list(range(rows))
+    r = 0
+    pivot_trace = []
+    zero_panels = 0
+    started = monotonic()
+    for start in range(0, cols, block):
+        if r == rows:
+            break
+        end = min(start + block, cols)
+        width = end - start
+        panel = np.array(a[r:, start:end], np.float64, order='C', copy=True)
+        lower = np.zeros_like(panel)
+        choices = np.empty(width, dtype=np.int32)
+        positions = np.empty_like(choices)
+        values = np.empty_like(choices)
+        d = LIB.factor_panel(panel.ctypes.data, lower.ctypes.data, rows - r, width, p,
+                             choices.ctypes.data, positions.ctypes.data, values.ctypes.data)
+        assert 0 <= d <= min(rows - r, width)
+        if d == 0:
+            zero_panels += 1
+            continue
+        for i in range(d):
+            l, s = r + i, r + int(choices[i])
+            if s != l:
+                a[[l, s], end:] = a[[s, l], end:]
+                original_row_ids[l], original_row_ids[s] = original_row_ids[s], original_row_ids[l]
+            pivot_trace.append([original_row_ids[l], start + int(positions[i]), int(values[i]) % p])
+        if end < cols:
+            u = np.array(a[r:r + d, end:], np.float64, order='C', copy=True)
+            triangular_top(lower[:d, :d], u, p)
+            for first in range(r + d, rows, 256):
+                last = min(first + 256, rows)
+                base = a[first:last, end:]
+                update = lower[first-r:last-r, :d] @ u
+                assert update.flags.c_contiguous
+                LIB.subtract_int32(base.ctypes.data, cols, update.ctypes.data, last-first, cols-end, p)
+        r += d
+        if progress and ((start // block) % 4 == 0 or end == cols):
+            print(f'  mod {p} through column {end}: {r} pivots ({monotonic()-started:.2f} s)', flush=True)
+    assert r == len(pivot_trace)
+    assert len(set(x[0] for x in pivot_trace)) == r
+    assert all(x[1] < y[1] for x, y in zip(pivot_trace, pivot_trace[1:]))
+    determinant = 1
+    for _, _, v in pivot_trace:
+        determinant = (determinant * v) % p
+    assert determinant != 0
+    return {
+        'prime': p, 'rank_mod_prime': r, 'determinant_of_ordered_pivot_minor_mod_prime': determinant,
+        'pivot_trace': pivot_trace, 'zero_active_panels': zero_panels,
+    }
+
+
+def simple(original, p):
+    """Plain exact Python-integer reference for the independent arbitrary-matrix controls."""
+    a = [[int(x) % p for x in row] for row in original.tolist()]
+    row_ids = list(range(len(a)))
+    r = 0
+    trace = []
+    for column in range(len(a[0])):
+        i = next((i for i in range(r, len(a)) if a[i][column]), None)
+        if i is None:
+            continue
+        a[i], a[r] = a[r], a[i]
+        row_ids[i], row_ids[r] = row_ids[r], row_ids[i]
+        pivot = a[r][column]
+        trace.append([row_ids[r], column, pivot])
+        inv = pow(pivot, -1, p)
+        for i in range(r + 1, len(a)):
+            f = a[i][column] * inv % p
+            if f:
+                a[i][column:] = [(x - f * y) % p for x, y in zip(a[i][column:], a[r][column:])]
+        r += 1
+    assert all(x == 0 for row in a[r:] for x in row)
+    return trace
+
+
+def controls():
+    g = np.random.default_rng(420028)
+    results = []
+    for p in PRIMES:
+        assert prime(p)
+        val = p//2
+        z = np.zeros((14, 13), dtype=np.int32)
+        c = g.integers(-val, val+1, size=(33, 32), dtype=np.int32)
+        d = np.zeros((37, 64), dtype=np.int32)
+        base = g.integers(-val, val+1, size=(6, 64), dtype=np.int32)
+        d[1:21:2] = base[np.arange(10)%6]
+        d[18:25] = -base[np.arange(7)%6]
+        d[:, :3] = 0
+        d[:, 13:17] = 0
+        e = np.eye(21, dtype=np.int32)[::-1].copy()
+        for case, matrix in [('all-zero',z), ('dense',c), ('dependent',d), ('reverse-identity',e)]:
+            expected = simple(matrix, p)
+            for b in (1, 4, 13, 256):
+                got = elimination(matrix, p, b)['pivot_trace']
+                assert got == expected, (p, case, b)
+                results.append({'case': case, 'p': p, 'block': b, 'status': 'pivot trace equals plain reference'})
+        # Force a complete panel-width of near-maximal integer dot products.
+        for sign in (-1,1):
+            left = np.full((7,256), val, dtype=np.float64)
+            right = np.full((256,11), sign*val, dtype=np.float64)
+            dst = np.full((7,11), val, dtype=np.float64)
+            subtract_d(dst, left @ right, p)
+            expected = (val - sign*256*val*val + val) % p - val
+            assert np.all(dst == expected)
+            results.append({'case': f'256-term near-extremal exact product sign={sign}', 'p': p, 'status': 'equals integer expression'})
+    return results
+
+
+def main():
+    cli = ArgumentParser()
+    cli.add_argument('t', nargs='+', type=int)
+    cli.add_argument('--threads', type=int, default=2)
+    cli.add_argument('--block', type=int, default=256)
+    cli.add_argument('--prime-count', type=int, default=3, choices=(1, 2, 3))
+    cli.add_argument('--tag', default='')
+    cli.add_argument('--skip-controls', action='store_true')
+    args = cli.parse_args()
+    if not args.skip_controls:
+        res = controls()
+        (ROOT / 'modular_controls.json').write_text(json.dumps(res, indent=2)+'\n')
+        print(f'{len(res)} modular controls passed', flush=True)
+    for t in args.t:
+        start = monotonic()
+        h, checked, deg = adjacency(t, args.threads)
+        digest = sha(h)
+        print(f't={t} generated full {h.shape[0]}x{h.shape[1]}, row degree {deg}, independent flood checks {checked}, SHA-256 {digest} ({monotonic()-start:.2f} s)', flush=True)
+        record = {
+            't': t, 'construction': 'full H; highest-free matching enumeration and alternating involutions; independent vertex flood fill cross-check',
+            'dimension': h.shape[0], 'row_degree': deg, 'flood_checks': checked,
+            'raw_row_major_uint8_sha256': digest, 'block_width': args.block,
+            'extra_elimination_method': 'full-column first-pivot exact Gaussian elimination in centered finite-field residues, with exact binary64 integer BLAS block products and Schur updates',
+            'fields': [],
+        }
+        for p in PRIMES[:args.prime_count]:
+            b = monotonic()
+            rr = elimination(h, p, args.block, progress=t == 12)
+            record['fields'].append(rr)
+            print(f't={t} p={p} rank={rr["rank_mod_prime"]} pivot-minor det={rr["determinant_of_ordered_pivot_minor_mod_prime"]} maxRSSKiB={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss} ({monotonic()-b:.2f} s)', flush=True)
+            # A complete record per tested finite field survives an interrupted later run.
+            temp = ROOT / f'modular_t{t}{args.tag}.tmp'
+            temp.write_text(json.dumps(record, separators=(',', ':'))+'\n')
+            temp.replace(ROOT / f'modular_t{t}{args.tag}.json')
+
+
+if __name__ == '__main__':
+    main()

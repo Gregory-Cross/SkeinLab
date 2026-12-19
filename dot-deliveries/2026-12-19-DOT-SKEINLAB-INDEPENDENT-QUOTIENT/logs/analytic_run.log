@@ -1,0 +1,9 @@
+t=4 matching_count=3 rank_Q=3 kernel_dim=0 shapes=2
+t=6 matching_count=15 rank_Q=15 kernel_dim=0 shapes=3
+t=8 matching_count=105 rank_Q=105 kernel_dim=0 shapes=5
+t=10 matching_count=945 rank_Q=945 kernel_dim=0 shapes=7
+t=12 matching_count=10395 rank_Q=9933 kernel_dim=462 shapes=11
+t=14 matching_count=135135 rank_Q=114114 kernel_dim=21021 shapes=15
+t=16 matching_count=2027025 rank_Q=1383525 kernel_dim=643500 shapes=22
+t=18 matching_count=34459425 rank_Q=17393805 kernel_dim=17065620 shapes=30
+t=20 matching_count=654729075 rank_Q=224617107 kernel_dim=430111968 shapes=42

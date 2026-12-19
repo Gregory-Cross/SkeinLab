@@ -1,0 +1,14 @@
+test_checker_checks_more_than_identity_row (test_checker.CheckerTests.test_checker_checks_more_than_identity_row) ... ok
+test_checker_uses_labels_and_exact_coefficients (test_checker.CheckerTests.test_checker_uses_labels_and_exact_coefficients) ... ok
+test_label_probe_without_a_coincidence (test_checker.CheckerTests.test_label_probe_without_a_coincidence) ... ok
+test_orthogonality_is_not_skipped_with_eigen_check (test_checker.CheckerTests.test_orthogonality_is_not_skipped_with_eigen_check) ... ok
+test_positive_grouping_counts (test_checker.CheckerTests.test_positive_grouping_counts) ... ok
+test_reported_rank_is_recomputed (test_checker.CheckerTests.test_reported_rank_is_recomputed) ... ok
+test_small_genuine_bases (test_checker.CheckerTests.test_small_genuine_bases) ... ok
+test_wrong_dimension_probe (test_checker.CheckerTests.test_wrong_dimension_probe) ... ok
+test_wrong_eigenvalue_probe (test_checker.CheckerTests.test_wrong_eigenvalue_probe) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK

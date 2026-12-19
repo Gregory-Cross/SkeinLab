@@ -1,0 +1,44 @@
+#include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+extern "C" long long build_adjacency(int,unsigned char*,int,int);
+
+std::int64_t powmod(std::int64_t a, int k, int p) {
+  std::int64_t b=1;
+  for (;k;k>>=1,a=a*a%p) if(k&1) b=b*a%p;
+  return b;
+}
+int modular_rank(const std::vector<unsigned char>& mat, int n, int p) {
+  for(int i=2;i*i<=p;++i) if(p%i==0) throw std::logic_error("not prime");
+  std::vector<int> a(mat.begin(),mat.end());
+  int k=0;
+  for(int j=0;j<n && k<n;++j) {
+    int i=k;
+    for(;i<n && a[i*n+j]==0;++i){}
+    if(i==n) continue;
+    if(i!=k) std::swap_ranges(a.begin()+i*n+j,a.begin()+(i+1)*n,a.begin()+k*n+j);
+    const auto inv=powmod(a[k*n+j],p-2,p);
+    if(inv*a[k*n+j]%p!=1) throw std::logic_error("bad pivot");
+    for(i=k+1;i<n;++i) {
+      if(a[i*n+j]==0) continue;
+      const auto f=inv*a[i*n+j]%p;
+      for(int col=j;col<n;++col)
+        a[i*n+col]=(a[i*n+col]+std::int64_t(p-1)*p-f*a[k*n+col])%p;
+      if(a[i*n+j]) throw std::logic_error("bad elimination");
+    }
+    ++k;
+  }
+  return k;
+}
+int main() {
+  for(int t:{4,6,8,10}) {
+    int n=1;
+    for(int i=1;i<t;i+=2)n*=i;
+    std::vector<unsigned char> a(n*n);
+    if(build_adjacency(t,a.data(),n,2)<0) throw std::logic_error("invalid adjacency");
+    for(int p:{1000003,1000033,1000037})
+      std::cout<<"t="<<t<<" p="<<p<<" rank="<<modular_rank(a,n,p)<<'\n';
+  }
+}

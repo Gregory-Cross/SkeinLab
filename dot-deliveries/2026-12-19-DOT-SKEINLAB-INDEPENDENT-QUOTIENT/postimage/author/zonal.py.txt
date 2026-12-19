@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Exact R1 from finite symmetric functions: no contents product."""
+import argparse
+import json
+from collections import Counter
+from fractions import Fraction
+from math import factorial, prod
+from pathlib import Path
+
+
+def need(predicate, message):
+    if not predicate:
+        raise ValueError(message)
+
+
+def partitions(n, bound=None):
+    """Decreasing tuples, increasing lex order; a linear extension of dominance."""
+    if n == 0:
+        yield ()
+        return
+    for a in range(1, min(n, n if bound is None else bound) + 1):
+        for tail in partitions(n - a, a):
+            yield (a,) + tail
+
+
+def scalar_weight(mu):
+    return (2 ** len(mu)) * prod(i**a * factorial(a) for i, a in Counter(mu).items())
+
+
+def inner(a, b, measure):
+    return sum(x * y * w for x, y, w in zip(a, b, measure, strict=True) if x and y)
+
+
+def monomial_in_power_sum(mu, order):
+    """Möbius inclusion-exclusion for distinct variable indices."""
+    counts = Counter()
+    block_sums = []
+    sizes = []
+
+    def rec(j, mobius):
+        if j == len(mu):
+            counts[tuple(sorted(block_sums, reverse=True))] += mobius
+            return
+        x = mu[j]
+        for i, s in enumerate(sizes):
+            block_sums[i] += x
+            sizes[i] += 1
+            rec(j + 1, -s * mobius)
+            sizes[i] -= 1
+            block_sums[i] -= x
+        block_sums.append(x)
+        sizes.append(1)
+        rec(j + 1, mobius)
+        sizes.pop()
+        block_sums.pop()
+
+    rec(0, 1)
+    multiplicity = prod(factorial(a) for a in Counter(mu).values())
+    return [Fraction(counts[p], multiplicity) for p in order]
+
+
+def dominates(shape, target):
+    # Padded prefix sums; both tuples have the same total weight.
+    lsum = rsum = 0
+    for j in range(max(len(shape), len(target))):
+        lsum += shape[j] if j < len(shape) else 0
+        rsum += target[j] if j < len(target) else 0
+        if lsum < rsum:
+            return False
+    return True
+
+
+def compute_zonal(m):
+    order = list(partitions(m))
+    need(order == sorted(set(order)), "partition order or duplication")
+    need(order[0] == (1,) * m and order[-1] == (m,), "boundary partitions")
+    weights = [scalar_weight(p) for p in order]
+    orthogonal = []
+    for i, shape in enumerate(order):
+        p = monomial_in_power_sum(shape, order)
+        # Keep the monomial coordinates throughout as a separate triangularity check.
+        monomial = [Fraction(int(j == i)) for j in range(len(order))]
+        for prior, prior_monomial, square_norm in orthogonal:
+            component = inner(p, prior, weights) / square_norm
+            if component:
+                p = [x - component * y for x, y in zip(p, prior, strict=True)]
+                monomial = [x - component * y for x, y in
+                            zip(monomial, prior_monomial, strict=True)]
+        need(monomial[i] == 1 and p[0] != 0, f"bad leading term for {shape}")
+        need(all(not c or dominates(shape, pshape) for pshape, c in zip(order, monomial)),
+             f"dominance invariant at {shape}")
+        p = [x / p[0] for x in p]
+        orthogonal.append((p, monomial, inner(p, p, weights)))
+    basis = [p for p, _, _ in orthogonal]
+    need(all(v[0] == 1 for v in basis), "normalization")
+    for i, v in enumerate(basis):
+        need(inner(v, v, weights) > 0, "nonpositive norm")
+        for j in range(i):
+            need(inner(v, basis[j], weights) == 0, f"orthogonality at {i},{j}")
+    return order, basis
+
+
+def hook_dimension(shape):
+    lamb = [2 * k for k in shape]
+    hooks = []
+    for i, width in enumerate(lamb):
+        for j in range(width):  # zero-based offset from left
+            arm_plus_one = width - j
+            leg = sum(other > j for other in lamb[i+1:])
+            hooks.append(arm_plus_one + leg)
+    q, r = divmod(factorial(sum(lamb)), prod(hooks))
+    need(r == 0 and q > 0, f"non-integer or nonpositive hook dimension for {shape}")
+    return q
+
+
+def rational_notation(q):
+    return q.numerator if q.denominator == 1 else f"{q.numerator}/{q.denominator}"
+
+
+def read_q(path, t, shape):
+    q = json.loads(path.read_text())
+    need(type(q["t"]) is int and q["t"] == t, f"bad width in {path}")
+    need(q["partitions"] == [list(p) for p in shape], f"bad quotient order in {path}")
+    a = q["matrix"]
+    need(len(a) == len(shape), f"row count in {path}")
+    for row in a:
+        need(len(row) == len(shape), f"column count in {path}")
+        need(all(type(n) is int and n >= 0 for n in row), f"bad entry in {path}")
+    return a
+
+
+def write_size(t, dirs, dest):
+    m = t // 2
+    shape, basis = compute_zonal(m)
+    # v_mu = 2^m m! / <p_mu,p_mu>, since alpha = 2.
+    v = [Fraction((2**m) * factorial(m), scalar_weight(mu)) for mu in shape]
+    need(all(n.denominator == 1 for n in v), "noninteger valency")
+    need(v[0] == 1, "identity valency")
+    degree = 2**(m-1) * factorial(m-1)
+    need(v[-1] == degree, "one-component valency")
+    num_matchings = prod(range(1, t, 2))
+    need(sum(v) == num_matchings, "valency sum")
+    rows = []
+    qa = None
+    checks = []
+    for folder in dirs:
+        path = folder / f"orbit-t{t}.json"
+        if path.is_file():
+            qq = read_q(path, t, shape)
+            if qa is None:
+                qa = qq
+            else:
+                need(qa == qq, f"provided quotient matrices differ at t={t}")
+            checks.append(str(path))
+    if qa is not None:
+        need(qa[0] == [0]*(len(shape)-1)+[degree], "wrong identity row")
+        need(all(sum(r) == degree for r in qa), "row regularity")
+        need(all(v[i]*qa[i][j] == v[j]*qa[j][i] for i in range(len(v)) for j in range(i)),
+             "weighted symmetry")
+    for label, z in zip(shape, basis, strict=True):
+        # The identity row has only Q_(1^m),(m)=v_(m), so theta=[p_(m)] Z.
+        theta = z[-1]
+        need(theta.denominator == 1, f"non-integer eigenvalue for {label}")
+        if qa is not None:
+            omega = [x/y for x, y in zip(z, v, strict=True)]
+            for i, row in enumerate(qa):
+                lhs = sum(entry * s for entry, s in zip(row, omega, strict=True))
+                need(lhs == theta*omega[i], f"Q omega failure t={t} label={label}, row={shape[i]}")
+        rows.append({"shape": list(label),
+                     "coefficients": [rational_notation(q) for q in z],
+                     "eigenvalue": theta.numerator,
+                     "dimension": hook_dimension(label)})
+    dim_sum = sum(r["dimension"] for r in rows)
+    need(dim_sum == num_matchings, "total dimension")
+    need(sum(r["dimension"]*r["eigenvalue"] for r in rows) == (1 if t==2 else 0),
+         "full trace check")
+    need(sum(r["dimension"]*r["eigenvalue"]**2 for r in rows) == num_matchings*degree,
+         "full second moment check")
+    rank = sum(r["dimension"] for r in rows if r["eigenvalue"] != 0)
+    artifact = {"m": m, "rows": rows, "rank": rank}
+    if qa is not None:
+        artifact["quotient"] = qa
+    path = dest / f"r1-t{t}.json"
+    path.write_text(json.dumps(artifact, indent=2) + "\n")
+    print(f"R1 t={t} labels={len(shape)} zero_labels={sum(r['eigenvalue']==0 for r in rows)} "
+          f"dim_sum={dim_sum} rank={rank} "
+          f"Qomega_rows_checked={len(shape)**2 if qa is not None else 0} "
+          f"quotients={','.join(checks) if checks else 'none (identity-row formula only)'}")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--out", required=True, type=Path)
+    cli.add_argument("--orbits", type=Path, action="append", default=[], help="Directory of orbit-tT.json (repeatable)")
+    cli.add_argument("--widths", type=int, nargs="+", default=list(range(2,21,2)))
+    cli.add_argument("--require-q", action="store_true")
+    args = cli.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    for t in args.widths:
+        need(t >= 2 and t % 2 == 0, f"invalid width {t}")
+        if args.require_q:
+            need(any((folder / f"orbit-t{t}.json").is_file() for folder in args.orbits),
+                 f"missing external matrix t={t}")
+        write_size(t, args.orbits, args.out)
+
+
+if __name__ == "__main__":
+    main()

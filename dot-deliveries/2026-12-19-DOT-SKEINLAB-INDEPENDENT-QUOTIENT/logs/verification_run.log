@@ -1,0 +1,10 @@
+t=4 rank_Q=3 kernel_dim=0 mod={'1000003': 3, '1000033': 3, '1000037': 3}
+t=6 rank_Q=15 kernel_dim=0 mod={'1000003': 15, '1000033': 15, '1000037': 15}
+t=8 rank_Q=105 kernel_dim=0 mod={'1000003': 105, '1000033': 105, '1000037': 105}
+t=10 rank_Q=945 kernel_dim=0 mod={'1000003': 945, '1000033': 945, '1000037': 945}
+t=12 rank_Q=9933 kernel_dim=462 mod={'1000003': 9933, '1000033': 9933, '1000037': 9933}
+t=14 rank_Q=114114 kernel_dim=21021 mod=NOT RUN
+t=16 rank_Q=1383525 kernel_dim=643500 mod=NOT RUN
+t=18 rank_Q=17393805 kernel_dim=17065620 mod=NOT RUN
+t=20 rank_Q=224617107 kernel_dim=430111968 mod=NOT RUN
+R2 own verification: PASS

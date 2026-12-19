@@ -1,0 +1,108 @@
+"""Verify frozen independent inputs and canonicalize the sealed result."""
+import argparse
+import hashlib
+import json
+from collections import Counter
+from fractions import Fraction
+from math import factorial, prod
+from pathlib import Path
+
+
+def encode_matrix(a):
+    """The matrix hash is canonical compact JSON, ASCII, with no final LF."""
+    return json.dumps(a, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+def verify_width(q_input, enum, spectral, route2):
+    t = q_input["t"]
+    m = t // 2
+    shapes = list(map(tuple, q_input["partitions"]))
+    a = q_input["matrix"]
+    assert all(s and min(s) > 0 and sum(s) == m and
+               all(x >= y for x, y in zip(s, s[1:])) for s in shapes)
+    assert shapes == sorted(set(shapes))
+    assert len(a) == len(shapes) and all(len(row) == len(shapes) for row in a)
+    assert all(type(v) is int and v >= 0 for row in a for v in row)
+    if enum is not None:
+        assert (t, shapes, a) == (enum["t"], list(map(tuple, enum["partitions"])), enum["matrix"])
+    assert spectral["m"] == m
+    assert {tuple(row["shape"]) for row in spectral["rows"]} == set(shapes)
+    assert len(spectral["rows"]) == len(shapes)
+    assert spectral["rank"] == route2["rank"]
+    if "quotient" in spectral:
+        assert spectral["quotient"] == a
+    r2 = {tuple(x["shape"]): (x["eigenvalue"], x["dimension"]) for x in route2["rows"]}
+    assert len(r2) == len(shapes)
+    valencies = [
+        (2 ** (m - len(s)) * factorial(m)) //
+        prod(x ** count * factorial(count) for x, count in Counter(s).items())
+        for s in shapes
+    ]
+    matching_count = sum(valencies)
+    recon = [[Fraction() for _ in shapes] for _ in shapes]
+    for row in spectral["rows"]:
+        shape = tuple(row["shape"])
+        assert len(row["coefficients"]) == len(shapes)
+        assert Fraction(row["coefficients"][0]) == 1
+        assert (row["eigenvalue"], row["dimension"]) == r2[shape]
+        # Weighted orthogonal projector on a spherical line. Reconstruct all
+        # entries using R2 scalars, not the quotient or its R1 eigenvalues.
+        omega = [Fraction(c) / v for c, v in zip(row["coefficients"], valencies)]
+        theta, dim = r2[shape]
+        norm = sum(w * w * v for w, v in zip(omega, valencies))
+        assert norm * dim == matching_count
+        for i, wi in enumerate(omega):
+            left = wi * theta / norm
+            if left:
+                for j, (wj, vj) in enumerate(zip(omega, valencies)):
+                    recon[i][j] += left * wj * vj
+    assert recon == a
+    return {
+        "t": t,
+        "quotient_size": len(shapes),
+        "nonzero_labeled_eigenvalues": sum(x["eigenvalue"] != 0 for x in spectral["rows"]),
+        "rational_rank": spectral["rank"],
+        "quotient_enumeration_agrees": enum is not None,
+        "R1_R2_labeled_eigenvalues_and_multiplicities_agree": True,
+        "R1_basis_R2_weighted_projectors_reconstruct_every_entry": True,
+        "quotient_sha256": hashlib.sha256(encode_matrix(a)).hexdigest(),
+    }
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("formula", type=Path)
+    p.add_argument("enumeration", type=Path)
+    p.add_argument("spectral", type=Path)
+    p.add_argument("rank2", type=Path)
+    p.add_argument("out", type=Path)
+    args = p.parse_args()
+    rows = []
+    for t in range(4, 22, 2):
+        q = load(args.formula / f"orbit-t{t}.json")
+        efile = args.enumeration / f"orbit-t{t}.json"
+        enum = load(efile) if efile.is_file() else None
+        assert enum is not None or t >= 16
+        s = load(args.spectral / f"r1-t{t}.json")
+        r2 = load(args.rank2 / f"rank2-t{t}.json")
+        rows.append(verify_width(q, enum, s, r2))
+    q20 = load(args.formula / "orbit-t20.json")
+    sealed = {
+        "claim": "SOURCE",
+        "protocol": "implementation independent, not a blind value prediction",
+        "quotient_index_order": "ascending lexicographic order of decreasing partitions",
+        "canonical_matrix_hash_encoding": "compact ASCII JSON of nested matrix rows, no newline",
+        "t20": {**q20, "matrix_sha256": rows[-1]["quotient_sha256"]},
+        "widths": rows,
+    }
+    args.out.write_text(json.dumps(sealed, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"widths": len(rows), "t20_entries": len(q20["matrix"]) ** 2,
+                      "t20_matrix_sha256": rows[-1]["quotient_sha256"]}))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,13 @@
+t=4 orbits=2 colorings=2 row_sum=2 graphs=4 connected=3 suppressed=1 loop_factors=5 max_core=1 raw_hits=0 canonical_hits=0 unique_new_cores=0 balanced_core_orientations=0 expanded_checks=4 ms=0 verified=orbit-t4.json
+t=6 orbits=3 colorings=5 row_sum=8 graphs=15 connected=9 suppressed=7 loop_factors=20 max_core=1 raw_hits=0 canonical_hits=0 unique_new_cores=0 balanced_core_orientations=0 expanded_checks=15 ms=0 verified=orbit-t6.json
+t=8 orbits=5 colorings=15 row_sum=48 graphs=75 connected=42 suppressed=49 loop_factors=107 max_core=2 raw_hits=2 canonical_hits=0 unique_new_cores=1 balanced_core_orientations=1 expanded_checks=75 ms=0 verified=orbit-t8.json
+t=10 orbits=7 colorings=52 row_sum=384 graphs=364 connected=188 suppressed=281 loop_factors=547 max_core=2 raw_hits=28 canonical_hits=0 unique_new_cores=0 balanced_core_orientations=0 expanded_checks=364 ms=0 verified=orbit-t10.json
+t=12 orbits=11 colorings=203 row_sum=3840 graphs=2233 connected=1180 suppressed=2075 loop_factors=3619 max_core=3 raw_hits=330 canonical_hits=0 unique_new_cores=2 balanced_core_orientations=4 expanded_checks=2233 ms=6 verified=orbit-t12.json
+t=14 orbits=15 colorings=877 row_sum=46080 graphs=13155 connected=6695 suppressed=13396 loop_factors=22319 max_core=3 raw_hits=2549 canonical_hits=2 unique_new_cores=1 balanced_core_orientations=2 expanded_checks=13155 ms=77 verified=orbit-t14.json
+t=16 orbits=22 colorings=4140 row_sum=645120 graphs=91080 connected=47666 suppressed=104474 loop_factors=163830 max_core=4 raw_hits=23959 canonical_hits=8 unique_new_cores=6 balanced_core_orientations=16 expanded_checks=758 ms=18 verified=orbit-t16.json
+t=18 orbits=30 colorings=21147 row_sum=10321920 graphs=634410 connected=331385 suppressed=783734 loop_factors=1194248 max_core=4 raw_hits=198015 canonical_hits=31 unique_new_cores=5 balanced_core_orientations=20 expanded_checks=1045 ms=77 verified=orbit-t18.json
+t=20 orbits=42 colorings=115975 row_sum=185794560 graphs=4870950 connected=2600124 suppressed=6501296 loop_factors=9626656 max_core=5 raw_hits=1783936 canonical_hits=132 unique_new_cores=20 balanced_core_orientations=99 expanded_checks=1433 ms=466 verified=orbit-t20.json
+
+real	0m0.651s
+user	0m0.644s
+sys	0m0.000s

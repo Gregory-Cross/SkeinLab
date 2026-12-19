@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Check only R2's own sealed modular and Gram outputs, not the production or other seats."""
+from hashlib import sha256
+import json
+from math import isqrt
+from pathlib import Path
+from r2_analytic import gram_rank
+
+ROOT = Path(__file__).resolve().parent
+PRIMES = [1000003, 1000033, 1000037]
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def verify():
+    results = []
+    for t in range(4,21,2):
+        analytic = ROOT / f'analytic/rank2-t{t}.json'
+        formula = json.loads(analytic.read_text())
+        assert formula == gram_rank(t)
+        row = {
+            't': t,
+            'rank_Q': formula['rank'],
+            'kernel_dimension_Q': formula['kernel_dimension'],
+            'matching_count': formula['matching_count'],
+            'method_Q': 'rational projectors from the polynomial Gram identity',
+            'analytic_json_sha256': digest(analytic),
+            'modular_variant': 'not run',
+        }
+        if t <= 12:
+            path = ROOT / f'modular_t{t}.json'
+            measured = json.loads(path.read_text())
+            assert measured['t'] == t and measured['dimension'] == formula['matching_count']
+            assert [x['prime'] for x in measured['fields']] == PRIMES
+            assert len(measured['raw_row_major_uint8_sha256']) == 64
+            item_ranks = {}
+            for field in measured['fields']:
+                p = field['prime']
+                pivot_trace = field['pivot_trace']
+                count = field['rank_mod_prime']
+                assert all(p%i for i in range(2,isqrt(p)+1))
+                assert 0 < count == len(pivot_trace) == formula['rank']
+                assert len({x[0] for x in pivot_trace}) == count
+                assert all(x[1] < y[1] for x,y in zip(pivot_trace,pivot_trace[1:]))
+                det = 1
+                n = row['matching_count']
+                for i,j,x in pivot_trace:
+                    assert 0 <= i < n and 0 <= j < n and 0 < x < p
+                    det = det*x %p
+                assert det != 0 and det == field['determinant_of_ordered_pivot_minor_mod_prime']
+                item_ranks[str(p)] = count
+            row['modular_variant'] = 'executed full matching adjacency and modular elimination'
+            row['modular_ranks'] = item_ranks
+            row['modular_json_sha256'] = digest(path)
+        results.append(row)
+    return {
+        'scope': 'Only R2 modular and analytic records checked. The production and other seats were not opened.',
+        'modular_controls_passed': len(json.loads((ROOT / 'modular_controls.json').read_text())),
+        'records': results,
+    }
+
+
+if __name__ == '__main__':
+    result = verify()
+    (ROOT / 'verification.json').write_text(json.dumps(result, indent=2)+'\n')
+    for r in result['records']:
+        print(f't={r["t"]} rank_Q={r["rank_Q"]} kernel_dim={r["kernel_dimension_Q"]} mod={r.get("modular_ranks","NOT RUN")}')
+    print('R2 own verification: PASS')

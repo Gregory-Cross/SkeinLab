@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS_R2:-2}"
+export OMP_NUM_THREADS="$OPENBLAS_NUM_THREADS"
+g++ -std=c++20 -O3 -march=native -fPIC -shared -fopenmp r2_matrix.cpp -o r2_matrix.so
+python -B r2_modular.py "$@"

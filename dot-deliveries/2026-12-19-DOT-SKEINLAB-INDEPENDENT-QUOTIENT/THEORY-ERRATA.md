@@ -1,0 +1,3 @@
+# Theory reference and notation errata
+
+SOURCE. The first branch commit locks the substantive methods. Two typesetting corrections: “ell” denotes the number of parts ℓ; in the eigen-equation “heta” is θ. The corrected reference [5] is Sho Matsumoto, *Jucys–Murphy elements, orthogonal matrix integrals, and Jack measures*, [arXiv:1001.2345](https://arxiv.org/pdf/1001.2345), Theorem 4.1 and Corollary 4.2, accessed 2026-12-19 UTC. For the direct polynomial Gram expansion used in R2 see Collins–Matsumoto [arXiv:0903.5143](https://arxiv.org/pdf/0903.5143), §4, formula (4.5). The rank-proof method is unchanged.

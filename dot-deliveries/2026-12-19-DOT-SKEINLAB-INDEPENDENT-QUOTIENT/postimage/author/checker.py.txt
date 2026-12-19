@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Compact labeled spectral checker. The raw quotient's provenance is external."""
+
+import argparse
+from collections import Counter, defaultdict
+from copy import deepcopy
+from fractions import Fraction
+from functools import lru_cache
+from itertools import combinations
+import json
+from math import factorial, prod
+from pathlib import Path
+import re
+import sys
+
+
+class Refusal(ValueError):
+    def __init__(self, check, detail):
+        self.check = check
+        super().__init__(f"{check}: {detail}")
+
+
+def require(condition, check, detail):
+    if not condition:
+        raise Refusal(check, detail)
+
+
+def _partitions(remaining, ceiling):
+    if remaining == 0:
+        yield ()
+    for take in range(1, min(remaining, ceiling) + 1):
+        for suffix in _partitions(remaining - take, take):
+            yield (take,) + suffix
+
+
+def _z(shape):
+    return prod(value**count * factorial(count)
+                for value, count in Counter(shape).items())
+
+
+@lru_cache(maxsize=None)
+def _positive_grouping(shape):
+    """p_shape -> m coefficients; no inversion or orthogonalization."""
+    # Each processed position is labeled. Distinct current blocks with the
+    # same total give distinct extensions, which can share a DP state.
+    weights = {(): 1}
+    for value in shape:
+        extended = defaultdict(int)
+        for totals, ways in weights.items():
+            added = tuple(sorted((*totals, value), reverse=True))
+            extended[added] += ways
+            for old, multiplicity in Counter(totals).items():
+                updated = list(totals)
+                updated.remove(old)
+                updated.append(old + value)
+                merged = tuple(sorted(updated, reverse=True))
+                extended[merged] += ways * multiplicity
+        weights = extended
+    # For a fixed target monomial, assign each labeled block to a target
+    # index with the same exponent. Equal exponents still give distinct indices.
+    return tuple((target, ways * prod(factorial(c) for c in Counter(target).values()))
+                 for target, ways in weights.items())
+
+
+def _dominated(lower, upper):
+    delta = 0
+    for i, bound in enumerate(upper):
+        delta += bound - (lower[i] if i < len(lower) else 0)
+        if delta < 0:
+            return False
+    # Parts are positive and total weights equal. An extra lower tail only
+    # lets delta decrease to zero, so no suffix can violate dominance.
+    return True
+
+
+def _hook_dimension(shape):
+    doubled = tuple(2 * r for r in shape)
+    columns = tuple(sum(r >= col for r in doubled)
+                    for col in range(1, doubled[0] + 1))
+    hook_product = prod(width - col + columns[col - 1] - row + 1
+                        for row, width in enumerate(doubled, start=1)
+                        for col in range(1, width + 1))
+    dimension, remainder = divmod(factorial(sum(doubled)), hook_product)
+    require(remainder == 0 and dimension > 0, "hook", f"nonintegral quotient for {shape}")
+    return dimension
+
+
+def _matrix(value, count):
+    require(type(value) is list and len(value) == count, "schema", "wrong quotient height")
+    for row in value:
+        require(type(row) is list and len(row) == count, "schema", "wrong quotient width")
+        require(all(type(x) is int and x >= 0 for x in row),
+                "schema", "quotient entries must be nonnegative integers")
+    return value
+
+
+_FRACTION = re.compile(r"[-+]?[0-9]+(?:/[1-9][0-9]*)?")
+
+
+def _coefficient(value):
+    require(type(value) is int or (type(value) is str and _FRACTION.fullmatch(value)),
+            "schema", "coefficients must be integers or exact rational strings")
+    return Fraction(value)
+
+
+def verify(certificate):
+    """Verify all checks. Return a summary or raise Refusal."""
+    return _verify(certificate)
+
+
+def _verify(certificate, *, omit=None):
+    # The private omission interface is only for the checker sensitivity tests.
+    require(omit in (None, "eigen", "hook", "triangle"), "test", "unsupported omission")
+    require(type(certificate) is dict, "schema", "certificate must be an object")
+    m = certificate.get("m")
+    require(type(m) is int and m > 0, "schema", "m must be a positive integer")
+    shapes = tuple(_partitions(m, m))
+    count = len(shapes)
+    slots = {shape: i for i, shape in enumerate(shapes)}
+    quotient = _matrix(certificate.get("quotient"), count)
+    z = tuple(_z(shape) for shape in shapes)
+    orbit_num = tuple(2**(m - len(shape)) * factorial(m) for shape in shapes)
+    require(all(num % den == 0 for num, den in zip(orbit_num, z)),
+            "quotient", "nonintegral orbit size")
+    orbit = tuple(num // den for num, den in zip(orbit_num, z))
+    degree = 2**(m - 1) * factorial(m - 1)
+    mass = factorial(2 * m) // (2**m * factorial(m))
+    require(sum(orbit) == mass, "quotient", "orbit sizes do not cover matching set")
+    require(quotient[0] == [0] * (count - 1) + [degree],
+            "quotient", "identity row is not supported only at the one-part orbit")
+    for i, row in enumerate(quotient):
+        require(sum(row) == degree, "quotient", f"wrong row sum at {shapes[i]}")
+        for j in range(i):
+            require(orbit[i] * row[j] == orbit[j] * quotient[j][i],
+                    "quotient", f"wrong reversal relation at {shapes[i]}, {shapes[j]}")
+
+    rows = certificate.get("rows")
+    require(type(rows) is list and len(rows) == count, "schema", "wrong number of spectral rows")
+    spectra = {}
+    for row in rows:
+        require(type(row) is dict, "schema", "spectral row must be an object")
+        label = row.get("shape")
+        require(type(label) is list and all(type(a) is int and a > 0 for a in label),
+                "schema", "labels must be lists of positive integers")
+        shape = tuple(label)
+        require(shape in slots and shape not in spectra, "schema", f"bad or duplicate label {shape}")
+        coefficients = row.get("coefficients")
+        require(type(coefficients) is list and len(coefficients) == count,
+                "schema", f"wrong coefficient count for {shape}")
+        a = tuple(_coefficient(x) for x in coefficients)
+        require(a[0] == 1, "normalization", f"p_(1^m) coefficient not 1 for {shape}")
+        eigenvalue = row.get("eigenvalue")
+        dimension = row.get("dimension")
+        require(type(eigenvalue) is int, "schema", f"eigenvalue must be integral for {shape}")
+        require(type(dimension) is int and dimension > 0,
+                "schema", f"dimension must be a positive integer for {shape}")
+
+        if omit != "triangle":
+            monomial = defaultdict(Fraction)
+            for source, coefficient in zip(shapes, a):
+                if coefficient:
+                    for target, multiplicity in _positive_grouping(source):
+                        monomial[target] += coefficient * multiplicity
+            require(monomial[shape] != 0, "triangle", f"missing leading term for {shape}")
+            for other, coefficient in monomial.items():
+                if coefficient:
+                    require(_dominated(other, shape), "triangle",
+                            f"forbidden monomial {other} under label {shape}")
+
+        if omit != "eigen":
+            omega = tuple(coefficient / v for coefficient, v in zip(a, orbit))
+            for at, qrow, target in zip(shapes, quotient, omega):
+                total = sum(q * w for q, w in zip(qrow, omega) if q and w)
+                require(total == eigenvalue * target, "eigen",
+                        f"{shape} at quotient row {at}: {total} != {eigenvalue * target}")
+
+        if omit != "hook":
+            wanted = _hook_dimension(shape)
+            require(dimension == wanted, "hook",
+                    f"{shape}: dimension {dimension} != {wanted}")
+        spectra[shape] = (a, eigenvalue, dimension)
+
+    gram = tuple(2**len(shape) * zi for shape, zi in zip(shapes, z))
+    for left, right in combinations(shapes, 2):
+        lhs, rhs = spectra[left][0], spectra[right][0]
+        inner = sum(g * a * b for g, a, b in zip(gram, lhs, rhs) if a and b)
+        require(inner == 0, "orthogonality", f"{left}, {right}: inner product {inner} != 0")
+
+    require(sum(d for _, _, d in spectra.values()) == mass,
+            "dimension total", "dimension sum does not equal matching count")
+    rank = sum(d for _, e, d in spectra.values() if e)
+    require(type(certificate.get("rank")) is int and certificate["rank"] == rank,
+            "rank", f"reported rank is not the weighted support {rank}")
+    return {"status": "PASS", "m": m, "partition_count": count,
+            "nonzero_labels": sum(e != 0 for _, e, _ in spectra.values()), "rank": rank}
+
+
+def _probe(mutated, check):
+    try:
+        verify(mutated)
+    except Refusal as refusal:
+        require(refusal.check == check, "test",
+                f"mutation intended for {check} first failed at {refusal}")
+    else:
+        raise Refusal("test", f"full checker accepted {check} mutation")
+    _verify(mutated, omit=check)
+    return {"full": f"REFUSED ({check})", "target_check_omitted": "PASS"}
+
+
+def mutation_tests(certificate):
+    """Require the genuine base to pass, then isolate three essential checks."""
+    verify(certificate)
+    rows = certificate["rows"]
+
+    forged_eigenvalue = deepcopy(certificate)
+    index = next(i for i, row in enumerate(rows) if row["eigenvalue"])
+    changed = forged_eigenvalue["rows"][index]
+    changed["eigenvalue"] += 1 if changed["eigenvalue"] > 0 else -1
+
+    forged_dimensions = deepcopy(certificate)
+    transfer = next(((i, j) for i, j in combinations(range(len(rows)), 2)
+                     if bool(rows[i]["eigenvalue"]) == bool(rows[j]["eigenvalue"])
+                     and max(rows[i]["dimension"], rows[j]["dimension"]) > 1), None)
+    require(transfer is not None, "test", "need two same-support rows for dimension mutation")
+    gain, lose = transfer
+    if rows[lose]["dimension"] == 1:
+        gain, lose = lose, gain
+    forged_dimensions["rows"][gain]["dimension"] += 1
+    forged_dimensions["rows"][lose]["dimension"] -= 1
+
+    swapped_labels = deepcopy(certificate)
+    collision = next(((i, j) for i, j in combinations(range(len(rows)), 2)
+                      if rows[i]["eigenvalue"] == rows[j]["eigenvalue"]), None)
+    require(collision is not None, "test", "need two equal eigenvalues for label-swap mutation")
+    i, j = collision
+    left, right = swapped_labels["rows"][i], swapped_labels["rows"][j]
+    left["coefficients"], right["coefficients"] = right["coefficients"], left["coefficients"]
+
+    return {
+        "forged_eigenvalue": {**_probe(forged_eigenvalue, "eigen"),
+                              "shape": rows[index]["shape"]},
+        "forged_dimensions": {**_probe(forged_dimensions, "hook"),
+                              "gain": rows[gain]["shape"], "lose": rows[lose]["shape"]},
+        "swap_at_coincident_eigenvalue": {**_probe(swapped_labels, "triangle"),
+                                          "labels": [rows[i]["shape"], rows[j]["shape"]],
+                                          "eigenvalue": rows[i]["eigenvalue"]},
+    }
+
+
+def _json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "schema", f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("certificate", type=Path)
+    parser.add_argument("--mutation-tests", action="store_true")
+    args = parser.parse_args()
+    try:
+        certificate = json.loads(args.certificate.read_text(encoding="utf-8"),
+                                 object_pairs_hook=_json_object)
+        result = verify(certificate)
+        if args.mutation_tests:
+            result["mutations"] = mutation_tests(certificate)
+    except (OSError, ValueError) as exc:
+        print(f"REFUSED {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

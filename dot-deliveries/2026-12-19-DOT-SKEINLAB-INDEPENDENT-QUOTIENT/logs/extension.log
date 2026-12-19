@@ -1,0 +1,5 @@
+quotient t=16 matchings=2027025 partitions=22 degree=645120 connectivity_checks=44594550
+
+real	0m0.519s
+user	0m0.364s
+sys	0m0.155s

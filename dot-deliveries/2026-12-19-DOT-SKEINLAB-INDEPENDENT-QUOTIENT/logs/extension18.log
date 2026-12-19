@@ -1,0 +1,3 @@
+enumeration slabs=17 slab_size=2027025
+quotient t=18 matchings=34459425 partitions=30 degree=10321920 connectivity_checks=1033782750
+elapsed_seconds=10.249 user_seconds=9.940 max_rss_kb=152192

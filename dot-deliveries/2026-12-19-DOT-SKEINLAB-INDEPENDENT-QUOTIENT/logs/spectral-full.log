@@ -1,0 +1,10 @@
+R1 t=2 labels=1 zero_labels=0 dim_sum=1 rank=1 Qomega_rows_checked=1 quotients=enum/out/orbit-t2.json
+R1 t=4 labels=2 zero_labels=0 dim_sum=3 rank=3 Qomega_rows_checked=4 quotients=enum/out/orbit-t4.json,formula/orbit-t4.json
+R1 t=6 labels=3 zero_labels=0 dim_sum=15 rank=15 Qomega_rows_checked=9 quotients=enum/out/orbit-t6.json,formula/orbit-t6.json
+R1 t=8 labels=5 zero_labels=0 dim_sum=105 rank=105 Qomega_rows_checked=25 quotients=enum/out/orbit-t8.json,formula/orbit-t8.json
+R1 t=10 labels=7 zero_labels=0 dim_sum=945 rank=945 Qomega_rows_checked=49 quotients=enum/out/orbit-t10.json,formula/orbit-t10.json
+R1 t=12 labels=11 zero_labels=1 dim_sum=10395 rank=9933 Qomega_rows_checked=121 quotients=enum/out/orbit-t12.json,formula/orbit-t12.json
+R1 t=14 labels=15 zero_labels=2 dim_sum=135135 rank=114114 Qomega_rows_checked=225 quotients=enum/out/orbit-t14.json,formula/orbit-t14.json
+R1 t=16 labels=22 zero_labels=5 dim_sum=2027025 rank=1383525 Qomega_rows_checked=484 quotients=enum/extra/orbit-t16.json,formula/orbit-t16.json
+R1 t=18 labels=30 zero_labels=9 dim_sum=34459425 rank=17393805 Qomega_rows_checked=900 quotients=enum/extra18/orbit-t18.json,formula/orbit-t18.json
+R1 t=20 labels=42 zero_labels=16 dim_sum=654729075 rank=224617107 Qomega_rows_checked=1764 quotients=formula/orbit-t20.json

@@ -1,0 +1,154 @@
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <set>
+#include <utility>
+#include <vector>
+#include <omp.h>
+
+namespace {
+using Vertex = std::uint8_t;
+using Match = std::array<Vertex, 12>;
+
+void enumerate(unsigned remaining, Match& current, std::vector<Match>& out) {
+    if (!remaining) { out.push_back(current); return; }
+    // Highest free vertex paired to every lower free vertex.
+    const auto a = std::bit_width(remaining) - 1;
+    remaining ^= 1u << a;
+    for (auto children = remaining; children; children &= children - 1) {
+        const auto b = std::countr_zero(children);
+        current[a] = b;
+        current[b] = a;
+        enumerate(remaining ^ (1u << b), current, out);
+    }
+}
+
+bool alternating(const Match& a, const Match& b, int m) {
+    int v = 0;
+    for (int k = 1; k <= m; ++k) {
+        v = b[a[v]];
+        if (v == 0) return k == m;
+    }
+    return false;
+}
+
+bool flood(const Match& a, const Match& b, int t) {
+    int queue[12] = {0};
+    unsigned visited = 1;
+    int last = 1;
+    for (int next = 0; next < last; ++next) {
+        for (int w : {a[queue[next]], b[queue[next]]}) {
+            if (!(visited & (1u << w))) {
+                visited |= 1u << w;
+                queue[last++] = w;
+            }
+        }
+    }
+    return last == t;
+}
+
+double centered(double x, double p, double reciprocal) {
+    // See the exactness proof in R2_REPORT.md; no fast-math.
+    return x - p * std::floor(x * reciprocal + 0.5);
+}
+
+std::uint64_t inverse(std::uint64_t x, std::uint64_t p) {
+    auto e = p - 2;
+    std::uint64_t y = 1;
+    while (e) {
+        if (e & 1) y = y * x % p;
+        x = x * x % p;
+        e >>= 1;
+    }
+    return y;
+}
+}
+
+extern "C" long long build_adjacency(int t, unsigned char *matrix, int n, int threads) {
+    if (t < 4 || t > 12 || t % 2 != 0 || n <= 0) return -1;
+    std::vector<Match> data;
+    Match a{};
+    enumerate((1u << t) - 1, a, data);
+    if (data.size() != static_cast<std::size_t>(n)) return -2;
+    if (std::set<Match>(data.begin(), data.end()).size() != data.size()) return -3;
+    for (const auto& x : data) {
+        for (int v = 0; v < t; ++v) {
+            if (x[v] == v || x[v] >= t || x[x[v]] != v) return -4;
+        }
+    }
+    int failed = 0;
+    long long checked = 0;
+    #pragma omp parallel for schedule(dynamic,4) num_threads(threads) reduction(|:failed) reduction(+:checked)
+    for (int i = 0; i < n; ++i) {
+        for (int j = i; j < n; ++j) {
+            const auto result = alternating(data[i], data[j], t/2);
+            if (t <= 10 || (i*31 + j*193) % 227 == 0 || i == j) {
+                ++checked;
+                failed |= static_cast<int>(result != flood(data[i], data[j], t));
+            }
+            matrix[static_cast<std::size_t>(i)*n+j] = result;
+            matrix[static_cast<std::size_t>(j)*n+i] = result;
+        }
+    }
+    if (failed) return -5;
+    return checked;
+}
+
+extern "C" int factor_panel(double *active, double *lower, int rows, int width, int modulus,
+                               int *pivot_rows, int *pivot_cols, int *pivot_values) {
+    if (width < 1 || width > 256 || modulus < 3 || modulus >= (1<<20)) return -1;
+    const double p = modulus, recip = 1.0/p;
+    int d = 0;
+    for (int j = 0; j < width && d < rows; ++j) {
+        int s = d;
+        while (s < rows && active[static_cast<std::size_t>(s)*width+j] == 0) ++s;
+        if (s == rows) continue;
+        double *pivot = active + static_cast<std::size_t>(d)*width;
+        if (s != d) {
+            std::swap_ranges(pivot, pivot+width, active+static_cast<std::size_t>(s)*width);
+            std::swap_ranges(lower+static_cast<std::size_t>(d)*width,
+                             lower+static_cast<std::size_t>(d)*width+d,
+                             lower+static_cast<std::size_t>(s)*width);
+        }
+        pivot_rows[d] = s;
+        pivot_cols[d] = j;
+        pivot_values[d] = static_cast<int>(pivot[j]);
+        const auto v = pivot_values[d] >= 0 ? pivot_values[d] : pivot_values[d] + modulus;
+        const double inv = centered(inverse(v, modulus), p, recip);
+        if (centered(pivot[j]*inv, p, recip) != 1) return -2;
+        for (int i = d+1; i < rows; ++i) {
+            double *row = active + static_cast<std::size_t>(i)*width;
+            const double f = centered(row[j]*inv, p, recip);
+            if (f != 0) {
+                lower[static_cast<std::size_t>(i)*width+d] = f;
+                row[j] = 0;
+                for (int k = j+1; k < width; ++k) row[k] = centered(row[k]-f*pivot[k], p, recip);
+            }
+        }
+        ++d;
+    }
+    // The full remaining bottom of the panel must vanish, including skipped columns.
+    for (int i = d; i < rows; ++i) {
+        const auto row = active+static_cast<std::size_t>(i)*width;
+        for (int j = 0; j < width; ++j) if (row[j] != 0) return -3;
+    }
+    return d;
+}
+
+extern "C" void subtract_double(double *dest, const double *prod, std::size_t count, int modulus) {
+    const double p = modulus, recip = 1.0/p;
+    for (std::size_t i = 0; i < count; ++i) dest[i] = centered(dest[i]-prod[i], p, recip);
+}
+
+extern "C" void subtract_int32(std::int32_t *dest, int stride, const double *prod, int rows,
+                               int cols, int modulus) {
+    const double p = modulus, recip = 1.0/p;
+    for (int i = 0; i < rows; ++i) {
+        auto *d = dest+static_cast<std::size_t>(i)*stride;
+        const auto *x = prod+static_cast<std::size_t>(i)*cols;
+        for (int j = 0; j < cols; ++j) d[j] = static_cast<std::int32_t>(centered(d[j]-x[j], p, recip));
+    }
+}

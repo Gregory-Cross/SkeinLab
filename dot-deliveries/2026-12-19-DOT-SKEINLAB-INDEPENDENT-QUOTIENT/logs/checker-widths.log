@@ -1,0 +1,9 @@
+{"m": 2, "nonzero_labels": 2, "partition_count": 2, "rank": 3, "status": "PASS"}
+{"m": 3, "nonzero_labels": 3, "partition_count": 3, "rank": 15, "status": "PASS"}
+{"m": 4, "nonzero_labels": 5, "partition_count": 5, "rank": 105, "status": "PASS"}
+{"m": 5, "nonzero_labels": 7, "partition_count": 7, "rank": 945, "status": "PASS"}
+{"m": 6, "nonzero_labels": 10, "partition_count": 11, "rank": 9933, "status": "PASS"}
+{"m": 7, "nonzero_labels": 13, "partition_count": 15, "rank": 114114, "status": "PASS"}
+{"m": 8, "nonzero_labels": 17, "partition_count": 22, "rank": 1383525, "status": "PASS"}
+{"m": 9, "nonzero_labels": 21, "partition_count": 30, "rank": 17393805, "status": "PASS"}
+{"m": 10, "nonzero_labels": 26, "partition_count": 42, "rank": 224617107, "status": "PASS"}

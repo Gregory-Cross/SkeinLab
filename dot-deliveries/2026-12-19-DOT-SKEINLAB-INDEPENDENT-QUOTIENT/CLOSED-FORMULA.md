@@ -1,0 +1,35 @@
+# Card 0028 · seat (b) · colored BEST quotient
+
+**SOURCE.** Theory input: `THEORY.md`, read in isolation. The directional conventions used are those in “Quotient definition” and “Two quotient constructions,” method (b). No production implementation, test, quotient, spectral constants, rank predictions or other seat's files were used.
+
+**RESULT.** `orbit-t4.json` through `orbit-t20.json` (even t) contain `{"t":…,"partitions":[…],"matrix":[…]}`. Partitions are decreasing integer tuples in ascending lexicographic order; rows are representatives and columns are summation orbits. The quotient is unnormalized. `colored_best.cpp` is standalone. `build.log` and `run.log` record compilation and the complete run. To reproduce in this directory:
+
+```sh
+g++ -std=c++20 -O3 -Wall -Wextra -Wshadow -pedantic colored_best.cpp -o colored_best
+./colored_best
+python verify_outputs.py
+```
+
+Optional arguments `./colored_best MIN_M MAX_M` select a contiguous interval of m (=t/2) between 2 and 10.
+
+## Counting correspondence and inversion
+
+**INFERENCE.** Give each reference pair the color of its block in a set partition P. The edges of a row representative give a color multigraph: its labeled edge from the odd endpoint of pair i to the even endpoint of pair j becomes the abstract undirected edge with colors i's and j's. A vertex's degree is twice its block size, so let d_v be that size. A candidate matching confined to colors pairs the actual endpoints at that vertex. Traversing the one desired alternating cycle gives an oriented cyclic ordering of all labeled representative edges. Conversely, joining the output endpoint of each such ordered edge to the input endpoint of the next reconstructs exactly the candidate matching. Fixing the distinguished labeled edge as the first gives a unique cyclic starting point, and there are exactly two direction choices per matching. This includes a loop whose two physical endpoints share a color: its endpoint orientations remain distinct.
+
+For each balanced orientation, all nonroot final departures form a directed tree toward the root; ordering the exits not reserved for the tree gives the directed BEST factor `T × product((d_v-1)!)`, fixing the first departure at the root. Every connected balanced orientation is strongly connected: in the condensation of its strongly connected components, balance prohibits a nontrivial source with an outgoing arc. The out-Laplacian has all row and column sums zero and a positive tree cofactor; its rank is k−1, so its adjugate is proportional to the matrix of all ones. All principal root cofactors agree. That lets the reduced counting code choose an arbitrary retained root, though the control actually uses the distinguished edge's tail. A disconnected color graph has no single alternating cycle.
+
+For column type μ, a candidate is P-confined exactly when P coarsens the connected components relative to the reference matching. Thus if F is the vector summing the confined counts at each P shape, then F = Q C, where C(μ,τ) counts set partitions of the distinct *positions* of μ whose block sums give τ. In descending number of parts C has diagonal 1, with no other same-part-count entry. Solve in that order by subtracting each solved contribution from residual coarser entries; no spectral identities are involved.
+
+## Speedup used and why it preserves the count
+
+**INFERENCE.** Separate the 2 endpoint orientations of every loop; loops affect d_v in the original BEST factorial but do not affect balance or the out-Laplacian and never belong to a directed tree. Next, if a vertex has nonloop degree two, each balanced orientation must enter on one edge and leave on the other. Replace the two edges by a single path edge, directed from its input to output endpoint. If both neighbors coincide, this edge becomes a loop with exactly two path directions. Edges remain labeled by their original paths; no two different paths are identified. Conversely an orientation of the path edge expands uniquely.
+
+Choose a root not being removed. The eliminated vertex must select its unique nonloop exit in every directed tree. Selection of the incoming arc from the previous vertex, if any, is equivalent to selecting the compressed arc; if that compressed arc is a loop it cannot be selected (it would close a cycle). This is a bijection of rooted directed trees. Repeat, retaining a single vertex if the whole graph reduces to loops. Crucially, multiply by the original vertex factorials, not the reduced ones.
+
+All remaining nonloop degrees are even and at least four in a nontrivial reduced connected core. With at most ten edges, this leaves at most five vertices. Cache the sum of the tree counts of balanced orientations over the core's canonically relabeled multiplicity matrix. To orient a bundle of size s, branch on q arcs in one direction with multiplicity binom(s,q). An endpoint can still reach its required outdegree precisely when its current deficit lies between zero and its remaining unassigned incidences; use both endpoints' tests to narrow q. An empty directed cofactor is one. Restore powers of two from the detached loops and multiply the original factorials; divide by two to forget traversal direction.
+
+## Bounds and checks
+
+All integers are exact. The total number of matchings at t≤20 is at most 19!! = 654729075; every quotient row has degree at most 2^9·9! = 185794560. Every F entry is bounded by Bell(10) times that degree, and every coarsening coefficient is at most Bell(10)=115975. The uninverted and inverted counts, factorials, binomial weights, and orbit sizes fit signed 64-bit integers. Products and checked accumulations use 128-bit intermediates where appropriate. For the orientation core sum, an orientation has at most 10^9 last-exit choices, and at most 2^10 endpoint orientations; even restoring loop directions (jointly bounded by those same 2^10 orientations) and the crude product factorial bound 9! stays below signed 64-bit range. Each out-Laplacian row has 1-norm at most 20, hence every square minor is bounded in absolute value by 20^10 by Hadamard. The fraction-free determinant uses signed 128-bit intermediates for products and verifies each division is exact.
+
+For every computed row, check nonnegative inversion/residuals, recomposition, the expected degree and the one-color count; for every matrix, check the identity row, orbit size total, and weighted detailed balance. The t=4 matrix is also checked against the hand calculation. As a separate computational control, directly branch on every labeled edge endpoint orientation (including every loop), and explicitly choose every last exit per nonroot to count rooted trees without determinants; use the actual root and compare with the compressed count. This control covers every color graph through t=14 and a fixed sample at t=16,18,20, including both extreme set partitions in each row. No comparison generated candidate matchings. These checks concern the quotient construction, not a spectral or rank formula.

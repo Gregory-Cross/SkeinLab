@@ -1,0 +1,320 @@
+[
+  {
+    "case": "all-zero",
+    "p": 1000003,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000003,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000003,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000003,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000003,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000003,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000003,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000003,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000003,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000003,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000003,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000003,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000003,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000003,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000003,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000003,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=-1",
+    "p": 1000003,
+    "status": "equals integer expression"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=1",
+    "p": 1000003,
+    "status": "equals integer expression"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000033,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000033,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000033,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000033,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000033,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000033,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000033,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000033,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000033,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000033,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000033,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000033,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000033,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000033,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000033,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000033,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=-1",
+    "p": 1000033,
+    "status": "equals integer expression"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=1",
+    "p": 1000033,
+    "status": "equals integer expression"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000037,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000037,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000037,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "all-zero",
+    "p": 1000037,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000037,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000037,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000037,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dense",
+    "p": 1000037,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000037,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000037,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000037,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "dependent",
+    "p": 1000037,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000037,
+    "block": 1,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000037,
+    "block": 4,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000037,
+    "block": 13,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "reverse-identity",
+    "p": 1000037,
+    "block": 256,
+    "status": "pivot trace equals plain reference"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=-1",
+    "p": 1000037,
+    "status": "equals integer expression"
+  },
+  {
+    "case": "256-term near-extremal exact product sign=1",
+    "p": 1000037,
+    "status": "equals integer expression"
+  }
+]

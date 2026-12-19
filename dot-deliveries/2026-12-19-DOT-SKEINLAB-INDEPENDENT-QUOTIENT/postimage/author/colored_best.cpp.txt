@@ -1,0 +1,444 @@
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <map>
+#include <numeric>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <cstdio>
+
+using I = std::int64_t;
+using W = __int128_t;
+using U = std::uint64_t;
+constexpr int M = 10;
+using Vec = std::array<int,M>;
+using Adj = std::array<std::array<int,M>,M>;
+using Part = std::vector<int>;
+using Edges = std::vector<std::pair<int,int>>;
+using Matrix = std::vector<std::vector<I>>;
+
+void require(bool b, const char* why) { if (!b) throw std::logic_error(why); }
+I narrow(W x) {
+    require(x >= 0 && x <= std::numeric_limits<I>::max(), "outside nonnegative int64");
+    return static_cast<I>(x);
+}
+
+// By Hadamard the minors here are bounded by 20^10. Bareiss intermediate
+// products are computed as signed 128-bit integers, and division is exact.
+I tree_count(const Adj& lap, int n) {
+    if (n == 1) return 1;
+    std::array<std::array<W,M>,M> a{};
+    for (int i=1;i<n;++i) for (int j=1;j<n;++j) a[i-1][j-1]=lap[i][j];
+    int sz=n-1, sign=1;
+    W old=1;
+    for(int p=0;p+1<sz;++p) {
+        if(a[p][p]==0) {
+            int r=p+1;
+            while(r<sz && a[r][p]==0) ++r;
+            if(r==sz) return 0;
+            std::swap(a[r],a[p]); sign=-sign;
+        }
+        auto pivot=a[p][p];
+        for(int i=p+1;i<sz;++i) {
+            for(int j=p+1;j<sz;++j) {
+                W numerator=a[i][j]*pivot-a[i][p]*a[p][j];
+                require(numerator%old==0,"nonexact determinant division");
+                a[i][j]=numerator/old;
+            }
+            a[i][p]=0;
+        }
+        old=pivot;
+    }
+    return narrow(sign*a[sz-1][sz-1]);
+}
+
+struct Bundle { int i,j,s; };
+struct Meter {
+    std::uint64_t graphs=0, connected=0, loops=0, suppressed=0;
+    std::uint64_t raw_hits=0, canonical_hits=0, enumerated_cores=0;
+    std::uint64_t balanced_leaves=0, expanded_checks=0;
+    int max_core=0;
+};
+struct Best {
+    std::array<I,M+1> fact{};
+    std::array<std::array<I,M+1>,M+1> choose{};
+    std::unordered_map<U,I> raw_cache, canon_cache;
+    Meter meter;
+    Best() {
+        fact[0]=1;
+        for(int i=1;i<=M;++i) fact[i]=i*fact[i-1];
+        for(int i=0;i<=M;++i) {
+            choose[i][0]=choose[i][i]=1;
+            for(int j=1;j<i;++j) choose[i][j]=choose[i-1][j-1]+choose[i-1][j];
+        }
+    }
+    static U key(const Adj& g, const Vec& order, int n) {
+        U value=n;
+        for(int i=0;i<n;++i) for(int j=i+1;j<n;++j)
+            value=(value<<4)|static_cast<U>(g[order[i]][order[j]]);
+        return value;
+    }
+    I recurse(int t, const std::vector<Bundle>& bundles,
+              Vec& rem, Vec& need, Adj& lap, int n, I weight) {
+        if(t==static_cast<int>(bundles.size())) {
+            for(int v=0;v<n;++v) require(need[v]==0,"unbalanced leaf");
+            ++meter.balanced_leaves;
+            return narrow(W(weight)*tree_count(lap,n));
+        }
+        const auto [i,j,s]=bundles[t];
+        rem[i]-=s; rem[j]-=s;
+        int low=std::max({0,need[i]-rem[i],s-need[j]});
+        int high=std::min({s,need[i],s-need[j]+rem[j]});
+        I count=0;
+        for(int q=low;q<=high;++q) {
+            lap[i][j]=-q; lap[j][i]=q-s;
+            need[i]-=q; need[j]-=s-q;
+            count=narrow(W(count)+recurse(t+1,bundles,rem,need,lap,n,weight*choose[s][q]));
+            need[i]+=q; need[j]+=s-q;
+        }
+        rem[i]+=s; rem[j]+=s;
+        return count;
+    }
+    I core(const Adj& g, const Vec& deg, Vec order,int n) {
+        meter.max_core=std::max(meter.max_core,n);
+        if(n==1) return 1;
+        require(n<=5,"unreduced core too large");
+        U raw=key(g,order,n);
+        if(auto it=raw_cache.find(raw);it!=raw_cache.end()) {
+            ++meter.raw_hits;
+            return it->second;
+        }
+        // The total n and every bundle multiplicity occupy fixed four-bit fields.
+        // Sort vertices by degree, minimize across permutations inside each degree.
+        auto comp=[&](int a,int b){return std::pair(deg[a],a)<std::pair(deg[b],b);};
+        for(int i=1;i<n;++i)
+            for(int j=i;j>0 && comp(order[j],order[j-1]);--j)
+                std::swap(order[j],order[j-1]);
+        const Vec sorted=order;
+        U canon=std::numeric_limits<U>::max();
+        Vec representative{};
+        do {
+            bool same_degrees=true;
+            for(int i=0;i<n;++i) same_degrees &= deg[order[i]]==deg[sorted[i]];
+            if(same_degrees) {
+                U k=key(g,order,n);
+                if(k<canon) { canon=k; representative=order; }
+            }
+        } while(std::next_permutation(order.begin(),order.begin()+n,comp));
+        if(auto it=canon_cache.find(canon);it!=canon_cache.end()) {
+            ++meter.canonical_hits;
+            raw_cache.emplace(raw,it->second);
+            return it->second;
+        }
+        std::vector<Bundle> bundles;
+        Vec rem{}, need{};
+        Adj lap{};
+        for(int i=0;i<n;++i) {
+            rem[i]=deg[representative[i]]; need[i]=rem[i]/2; lap[i][i]=need[i];
+            require(rem[i]>=4 && rem[i]%2==0,"bad core degree");
+            for(int j=i+1;j<n;++j)
+                if(int s=g[representative[i]][representative[j]]) bundles.push_back({i,j,s});
+        }
+        std::stable_sort(bundles.begin(),bundles.end(),[](auto a,auto b){return a.s>b.s;});
+        I value=recurse(0,bundles,rem,need,lap,n,1);
+        require(value>0,"connected even graph without a balanced orientation");
+        ++meter.enumerated_cores;
+        canon_cache.emplace(canon,value);
+        raw_cache.emplace(raw,value);
+        return value;
+    }
+    I count(const Edges& edges,const Vec& colors,int n,I factor) {
+        ++meter.graphs;
+        Adj undirected{};
+        Vec deg{};
+        std::array<unsigned,M> nb{};
+        int loops=0;
+        for(const auto& [s,t]:edges) {
+            int i=colors[s], j=colors[t];
+            if(i==j) ++loops;
+            else {
+                ++undirected[i][j];++undirected[j][i];
+                ++deg[i];++deg[j];
+                nb[i]|=1u<<j;nb[j]|=1u<<i;
+            }
+        }
+        unsigned active=(1u<<n)-1;
+        unsigned seen=0, pending=1;
+        while(pending) {
+            auto i=__builtin_ctz(pending);
+            pending &= pending-1;
+            seen|=1u<<i;
+            pending|=nb[i]&~seen;
+        }
+        if(seen!=active) return 0;
+        ++meter.connected;
+
+        // A nonloop degree-two vertex must have one entering and one leaving
+        // arc, regardless of its detached loops. Smoothing the forced path
+        // preserves the weighted labeled orientation sum and each tree
+        // count. A new loop has two orientations just as an original loop.
+        int k=n;
+        while(k>1) {
+            int cut=-1;
+            for(int i=0;i<n;++i)
+                if((active&(1u<<i)) && deg[i]==2) {cut=i;break;}
+            if(cut<0) break;
+            std::array<int,2> ends{};
+            int e=0;
+            for(int i=0;i<n;++i) if(int s=undirected[cut][i]) {
+                require(e+s<=2,"invalid degree-two path");
+                for(int r=0;r<s;++r) ends[e++]=i;
+                deg[i]-=s;
+                undirected[cut][i]=undirected[i][cut]=0;
+            }
+            require(e==2,"invalid degree-two path");
+            int i=ends[0],j=ends[1];
+            if(i==j) ++loops;
+            else {
+                ++undirected[i][j]; ++undirected[j][i]; ++deg[i]; ++deg[j];
+            }
+            active&=~(1u<<cut);
+            --k;
+            ++meter.suppressed;
+        }
+        Vec order{};
+        int pos=0;
+        for(int i=0;i<n;++i) if(active&(1u<<i)) order[pos++]=i;
+        require(pos==k,"reduction cardinality");
+        meter.loops+=loops;
+        W directed=W(core(undirected,deg,order,k))*(1u<<loops)*factor;
+        require(directed%2==0,"one-cycle transition count is not integral");
+        return narrow(directed/2);
+    }
+
+    // Control: expand every labeled endpoint orientation, including loops,
+    // without smoothing, cache, or parallel multiplicities. Count trees by
+    // independently choosing one labeled exit at each nonroot. Use the
+    // actual tail of the distinguished edge as the root.
+    static I explicit_trees(const Adj& targets,const Vec& out,Vec& tree,int n,
+                            int root,int at) {
+        if(at==n) {
+            for(int i=0;i<n;++i) {
+                int v=i;
+                for(int step=0;step<n && v!=root;++step) v=tree[v];
+                if(v!=root) return 0;
+            }
+            return 1;
+        }
+        if(at==root) return explicit_trees(targets,out,tree,n,root,at+1);
+        I count=0;
+        for(int j=0;j<out[at];++j) {
+            tree[at]=targets[at][j];
+            count+=explicit_trees(targets,out,tree,n,root,at+1);
+        }
+        return count;
+    }
+    I expanded(const Edges& edges,const Vec& color,int n) {
+        ++meter.expanded_checks;
+        U bound=1u<<edges.size();
+        I count=0;
+        for(U mask=0;mask<bound;++mask) {
+            Vec balance{},out{};
+            Adj targets{};
+            int root=-1;
+            for(unsigned e=0;e<edges.size();++e) {
+                auto [a,b]=edges[e];
+                if(mask&(1u<<e)) std::swap(a,b);
+                int from=color[a],to=color[b];
+                targets[from][out[from]++]=to;
+                ++balance[from];--balance[to];
+                if(e==0) root=from;
+            }
+            if(std::any_of(balance.begin(),balance.begin()+n,[](int d){return d!=0;})) continue;
+            Vec tree{};
+            I contribution=explicit_trees(targets,out,tree,n,root,0);
+            for(int v=0;v<n;++v) {
+                require(out[v]>0,"empty original color");
+                contribution*=fact[out[v]-1];
+            }
+            count=narrow(W(count)+contribution);
+        }
+        require(count%2==0,"expanded transition count is not integral");
+        return count/2;
+    }
+};
+void integer_parts(int remaining,int cap,Part& pre,std::vector<Part>& ps) {
+    if(!remaining) {ps.push_back(pre);return;}
+    for(int x=1;x<=std::min(cap,remaining);++x) {
+        pre.push_back(x);integer_parts(remaining-x,x,pre,ps);pre.pop_back();
+    }
+}
+template<class Fn>
+void set_parts(int count,int p,int blocks,Vec& names,Fn& read) {
+    if(p==count) {read(names,blocks);return;}
+    for(int label=0;label<=blocks;++label) {
+        names[p]=label;
+        set_parts(count,p+1,blocks+(label==blocks),names,read);
+    }
+}
+Part shape(const Part& items,const Vec& a,int n) {
+    Part block_sums(n);
+    for(unsigned i=0;i<items.size();++i) block_sums[a[i]]+=items[i];
+    std::sort(block_sums.begin(),block_sums.end(),std::greater<int>());
+    return block_sums;
+}
+std::vector<std::vector<I>> incidence(const std::vector<Part>& parts,const std::map<Part,int>& ids) {
+    const int n=parts.size();
+    Matrix c(n,std::vector<I>(n));
+    for(int i=0;i<n;++i) {
+        const auto& items=parts[i];
+        Vec names{};
+        auto add=[&](const Vec& a,int k){++c[i][ids.at(shape(items,a,k))];};
+        set_parts(static_cast<int>(items.size()),0,0,names,add);
+        for(int j=0;j<n;++j) if(parts[j].size()>=items.size())
+            require(c[i][j]==(i==j),"coarsening matrix is not unit triangular");
+    }
+    return c;
+}
+struct Color { Vec labels; int n,shape_id; I factor; };
+Edges representative(const Part& parts) {
+    Edges edges;
+    int first=0;
+    for(int r:parts) {
+        for(int i=0;i<r;++i) edges.emplace_back(first+i,first+(i+1)%r);
+        first+=r;
+    }
+    return edges;
+}
+I orbit_size(const Part& p,const Best& best,int m) {
+    std::array<int,M+1> multiplicities{};
+    I z=1;
+    for(int s:p) { z*=s; ++multiplicities[s]; }
+    for(int a:multiplicities) z*=best.fact[a];
+    I numerator=(1u<<(m-p.size()))*best.fact[m];
+    require(numerator%z==0,"nonintegral orbit size");
+    return numerator/z;
+}
+template<class Rows>
+void print_rows(std::ostream& f, const Rows& rows) {
+    f << '[';
+    bool comma_row=false;
+    for(const auto& row:rows) {
+        if(comma_row) f << ',';
+        comma_row=true;
+        f << '[';
+        bool comma_col=false;
+        for(I x:row) {
+            if(comma_col) f << ',';
+            comma_col=true;
+            f << x;
+        }
+        f << ']';
+    }
+    f << ']';
+}
+void calculate(int m,Best& best) {
+    auto start=std::chrono::steady_clock::now();
+    best.meter=Meter{};
+    std::vector<Part> parts;
+    Part empty;
+    integer_parts(m,m,empty,parts);
+    require(std::is_sorted(parts.begin(),parts.end()),"partition output ordering");
+    const int n=parts.size();
+    Vec temp{};
+    std::map<Part,int> ids;
+    for(int i=0;i<n;++i) ids.emplace(parts[i],i);
+    std::vector<int> fine_to_coarse(n);
+    std::iota(fine_to_coarse.begin(),fine_to_coarse.end(),0);
+    std::stable_sort(fine_to_coarse.begin(),fine_to_coarse.end(),
+        [&](int i,int j){return parts[i].size()>parts[j].size();});
+    const auto c=incidence(parts,ids);
+    std::vector<Color> colors;
+    Part ones(m,1);
+    auto insert=[&](const Vec& a,int k) {
+        auto sizes=shape(ones,a,k);
+        I mul=1;
+        for(int x:sizes) mul*=best.fact[x-1];
+        colors.push_back({a,k,ids.at(sizes),mul});
+    };
+    set_parts(m,0,0,temp,insert);
+    require(c.front().back()==1 && c.front().front()==1,"bad coarsening endpoints");
+    require(std::accumulate(c.front().begin(),c.front().end(),I(0))==static_cast<I>(colors.size()),
+            "set-partition count versus coarsening");
+    Matrix q(n,std::vector<I>(n));
+    I degree=(1u<<(m-1))*best.fact[m-1];
+    for(int i=0;i<n;++i) {
+        const auto edges=representative(parts[i]);
+        std::vector<I> f(n);
+        for(std::size_t p=0;p<colors.size();++p) {
+            const auto& z=colors[p];
+            I v=best.count(edges,z.labels,z.n,z.factor);
+            if(m<=7 || p==0 || p+1==colors.size()
+                    || p%(colors.size()/32)==static_cast<unsigned>(i)) {
+                require(v==best.expanded(edges,z.labels,z.n),"expanded orientation checksum");
+            }
+            f[z.shape_id]=narrow(W(f[z.shape_id])+v);
+        }
+        require(f.back()==degree,"coarsest color count not equal to degree");
+        auto residual=f;
+        for(int a:fine_to_coarse) {
+            q[i][a]=residual[a];
+            require(q[i][a]>=0,"negative inversion output");
+            for(int b=0;b<n;++b) if(a!=b && c[a][b])
+                residual[b]=narrow(W(residual[b])-W(c[a][b])*q[i][a]);
+        }
+        require(std::accumulate(q[i].begin(),q[i].end(),I(0))==degree,"wrong row sum");
+        for(int j=0;j<n;++j) {
+            W recon=0;
+            for(int a=0;a<n;++a) recon+=W(q[i][a])*c[a][j];
+            require(recon==f[j],"inversion recomposition failed");
+        }
+    }
+    for(int j=0;j<n;++j) require(q.front()[j]==(j+1==n?degree:0),"identity row");
+    std::vector<I> size(n);
+    for(int i=0;i<n;++i) size[i]=orbit_size(parts[i],best,m);
+    I all=1;
+    for(int i=1;i<=m;++i) all*=2*i-1;
+    require(std::accumulate(size.begin(),size.end(),I(0))==all,"wrong total orbit size");
+    for(int i=0;i<n;++i) for(int j=0;j<n;++j)
+        require(W(size[i])*q[i][j]==W(size[j])*q[j][i],"weighted balance failed");
+    if(m==2) require(q==Matrix{{0,2},{1,1}},"hand-calculated t=4 check");
+    std::string output="orbit-t"+std::to_string(m*2)+".json";
+    std::string draft=output+".tmp";
+    std::ofstream file(draft);
+    require(bool(file),"cannot open output");
+    file << "{\"t\":" << 2*m << ",\"partitions\":";
+    print_rows(file,parts);
+    file << ",\"matrix\":";
+    print_rows(file,q);
+    file << "}\n";
+    file.close();
+    require(bool(file),"cannot write output");
+    require(std::rename(draft.c_str(),output.c_str())==0,"cannot publish output");
+    const auto& x=best.meter;
+    std::cout << "t=" << m*2 << " orbits=" << n << " colorings=" << colors.size()
+              << " row_sum=" << degree << " graphs=" << x.graphs
+              << " connected=" << x.connected << " suppressed=" << x.suppressed
+              << " loop_factors=" << x.loops << " max_core=" << x.max_core
+              << " raw_hits=" << x.raw_hits << " canonical_hits=" << x.canonical_hits
+              << " unique_new_cores=" << x.enumerated_cores
+              << " balanced_core_orientations=" << x.balanced_leaves
+              << " expanded_checks=" << x.expanded_checks
+              << " ms=" << std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now()-start).count()
+              << " verified=" << output << std::endl;
+}
+int main(int argc,char** argv) {
+    try {
+        int first=argc>1 ? std::stoi(argv[1]) : 2;
+        int last=argc>2 ? std::stoi(argv[2]) : 10;
+        require(argc<=3 && first>=2 && last<=M && first<=last,"usage: colored_best [min_m [max_m]]");
+        Best best;
+        for(int m=first;m<=last;++m) calculate(m,best);
+    } catch(const std::exception& e) {
+        std::cerr << "FAIL " << e.what() << '\n';
+        return 1;
+    }
+}

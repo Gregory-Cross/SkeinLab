@@ -1,0 +1,99 @@
+"""Post-seal only: compare the two allowed project data sources and CLN 4.4."""
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from math import factorial, prod
+from pathlib import Path
+
+
+def partitions(m, cap=None):
+    if m == 0:
+        yield ()
+        return
+    for a in range(1, min(m, m if cap is None else cap) + 1):
+        for rest in partitions(m-a, a):
+            yield (a, *rest)
+
+
+def tableau_dimension_vandermonde(shape):
+    l = len(shape)
+    a = [2 * part + l-i-1 for i, part in enumerate(shape)]
+    numerator = factorial(2*sum(shape)) * prod(
+        ai-aj for i, ai in enumerate(a) for aj in a[i+1:])
+    denominator = prod(map(factorial, a))
+    value, rem = divmod(numerator, denominator)
+    assert rem == 0
+    return value
+
+
+def theorem(m):
+    return sum(tableau_dimension_vandermonde(s) for s in partitions(m)
+               if len(s) < 3 or s[2] < 2)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def compare(sealed_path, certificate_path, handoff_path):
+    sealed = json.loads(sealed_path.read_bytes())
+    cert = json.loads(certificate_path.read_bytes())
+    handoff = handoff_path.read_text(encoding="utf-8")
+    ss = sealed["t20"]
+    q = ss["matrix"]
+    types = list(map(tuple, ss["partitions"]))
+    assert types == list(partitions(10))
+    assert ss["t"] == cert["t"] == 20
+    assert len(cert["quotient"]) == len(q) == 42
+    assert all(len(r) == 42 for r in cert["quotient"])
+    raw_mismatches = sum(q[i][j] != cert["quotient"][i][j]
+                         for i in range(42) for j in range(42))
+    # KRQ-LEMMAS.md writes parts in increasing order; the certificate's
+    # ascending lex order on those tuples gives this project->local map.
+    perm = sorted(range(42),key=lambda i: tuple(reversed(types[i])))
+    inverse = [perm.index(i) for i in range(42)]
+    aligned = [[cert["quotient"][i][j] for j in inverse] for i in inverse]
+    d = [(i,j,x,y) for i,(ra,rb) in enumerate(zip(q, aligned))
+         for j,(x,y) in enumerate(zip(ra,rb)) if x != y]
+    assert not d, (len(d), d[:5])
+    valencies = [
+        (2 ** (10-len(s)) * factorial(10)) //
+        prod(x ** k * factorial(k) for x,k in Counter(s).items())
+        for s in types
+    ]
+    assert [valencies[i] for i in perm] == cert["orbit_sizes"]
+    serial = json.dumps(aligned, separators=(",", ":"), ensure_ascii=True)
+    quotient_hash = hashlib.sha256(serial.encode("ascii")).hexdigest()
+    assert quotient_hash == ss["matrix_sha256"]
+    results = [r["rational_rank"] for r in sealed["widths"]]
+    controls = re.search(r"known ranks:\s*([0-9, ]+) and ([0-9,]+)\.", handoff)
+    assert controls
+    prev = [int(v.strip().replace(",", ""))
+            for v in controls[1].rstrip(", ").split(", ")] + [int(controls[2].replace(",", ""))]
+    status = re.search(r"rank H_20 = ([0-9,]+) over", handoff)
+    assert status
+    prev += [int(status[1].replace(",", ""))]
+    assert results == prev
+    assert results[-1] == cert["check"]["rank"]
+    assert sum(valencies) == cert["check"]["N"]
+    assert cert["check"]["N"] - results[-1] == cert["check"]["kernel_dimension"]
+    assert results == [theorem(r["t"] // 2) for r in sealed["widths"]]
+    return {
+        "status":"PASS","project_quotient_cells_equal":1764,
+        "project_orbit_sizes_equal":42,"raw_unaligned_mismatches":raw_mismatches,
+        "reindex_project_to_sealed_zero_based":perm,"scale":1,
+        "quotient_sha256":quotient_hash,"sealed_json_sha256":digest(sealed_path),
+        "project_certificate_sha256":digest(certificate_path),
+        "project_handoff_sha256":digest(handoff_path),
+        "rank_agreement_widths":[r["t"] for r in sealed["widths"]],
+        "ranks":results, "kernel_dimension":cert["check"]["kernel_dimension"],
+        "theorem":"Curticapean–Lindzey–Nederlof, Theorem 4.4; λ_3<2; dimension by factorial/Vandermonde formula"
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        raise SystemExit("usage: compare.py RESULTS-SEALED.json PROJECT.json KRQ.md")
+    print(json.dumps(compare(*map(Path,sys.argv[1:])), indent=2))

@@ -1,0 +1,304 @@
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+constexpr int LIMIT = 14;
+using Matching = std::array<int, LIMIT>;
+using P = std::vector<int>;
+using Matrix = std::vector<std::vector<std::uint64_t>>;
+
+void require(bool ok, const char *problem) {
+  if (!ok) throw std::runtime_error(problem);
+}
+
+std::uint64_t factorial(int n) {
+  std::uint64_t x = 1;
+  while(n > 1) x *= n--;
+  return x;
+}
+
+void partitions(int rest, int bound, P &prefix, std::vector<P> &out) {
+  if (rest == 0) {
+    out.push_back(prefix);
+    return;
+  }
+  for (int x = 1; x <= std::min(rest, bound); ++x) {
+    prefix.push_back(x);
+    partitions(rest-x, x, prefix, out);
+    prefix.pop_back();
+  }
+}
+
+Matching representative(const P &partition) {
+  Matching mate{};
+  int origin = 0;
+  for(int r : partition) {
+    for(int j = 0; j < r; ++j) {
+      int u = 2*(origin+j)+1;
+      int v = 2*(origin+(j+1)%r);
+      mate[u] = v;
+      mate[v] = u;
+    }
+    origin += r;
+  }
+  return mate;
+}
+
+// Kernel a: mark consecutive A-edges along a colored alternating walk.
+// Keeping the colors distinct also covers a doubled edge.
+P walk_type(const Matching &a, const Matching &b, int n) {
+  unsigned seen = 0;
+  P type;
+  for (int i=0; i<n; ++i) {
+    if (seen & (1u << i)) continue;
+    int u = i;
+    int r = 0;
+    do {
+      seen |= 1u << u;
+      u = a[u];
+      seen |= 1u << u;
+      u = b[u];
+      ++r;
+    } while (u != i);
+    type.push_back(r);
+  }
+  std::sort(type.rbegin(), type.rend());
+  return type;
+}
+
+bool one_walk(const Matching &a, const Matching &b, int n) {
+  int u = 0;
+  int pairs = 0;
+  do {
+    u = b[a[u]];
+    ++pairs;
+  } while (u != 0);
+  return 2*pairs == n;
+}
+
+void choose_low(unsigned avail, Matching &mate, std::vector<Matching> &out) {
+  if (avail == 0) {
+    out.push_back(mate);
+    return;
+  }
+  int i = __builtin_ctz(avail);
+  avail ^= 1u << i;
+  for (unsigned options = avail; options; options &= options-1) {
+    int j = __builtin_ctz(options);
+    mate[i] = j;
+    mate[j] = i;
+    choose_low(avail ^ (1u << j), mate, out);
+  }
+}
+
+// Full adjacency control: enumerate from the opposite end and use an
+// independently written union-by-size kernel, with no alternating walks.
+void choose_high(int n, Matching &mate, std::vector<Matching> &out) {
+  int i = n-1;
+  for (; i>=0 && mate[i]>=0; --i) {}
+  if (i<0) {
+    out.push_back(mate);
+    return;
+  }
+  for(int j=0; j<i; ++j) if(mate[j]<0) {
+    mate[i] = j;
+    mate[j] = i;
+    choose_high(n, mate, out);
+    mate[i] = -1;
+    mate[j] = -1;
+  }
+}
+
+class UnionComponents {
+  Matching links;
+  int components;
+ public:
+  explicit UnionComponents(int n): components(n) {links.fill(-1);}
+  int root(int i) const {
+    while (links[i]>=0) i = links[i];
+    return i;
+  }
+  void merge(int i, int j) {
+    i = root(i);
+    j = root(j);
+    if (i==j) return;
+    if (links[i] > links[j]) std::swap(i,j);
+    links[i] += links[j];
+    links[j] = i;
+    --components;
+  }
+  int count() const { return components; }
+  P half_sizes(int n) const {
+    P out;
+    for(int i=0; i<n; ++i) if (links[i]<0) {
+      require(links[i] % 2 == 0, "odd order in two-matching union");
+      out.push_back(-links[i]/2);
+    }
+    std::sort(out.rbegin(), out.rend());
+    return out;
+  }
+};
+
+UnionComponents union_components(const Matching &a, const Matching &b, int n) {
+  UnionComponents c(n);
+  for(int i=0; i<n; ++i) {
+    if (i<a[i]) c.merge(i,a[i]);
+    if (i<b[i]) c.merge(i,b[i]);
+  }
+  return c;
+}
+
+fs::path path_for(const fs::path &out, const char *kind, int n, const char *ext) {
+  return out / (std::string(kind) + "-t" + std::to_string(n) + ext);
+}
+
+template<typename T> void print_row(std::ostream &f, const std::vector<T> &row) {
+  f << '[';
+  for (std::size_t j=0; j<row.size(); ++j) {
+    if (j) f << ',';
+    f << row[j];
+  }
+  f << ']';
+}
+
+template<typename T> void print_rows(std::ostream &f, const std::vector<std::vector<T>> &rows) {
+  f << "[\n";
+  for (std::size_t j=0; j<rows.size(); ++j) {
+    print_row(f,rows[j]);
+    f << (j+1==rows.size() ? "\n" : ",\n");
+  }
+  f << ']';
+}
+
+void check_full(int n, const Matching &base, const std::map<P,int> &index,
+                const Matrix &q, std::vector<Matching> low, const fs::path &out) {
+  Matching scratch;
+  scratch.fill(-1);
+  std::vector<Matching> high;
+  choose_high(n, scratch, high);
+  for(auto &x : high) std::fill(x.begin()+n, x.end(), 0);
+  std::sort(low.begin(),low.end());
+  const auto original_high = high;
+  std::sort(high.begin(),high.end());
+  require(low==high, "full generator disagrees with quotient generator");
+  require(std::adjacent_find(high.begin(), high.end()) == high.end(), "duplicate full matching");
+  const auto &matches = original_high;
+  const std::size_t d = matches.size();
+  std::vector<int> buckets;
+  for (const auto &a: matches) {
+    buckets.push_back(index.at(union_components(base,a,n).half_sizes(n)));
+    require(buckets.back() == index.at(walk_type(base,a,n)), "full bucket identification");
+  }
+  std::vector<char> adjacency(d*d);
+  for (std::size_t i=0; i<d; ++i) for (std::size_t j=0; j<d; ++j) {
+    adjacency[i*d+j] = union_components(matches[i],matches[j],n).count()==1 ? 1 : 0;
+  }
+  int witness_count = 0;
+  for (std::size_t i=0; i<d; ++i) {
+    std::vector<std::uint64_t> row(q.size(),0);
+    for (std::size_t j=0; j<d; ++j) {
+      const char edge = adjacency[i*d+j];
+      if (edge) {
+        require(i!=j, "full adjacency diagonal");
+        ++row[buckets[j]];
+        ++witness_count;
+      }
+      require(edge == adjacency[j*d+i], "full adjacency symmetry");
+    }
+    require(row == q[buckets[i]], "a full row has wrong bucket counts");
+  }
+  std::ofstream stream(path_for(out,"adjacency",n,".u8"), std::ios::binary);
+  stream.write(adjacency.data(),adjacency.size());
+  require(stream.good(), "write full adjacency artifact");
+  std::ofstream metadata(path_for(out,"full",n,".json"));
+  metadata << "{\"t\":" << n << ",\"order\":" << d << ",\"format\":\"row-major unsigned bytes\",\"entries\":\"adjacency-t" << n << ".u8\",\"orbit_indices\":";
+  print_row(metadata,buckets);
+  metadata << ",\"matchings\":[\n";
+  for (std::size_t i=0; i<d; ++i) {
+    print_row(metadata,std::vector<int>(matches[i].begin(),matches[i].begin()+n));
+    metadata << (i+1==d ? "\n" : ",\n");
+  }
+  metadata << "]}\n";
+  require(metadata.good(), "write full adjacency metadata");
+  std::cout << "full t=" << n << " dimensions=" << d << "x" << d
+            << " ones=" << witness_count << " all_rows_checked=" << d
+            << " compared_buckets=" << d*q.size() << "\n";
+}
+
+void build(int n, const fs::path &out) {
+  const int m = n/2;
+  std::vector<P> parts;
+  P prefix;
+  partitions(m,m,prefix,parts);
+  require(std::is_sorted(parts.begin(),parts.end()), "partitions order");
+  std::map<P,int> index;
+  std::vector<Matching> reps;
+  for(std::size_t i=0; i<parts.size(); ++i) {
+    index[parts[i]] = i;
+    reps.push_back(representative(parts[i]));
+  }
+  const Matching &base = reps.front();
+  std::vector<Matching> matches;
+  Matching scratch{};
+  choose_low((1u<<n)-1, scratch, matches);
+  std::uint64_t d = 1;
+  for(int k=1; k<n; k+=2) d *= k;
+  require(matches.size()==d, "matchings enumeration count");
+  std::vector<std::uint64_t> valencies(parts.size(),0);
+  std::vector<int> buckets;
+  for (const auto &a : matches) {
+    buckets.push_back(index.at(walk_type(base,a,n)));
+    ++valencies[buckets.back()];
+  }
+  const std::uint64_t deg = (1ull << (m-1))*factorial(m-1);
+  Matrix q(parts.size(),std::vector<std::uint64_t>(parts.size(),0));
+  for (std::size_t i=0; i<parts.size(); ++i) {
+    require(walk_type(base,reps[i],n) == parts[i], "representative type");
+    for (std::size_t j=0; j<matches.size(); ++j) {
+      if (one_walk(reps[i], matches[j], n)) ++q[i][buckets[j]];
+    }
+    require(std::accumulate(q[i].begin(),q[i].end(),0ull)==deg, "quotient row sum");
+    int counts[LIMIT+1] = {};
+    std::uint64_t z = 1;
+    for(int r : parts[i]) z *= r*(++counts[r]);
+    require(valencies[i]*z == (1ull << (m-parts[i].size()))*factorial(m), "valency formula");
+  }
+  for (std::size_t i=0; i<parts.size(); ++i) {
+    for (std::size_t j=0; j<parts.size(); ++j) {
+      require(valencies[i]*q[i][j]==valencies[j]*q[j][i], "weighted symmetry");
+    }
+    require(q[0][i] == (i+1==parts.size()?deg:0), "identity row");
+  }
+  std::ofstream file(path_for(out,"orbit",n,".json"));
+  file << "{\"t\":" << n << ",\"partitions\":";
+  print_rows(file,parts);
+  file << ",\"matrix\":";
+  print_rows(file,q);
+  file << "}\n";
+  require(file.good(), "write quotient file");
+  std::cout << "quotient t=" << n << " matchings=" << d
+            << " partitions=" << parts.size() << " degree=" << deg
+            << " connectivity_checks=" << d*parts.size() << "\n";
+  if(n>=4 && n<=10) check_full(n,base,index,q,matches,out);
+}
+
+int main(int argc, char **argv) {
+  try {
+    if (argc!=2) throw std::runtime_error("usage: enumerate OUTDIR");
+    fs::path out(argv[1]);
+    fs::create_directories(out);
+    for (int n=2; n<=LIMIT; n+=2) build(n,out);
+  } catch(const std::exception &err) {
+    std::cerr << err.what() << "\n";
+    return 1;
+  }
+}

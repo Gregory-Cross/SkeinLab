@@ -1,0 +1,11 @@
+quotient t=2 matchings=1 partitions=1 degree=1 connectivity_checks=1
+quotient t=4 matchings=3 partitions=2 degree=2 connectivity_checks=6
+full t=4 dimensions=3x3 ones=6 all_rows_checked=3 compared_buckets=6
+quotient t=6 matchings=15 partitions=3 degree=8 connectivity_checks=45
+full t=6 dimensions=15x15 ones=120 all_rows_checked=15 compared_buckets=45
+quotient t=8 matchings=105 partitions=5 degree=48 connectivity_checks=525
+full t=8 dimensions=105x105 ones=5040 all_rows_checked=105 compared_buckets=525
+quotient t=10 matchings=945 partitions=7 degree=384 connectivity_checks=6615
+full t=10 dimensions=945x945 ones=362880 all_rows_checked=945 compared_buckets=6615
+quotient t=12 matchings=10395 partitions=11 degree=3840 connectivity_checks=114345
+quotient t=14 matchings=135135 partitions=15 degree=46080 connectivity_checks=2027025

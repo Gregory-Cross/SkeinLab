@@ -1,0 +1,42 @@
+import hashlib
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+for t in range(4, 21, 2):
+    m = t // 2
+    path = Path(f'orbit-t{t}.json')
+    payload = path.read_bytes()
+    obj = json.loads(payload)
+    assert set(obj) == {'t', 'partitions', 'matrix'}
+    assert obj['t'] == t
+    parts = obj['partitions']
+    q = obj['matrix']
+    assert parts == sorted(parts) and len({tuple(p) for p in parts}) == len(parts)
+    # Independent partition cardinality by generating-function DP.
+    nr = [1] + [0] * m
+    for size in range(1, m + 1):
+        for total in range(size, m + 1):
+            nr[total] += nr[total - size]
+    assert len(parts) == nr[m] == len(q)
+    degree = 2**(m-1) * math.factorial(m-1)
+    sizes = []
+    for part in parts:
+        assert len(part) >= 1 and all(type(x) is int and x > 0 for x in part)
+        assert part == sorted(part, reverse=True) and sum(part) == m
+        den = math.prod(s**c * math.factorial(c) for s, c in Counter(part).items())
+        num = 2**(m-len(part)) * math.factorial(m)
+        v, remainder = divmod(num, den)
+        assert v > 0 and not remainder
+        sizes.append(v)
+    assert sum(sizes) == math.prod(range(1, t, 2))
+    for row in q:
+        assert len(row) == len(parts) and all(type(x) is int and x >= 0 for x in row)
+        assert sum(row) == degree
+    assert q[0] == [0] * (len(q) - 1) + [degree]
+    assert all(sizes[i] * q[i][j] == sizes[j] * q[j][i]
+               for i in range(len(q)) for j in range(len(q)))
+    assert all(sum(sizes[i]*q[i][j] for i in range(len(q))) == degree*sizes[j]
+               for j in range(len(q)))
+    print(f"{t:2d} {len(parts):2d} {degree:9d} {hashlib.sha256(payload).hexdigest()} {path}")

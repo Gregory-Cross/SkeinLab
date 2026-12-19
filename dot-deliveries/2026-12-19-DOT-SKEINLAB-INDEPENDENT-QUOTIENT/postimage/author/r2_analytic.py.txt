@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Exact characteristic-zero rank from the matching Gram operator, no Q or modular inputs."""
+from functools import cache
+from math import prod, factorial
+from pathlib import Path
+import json
+
+ROOT = Path(__file__).resolve().parent
+SOURCE = {
+    'title': 'On some properties of orthogonal Weingarten functions',
+    'authors': ['Benoît Collins', 'Sho Matsumoto'],
+    'url': 'https://arxiv.org/pdf/0903.5143',
+    'places': ['§2 Gram convention', '§3 (3.4), (3.6)', '§4 Lemma 4.3 and (4.5), (4.6), (4.8)'],
+}
+
+
+def partitions(total, largest):
+    if total == 0:
+        yield ()
+    else:
+        for x in range(1, min(total, largest) + 1):
+            for tail in partitions(total-x, x):
+                yield (x,) + tail
+
+
+def hooks(shape):
+    return [n-j + sum(other > j for other in shape[i+1:]) for i, n in enumerate(shape) for j in range(n)]
+
+
+@cache
+def standard_tableaux(shape):
+    """Remove the cell with the largest label. Different dimension arithmetic from hooks."""
+    if not shape:
+        return 1
+    ans = 0
+    for i, length in enumerate(shape):
+        if i+1 == len(shape) or length > shape[i+1]:
+            prefix = shape[:i]
+            suffix = shape[i+1:]
+            subshape = prefix + (length-1,) + suffix if length > 1 else prefix + suffix
+            ans += standard_tableaux(subshape)
+    return ans
+
+
+def mult_linear(poly, constant, slope):
+    product = [0]*(len(poly)+1)
+    for i, value in enumerate(poly):
+        product[i] += constant*value
+        product[i+1] += slope*value
+    return product
+
+
+def eval_poly(poly, x):
+    value = 0
+    for coeff in reversed(poly):
+        value = value*x + coeff
+    return value
+
+
+def gram_rank(t):
+    assert t % 2 == 0 and t >= 4
+    m = t//2
+    rows = []
+    parts = sorted(partitions(m, m))
+    assert len(set(parts)) == len(parts) and all(sum(part)==m for part in parts)
+    for part in parts:
+        shape = tuple(2*x for x in part)
+        hook_product = prod(hooks(shape))
+        dimension, rem = divmod(factorial(t), hook_product)
+        assert rem == 0 and dimension == standard_tableaux(shape)
+        offsets = [2*j-i-1 for i, width in enumerate(part,1) for j in range(1,width+1)]
+        gram = [1]
+        for offset in offsets:
+            gram = mult_linear(gram, offset, 1)
+        assert len(gram) == m+1 and gram[0] == 0 and gram[-1] == 1
+        theta = gram[1]
+        product_of_nonzeros = prod(x for x in offsets if x)
+        assert theta == (product_of_nonzeros if offsets.count(0) == 1 else 0)
+        assert (theta == 0) == (len(part) >= 3 and part[2] >= 2)
+        rows.append({'shape': list(part), 'specht_shape': list(shape), 'dimension': dimension,
+                     'eigenvalue': theta, 'zero_offsets': offsets.count(0),
+                     'gram_coefficients_ascending': gram})
+    dimension = prod(range(1,t,2))
+    degree = 2**(m-1)*factorial(m-1)
+    assert sum(r['dimension'] for r in rows) == dimension
+    assert rows[-1]['shape'] == [m] and rows[-1]['eigenvalue'] == degree
+    assert sum(r['dimension']*r['eigenvalue'] for r in rows) == 0
+    assert sum(r['dimension']*r['eigenvalue']**2 for r in rows) == dimension*degree
+    kernel = [r for r in rows if r['eigenvalue'] == 0]
+    dimensions_kernel = sum(r['dimension'] for r in kernel)
+    rank = sum(r['dimension'] for r in rows if r['eigenvalue'] != 0)
+    assert rank + dimensions_kernel == dimension
+    support = sorted({r['eigenvalue'] for r in rows if r['eigenvalue']})
+    numerator = [1]
+    for x in support:
+        numerator = mult_linear(numerator, x, -1)
+    denom = prod(support)
+    assert denom != 0
+    if denom < 0:
+        numerator = [-x for x in numerator]
+        denom = -denom
+    for r in rows:
+        assert eval_poly(numerator, r['eigenvalue']) == (denom if r['eigenvalue'] == 0 else 0)
+    return {
+        't': t, 'matching_count': dimension, 'rank': rank, 'kernel_dimension': dimensions_kernel,
+        'dimension_of_specht_shape_summed_once': True, 'straight_hook_formula_and_corner_removal_agree': True,
+        'method': 'Q rank from Gram scalar [z] prod_{(i,j) in nu}(z+2*j-i-1), weighted by f^(2nu)',
+        'sources': [SOURCE],
+        'kernel_projection': {
+            'isotypic_selector': 'sum of rational central character idempotents acting on the matching representation for nu with nu_3 >= 2',
+            'shapes': [r['shape'] for r in kernel],
+            'exact_polynomial_numerator_ascending': numerator,
+            'exact_polynomial_denominator': denom,
+            'polynomial_variable': 'actual full H adjacency operator',
+        },
+        'rows': rows,
+    }
+
+
+def main():
+    out = ROOT / 'analytic'
+    out.mkdir(exist_ok=True)
+    for t in range(4,21,2):
+        result = gram_rank(t)
+        destination = out / f'rank2-t{t}.json'
+        temp = destination.with_suffix('.tmp')
+        temp.write_text(json.dumps(result,indent=2)+'\n')
+        temp.replace(destination)
+        print(f't={t} matching_count={result["matching_count"]} rank_Q={result["rank"]} kernel_dim={result["kernel_dimension"]} shapes={len(result["rows"])}', flush=True)
+
+
+if __name__ == '__main__':
+    main()

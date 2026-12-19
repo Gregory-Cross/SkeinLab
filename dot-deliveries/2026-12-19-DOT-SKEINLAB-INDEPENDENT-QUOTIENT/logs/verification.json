@@ -1,0 +1,117 @@
+{
+  "scope": "Only R2 modular and analytic records checked. The production and other seats were not opened.",
+  "modular_controls_passed": 54,
+  "records": [
+    {
+      "t": 4,
+      "rank_Q": 3,
+      "kernel_dimension_Q": 0,
+      "matching_count": 3,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "54f90d4a53fe6c837a47c09006a21d087a0b03f926bca5178faba64af4758436",
+      "modular_variant": "executed full matching adjacency and modular elimination",
+      "modular_ranks": {
+        "1000003": 3,
+        "1000033": 3,
+        "1000037": 3
+      },
+      "modular_json_sha256": "76671b55f3e5716f6b9b97ed610754839f425d786c04df6bef6d9dc971c64386"
+    },
+    {
+      "t": 6,
+      "rank_Q": 15,
+      "kernel_dimension_Q": 0,
+      "matching_count": 15,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "59173a962c98d8239da3551343b25fa953d96df98e01540d12ef228a8161a46e",
+      "modular_variant": "executed full matching adjacency and modular elimination",
+      "modular_ranks": {
+        "1000003": 15,
+        "1000033": 15,
+        "1000037": 15
+      },
+      "modular_json_sha256": "39b3ee47452433e1f64bc5bfd54340d78e4a27979776d11414531be2ab24ae72"
+    },
+    {
+      "t": 8,
+      "rank_Q": 105,
+      "kernel_dimension_Q": 0,
+      "matching_count": 105,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "fd18c0736f96be7173b00127e1a740f19d34c5cfd8ba4354afdbdf39139062b3",
+      "modular_variant": "executed full matching adjacency and modular elimination",
+      "modular_ranks": {
+        "1000003": 105,
+        "1000033": 105,
+        "1000037": 105
+      },
+      "modular_json_sha256": "76f942487f42cdfadaad31ea2c4f3017864c31081d9b25063cf2826f9cdf5cf8"
+    },
+    {
+      "t": 10,
+      "rank_Q": 945,
+      "kernel_dimension_Q": 0,
+      "matching_count": 945,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "5e02c2b8021c0c59a25217b1b42a0bbaca8006f2f74d3e943451e2ffb279917e",
+      "modular_variant": "executed full matching adjacency and modular elimination",
+      "modular_ranks": {
+        "1000003": 945,
+        "1000033": 945,
+        "1000037": 945
+      },
+      "modular_json_sha256": "e5d516af0b03a761f9ee8b1d7c5744ba38a3430a3e89a54e5e67c709e76d6a2c"
+    },
+    {
+      "t": 12,
+      "rank_Q": 9933,
+      "kernel_dimension_Q": 462,
+      "matching_count": 10395,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "807d50f6b696d59cab64dc3ab16ef1f99e828363805bfe524a29ff4aeb300e88",
+      "modular_variant": "executed full matching adjacency and modular elimination",
+      "modular_ranks": {
+        "1000003": 9933,
+        "1000033": 9933,
+        "1000037": 9933
+      },
+      "modular_json_sha256": "cca1b4866f545eeaef003ca36919fb43c2ca8b4132ea9067c39e4df0471fe864"
+    },
+    {
+      "t": 14,
+      "rank_Q": 114114,
+      "kernel_dimension_Q": 21021,
+      "matching_count": 135135,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "05940611c40143dad7b25017559c93ff29233649cde01a44dd968684c41d1a0a",
+      "modular_variant": "not run"
+    },
+    {
+      "t": 16,
+      "rank_Q": 1383525,
+      "kernel_dimension_Q": 643500,
+      "matching_count": 2027025,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "2e9b09306d64605b89fcce613f5f78c202f2f9df754cfabe9810c56e29d97a16",
+      "modular_variant": "not run"
+    },
+    {
+      "t": 18,
+      "rank_Q": 17393805,
+      "kernel_dimension_Q": 17065620,
+      "matching_count": 34459425,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "6e9ff2aa019296a2a4651356c574592afb345de12d7fa2cb67cefb8001ed7d5c",
+      "modular_variant": "not run"
+    },
+    {
+      "t": 20,
+      "rank_Q": 224617107,
+      "kernel_dimension_Q": 430111968,
+      "matching_count": 654729075,
+      "method_Q": "rational projectors from the polynomial Gram identity",
+      "analytic_json_sha256": "a98b556e78437fcab5522f7e2df727077b84ba11f4994502b8b5790b856459e7",
+      "modular_variant": "not run"
+    }
+  ]
+}

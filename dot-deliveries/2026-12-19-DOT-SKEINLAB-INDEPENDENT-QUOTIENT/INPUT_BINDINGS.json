@@ -1,0 +1,32 @@
+{
+  "claim": "SOURCE",
+  "pc_receipt_utc": "2026-12-19T06:52:50.9769050Z",
+  "pc_sha256": [
+    {
+      "input": "owner approval record",
+      "expected": "1c152a7634568ea0099019afe06ea05fcc81d095857bedf9a8a4dee200f2b599",
+      "observed": "1c152a7634568ea0099019afe06ea05fcc81d095857bedf9a8a4dee200f2b599"
+    },
+    {
+      "input": "owner raw line",
+      "expected": "9843550ec79e16ea52c017c790a6e1a2ae5fbc08b22ad88d4d64d377dab87dad",
+      "observed": "9843550ec79e16ea52c017c790a6e1a2ae5fbc08b22ad88d4d64d377dab87dad"
+    },
+    {
+      "input": "DOT-RULES-R2.md",
+      "expected": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0",
+      "observed": "84f6b3573c5caf652720086ebdf0ab314efed59cb7eff3ed0114b7b8aaee5ba0"
+    }
+  ],
+  "base": "c1f8031ceb42396965c754ee2143e68753c7bb83",
+  "theory_commit": "370de9b29a44707357e6a291962e099b5d528487",
+  "notes": "Project comparison inputs were opened read-only at the pinned base, after remote numerical sealing. The four scientific seats did not receive these inputs or read any project builder.",
+  "sealed_commit": "8347fdeaa9564284db63e5139aa834df58f32606",
+  "project_results_opened_at_utc": "2026-12-19T06:57:45Z",
+  "source_links_accessed_utc": "2026-12-19",
+  "pinned_public_comparison_sha256": {
+    "results/a6a/matchings-orbit-rank-t20.json": "5c5ec0fa581ab837ea6bdb9bc9cf2cec23f0c37dc3099220fb713fb1513fe007",
+    "handoffs/KRQ.md": "a576344adb492f8fcbb963b79c4862ed77a9f0ba22098f50650529805b3088ce",
+    "handoffs/KRQ-LEMMAS.md": "0c8bc49ea91d751c0d6ac70e592955d3587b1171562b175e2c71dad3b31e9cef"
+  }
+}
