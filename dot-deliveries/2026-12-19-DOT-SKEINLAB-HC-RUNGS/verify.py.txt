@@ -1,0 +1,114 @@
+import json,itertools as I,collections as C,sys
+from fractions import Fraction as F
+
+def verify_pilot(r):
+    n=r['n']; E={tuple(x) for x in r['edges']};mode=r['mode']
+    def edge(a,b):return (a,b) if mode=='D' else tuple(sorted((a,b)))
+    def weight(t):return n+sum(edge(a,b) not in E for a,b in zip(t,t[1:]+t[:1]))
+    def path(s,remaining):
+        return (edge(s,0) in E) if not remaining else any(path(v,remaining-{v}) for v in remaining if edge(s,v) in E)
+    hc=path(0,set(range(1,n)))
+    assert hc==(r['truth']=='HC')
+    val,t=r['oracle'];assert list(range(n))==sorted(t) and weight(t)==val and (val==n)==hc
+    for name in ('strict2','reversal_free3'):
+        if name in r:
+            L=r[name];t=L['tour'];assert sorted(t)==list(range(n)) and L['cost']==weight(t)
+            prev=list(range(n))
+            for cuts,old,new,x,y in L['moves']:
+                assert old==prev and y==weight(new)<weight(old)==x and sorted(new)==list(range(n))
+                if name=='reversal_free3':
+                    old_arcs=list(zip(old,old[1:]+old[:1]));new_arcs=set(zip(new,new[1:]+new[:1]))
+                    assert all(a in new_arcs for i,a in enumerate(old_arcs) if i not in cuts)
+                    assert all(old_arcs[i] not in new_arcs for i in cuts)
+                prev=new
+            assert prev==t
+    if mode=='D':
+        S=r['subtour_cut']
+        if S:
+            S=set(S);assert 0<len(S)<n and not any(a in S and b not in S for a,b in E) and not hc
+        for key,A in [('',r['assignment'])]+list(r['forced_assignments'].items()):
+            p=A['successor']; Cy=A['cycles'];forced=tuple(map(int,key.split(','))) if key else None
+            assert sorted(p)==list(range(n)) and sorted(sum(Cy,[]))==list(range(n))
+            assert all(a!=b and p[a]==b for c in Cy for a,b in zip(c,c[1:]+c[:1]))
+            assert A['cost']==n+sum((a,b) not in E for a,b in enumerate(p))
+            if forced:assert p[forced[0]]==forced[1]
+            if A['cost']>n:assert not cover(E,n,forced)
+            elif len(Cy)==1:assert hc
+
+def cover(E,n,forced):
+    rows=[{b for a,b in E if a==i} for i in range(n)]
+    if forced:rows[forced[0]]={forced[1]}
+    rows.sort(key=len)
+    def rec(i,used):
+        return i==n or any(rec(i+1,used|{b}) for b in rows[i]-used)
+    return rec(0,set())
+
+def constraints(r,k):
+    n=r['n'];E=list(map(tuple,r['edges']));d=r['mode']=='D'
+    def eq(S,v):
+        return [(S,v),({e:-1 for e in S},-v)]
+    def pos(it):
+        return {i:1 for i in it}
+    for endpoint in ([0,1] if d else [None]):
+        for v in range(n):
+            S=pos(i for i,e in enumerate(E) if (v in e if endpoint is None else v==e[endpoint]))
+            yield from eq(S,1 if d else 2)
+    yield from eq({k:1},1)
+    for m in range(1,2**n-1):
+        W={v for v in range(n) if m&(1<<v)}
+        if not d and 0 not in W:continue
+        yield pos(i for i,(a,b) in enumerate(E) if (a in W and b not in W if d else (a in W)!=(b in W))),1 if d else 2
+
+def verify_lp(r, row):
+    assert row['id']==r['id'] and row['mode']==r['mode']
+    m=len(r['edges']);assert len(row['subtour'])==m
+    for k,x in enumerate(row['subtour']):
+        if x['status']=='FEASIBLE_RELAXATION':
+            vals=[F(t) for t in x['x']]
+            assert len(vals)==m and all(v>=0 for v in vals)
+            assert all(sum(vals[i]*c for i,c in s.items())>=b for s,b in constraints(r,k))
+        elif x['status']=='EXCLUDED':
+            mult={i:F(u) for i,u in x['dual']}; assert len(mult)==len(x['dual']) and all(u>0 for u in mult.values())
+            cols=[0]*m; rhs=0
+            for pos,(s,b) in enumerate(constraints(r,k)):
+                if pos not in mult:continue
+                u=mult.pop(pos);rhs+=u*b
+                for i,c in s.items():cols[i]+=u*c
+            assert not mult and rhs>0 and max(cols,default=0)<=0
+        else:assert x['status']=='UNRESOLVED'
+
+def main():
+    base={(r['mode'],r['id']):r for r in map(json.loads,open('pilot.jsonl'))}
+    for r in base.values():verify_pilot(r)
+    print('Independent HC path existence, tours, moves, and assignment positivity/negativity checks:',len(base))
+    c=C.Counter(); group=C.Counter(); detail=C.Counter()
+    for r in base.values():
+        fam='bernoulli' if r['id'].startswith('bernoulli') else 'cubic' if r['id'].startswith('cubic') else 'control'
+        group[r['mode'],fam,r['truth']]+=1
+        if r['mode']=='U':
+            status,log=r['forced_subtour']
+            detail[fam,status,r['truth']]+=1
+            detail[fam,'changed',r['truth']]+=bool(log)
+            detail[fam,'local-prune',r['truth']]+=sum(x[0] in ('force','remove','subtour-remove') for x in log)
+            detail[fam,'strict2_found',r['truth']]+=r['strict2']['cost']==r['n']
+        else:
+            A=r['assignment']; n=r['n']
+            detail['directed', 'assignment-only',r['truth']]+=A['cost']==n and len(A['cycles'])>1
+            detail['directed', 'assignments-no-tour',r['truth']]+=A['cost']>n
+            detail['directed', 'cut-no-tour',r['truth']]+=r['subtour_cut'] is not None
+            detail['directed', '3opt-found',r['truth']]+=r['reversal_free3']['cost']==n
+    if len(sys.argv)>1:
+        seen=set()
+        for row in map(json.loads,open('subtour.jsonl')):
+            key=(row['mode'],row['id']);r=base[key];verify_lp(r,row);seen.add(key)
+            for i,x in enumerate(row['subtour']):
+                c[r['mode'],r['truth'],x['status']]+=1
+                if r['mode']=='D':
+                    forced=r['forced_assignments'][','.join(map(str,r['edges'][i]))]
+                    d='EXCLUDED' if forced['cost']>r['n'] else 'TOUR' if len(forced['cycles'])==1 else 'OPEN'
+                    c['D pairing',d,x['status']]+=1
+        assert len(seen)==len(base)
+    for a in (group,detail,c):
+        for k,v in sorted(a.items()): print(*k,v,sep='\t')
+if __name__=='__main__':main()
+

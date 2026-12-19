@@ -1,0 +1,23 @@
+import json
+from collections import Counter
+from verify import verify_pilot
+
+def contains(n,E,F,directed):
+    edges=set(map(tuple,E));f=tuple(F)
+    def edge(a,b):return (a,b) if directed else tuple(sorted((a,b)))
+    def rec(u,U,seen):
+        if not U:return edge(u,0) in edges and (seen or edge(u,0)==f)
+        return any(rec(v,U-{v},seen or edge(u,v)==f) for v in U if edge(u,v) in edges)
+    return rec(0,set(range(1,n)),False)
+
+P={(r['mode'],r['id']):r for r in map(json.loads,open('pilot.jsonl'))}
+C=Counter()
+for row in map(json.loads,open('subtour.jsonl')):
+    r=P[row['mode'],row['id']]
+    for e,x in zip(r['edges'],row['subtour'],strict=True):
+        yes=r['truth']=='HC' and contains(r['n'],r['edges'],e,r['mode']=='D')
+        assert x['status']!='EXCLUDED' or not yes
+        C[r['mode'],r['truth'],yes,x['status']]+=1
+        print(json.dumps({'mode':r['mode'],'id':r['id'],'edge':e,'extends_to_hc':yes,'subtour_status':x['status']}))
+for k,v in sorted(C.items()):print(*k,v,sep='\t',file=__import__('sys').stderr)
+

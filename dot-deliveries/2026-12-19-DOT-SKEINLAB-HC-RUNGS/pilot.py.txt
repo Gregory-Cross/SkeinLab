@@ -1,0 +1,195 @@
+import itertools as I, random, math, json, sys, signal
+import scipy
+from scipy.optimize import linear_sum_assignment
+
+SEED=4301
+def cycle(n, seq=None):
+    s=list(range(n)) if seq is None else seq
+    return list(zip(s,s[1:]+s[:1]))
+def e(a,b): return (min(a,b),max(a,b))
+def connected(n,edges):
+    seen={0}
+    while True:
+        z=seen|{b for a,b in edges if a in seen}|{a for a,b in edges if b in seen}
+        if z==seen:return len(z)==n
+        seen=z
+def data():
+    r=random.Random(SEED)
+    for n in (8,10,12):
+        for k in range(12):
+            seed=r.getrandbits(64); q=random.Random(seed)
+            p=(math.log(n)+math.log(math.log(n)))/n
+            yield ('U',f'bernoulli-{n}-{k}',n,seed,p,{x for x in I.combinations(range(n),2) if q.random()<p})
+        for k in range(6):
+            seed=r.getrandbits(64);q=random.Random(seed)
+            s=list(range(n))*3
+            for _ in range(100000):
+                q.shuffle(s); E={e(a,b) for a,b in zip(s[::2],s[1::2])}
+                if len(E)==3*n//2 and all(a!=b for a,b in E) and connected(n,E):break
+            else:raise ValueError('cubic generator exhausted')
+            assert all(sum(v in x for x in E)==3 for v in range(n))
+            yield ('U',f'cubic-{n}-{k}',n,seed,None,E)
+    for m in (5,6):
+        for k in range(1,(m-1)//2+1):
+            E={e(i,(i+1)%m) for i in range(m)}|{(i,i+m) for i in range(m)}|{e(i+m,(i+k)%m+m) for i in range(m)}
+            yield ('U',f'GP-{m}-{k}',2*m,None,None,E)
+    for h,w in ((2,4),(3,3),(2,5),(2,6),(3,4)):
+        E={(i*w+j,i*w+j+1) for i in range(h) for j in range(w-1)}|{(i*w+j,(i+1)*w+j) for i in range(h-1) for j in range(w)}
+        yield ('U',f'grid-{h}-{w}',h*w,None,None,E)
+    for n in (7,8,9):
+        for k in range(12):
+            seed=r.getrandbits(64);q=random.Random(seed);p=math.log(n)/n
+            yield ('D',f'bernoulli-{n}-{k}',n,seed,p,{(a,b) for a,b in I.permutations(range(n),2) if q.random()<p})
+    yield ('D','cover-without-tour',4,None,None,{(0,1),(1,0),(2,3),(3,2)})
+    yield ('D','cover-patch-positive',4,None,None,{(0,1),(1,0),(2,3),(3,2),(0,2),(3,1)})
+    yield ('D','3-opt-reversal-free',6,None,None,{(1,2),(3,4),(5,0),(0,3),(2,5),(4,1)})
+
+def cost_matrix(mode,n,E):
+    return [[99 if a==b else 1 if ((a,b) if mode=='D' else e(a,b)) in E else 2 for b in range(n)] for a in range(n)]
+
+def cost(C,t): return sum(C[a][b] for a,b in cycle(len(C),list(t)))
+def tour_ok(n,t):return len(t)==n and sorted(t)==list(range(n))
+def exact(C):
+    n=len(C);d={(1,0):(0,-1)}
+    for m in range(3,1<<n,2):
+        for j in range(1,n):
+            if m>>j&1:
+                u=m^(1<<j)
+                d[m,j]=min((d[u,k][0]+C[k][j],k) for k in range(n) if (u,k) in d)
+    m=(1<<n)-1
+    val,j=min((d[m,k][0]+C[k][0],k) for k in range(1,n))
+    t=[]
+    while j:
+        t.append(j); nxt=d[m,j][1];m^=1<<j;j=nxt
+    t=[0]+t[::-1];assert tour_ok(n,t) and cost(C,t)==val
+    if n<=8:
+        assert min(cost(C,(0,)+s) for s in I.permutations(range(1,n)))==val
+    return val,t
+
+def strict(C,k,start=None):
+    n=len(C);t=list(range(n)) if start is None else list(start); moves=[];tested=0
+    while True:
+        v=cost(C,t);best=None
+        for cuts in I.combinations(range(n),k):
+            tested+=1
+            if k==2:
+                a,b=cuts
+                if b-a==1 or (a==0 and b==n-1):continue
+                u=t[:a+1]+t[a+1:b+1][::-1]+t[b+1:]
+            else:
+                a,b,c=cuts
+                u=t[:a+1]+t[b+1:c+1]+t[a+1:b+1]+t[c+1:]
+            val=cost(C,u)
+            if k==3:
+                A,B,D=(t[(i+1)%n] for i in cuts);x,y,z=(t[i] for i in cuts)
+                delta=C[x][B]+C[y][D]+C[z][A]-C[x][A]-C[y][B]-C[z][D]
+                assert val==v+delta
+            if val<v and (best is None or (val,cuts)<(best[0],best[1])):best=(val,cuts,u)
+        if best is None:return {'cost':v,'tour':t,'tested':tested,'moves':moves}
+        val,cuts,u=best
+        assert tour_ok(n,u)
+        moves.append((cuts,t,u,v,val));t=u
+
+def assignment(C,force=None):
+    n=len(C)
+    M=[row[:] for row in C]
+    if force:
+        u,v=force
+        for j in range(n):
+            if j!=v:M[u][j]=99
+        for i in range(n):
+            if i!=u:M[i][v]=99
+    rows, js=linear_sum_assignment(M)
+    p=list(map(int,js)); assert list(rows)==list(range(n)) and sorted(p)==list(range(n))
+    value=sum(M[i][j] for i,j in enumerate(p))
+    z={0:0}
+    for i in range(n):
+        nxt={}
+        for m,x in z.items():
+            for j,w in enumerate(M[i]):
+                if not (m>>j&1):
+                    k=m|1<<j; nxt[k]=min(nxt.get(k,9999),x+w)
+        z=nxt
+    assert z[(1<<n)-1]==value
+    cycles=[];left=set(range(n))
+    while left:
+        v=min(left);s=[]
+        while v in left:s.append(v);left.remove(v);v=p[v]
+        assert v==s[0]
+        cycles.append(s)
+    return {'cost':value,'successor':p,'cycles':cycles}
+    
+def und_force(n,E,extra=None):
+    R=set(E); F={extra} if extra else set(); log=[]
+    while True:
+        # Local required/excluded transitions, with data to replay.
+        changed=False
+        for v in range(n):
+            avail=sorted(x for x in R if v in x); req=sorted(x for x in F if v in x)
+            if len(avail)<2 or len(req)>2:
+                return 'NO',log+[('contradiction',v,avail,req)]
+            if len(avail)==2:
+                for x in avail:
+                    if x not in F:
+                        log.append(('force',v,x)); F.add(x);changed=True
+            if len(req)==2:
+                for x in avail:
+                    if x not in F:
+                        log.append(('remove',v,x)); R.remove(x);changed=True
+        for v in range(n):
+            neigh={b if a==v else a for a,b in F if v in (a,b)}
+            if len(neigh)!=1:continue
+            trace=[v];u=next(iter(neigh))
+            while u not in trace:
+                trace.append(u); nxt={b if a==u else a for a,b in F if u in (a,b)}-{trace[-2]}
+                if len(nxt)!=1:break
+                u=next(iter(nxt))
+            edge=e(trace[0],trace[-1])
+            if 2<len(trace)<n and edge in R and edge not in F:
+                R.remove(edge);log.append(('subtour-remove',trace,edge));changed=True
+        if not connected(n,R):
+            return 'NO',log+[('disconnected',sorted(R))]
+        # A proper connected forced component with saturated degree is terminal.
+        left=set(range(n))
+        while left:
+            S={min(left)}
+            while True:
+                U=S|{b for a,b in F if a in S}|{a for a,b in F if b in S}
+                if S==U:break
+                S=U
+            left-=S
+            if all(sum(v in x for x in F)==2 for v in S):
+                if len(S)<n:return 'NO',log+[('forced-cycle',sorted(S),sorted(F))]
+                return 'YES',log+[('forced-tour',sorted(F))]
+        if not changed:return 'OPEN',log
+
+def cut(n,E):
+    for m in range(1,(1<<n)-1):
+        if all(not(m>>a&1) or m>>b&1 for a,b in E):
+            return [a for a in range(n) if m>>a&1]
+def limited(fn,*args):
+    def alarm(*_):raise TimeoutError
+    signal.signal(signal.SIGALRM,alarm);signal.alarm(30)
+    try:return fn(*args)
+    except TimeoutError:return {'status':'UNRESOLVED','reason':'30-second cap'}
+    finally:signal.alarm(0)
+
+def run():
+    for mode,ident,n,seed,p,E in data():
+        C=cost_matrix(mode,n,E); val,t=limited(exact,C)
+        row={'mode':mode,'id':ident,'n':n,'seed':seed,'p':p,'density':[len(E),n*(n-1)//(1 if mode=='D' else 2)],'edges':sorted(E),'truth':'HC' if val==n else 'NON_HC','oracle':[val,t]}
+        if mode=='U':
+            ls=limited(strict,C,2); F=limited(und_force,n,E)
+            assert ls['cost']>=val
+            status,log=F
+            assert status=='OPEN' or (status=='YES')==(val==n),(ident,val,F)
+            row.update(strict2=ls,forced_subtour=F,T3={'status':'UNRESOLVED','reason':'no bound replay machinery'},card0034={'status':'UNRESOLVED','reason':'no bound replay machinery'})
+        else:
+            A=limited(assignment,C); B={f'{a},{b}':limited(assignment,C,(a,b)) for a,b in sorted(E)}
+            S=cut(n,E); ls=limited(strict,C,3)
+            assert (S is None or val>n) and val>=A['cost'] and val<=ls['cost']
+            if ident=='3-opt-reversal-free':assert ls['cost']==6 and ls['moves'][0][0]==(0,2,4)
+            row.update(assignment=A,forced_assignments=B,subtour_cut=S,reversal_free3=ls)
+        print(json.dumps(row,sort_keys=True),flush=True)
+if __name__=='__main__':run()
+

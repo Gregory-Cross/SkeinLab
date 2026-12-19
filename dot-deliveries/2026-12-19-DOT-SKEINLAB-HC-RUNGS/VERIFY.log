@@ -1,0 +1,56 @@
+Independent HC path existence, tours, moves, and assignment positivity/negativity checks: 102
+D	bernoulli	HC	1
+D	bernoulli	NON_HC	35
+D	control	HC	2
+D	control	NON_HC	1
+U	bernoulli	HC	7
+U	bernoulli	NON_HC	29
+U	control	HC	7
+U	control	NON_HC	2
+U	cubic	HC	17
+U	cubic	NON_HC	1
+bernoulli	NO	NON_HC	29
+bernoulli	OPEN	HC	7
+bernoulli	changed	HC	6
+bernoulli	changed	NON_HC	29
+bernoulli	local-prune	HC	45
+bernoulli	local-prune	NON_HC	76
+bernoulli	strict2_found	HC	4
+bernoulli	strict2_found	NON_HC	0
+control	NO	NON_HC	1
+control	OPEN	HC	4
+control	OPEN	NON_HC	1
+control	YES	HC	3
+control	changed	HC	4
+control	changed	NON_HC	1
+control	local-prune	HC	48
+control	local-prune	NON_HC	8
+control	strict2_found	HC	6
+control	strict2_found	NON_HC	0
+cubic	OPEN	HC	17
+cubic	OPEN	NON_HC	1
+cubic	changed	HC	0
+cubic	changed	NON_HC	0
+cubic	local-prune	HC	0
+cubic	local-prune	NON_HC	0
+cubic	strict2_found	HC	13
+cubic	strict2_found	NON_HC	0
+directed	3opt-found	HC	2
+directed	3opt-found	NON_HC	0
+directed	assignment-only	HC	1
+directed	assignment-only	NON_HC	2
+directed	assignments-no-tour	HC	0
+directed	assignments-no-tour	NON_HC	34
+directed	cut-no-tour	HC	0
+directed	cut-no-tour	NON_HC	33
+D	HC	EXCLUDED	8
+D	HC	FEASIBLE_RELAXATION	17
+D	NON_HC	EXCLUDED	492
+D pairing	EXCLUDED	EXCLUDED	485
+D pairing	OPEN	EXCLUDED	15
+D pairing	OPEN	FEASIBLE_RELAXATION	2
+D pairing	TOUR	FEASIBLE_RELAXATION	15
+U	HC	EXCLUDED	35
+U	HC	FEASIBLE_RELAXATION	460
+U	NON_HC	EXCLUDED	415
+U	NON_HC	FEASIBLE_RELAXATION	15

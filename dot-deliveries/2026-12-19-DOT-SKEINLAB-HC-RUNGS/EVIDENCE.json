@@ -1,0 +1,54 @@
+{
+  "files": [
+    {
+      "name": "EDGE-VERIFY.log",
+      "bytes": 206,
+      "sha256": "e730d87a4dca26799b1ca0d341ae6a0b666249ccbc4ca00133cd9d0125477618"
+    },
+    {
+      "name": "HANDOFF.md",
+      "bytes": 249,
+      "sha256": "09369335be108c81db780c7605eb6203a6211fabdae267ea15e215eaab4b5021"
+    },
+    {
+      "name": "REFERENCES.md",
+      "bytes": 905,
+      "sha256": "9ad54ce5b5d84eb77da00bc7c921862659040248ae7552c0f136aa8c80b34988"
+    },
+    {
+      "name": "REPORT.md",
+      "bytes": 6542,
+      "sha256": "24aebbba3a08402c8acb53488525cd365d6ec824ca8603d9dfc73a1cb2cab5fd"
+    },
+    {
+      "name": "VERIFY.log",
+      "bytes": 1455,
+      "sha256": "e180262c083bb852a117295f69993a3d40c73eb5e291ad5af551ae7098c98563"
+    },
+    {
+      "name": "edge_truth.py.txt",
+      "bytes": 1036,
+      "sha256": "c2085fb261d5da8a62535b5d5178de2f9998be2d43435d3dbe135d55c65db706"
+    },
+    {
+      "name": "pilot.py.txt",
+      "bytes": 8470,
+      "sha256": "19d3e6ddeb47c5d75e30f73bd4bf6f4898ff8a7a42113daf209fddb0bdc41b75"
+    },
+    {
+      "name": "subtour.py.txt",
+      "bytes": 3092,
+      "sha256": "9f9c1939d4dac4aca3debb83a3b50358bfc12fd0eb310cecf78c43a61cd3c80e"
+    },
+    {
+      "name": "verify.py.txt",
+      "bytes": 5870,
+      "sha256": "5a4fcc4e56a9d00645ca9a909eff7f19e7df31e2a0d24e5ca3a1ff0a106071e7"
+    }
+  ],
+  "private_replay": {
+    "name": "SkeinLab-0043-Exact-Replay.zip",
+    "bytes": 38664,
+    "sha256": "385ee58346b8fce4bdd8aefbe0c235e2fe55841ebfc6b7ddbce5045a55d1de58"
+  }
+}

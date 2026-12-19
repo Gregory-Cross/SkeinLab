@@ -1,0 +1,65 @@
+import json,sys,time
+from fractions import Fraction as Q
+import numpy as np
+from scipy.optimize import linprog
+from scipy.sparse import csr_matrix, vstack
+
+def rows(mode,n,E,forced):
+    q=[]
+    groups=[tuple(i for i,(a,b) in enumerate(E) if a==v) for v in range(n)]
+    if mode=='D':groups += [tuple(i for i,(a,b) in enumerate(E) if b==v) for v in range(n)]
+    else:groups=[tuple(i for i,x in enumerate(E) if v in x) for v in range(n)]
+    for g in groups:q.extend(((1,g,1 if mode=='D' else 2),(-1,g,-1 if mode=='D' else -2)))
+    q.extend(((1,(forced,),1),(-1,(forced,),-1)))
+    for m in range(1,(1<<n)-1):
+        if mode=='U' and not m&1:continue
+        g=tuple(i for i,(a,b) in enumerate(E) if ((m>>a&1) and not (m>>b&1)) if mode=='D') if mode=='D' else tuple(i for i,(a,b) in enumerate(E) if (m>>a&1)!=(m>>b&1))
+        q.append((1,g,1 if mode=='D' else 2))
+    return q
+
+def replay(q,m,c):
+    status=c['status']
+    if status=='FEASIBLE_RELAXATION':
+        x=list(map(Q,c['x']))
+        assert len(x)==m and min(x)>=0
+        assert all(s*sum(x[i] for i in g)>=b for s,g,b in q)
+    if status=='EXCLUDED':
+        a=[Q(0)]*m; r=Q(0)
+        for k,u in c['dual']:
+            u=Q(u);assert u>0
+            s,g,b=q[k];r+=u*b
+            for i in g:a[i]+=u*s
+        assert max(a,default=0)<=0 and r>0
+
+def solve(q,m,remaining):
+    n=len(q); vals=[]; indices=[]; ptr=[0];B=[]
+    for s,g,b in q:
+        vals.extend([s]*len(g));indices.extend(g);ptr.append(len(vals));B.append(b)
+    A=csr_matrix((vals,indices,ptr),shape=(n,m));B=np.array(B)
+    opts={'time_limit':max(.001,remaining())}
+    f=linprog(np.zeros(m),A_ub=-A,b_ub=-B,bounds=(0,None),method='highs',options=opts)
+    if f.status==0:
+        c={'status':'FEASIBLE_RELAXATION','x':[str(Q(float(a)).limit_denominator(100000)) for a in f.x]}
+    elif f.status==2 and remaining()>.001:
+        # Farkas alternative, independently proved by replay with rational arithmetic.
+        z=linprog(np.ones(n),A_ub=vstack([A.T,-B.reshape(1,-1)]),b_ub=np.array([0]*m+[-1]),bounds=(0,None),method='highs',options={'time_limit':max(.001,remaining())})
+        if z.status!=0:return {'status':'UNRESOLVED','reason':'no dual candidate'}
+        c={'status':'EXCLUDED','dual':[(i,str(Q(float(u)).limit_denominator(100000))) for i,u in enumerate(z.x) if abs(float(u))>1e-10]}
+    else:return {'status':'UNRESOLVED','reason':'no primal candidate '+str(f.status)}
+    try:replay(q,m,c)
+    except AssertionError:return {'status':'UNRESOLVED','reason':'candidate did not replay exactly'}
+    return c
+
+def run(src):
+    for line in open(src):
+        row=json.loads(line); n=row['n'];E=row['edges'];mode=row['mode']
+        end=time.monotonic()+30
+        def remaining():return end-time.monotonic()
+        out=[]
+        for i,_ in enumerate(E):
+            if remaining()<=0:c={'status':'UNRESOLVED','reason':'per-instance cap'}
+            else:c=solve(rows(mode,n,E,i),len(E),remaining)
+            out.append(c)
+        print(json.dumps({'mode':mode,'id':row['id'],'subtour':out}),flush=True)
+if __name__=='__main__':run(sys.argv[1])
+
