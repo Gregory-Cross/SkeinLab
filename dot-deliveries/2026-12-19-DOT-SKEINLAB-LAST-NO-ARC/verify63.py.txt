@@ -1,0 +1,322 @@
+"""Fixed eight-vertex Card 0063 replay, stdlib exact arithmetic only."""
+from argparse import ArgumentParser
+from fractions import Fraction
+from hashlib import sha256
+from itertools import combinations, permutations, product
+import json
+from pathlib import Path
+
+N = 8
+V = tuple(range(N))
+FULL = (1 << N) - 1
+ALL_ARCS = tuple((i, j) for i in V for j in V if i != j)
+PAIRS = tuple(combinations(V, 2))
+SHORES = tuple(range(1, FULL))
+HANDLES = tuple(h for h in SHORES if h & 1)
+
+
+def need(flag, message):
+    if not flag:
+        raise ValueError(message)
+
+
+def ffile(name):
+    return Path(__file__).with_name(name)
+
+
+def read(name):
+    return json.loads(ffile(name).read_bytes())
+
+
+def mask(vertices):
+    return sum(1 << v for v in vertices)
+
+
+def members(m):
+    return tuple(v for v in V if (1 << v) & m)
+
+
+def cross(m, edge):
+    i, j = edge
+    return bool(m & (1 << i)) != bool(m & (1 << j))
+
+
+def outgoing(m, arc):
+    i, j = arc
+    return bool(m & (1 << i)) and not bool(m & (1 << j))
+
+
+def cycle_edges(order):
+    return frozenset(zip(order, order[1:] + order[:1]))
+
+
+def unpack_arc_list(data):
+    arcs = tuple(map(tuple, data))
+    need(arcs == tuple(sorted(set(arcs))), "arc order/uniqueness")
+    need(set(arcs) <= set(ALL_ARCS), "arc domain")
+    return arcs
+
+
+def directed_primal(arcs, x, mark):
+    need(len(arcs) == len(x), "aligned x")
+    y = dict(zip(arcs, x))
+    need(mark in y and y[mark] == 1, "wrong mark")
+    need(all(z >= 0 for z in x), "negative primal")
+    for v in V:
+        need(sum(y[a] for a in y if a[0] == v) == 1, "outdegree")
+        need(sum(y[a] for a in y if a[1] == v) == 1, "indegree")
+    cut_values = [sum(y[a] for a in y if outgoing(s, a)) for s in SHORES]
+    need(min(cut_values) >= 1, "directed cut")
+    return cut_values
+
+
+def exact_face(target, arcs):
+    mark = tuple(target["marked_arc"])
+    need(mark == (0, 7), "not frozen mark")
+    need(unpack_arc_list(target["arc_order"]) == arcs, "C1 arc order differs")
+    x = tuple(Fraction(a) for a in target["arc_weights"])
+    cut_values = directed_primal(arcs, x, mark)
+    p = frozenset().union(*(cycle_edges(tuple(c)) for c in target["cover_p"]["cycles"]))
+    q = frozenset().union(*(cycle_edges(tuple(c)) for c in target["cover_q"]["cycles"]))
+    A = set(arcs)
+    need(p | q == A and p & q == {mark}, "cover union/intersection")
+    p_succ, q_succ = dict(p), dict(q)
+    p_pred = {v: u for u, v in p}
+    need(len(p_succ) == len(q_succ) == len(p_pred) == N, "not assignments")
+    need({j for _, j in q} == set(V), "Q indegrees")
+    cycle = [7]
+    while p_pred[q_succ[cycle[-1]]] not in cycle:
+        cycle.append(p_pred[q_succ[cycle[-1]]])
+    need(p_pred[q_succ[cycle[-1]]] == cycle[0] and set(cycle) == set(V) - {0},
+         "P^-1Q not one cycle on the differing tails")
+    expected = {tuple(d[i] for i in V) for d in (p_succ, q_succ)}
+    enumerated = {a for a in permutations(V) if all((i, a[i]) in A for i in V)}
+    need(enumerated == expected, "assignment cross-check")
+    need(tuple(Fraction(int(a in p) + int(a in q),2) for a in arcs) == x,
+         "published point is not the midpoint")
+    lo, hi = Fraction(0), Fraction(1)
+    for s in SHORES:
+        qp = sum(outgoing(s, a) for a in q)
+        pp = sum(outgoing(s, a) for a in p)
+        if pp == qp:
+            need(qp >= 1, "constant cut")
+        elif pp > qp:
+            lo = max(lo, Fraction(1 - qp, pp - qp))
+        else:
+            hi = min(hi, Fraction(1 - qp, pp - qp))
+    need(lo == hi == Fraction(1,2), "forced face is not singleton")
+    upper = mask(p0 for p0 in target["cover_p"]["cycles"][0])
+    lower = mask(q0 for q0 in target["cover_q"]["cycles"][0])
+    uv = [sum(outgoing(upper, a) for a in c) for c in (p,q)]
+    lv = [sum(outgoing(lower, a) for a in c) for c in (p,q)]
+    need(uv == [0,2] and lv == [2,0], "opposing shore counts differ")
+    log = {
+        "successor_permutations_tested": 40320, "supported_assignments": sorted(enumerated),
+        "difference_tail_cycle_p_inverse_q": cycle,
+        "proper_directed_shores": len(cut_values), "min_cut": str(min(cut_values)),
+        "tight_cuts": sum(z == 1 for z in cut_values),
+        "P_weight_interval": [str(lo),str(hi)],
+        "upper": {"shore":members(upper), "outgoing_count_P_Q":uv},
+        "lower": {"shore":members(lower), "outgoing_count_P_Q":lv},
+    }
+    bad = list(x)
+    bad[1] = 0
+    try:
+        directed_primal(arcs, bad, mark)
+    except ValueError as exc:
+        log["altered_primal_refusal"] = str(exc)
+    else:
+        raise ValueError("changed primal accepted")
+    return x, log
+
+
+def twice_y(arcs, x):
+    d = dict(zip(arcs, x))
+    y = {e: 2 * (d.get(e,0)+d.get(e[::-1],0)) for e in PAIRS}
+    need(all(v.denominator == 1 and 0 <= v <= 2 for v in y.values()), "not valid doubled y")
+    return {e:int(v) for e,v in y.items()}
+
+
+def odd_crossing_ladder(y):
+    # For an even tour and an odd F, the symmetric difference of F and
+    # the used crossing edges has at least one element (twice-value >= 2).
+    best, nrows, violating_handles = None, 0, 0
+    for h in HANDLES:
+        cross_edges = tuple(e for e in PAIRS if cross(h,e))
+        dp = {0:(0,())}
+        for edge in cross_edges:
+            w = y[edge]
+            next_dp = {}
+            for parity, (cost, picks) in dp.items():
+                for chosen, added in ((False,w),(True,2-w)):
+                    new_parity = parity ^ chosen
+                    candidate = (cost + added, picks + ((edge,) if chosen else ()))
+                    if new_parity not in next_dp or candidate < next_dp[new_parity]:
+                        next_dp[new_parity] = candidate
+            dp = next_dp
+        val,picks = dp[1]
+        violating_handles += val < 2
+        nrows += 1 << (len(cross_edges) - 1)
+        candidate = (val, members(h), picks)
+        if best is None or candidate < best:
+            best = candidate
+    return {"handles":len(HANDLES),"odd_set_templates":nrows,
+            "minimum_twice_lhs":best[0],"twice_rhs":2,
+            "minimizer":{"H":best[1],"F":best[2]},"violating_handles":violating_handles}
+
+
+def comb_ladder(y):
+    cvalue = {s:sum(v for e,v in y.items() if cross(s,e)) for s in SHORES}
+    # Assign vertices to disjoint tooth blocks 1,2,3 or the unused block 0.
+    # Tooth permutations are removed by sorting the three disjoint nonempty masks.
+    teeth = []
+    for colors in product(range(4), repeat=N):
+        t = tuple(sum(1 << i for i,c in enumerate(colors) if c == j) for j in (1,2,3))
+        if t[0]<t[1]<t[2] and all(z.bit_count()>=2 for z in t):
+            teeth.append(t)
+    results = {kind: {"templates":0,"violations":0,"minimum_twice_lhs":None}
+               for kind in ("two_matching","other_three_tooth_comb")}
+    for h in HANDLES:
+        for t in teeth:
+            if not all(v & h and v & (FULL ^ h) for v in t):
+                continue
+            kind = "two_matching" if all(z.bit_count()==2 for z in t) else "other_three_tooth_comb"
+            record = results[kind]
+            record["templates"] += 1
+            val = cvalue[h] + sum(cvalue[v] for v in t)
+            record["violations"] += val < 20
+            if record["minimum_twice_lhs"] is None or val < record["minimum_twice_lhs"]:
+                record["minimum_twice_lhs"] = val
+                record["minimizer"] = {"H":members(h),"T":[members(v) for v in t]}
+    for row in results.values():
+        row["twice_rhs"] = 20
+    return results
+
+
+def directed_row(z, sign):
+    k = len(z)
+    need(sign in ("+","-") and 3<=k<N and len(set(z))==k, "D template")
+    terms = {a:1 for a in cycle_edges(z)}
+    if sign == "+":
+        terms.update({(z[h],z[0]):2 for h in range(1,k-1)})
+        terms.update({(z[h],z[l]):1 for h in range(2,k-1) for l in range(1,h)})
+    else:
+        terms.update({(z[0],z[h]):2 for h in range(2,k)})
+        terms.update({(z[h],z[l]):1 for h in range(3,k) for l in range(2,h)})
+    return terms, k-1
+
+
+def d_score(terms, x):
+    return sum(coef*x.get(a,0) for a,coef in terms.items())
+
+
+def directed_ladder(arcs, x):
+    d = dict(zip(arcs,x))
+    r = {}
+    for k in (3,4):
+        for sign in ("+","-"):
+            row = {"templates":0,"violations":0,"max_excess":None}
+            best = None
+            for z in permutations(V,k):
+                coeff,rhs = directed_row(z,sign)
+                excess = d_score(coeff,d)-rhs
+                row["templates"] += 1
+                row["violations"] += excess>0
+                if best is None or excess > best:
+                    best = excess
+                    row["maximizing_order"] = z
+            row["max_excess"] = str(best)
+            r["D"+str(k)+sign] = row
+        if any(r["D"+str(k)+s]["violations"] for s in ("+","-")):
+            break
+    return r
+
+
+def check_tour_controls(panel, cut_coeff, cut_rhs, published_oracle):
+    controls = []
+    complete_tours = [cycle_edges((0,)+tail) for tail in permutations(V[1:])]
+    value = lambda tour:sum(cut_coeff.get(a,0) for a in tour)
+    canonical_d_max = {}
+    for k in (3,4):
+        for sign in ("+","-"):
+            coeff,b = directed_row(tuple(range(k)),sign)
+            vmax=max(sum(coeff.get(a,0) for a in t) for t in complete_tours)
+            need(vmax <= b,"canonical D validity")
+            canonical_d_max["D"+str(k)+sign]=vmax
+    max_lhs = max(map(value,complete_tours))
+    need(max_lhs == cut_rhs, "selected row is invalid or unexpectedly not tight")
+    # The tightened row is invalid: a tour with LHS == rhs rejects that mutation.
+    bad_row_controls = sum(value(t)>cut_rhs-1 for t in complete_tours)
+    need(bad_row_controls>0, "tightened RHS not refused")
+    old = {row["id"]:row for row in published_oracle["instances"]} if published_oracle else None
+    for inst in panel["instances"]:
+        key = inst["id"]
+        A = set(unpack_arc_list(inst["arcs"]))
+        supported_tours = [t for t in complete_tours if t <= A]
+        through = {a:sum(a in t for t in supported_tours) for a in A}
+        witnesses = {a:next(t for t in supported_tours if a in t) for a,c in through.items() if c > 0}
+        for a,t in witnesses.items():
+            arcs = tuple(sorted(A))
+            directed_primal(arcs,tuple(int(e in t) for e in arcs),a)
+            need(value(t) <= cut_rhs, "supported arc excluded")
+        if old is not None:
+            tally = {tuple(a["arc"]):a["support_count"] for a in old[key]["arc_labels"]}
+            need(through == tally and len(supported_tours)==old[key]["tour_count"],
+                 "pinned oracle disagrees for "+key)
+        controls.append({
+            "id":key,"arc_count":len(A),"anchors_tested":len(complete_tours),
+            "tour_count":len(supported_tours),
+            "supported_arcs":len(witnesses),
+            "required_arcs":sum(z > 0 and z==len(supported_tours) for z in through.values()),
+            "optional_arcs":sum(0 < z < len(supported_tours) for z in through.values()),
+            "false_exclusions":sum(value(t)>cut_rhs for t in witnesses.values()),
+            "supported_arc_witnesses":[{"arc":a,"tour_arcs":sorted(t),"cut_lhs":value(t)}
+                                       for a,t in sorted(witnesses.items())],
+        })
+    return {"complete_directed_tours_checked":len(complete_tours),"max_valid_lhs":max_lhs,
+            "canonical_D_max_lhs":canonical_d_max,
+            "tightened_rhs_violating_complete_tours":bad_row_controls,"panels":controls}
+
+
+def main():
+    ap = ArgumentParser()
+    ap.add_argument("--published-oracle")
+    args = ap.parse_args()
+    for line in ffile("FREEZE.sha256").read_text().splitlines():
+        digest,name = line.split()
+        need(name in ("FREEZE.md","PANEL.json","TARGET.json","SOURCE_BINDINGS.json"),
+             "unexpected freeze path")
+        need(sha256(ffile(name).read_bytes()).hexdigest()==digest,"freeze digest: "+name)
+    panel,target = read("PANEL.json"),read("TARGET.json")
+    need(panel["n"] == target["n"] == N, "size")
+    need(tuple(row["id"] for row in panel["instances"]) == ("A0","A1","B0","B1","C0","C1"),
+         "fixed cohort")
+    arcs = unpack_arc_list(panel["instances"][-1]["arcs"])
+    x,face = exact_face(target,arcs)
+    y = twice_y(arcs,x)
+    odd = odd_crossing_ladder(y)
+    comb = comb_ladder(y)
+    directed = directed_ladder(arcs,x)
+    order = (0,7,1,2)
+    terms,rhs = directed_row(order,"+")
+    lhs = d_score(terms,dict(zip(arcs,x)))
+    need(lhs == Fraction(7,2) and rhs == 3,"displayed D4+ not separating")
+    need(odd["violating_handles"] == 0 and not any(r["violations"] for r in comb.values()),
+         "a projected class separates: investigate before saying D4+ is first")
+    need(directed["D3+"]["violations"] == directed["D3-"]["violations"] == 0,
+         "a D3 class separates: investigate before saying D4 is first")
+    oracle = json.loads(Path(args.published_oracle).read_bytes()) if args.published_oracle else None
+    if oracle:
+        d = sha256(Path(args.published_oracle).read_bytes()).hexdigest()
+        orig = next(k for k in read("SOURCE_BINDINGS.json")["files"] if k["name"]=="ORACLE.json")
+        need(d==orig["sha256"],"wrong historical oracle reference")
+    controls = check_tour_controls(panel, terms, rhs, oracle)
+    print(json.dumps({"face":face,"odd_blossom":odd,"projected_comb_ladder":comb,
+                      "directed_ladder":directed,
+                      "selected":{"kind":"D4+","order":order,"primal_lhs":str(lhs),"rhs":rhs,
+                                  "terms":[[a,c] for a,c in sorted(terms.items())]},
+                      "controls":controls},indent=2,sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

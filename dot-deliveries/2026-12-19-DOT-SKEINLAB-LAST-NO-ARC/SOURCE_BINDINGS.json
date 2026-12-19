@@ -1,0 +1,54 @@
+{
+  "binding": "GitHub commit, Git blob and SHA-256",
+  "files": [
+    {
+      "name": "PANEL.json",
+      "blob": "2980065f93906b042631c2f2bcfe4239bc6dbe65",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/PANEL.json",
+      "sha256": "b7331d85b96e1c037ea34c8cd182ed8ba6f1c77678a823bee6737e8d3081b8fc"
+    },
+    {
+      "name": "ORACLE.json",
+      "blob": "c3dce6cbd1d933a6e3f629742816b231d6063e3e",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/ORACLE.json",
+      "sha256": "375b2bf8b287f0ced4454760e8ceabf1f86cf264f036f7c9f304e685f451b38a"
+    },
+    {
+      "name": "REPORT.md",
+      "blob": "94ffc90cdb56d98483b1e0ac9fa945a065944590",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/REPORT.md",
+      "sha256": "42adf7cb51b57942f9347fb23d794710d6c28671c2d035cf4f3e2e836291a99f"
+    },
+    {
+      "name": "CHECKED.json",
+      "blob": "c866c303023ac2e87148b2341ca25180bb4ab536",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/CHECKED.json",
+      "sha256": "bbdef2b31709139a1b472f17ce738fbde0d7b4995081724c62beda4296b56f6e"
+    },
+    {
+      "name": "OUTPUT_BINDINGS.json",
+      "blob": "81d14e1b8c7494c969c6ac0589a94803292bdc5a",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/OUTPUT_BINDINGS.json",
+      "sha256": "7111184c070a04f0a609eeb50239927828638a485c4a18a1b508b909c4923993"
+    },
+    {
+      "name": "CANDIDATES.json",
+      "blob": "f2d4502c8730d1d8824f67ad3d2301aaea55d0b5",
+      "commit": "057cf1883af346bc34d811917d08a534bf21e62b",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-DIRECTED-BALANCED/CANDIDATES.json",
+      "sha256": "8d3c84bb1f6588df77c355664c61f4e533a1eb9a9487f68b2dddd388164a25ca"
+    },
+    {
+      "name": "0043-REPORT.md",
+      "blob": "3f357bf9a48088682ca5448914186db7427af0ac",
+      "commit": "39b54fc8a53552236f847878608d4794906316d7",
+      "path": "dot-deliveries/2026-12-19-DOT-SKEINLAB-HC-RUNGS/REPORT.md",
+      "sha256": "24aebbba3a08402c8acb53488525cd365d6ec824ca8603d9dfc73a1cb2cab5fd"
+    }
+  ]
+}

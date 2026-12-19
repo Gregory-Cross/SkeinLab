@@ -1,0 +1,52 @@
+"""Independent fixed C1 projection and small affine-contradiction check."""
+from fractions import Fraction
+import json
+from pathlib import Path
+
+
+def need(p, msg):
+    if not p:
+        raise ValueError(msg)
+
+
+def main():
+    here = Path(__file__)
+    frozen = json.loads(here.with_name("TARGET.json").read_bytes())
+    vector = {tuple(a):Fraction(v) for a,v in zip(frozen["arc_order"],frozen["arc_weights"])}
+    n = frozen["n"]
+    need(n==8 and frozen["marked_arc"]==[0,7],"wrong frozen subject")
+    red = (0,7,3,6,4,5,2,1)
+    blue = (0,7,1,3,4,5,6,2)
+    need(all(set(t) == set(range(n)) and len(t)==n for t in (red,blue)), "not full tours")
+    undirected = lambda t: {frozenset((t[i],t[(i+1)%n])) for i in range(n)}
+    a,b = map(undirected,(red,blue))
+    equal_coordinates = 0
+    for u in range(n):
+        for v in range(u+1,n):
+            uv = frozenset((u,v))
+            y = vector.get((u,v),0) + vector.get((v,u),0)
+            want = Fraction(int(uv in a) + int(uv in b),2)
+            need(y==want,"projection coordinate differs")
+            equal_coordinates += 1
+    # P and Q checked with directly written arc tuples, independent of the template routine.
+    P = {(0,7),(7,1),(1,2),(2,0),(3,4),(4,5),(5,6),(6,3)}
+    Q = {(0,7),(7,3),(3,1),(1,0),(2,5),(5,4),(4,6),(6,2)}
+    need(P | Q == set(vector),"arc union differs")
+    units = ((0,7),(7,1),(1,2),(2,0),(1,7))
+    doubles = ((7,0),(1,0))
+    vdot = lambda cover:sum(z in cover for z in units)+2*sum(z in cover for z in doubles)
+    s = {0,1,3,7}
+    cut = lambda cover:sum(i in s and j not in s for i,j in cover)
+    need([vdot(P),vdot(Q)]==[4,3] and [cut(P),cut(Q)]==[2,0],"affine certificate")
+    need(sum(vector.get(e,0) for e in units)+2*sum(vector.get(e,0) for e in doubles)==Fraction(7,2),
+         "midpoint fails row value")
+    print(json.dumps({"unoriented_tours":[red,blue],"coordinates_equal":equal_coordinates,
+                      "common_undirected_edges":sorted(sorted(e) for e in a & b),
+                      "row_value_on_P_Q":[vdot(P),vdot(Q)],"opposing_shore":sorted(s),
+                      "opposing_shore_value_on_P_Q":[cut(P),cut(Q)],
+                      "row_implies_P_weight_at_most":"0",
+                      "shore_implies_P_weight_at_least":"1/2"},indent=2,sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

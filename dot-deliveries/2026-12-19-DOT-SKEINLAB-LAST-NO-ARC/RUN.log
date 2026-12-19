@@ -1,0 +1,13 @@
+start=2026-12-19T21:47:48.095031332Z
+FREEZE.md: OK
+PANEL.json: OK
+TARGET.json: OK
+SOURCE_BINDINGS.json: OK
+end=2026-12-19T21:47:48.584595349Z
+Exact verification PASS.
+dc31688572e6b0452e0813d5110039aa7e8eb3cf20923b009e623ee5a0bb5204  EVIDENCE.json
+Supplemental_replay_start=2026-12-19T21:49:32.723641508Z
+Projection_check_end=2026-12-19T21:49:32.834363762Z
+1e9bb89284a1150c4cfa5dec546cd320d70e0e465414ac786f9537fc57a7ff71  PROJECTION.json
+Standalone_replay_end=2026-12-19T21:49:33.739732724Z
+Projection and supporting shore replay PASS. Both evidence outputs reproduce byte-for-byte with no historical tape needed.
