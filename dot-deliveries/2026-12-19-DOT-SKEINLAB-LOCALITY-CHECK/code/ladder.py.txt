@@ -1,0 +1,36 @@
+from itertools import permutations
+
+def edges(t):
+    return frozenset(tuple(sorted((u,v))) for u,v in zip(t,t[1:]+t[:1]))
+
+def component_count(e):
+    todo={v for p in e for v in p}
+    k=0
+    while todo:
+        stack=[todo.pop()]
+        k+=1
+        while stack:
+            v=stack.pop()
+            for u,w in e:
+                y=w if u==v else u if w==v else -1
+                if y in todo:
+                    todo.remove(y)
+                    stack.append(y)
+    return k
+
+for n in range(4,11):
+    T=tuple(range(n))
+    S=(0,)+tuple(range(1,n,2))+tuple(reversed(range(2,n,2)))
+    ea,eb=edges(T),edges(S)
+    union=ea|eb
+    weights={e:n-1 if e==(0,n-1) else e[1]-e[0] for e in union}
+    best=10*n*n
+    tied=[]
+    for row in permutations(range(1,n)):
+        if row[0]>row[-1]:continue
+        v=sum(weights.get(e,10*n) for e in edges((0,)+row))
+        if v<best: best=v;tied=[]
+        if v==best: tied.append((0,)+row)
+    assert set(tied)=={T,S} and best==2*n-2
+    assert len(ea^eb)==2*n-4 and component_count(ea^eb)==1
+    print(n,best,len(tied),len(ea^eb),tied,flush=True)

@@ -1,0 +1,45 @@
+import itertools, json, sys
+
+with open("midpoint-witnesses.json") as inp:
+    table = json.load(inp)
+assert [item["n"] for item in table] == list(range(4,11))
+for item in table:
+    n = item["n"]
+    first = frozenset((i, i+1) for i in range(n-1)) | {(0,n-1)}
+    tours = []
+    for p in itertools.permutations(range(1,n)):
+        if p[0] >= p[-1]:
+            continue
+        path = (0,) + p + (0,)
+        tours.append(frozenset((min(i,j), max(i,j)) for i,j in zip(path,path[1:])))
+    assert len(tours) == len(set(tours)) == item["tours"]
+    assert first == tours[0]
+    expected = {}
+    for j, second in enumerate(tours[1:],1):
+        delta = first ^ second
+        # Merge intersecting edge-endpoint sets; independent of the DSU in audit.js.
+        parts = []
+        for edge in delta:
+            cur = set(edge)
+            remaining = []
+            for part in parts:
+                if cur & part:
+                    cur |= part
+                else:
+                    remaining.append(part)
+            parts = remaining + [cur]
+        length = len(delta)+2*(len(parts)-1)
+        if length > 2*n-4:
+            expected[j] = length
+    actual = {}
+    for j,i,k in item["witness"]:
+        assert all(0 <= x < len(tours) for x in (j,i,k))
+        assert j not in actual and j != 0 and i not in (0,j) and k not in (0,j)
+        a,b,c = tours[j], tours[i], tours[k]
+        assert first & a == b & c
+        assert first | a == b | c
+        actual[j] = expected[j]
+    assert actual == expected and len(actual) == item["above"] == item["mid"]
+    assert not item["adj"] and not item["open"]
+    print(f"independent Python replay n={n}: {len(actual)} exact midpoint identities", flush=True)
+

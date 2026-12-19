@@ -1,0 +1,69 @@
+"""Exact certificate replay for frozen K6 screen; no LP solver required."""
+import itertools
+import json
+import sys
+
+V=list(range(6))
+E=list(itertools.combinations(V,2))
+edges=[''.join(map(str,e)) for e in E]
+c0=[0 if e in ('03','14','25') else 1 if e in ('01','12','34','45')
+    else 2 if e in ('02','35') else 10 for e in edges]
+cuts=[{0,*s} for k in range(5+1) for s in itertools.combinations(V[1:],k) if k<5]
+base={}
+for v in V:
+    base['deg+'+str(v)]=([int(v in e) for e in E],2)
+    base['deg-'+str(v)]=([-int(v in e) for e in E],-2)
+for s in cuts:
+    base['cut'+str(sum(2**v for v in s))]=([-int((a in s)!=(b in s)) for a,b in E],-2)
+for j, e in enumerate(edges):
+    base['ub'+e]=([int(i==j) for i in range(15)],1)
+
+def dot(x,y):
+    return sum(a*b for a,b in zip(x,y))
+
+with open(sys.argv[1], encoding='utf-8') as f:
+    data=json.load(f)
+assert data['edges']==edges and data['costs']==c0
+scheduled=[('base',0)]+[(e,d) for e,c in zip(edges,c0) for d in (-1,1) if c+d>=0]
+assert [(r['edge'],r['delta']) for r in data['rows']]==scheduled
+tight=miss=tight_miss=0
+for row in data['rows']:
+    c=[w+(row['delta'] if e==row['edge'] else 0) for e,w in zip(edges,c0)]
+    # Deliberately include both directions in the independent oracle.
+    tours=[]
+    for p in itertools.permutations(V[1:]):
+        p=(0,*p)
+        inc=[int(e in {tuple(sorted(pair)) for pair in zip(p,p[1:]+p[:1])}) for e in E]
+        tours.append((dot(c,inc),inc))
+    opt=min(x for x,_ in tours)
+    forced=[min(x for x,y in tours if y[i]) for i in range(15)]
+    assert row['tour']['min']==opt and row['tour']['forced']==forced
+    assert len(row['certificates'])==16
+    for j, cert in enumerate(row['certificates'],start=-1):
+        a,d=cert['value']; p=cert['primal']; q=dict(cert['dual'])
+        assert type(d) is int and d>0 and type(a) is int
+        assert len(p)==15 and all(type(x) is int and x>=0 for x in p)
+        assert len(q)==len(cert['dual']) and all(type(x) is int and x>=0 for x in q.values())
+        constraints=base.copy()
+        if j>=0:
+            constraints['forced'+edges[j]]=([-int(i==j) for i in range(15)],-1)
+        assert q.keys()<=constraints.keys()
+        assert all(dot(z,p)<=b*d for z,b in constraints.values())
+        assert all(sum(q[k]*constraints[k][0][i] for k in q)>=-c[i]*d for i in range(15))
+        assert dot(c,p)==a==-sum(q[k]*constraints[k][1] for k in q)
+    a,b=row['certificates'][0]['value']
+    assert row['lp']==[a,b]
+    misses=[]
+    for e,w,cert in zip(edges,forced,row['certificates'][1:]):
+        f,g=cert['value']
+        if a*g==f*b and w>opt:
+            misses.append(e)
+    assert misses==row['misses']
+    assert row['lpTight']==(a==b*opt)
+    if row['edge']!='base':
+        miss+=bool(misses)
+        tight+=a==b*opt
+        tight_miss+=bool(misses) and a==b*opt
+print('PASS: 28 rows; 448 LP primal/dual pairs; 27 perturbations,',
+      miss,'misses,',tight,'globally tight,',tight_miss,'both.')
+
