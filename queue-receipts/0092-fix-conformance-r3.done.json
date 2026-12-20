@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0092-fix-conformance-r3",
+  "head": "6cc4064af5550088ed74d207df0379d3a81a5139",
+  "status": "PARTIAL",
+  "summary": "R3 rejects all five malformed named controls while preserving the intended detections in desk replay; native runs remain unrun.",
+  "done_at": "2026-12-20T00:48:20Z"
+}
