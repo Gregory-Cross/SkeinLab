@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0096-ix0lx-stage",
+  "head": "016e57d44e6e4ffbd1aa8ab4d199b8d93b089a45",
+  "status": "SEALED",
+  "summary": "Both IX0Lx observer bindings and 32 synthetic controls checked; historical stdout and the native O7 path were not replayed.",
+  "done_at": "2026-12-20T20:47:13Z"
+}
