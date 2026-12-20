@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0090-fix-conformance-r1",
+  "head": "e8d3a159858276f17acc7fda23e54499e79da0d8",
+  "status": "PARTIAL",
+  "summary": "F3 and F5 reject malformed evidence in desk replay; Windows-native and ordinary launches remain unrun.",
+  "done_at": "2026-12-20T00:20:09Z"
+}
