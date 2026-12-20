@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0093-fix-docs-rebase",
+  "head": "42cb046f7ddd438d24722c887bc77eff514b0ce3",
+  "status": "SEALED",
+  "summary": "Rebased the four reviewed documentation edits and preserved D07’s provisional GCC paragraph byte for byte; nothing installed.",
+  "done_at": "2026-12-20T00:53:32Z"
+}
