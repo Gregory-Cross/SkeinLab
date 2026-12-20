@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0095-record-first-stop",
+  "head": "6e32ed3de943c3939bde5e7a49fc8397a1677b38",
+  "status": "SEALED",
+  "summary": "Mapped 13 reference calls and refused all 18 static controls; N1 remains open and native execution was not run.",
+  "done_at": "2026-12-20T20:47:04Z"
+}
