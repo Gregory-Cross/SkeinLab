@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0091-fix-conformance-r2",
+  "head": "5576fa016c4c3b022a128ec23a764a82a94bd133",
+  "status": "PARTIAL",
+  "summary": "R2 corrects both missed detections and the false detection in desk replay; native runs remain unrun.",
+  "done_at": "2026-12-20T00:38:47Z"
+}
