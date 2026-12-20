@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0094-nested-abandon",
+  "head": "bef74f3ad7e0ff8b45853e7f0af5b508766410b6",
+  "status": "SEALED",
+  "summary": "The portable cleanup witness matched all 170 stack cases and caught all four planted faults; the W=5 program cut remains conditional.",
+  "done_at": "2026-12-20T20:46:37Z"
+}
