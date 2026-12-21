@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0170-wide-materialization",
+  "head": "720289888c7b26604c37db773d42beeddf997c75",
+  "status": "SEALED",
+  "summary": "The exact-funded model built the 131,073-bit product after payment; one-less funding never called back. All 240 selector comparisons checked.",
+  "done_at": "2026-12-21T23:45:27.860940827Z"
+}
