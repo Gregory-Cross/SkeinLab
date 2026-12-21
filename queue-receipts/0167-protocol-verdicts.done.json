@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0167-protocol-verdicts",
+  "head": "8589826ac91ebbba5e19b7b78873961d5ae133d3",
+  "status": "SEALED",
+  "summary": "Both desk models agree on all 1,179 protocol records; 52 decoded matches still fail a raw or process gate.",
+  "done_at": "2026-12-21T23:45:00.210229835Z"
+}
