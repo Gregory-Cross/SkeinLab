@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0166-width-carry",
+  "head": "6756c2d285bc3e631431016fbfe72b40eeef6aa8",
+  "status": "SEALED",
+  "summary": "1,441 limb cases and 450 symbolic cases agree; the meter charges natural zero as width one but refuses zero as a supplied width.",
+  "done_at": "2026-12-21T23:44:29.831497260Z"
+}
