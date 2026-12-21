@@ -425,11 +425,12 @@ class FactBase:
         """A claim with the kind's certificate. Returns its id or a refusal. The claim is copied first and only the
         copy is tested, checked and stored (card 0026, SkeinRev card 0037 N6): a claim object that answers
         differently from one reading to the next cannot be checked as one claim and stored as another. The
-        certificate is not copied: one that misleads the checker so is refused by replay, which reads the log's text."""
+        certificate is not copied here: harness.run hands add a copy (card 0029), so that one that answers so cannot
+        mislead the checker in a run."""
         try:
             claim = read_only(claim, anew=True)
             why = well_formed(claim)
-        except (TypeError, ValueError):                 # a float, a set, a key that is not a string, ...
+        except (TypeError, ValueError, RecursionError):     # a float, a set, a claim inside itself, ...
             why = "a claim is a record of JSON values"
         if why is not None:
             return Refused(why)
@@ -475,6 +476,7 @@ class FactBase:
         """The FactView of this fact base: what a proposer is given. It reads `shown`, never this object."""
         if self.shown is None:
             self.shown = FactBase(self.kind, self.inst)
+            self.shown.kind = None
             for i in self.order:
                 self._show(i)
         return FactView(self.shown)
@@ -563,8 +565,11 @@ class FactView:
     What the view reads, and keeps under _fb, is the fact base's second copy, `shown` (card 0026). A write that gets
     past the read-only records (heapq on a claim's atoms) or behind the view (_fb) lands in that copy. No rule, no
     checker and no reading uses it, so such a write can mislead later proposers but makes no label; harness.run raises
-    if any of it is still there after the call. Code that reaches the fact base itself, through the interpreter's
-    frames or its garbage collector, is not stopped: no check inside one Python process can stop it."""
+    if one of its four records still differs, as == sees it, after the call (a write to _fb itself, to another attribute
+    of the copy or inside a certificate is not seen). The copy holds no kind: through it a proposer could replace the
+    checker (cards 0028 and 0041). Code that changes the lab's own classes or modules, or reaches the fact base itself
+    through the interpreter's frames or its garbage collector, is not stopped: no check inside one Python process can
+    stop it."""
     __slots__ = ("_fb",)
 
     def __init__(self, fb):

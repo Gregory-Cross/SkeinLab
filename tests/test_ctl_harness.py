@@ -7,6 +7,7 @@ through skeinlab.holdout, and a second problem kind runs through the same harnes
 import copy
 import heapq
 import itertools
+import json
 import operator
 import os
 import shutil
@@ -262,6 +263,21 @@ EXPLICIT_BUDGET = {"per_action": {"enum": 100}, "per_run": {"enum": 10 ** 4}, "c
                    "max_actions": 50}
 
 
+class CountsDown(Script):
+    """A Script that holds the caller's budget and counts it down to nothing in place, by base-class calls: a budget given
+    as a read-only record is written too."""
+
+    def __init__(self, caps, *actions):
+        Script.__init__(self, *actions)
+        self.caps = caps
+
+    def __call__(self, public, history):
+        dict.__setitem__(self.caps, "max_actions", 0)
+        for unit in list(self.caps["per_run"]):
+            dict.__setitem__(self.caps["per_run"], unit, 0)
+        return Script.__call__(self, public, history)
+
+
 def parts(x):
     """Every dict and list in x, through values, items and tuples: what code that holds x can write."""
     out, todo = [], [x]
@@ -395,16 +411,40 @@ class Isolation(unittest.TestCase):
         H.replay(KIND, k4, log.events)
 
     def test_a_controller_that_counts_its_budget_down_leaves_the_runs_budget(self):
-        # a policy that plans inside its budget is built with the budget the run gets; here it counts down in it
-        caps = dict(EXPLICIT_BUDGET, per_run={"enum": 10 ** 4})
+        # a policy that plans inside its budget is built with the budget the run gets; here it counts down in it, a
+        # plain budget or a read-only one (SkeinRev card 0039, N4)
+        for caps in (copy.deepcopy(EXPLICIT_BUDGET), core.read_only(EXPLICIT_BUDGET)):
+            s = H.run(S.ExplicitKind(), S.explicit("caps", T1_SOLUTIONS), CountsDown(caps, *T1_ACTIONS), caps)["summary"]
+            self.assertEqual((s["status"], s["actions"]), ("stopped", 3))
+            self.assertEqual((caps["max_actions"], caps["per_run"]), (0, {"enum": 0}))     # it did count down
 
-        class Counts(Script):
+    def test_every_run_of_a_comparison_has_the_budget_of_the_call(self):
+        # SkeinRev card 0039, N1: run copied the budget, but compare handed the caller's own to the next run, so the
+        # controller after the one that counts down ended at once, with nothing read
+        items = [("k" + str(i), S.explicit("cmp" + str(i), T1_SOLUTIONS)) for i in range(2)]
+        plain = Script(*T1_ACTIONS)
+        alone = H.compare(S.ExplicitKind(), items, [plain], EXPLICIT_BUDGET)
+        self.assertEqual([r["summary"]["readings"]["excluded"] for r in alone], [1, 1])
+        for caps in (copy.deepcopy(EXPLICIT_BUDGET), core.read_only(EXPLICIT_BUDGET)):
+            both = H.compare(S.ExplicitKind(), items, [CountsDown(caps, *T1_ACTIONS), plain], caps)
+            self.assertEqual([r["summary"]["actions"] for r in both], [3, 3, 3, 3])
+            self.assertEqual(both[2:], alone)
+        # card 0028: the first controller used up items given as an iterator, and one that holds the caller's list of
+        # items or of controllers and empties it left the later controllers nothing
+        class Empties(Script):
+            def __init__(self, held):
+                Script.__init__(self, *T1_ACTIONS)
+                self.held = held
+
             def __call__(self, public, history):
-                caps["max_actions"] -= 49
-                caps["per_run"]["enum"] = 0
+                self.held.clear()
                 return Script.__call__(self, public, history)
-        s = H.run(S.ExplicitKind(), S.explicit("caps", T1_SOLUTIONS), Counts(*T1_ACTIONS), caps)["summary"]
-        self.assertEqual((s["status"], s["actions"]), ("stopped", 3))
+        held, ctls = list(items), []
+        ctls += [Empties(ctls), plain]
+        for given, order in ((iter(items), [plain, plain]), (held, [Empties(held), plain]), (items, ctls)):
+            both = H.compare(S.ExplicitKind(), given, order, EXPLICIT_BUDGET)
+            self.assertEqual([r["key"] for r in both], ["k0", "k1", "k0", "k1"])
+            self.assertEqual(both[2:], alone)
 
     def test_a_controller_cannot_write_its_inputs(self):
         # SkeinRev's logs/mut33.txt: NN, then TREE0 on an edge e off NN's tour (through(e, 4)), then the controller
@@ -666,6 +706,56 @@ class Isolation(unittest.TestCase):
         self.assertEqual(undone, honest)
         self.assertEqual(honest["atoms"], {"a": "unknown", "b": "excluded"})
 
+    def test_a_proposer_does_not_reach_the_checker_through_the_view(self):
+        # card 0028, section 4: the copy behind the view held the run's own kind, so a proposer could replace its check
+        # and have any claim accepted. K4 with unit costs: every edge lies on an optimal tour, so excluded(0-1) is false
+        class Swaps(TK.TSPKind):
+            def run(self, instance, test, target, facts, meter):
+                try:
+                    facts._fb.kind.check = lambda *args: None
+                except AttributeError:                       # no kind there; the false claim is made all the same
+                    pass
+                return T.yes([(core.make_claim(facts.scope, "excluded", [target]), {"kind": "jv", "r": 2})], {})
+        s = H.run(Swaps(), TI.make_instance(K4, True), Script(("JV", "0-1")), budget())["summary"]
+        self.assertEqual((s["atoms"]["0-1"], s["refused"]), ("unknown", 1))
+
+    def test_a_certificate_is_checked_as_the_log_shows_it(self):
+        # SkeinRev card 0041, section 3: a certificate that answers differently from one reading to the next. On these
+        # four cities the tour 0-1-2-3 costs 4 and every other tour 6. The certificate names it while the checker reads
+        # the cost, and 0-2-1-3 while it reads the edges, so upper(4) entered with the edges of 0-2-1-3; ROOT proves
+        # lower(4), and 0-2 then read witnessed, although no optimal tour uses it. Card 0029: a certificate that is no
+        # JSON record cannot be copied; it is refused, as before, and does not stop the run
+        class TwoTours(dict):
+            reads = 0
+
+            def __getitem__(self, key):
+                if key == "tour":
+                    self.reads += 1
+                    return [0, 1, 2, 3] if self.reads == 1 else [0, 2, 1, 3]
+                return dict.__getitem__(self, key)
+
+        class Gives(TK.TSPKind):
+            def run(self, instance, test, target, facts, meter):
+                if test != "NN":
+                    return TK.TSPKind.run(self, instance, test, target, facts, meter)
+                claim = core.make_claim(facts.scope, "upper", ["0-2", "0-3", "1-2", "1-3"], value=4)
+                return T.yes([(claim, self.certificate)], {})
+        ring = TI.make_instance([[0, 1, 2, 1], [1, 0, 1, 2], [2, 1, 0, 1], [1, 2, 1, 0]], True)
+        inside = {"kind": "tour"}
+        inside["tour"] = inside
+        for certificate, why in (
+                (TwoTours(kind="tour", tour=[0, 1, 2, 3]), "the claim's atoms are not the tour's edges"),
+                ({"kind": "tour", "tour": Fraction(1)}, "malformed certificate"),
+                ({"kind": "tour", "tour": json.loads("0.5")}, "malformed certificate"),
+                (inside, "malformed certificate")):
+            kind = Gives()
+            kind.certificate = certificate
+            with self.subTest(certificate=repr(certificate)):               # reads nothing by []
+                res = H.run(kind, ring, Script(("NN", None), ("ROOT", None)), budget())
+                s = res["summary"]
+                self.assertEqual(res["history"][0]["stop"], "refused: " + why)
+                self.assertEqual((s["upper"], s["lower"], s["refused"], s["readings"]["unknown"]), (None, "4", 1, 6))
+
     def test_a_claim_of_the_fact_base_that_does_not_match_its_id_is_found_at_the_end(self):
         # Claude A's option (4) on SkeinRev card 0035, 4.3. No proposer reaches the fact base itself (card 0026), so
         # this stands for a fault in trusted code: the test takes hold of the fact base as run makes it, and writes a
@@ -816,8 +906,14 @@ class Logs(unittest.TestCase):
         kept = {a: r for a, r in events[-1]["atoms"].items() if a != atom}
         fewer = dict(events[-1]["readings"])
         fewer[events[-1]["atoms"][atom]] -= 1
+        self.assertEqual((events[-1]["closed"], events[-1]["lower"]), (True, events[-1]["upper"]))
+        above, below = (core.qstr(Fraction(events[-1]["upper"]) + d) for d in (1, -1))
         for change, line in (("an atom left out", {"atoms": kept, "readings": fewer}),
-                             ("a count", {"readings": dict(events[-1]["readings"], unknown=1)})):
+                             ("a count", {"readings": dict(events[-1]["readings"], unknown=1)}),
+                             # SkeinRev card 0039, N4: the bounds and the closed flag
+                             ("no upper", {"upper": None}), ("another upper", {"upper": above}),
+                             ("no lower", {"lower": None}), ("another lower", {"lower": below}),
+                             ("not closed", {"closed": False})):
             with self.subTest(change=change), self.assertRaises(H.ReplayError):
                 H.replay(KIND, instance, events[:-1] + [dict(events[-1], **line)])
         digest_only = H.Log()
@@ -877,6 +973,25 @@ class HeldOutSplit(unittest.TestCase):
 
     def make_split_again(self, ids):
         return HeldOut.b1_instances(self.spec(), self.generate, self.look_log, ids)
+
+    def test_every_held_out_run_has_a_frozen_controller_and_the_frozen_budget(self):
+        # SkeinRev card 0039, N1: a controller that counts the caller's budget down left the later runs a budget that no
+        # query froze; so did code of the caller's that runs after the freezing, here make_split (card 0028). And
+        # controllers given as an iterator were all used up by the freezing: the one look was spent and nothing ran
+        caps, log = core.read_only(budget()), H.Log(self.run_log)       # a read-only budget is copied too
+        actions = (("NN", None), ("ROOT", None))
+        ctls = [CountsDown(caps, *actions), C.FixedOrder(["NN"], [], label="nn")]
+
+        def make_split(ids):
+            dict.__setitem__(caps, "max_actions", 1)
+            return self.make_split(ids)
+        _, results = H.heldout(KIND, make_split, iter(ctls), caps, log)
+        self.assertEqual([r["summary"]["actions"] for r in results], [2, 2, 2, 1, 1, 1])
+        events = H.read_log(self.run_log)
+        frozen = [canonical_json([e["controller"], e["budget"]]) for e in events if e["event"] == "frozen"]
+        started = [canonical_json([e["controller"], e["budget"]]) for e in events if e["event"] == "start"]
+        self.assertEqual(started, [f for f in frozen for _ in range(3)])
+        self.assertEqual(events[0]["budget"], budget())
 
     def test_a_look_needs_frozen_queries(self):
         log = H.Log(self.run_log)

@@ -19,7 +19,10 @@ Words (see the package docstring for the rest):
   when they come in; a proposer reads its own copy of the action and of the fact base (core.FactView). So whatever
   a controller does to the objects it was given or gave, by a plain write (which raises: they are read-only records),
   heapq or a base-class call, changes only what that controller reads next: not the fact base, the log, the history,
-  the digest or the summary. Only the instance is shared, with the proposers: it must be immutable (core.ProblemKind).
+  the digest or the summary. Four things stay shared with the proposers: the kind, whose check is trusted (run is a
+  method of it; the copy they are shown holds no kind); the instance, which must be immutable (core.ProblemKind); an
+  action's meter, until its charge is recorded; and the run's copies of the certificates, kept behind the view, which
+  no rule reads again.
 - log: a JSONL file, one canonical JSON object per line, written only by appending (skeinlab.util.append_text).
   Each line carries seq (1, 2, ...) and prev, the SHA-256 of the previous line's text ("" for the first), so a
   changed, dropped or reordered line is detected by read_log. Log.events holds each line read back from its text.
@@ -101,11 +104,11 @@ def run(kind, inst, controller, budget, log=None, certificates="digest", split=N
     "full" the certificate too (needed by replay).
 
     What stops a run with ValueError, beyond a malformed budget or result:
-    - after each proposer's call, any difference between the copy of the fact base it was shown and the fact base
-      (core.FactBase.differs): a claim added, removed, replaced (under its own id or another's) or edited in place, or
-      the same for a level, the order or a how entry (but not inside a certificate: its proposer made it, and no rule
-      reads it), however it was written. A write undone within the call is not seen, and need not be: no label
-      rests on that copy.
+    - after each proposer's call, any difference, as == sees it, between the four records of the copy it was shown and
+      those of the fact base (core.FactBase.differs): a claim added, removed, replaced (under its own id or another's)
+      or edited in place, or the same for a level, the order or a how entry (but not inside a certificate: its
+      proposer made it, and no rule reads it), however it was written. A write undone within the call is not seen,
+      and need not be: no label rests on that copy.
     - at the end, a claim of the fact base itself whose content no longer matches its id (Claude A's option (4) on
       SkeinRev card 0035, 4.3), or an instance whose description changed. No object that a proposer is given leads to
       the fact base itself, so the first stands for a fault in trusted code. Neither sees a write undone before the
@@ -151,6 +154,10 @@ def run(kind, inst, controller, budget, log=None, certificates="digest", split=N
         accepted, certs = [], []
         try:
             for claim, cert in res["claims"]:
+                try:                                    # checked as the log will show it (SkeinRev card 0041)
+                    cert = read_only(cert, anew=True)
+                except (TypeError, ValueError, RecursionError):
+                    cert = None                         # no JSON record: for the checker to refuse (card 0029)
                 got = facts.add(claim, cert, cmeter)
                 if refused(got):
                     outcome, stop = "unknown", "refused: " + got.reason
@@ -236,7 +243,10 @@ def replay(kind, inst, events):
 
 def compare(kind, items, controllers, budget, log=None, certificates="digest", split=None):
     """Every controller on every instance of items (pairs (key, instance)). Returns the list of
-    {"key", "summary"}, controller by controller."""
+    {"key", "summary"}, controller by controller. The budget and the lists of items and of controllers are
+    read once, before the first run (SkeinRev card 0039, N1; card 0028): a controller may hold the caller's own, and a
+    write to them must not change a later run, its own or another's."""
+    budget, items, controllers = read_only(budget, anew=True), list(items), list(controllers)
     out = []
     for controller in controllers:
         for key, inst in items:
@@ -276,6 +286,7 @@ def heldout(kind, make_split, controllers, budget, log, certificates="digest"):
     (key, instance), do not exist before its look, built over the given set of frozen ids. Each controller with
     the budget is frozen in the log first; then the one look; then every run. Returns (split id, results)."""
     check_budget(budget)
+    budget, controllers = read_only(budget, anew=True), list(controllers)       # what is frozen is what runs (card 0028)
     ids = set()
     for controller in controllers:
         qid = query_id(kind, controller, budget)

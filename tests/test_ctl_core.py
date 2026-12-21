@@ -8,6 +8,7 @@ one of level label holds on every optimal solution; a label claim is a statement
 import copy
 import importlib
 import itertools
+import json
 import os
 import pickle
 import sys
@@ -323,6 +324,13 @@ class Facts(unittest.TestCase):
         got = facts.add(TwoFaced(true), ENUM)
         self.assertTrue(core.refused(got), got)
         self.assertEqual((got.reason, facts.claims), ("false by enumeration", {}))       # one object: the false one
+
+        class Doubled(dict):                             # SkeinRev card 0039, N4: true by [], malformed as copied
+            def items(self):
+                return dict(true, atoms=["b", "b"]).items()
+        got = facts.add(Doubled(true), ENUM)
+        self.assertTrue(core.refused(got), got)
+        self.assertEqual((got.reason, facts.claims), ("atoms must be a sorted list of distinct names", {}))
         self.assertEqual(facts.add(dict(true), ENUM), true["id"])                        # control
 
         # SkeinRev card 0037 P15: a form that equals two strings. Its text is "through", and through(b, 5) is false, for
@@ -346,7 +354,10 @@ class Facts(unittest.TestCase):
         cover = core.make_claim(facts.scope, "cover", ["a"], parts=[["a"]])
         record = "a claim is a record of JSON values"
         fields = "a claim has exactly the fields scope, form, atoms, value, context, parts, id"
-        for bad, reason in ((dict(good, value=Fraction(5)), record), (dict(good, atoms={"b"}), record),
+        inside = ["b"]
+        inside.append(inside)                            # a claim that contains itself (SkeinRev card 0039, N2)
+        for bad, reason in ((dict(good, atoms=inside), record), (dict(good, value=json.loads("0.5")), record),
+                            (dict(good, value=Fraction(5)), record), (dict(good, atoms={"b"}), record),
                             (dict(cover, parts=[{1: 2}]), record), (None, fields), ({1: 2}, fields),
                             (dict(good, value="five"), "value is not a rational"),
                             (dict(good, value="1/0"), "value is not a rational")):
@@ -382,6 +393,11 @@ class Facts(unittest.TestCase):
         self.assertEqual((facts.differs(), facts.status("a"), facts.status("b")), (["claims"], "unknown", "excluded"))
         list.__setitem__(facts.view().claims[th]["atoms"], 0, "b")                       # every view reads the one copy
         self.assertEqual(facts.differs(), [])
+        out = facts.order[-1]                                                            # excluded(b), by a rule
+        premises = list(facts.how[out]["premises"])
+        list.clear(view._fb.how[out]["premises"])                                       # SkeinRev card 0039, N4
+        self.assertEqual((facts.how[out]["premises"], facts.differs()), (premises, ["how"]))
+        self.assertEqual(len(premises), 2)
 
     def test_a_context_holds_only_excluded_and_required_claims(self):
         # card 0023, SkeinRev card 0032 N2 (its out/latent32.txt, L1): read witnessed(a) as "the solutions that
