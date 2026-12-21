@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0163-observer-sites",
+  "head": "0460ab9be5361ae60d8c29d5cb1cb8046c4e70ce",
+  "status": "SEALED",
+  "summary": "All 12 observer edits and 62 synthetic byte variants reconcile; the exact-text check alone does not establish the intended source site.",
+  "done_at": "2026-12-21T23:15:10.439669533Z"
+}
