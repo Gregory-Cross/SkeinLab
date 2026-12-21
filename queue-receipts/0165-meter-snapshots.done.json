@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0165-meter-snapshots",
+  "head": "4c38607c115a36f89eb3e157f55fc76bf175eb99",
+  "status": "SEALED",
+  "summary": "All 1,750 serial meter traces agree: snapshots and stops remain local, and a free return at running zero still calls back.",
+  "done_at": "2026-12-21T23:17:04.578853339Z"
+}
