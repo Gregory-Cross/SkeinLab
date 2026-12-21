@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0159-construction-faults",
+  "head": "8242883eb68403a13a197777577f18e4ed25cb4b",
+  "status": "SEALED",
+  "summary": "All 990 modeled paths agree: quote faults leave the prefix paid; callback faults retain the whole invoice, before or after lookup.",
+  "done_at": "2026-12-21T22:48:53.385224761Z"
+}
