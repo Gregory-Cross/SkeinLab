@@ -1,0 +1,1 @@
+{"branch":"dot/0147-sharing-equality","head":"571fcbff967e459cd58bf9e4744d73782a986d74","status":"SEALED","summary":"All 131,072 same-store comparisons matched in both insertion orders. Four model changes affected answers; reversed traversal affected traces only.","done_at":"2026-12-21T22:15:48.413226494Z"}
