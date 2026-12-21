@@ -1,0 +1,1 @@
+{"branch":"dot/0107-published-tail","head":"66024c05e0843aff06da56c9982731e315807ed3","status":"SEALED","summary":"All 44 synthetic cases matched; a short write could pass generic transport while failing TP1 byte-prefix or line closure checks.","done_at":"2026-12-21T19:16:34.932595927Z"}
