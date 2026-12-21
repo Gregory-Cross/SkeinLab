@@ -1,0 +1,1 @@
+{"branch":"dot/0123-checker-priority","head":"605fa6c6cb529adff1d6c5bb66e5859934b61aaa","status":"SEALED","summary":"Both models matched all 48 checker-priority cases; interleaving the two pass checks changed four outcomes. No native runs.","done_at":"2026-12-21T20:45:45.085819288Z"}
