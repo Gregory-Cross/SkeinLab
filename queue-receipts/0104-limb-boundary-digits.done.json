@@ -1,0 +1,1 @@
+{"branch":"dot/0104-digit-trace","head":"ba50e21ed966f2f20502d50f1d40d5db41a45bd2","status":"SEALED","summary":"All 1,458 limb-boundary cases matched; four modeled source changes separated value errors from a trace-only refusal. No native replay.","done_at":"2026-12-21T18:46:14.772815354Z"}
