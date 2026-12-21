@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0171-observer-growth",
+  "head": "838a964c622e4690561081706d81e67644d3b7e7",
+  "status": "SEALED",
+  "summary": "All 198 models agree: the compact graph tops out at 1,884 bytes, while probe text and constructor logs repeat shared occurrences.",
+  "done_at": "2026-12-21T23:45:57.929407576Z"
+}
