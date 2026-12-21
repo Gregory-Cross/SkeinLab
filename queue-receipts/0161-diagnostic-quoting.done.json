@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0161-diagnostic-quoting",
+  "head": "fcdcf4b7eea8eeeb1533fef1a454ee71bb26ec02",
+  "status": "SEALED",
+  "summary": "1,177,977 diagnostic strings checked; two modeled invalid UTF-8 policies disagree on 1,251 labels, with no native-host claim.",
+  "done_at": "2026-12-21T22:50:19.145093426Z"
+}
