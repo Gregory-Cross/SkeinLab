@@ -1,0 +1,1 @@
+{"branch":"dot/0135-source-chunks","head":"3b21479369e333baad0474db8491f9c409406969","status":"SEALED","summary":"All 49 synthetic stream cases matched, including 30 reader handoffs and four detected model faults; no incomplete prefix acquired an identity.","done_at":"2026-12-21T21:22:19.474168799Z"}
