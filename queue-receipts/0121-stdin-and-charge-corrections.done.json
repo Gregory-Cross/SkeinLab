@@ -1,0 +1,1 @@
+{"branch":"dot/0121-stdin-and-charge-corrections","head":"8c8a521b3c682a6d25d276e35b50181dc7ced354","status":"SEALED","summary":"Corrected nine writer classifications without changing 60 comparer outcomes; the repaired charge control isolates exact encoding. Earlier root execution remains unverified.","done_at":"2026-12-21T20:45:03.241494811Z"}
