@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0173-batch-prefix",
+  "head": "a5f8310c41e4fc08ce6f530ddb0ec60e7722e6c5",
+  "status": "SEALED",
+  "summary": "All 848 symbolic cases agree: a matching prefix can give a successful probe count without a completed generator batch.",
+  "done_at": "2026-12-21T23:50:37.071700987Z"
+}
