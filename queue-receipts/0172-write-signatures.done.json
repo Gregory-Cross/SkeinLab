@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0172-write-signatures",
+  "head": "ff5299b6582089a202f231c6eb155aa427dc8f5f",
+  "status": "SEALED",
+  "summary": "All 6,156 desk rows agree: 619 full-response classes still contain distinct computations, including an add/mul pair with identical operands and invoice.",
+  "done_at": "2026-12-21T23:51:08.878683346Z"
+}
