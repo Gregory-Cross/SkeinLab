@@ -1,0 +1,1 @@
+{"branch":"dot/0143-clause-audit","head":"5ad43d84cfa951516b999890175f2537a5754f0e","status":"SEALED","summary":"Audited 90 cases and 373 clause edges across 4,095 deletions; eight minimal two-case losses, and wrong-sum loses its target field even when its rule remains covered.","done_at":"2026-12-21T21:46:52.229149354Z"}
