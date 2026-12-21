@@ -1,0 +1,1 @@
+{"branch":"dot/0129-limb-carries","head":"8752b2d455f71d03049a7ce7dcbf0a40c22b38b2","status":"SEALED","summary":"All 392 carry and borrow operations matched and all three model faults were detected, with operands unchanged. No native run.","done_at":"2026-12-21T21:02:12.285343154Z"}
