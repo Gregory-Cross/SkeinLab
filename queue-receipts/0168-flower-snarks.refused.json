@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "0c12d11f82d792ca02fee0bad97bd014c291d21507b0576654082ef74b1d7b6e",
+  "card_sha256": "52fe86fc3f41b22f8448064823108537c02c3acec5fbadf966e3531578f358ac",
+  "refused_at": "2026-12-21T23:37:13.3606281Z",
+  "reason": "The named owner record authorizes Loom compiler work; it does not approve this SkeinLab research direction."
+}
