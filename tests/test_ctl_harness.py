@@ -1,10 +1,13 @@
 """The harness (card 0021): budgets read unknown and never no, charges stay inside their caps and apart from wall
 time, the log is append-only and chained, a logged run replays with the checker alone, the two trivial
-controllers are sound and reproducible, a lying proposer gains nothing, a controller or proposer that writes what
-it holds changes no checked claim (card 0023), the held-out split is looked at once
+controllers are sound and reproducible, a lying proposer gains nothing, no controller or proposer holds an object the
+run reads again, so what one does to its objects changes no checked claim, history or summary (cards 0023, 0024 and
+0026), the held-out split is looked at once
 through skeinlab.holdout, and a second problem kind runs through the same harness unchanged."""
 import copy
+import heapq
 import itertools
+import operator
 import os
 import shutil
 import tempfile
@@ -14,7 +17,7 @@ from fractions import Fraction
 from skeinlab import tspinst as TI
 from skeinlab.holdout import HeldOut, HoldoutError
 from skeinlab.holdout import read_log as read_look_log
-from skeinlab.util import append_text, canonical_json, read_lines, write_text
+from skeinlab.util import append_text, canonical_json, read_lines, sha256_of_obj, write_text
 from tests import ctl_support as S
 
 core = S.core
@@ -221,18 +224,21 @@ class Proposers(unittest.TestCase):
 
     def test_a_proposer_that_writes_the_fact_base_stops_the_run(self):
         # card 0023, SkeinRev card 0032 N3 (its out/latent32.txt, L2): K4 with unit costs, where every edge lies on
-        # some optimal tour and on some other; a buggy NN stores excluded(0-1) with no certificate
+        # some optimal tour and on some other; a buggy NN stores excluded(0-1) with no certificate, behind the view on
+        # purpose (the view itself has no write). Card 0026: what it reaches is the copy the views read, and any
+        # difference from the fact base stops the run, so nothing is left to make a label
         k4 = TI.make_instance([[0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0]], True)
 
         class Writes(TK.TSPKind):
             def run(self, instance, test, target, facts, meter):
                 if test == "NN":
-                    facts._store(core.make_claim(facts.scope, "excluded", ["0-1"]), {"by": "bug"}, "label")
+                    false = core.read_only(core.make_claim(facts.scope, "excluded", ["0-1"]))
+                    facts._fb._store(false, {"by": "bug"}, "label")
                 return TK.TSPKind.run(self, instance, test, target, facts, meter)
         order = C.FixedOrder(["NN"], [], label="nn-only")
         with self.assertRaises(ValueError) as said:
             H.run(Writes(), k4, order, budget())
-        self.assertIn("wrote the fact base", str(said.exception))
+        self.assertIn("the test NN wrote the fact base", str(said.exception))
         honest = H.run(KIND, k4, order, budget())["summary"]                     # control: the same run, honest
         self.assertEqual((honest["status"], honest["atoms"]["0-1"]), ("stopped", "unknown"))
 
@@ -240,20 +246,182 @@ class Proposers(unittest.TestCase):
 K4 = [[0 if i == j else 1 for j in range(4)] for i in range(4)]
 
 
-class Isolation(unittest.TestCase):
-    """Card 0023 (SkeinRev card 0033, F1): nothing a controller or a proposer still holds is a checked claim. The
-    instance is K4 with unit costs: every tour costs 4, so every edge lies on an optimal tour and no exclusion is
-    true."""
+class Script:
+    """A controller that takes the given actions in order, then stops."""
 
-    def test_a_controller_that_writes_its_inputs_changes_nothing_checked(self):
+    def __init__(self, *actions):
+        self.actions, self.ident = actions, {"name": "script", "actions": [list(a) for a in actions], "version": 1}
+
+    def __call__(self, public, history):
+        return self.actions[len(history)] if len(history) < len(self.actions) else None
+
+
+T1_SOLUTIONS = [(0, ["a"]), (5, ["b"])]                # SkeinRev card 0035's smallest case: a is optimal, b is not
+T1_ACTIONS = (("BEST", None), ("THROUGH", "b"), ("BEST", None))
+EXPLICIT_BUDGET = {"per_action": {"enum": 100}, "per_run": {"enum": 10 ** 4}, "check_per_action": {"check": 10},
+                   "max_actions": 50}
+
+
+def parts(x):
+    """Every dict and list in x, through values, items and tuples: what code that holds x can write."""
+    out, todo = [], [x]
+    while todo:
+        y = todo.pop()
+        if isinstance(y, (dict, list)):
+            out.append(y)
+        if isinstance(y, (dict, list, tuple)):
+            todo.extend(y.values() if isinstance(y, dict) else y)
+    return out
+
+
+def wipe(x):
+    """Empty every dict and list in x by a base-class call, which no read-only record can refuse."""
+    for y in parts(x):
+        (dict if isinstance(y, dict) else list).clear(y)
+
+
+def logged_history(path):
+    """The history as the log wrote it: each action line's observation, with seq counted among the actions."""
+    keys = ("test", "target", "outcome", "stop", "claims", "derived", "evidence", "charge", "check_charge")
+    actions = [e for e in H.read_log(path) if e["event"] == "action"]
+    return [dict({k: e[k] for k in keys}, seq=n) for n, e in enumerate(actions, 1)]
+
+
+class Isolation(unittest.TestCase):
+    """Cards 0023 and 0024 (SkeinRev card 0033, F1): no controller or proposer can change a checked claim, and one
+    that edits its own objects changes nothing checked. Card 0026 (SkeinRev card 0037, F1): nor the history, the
+    summary or the log, by any write, because the run reads again no object that they hold. The instance is K4 with
+    unit costs (every tour costs 4, so every edge lies on an optimal tour and no exclusion is true), or SkeinRev card
+    0035's T1_SOLUTIONS."""
+
+    def test_the_run_reads_no_object_that_a_controller_or_a_proposer_holds(self):
+        # by identity, so for every way of writing at once, over all the run returns (the public description and the
+        # budget are not in it: the next three tests and the instance's test hold those to what happens). Everything
+        # handed in is a read-only record already, which core.read_only alone returns as it is, still shared. One
+        # subtest per crossing
+        given = {}
+
+        class Holds(Script):
+            def __init__(self):
+                Script.__init__(self, *T1_ACTIONS)
+                self.ident = core.read_only({"name": "holds", "tags": ["t"]})
+                given["ident"] = self.ident
+
+            def __call__(self, public, history):
+                action = Script.__call__(self, public, history)
+                given["history"] = history
+                if action is None or action[0] != "BEST":
+                    return action
+                target = core.read_only([["any"]])                                 # BEST ignores its target
+                given.setdefault("action", []).append(target)
+                return action[0], target
+
+        class Lends(S.ExplicitKind):
+            def run(self, inst, test, target, facts, meter):
+                out = S.ExplicitKind.run(self, inst, test, target, facts, meter)
+                claims = [(core.read_only(c), core.read_only(dict(cert, note=["n"]))) for c, cert in out["claims"]]
+                evidence = core.read_only({"trail": ["first"]})
+                given.setdefault("target", []).append(target)
+                given.setdefault("shown claims", []).extend(facts.claims.values())
+                given.setdefault("shown certificates", []).extend(facts.certificate(i) for i in facts.order)
+                given.setdefault("returned claims", []).extend(c for c, _ in claims)
+                given.setdefault("returned certificates", []).extend(c for _, c in claims)
+                given.setdefault("evidence", []).append(evidence)
+                return dict(out, claims=claims, evidence=evidence)
+        log = H.Log()
+        res = H.run(Lends(), S.explicit("own", T1_SOLUTIONS), Holds(), EXPLICIT_BUDGET, log=log, certificates="full")
+        facts = res["facts"]
+        held = [res["history"], res["summary"], log.events, facts.claims, facts.levels, facts.order,
+                [{k: v for k, v in h.items() if k != "certificate"} for h in facts.how.values()]]
+        certificates = [h.get("certificate") for h in facts.how.values()]
+        self.assertEqual(sorted(given), ["action", "evidence", "history", "ident", "returned certificates",
+                                         "returned claims", "shown certificates", "shown claims", "target"])
+        for part, objects in given.items():
+            # facts.how keeps the certificate it was given (no rule reads it), so that crossing is held to the rest
+            mine = {id(y): y for y in parts(held + ([] if part == "returned certificates" else certificates))}
+            with self.subTest(part=part):
+                self.assertTrue(parts(objects))
+                self.assertEqual([y for y in parts(objects) if id(y) in mine], [])
+
+    def test_a_controller_that_empties_everything_it_holds_changes_nothing(self):
+        # SkeinRev card 0037 F1, by the bluntest writes there are: base-class calls, which no record refuses. At each
+        # call the controller decides, then empties all it was given and all it gave before
+        class Empties(Script):
+            def __init__(self, on, *actions):
+                Script.__init__(self, *actions)
+                self.on, self.ident, self.gave = on, {"name": "empties", "tags": ["t"]}, []
+
+            def __call__(self, public, history):
+                action = Script.__call__(self, public, history)
+                if self.on:
+                    wipe([public, history, self.ident, self.gave])
+                if action is not None and action[0] == "BEST":
+                    action = (action[0], core.read_only([["any"]]))
+                    self.gave.append(action[1])
+                return action
+        k4, instance = TI.make_instance(K4, True), S.explicit("wipe", T1_SOLUTIONS)
+        four = (("NN", None), ("TREE0", "0-1"), ("TREE0", "2-3"), ("JV", "0-1"))
+        for kind, inst, caps, actions in ((KIND, k4, budget(), four),
+                                          (S.ExplicitKind(), instance, EXPLICIT_BUDGET, T1_ACTIONS)):
+            runs = []
+            for on in (False, True):
+                log = H.Log()
+                res = H.run(kind, inst, Empties(on, *actions), caps, log=log, certificates="full")
+                self.assertEqual(res["summary"]["digest"], sha256_of_obj(res["history"]))
+                H.replay(kind, inst, log.events)
+                runs.append((res["summary"], res["history"], res["facts"].claims,
+                             [{k: v for k, v in e.items() if k not in ("wall_ns", "prev")} for e in log.events]))
+            self.assertEqual(runs[1], runs[0])
+            self.assertEqual(sorted(runs[1][0]["atoms"]), kind.describe(inst)["atoms"])
+
+    def test_a_controller_may_use_its_atom_list_as_a_heap(self):
+        # SkeinRev card 0037 F1's smallest case, as ordinary code writes it: the open edges are a heap, taken straight
+        # from the public description. heapq calls no method of the list, so nothing is refused; the list is the
+        # controller's own, so it works as a queue and the run keeps its six atoms
+        class Heap:
+            ident = {"name": "heap", "version": 1}
+
+            def __call__(self, public, history):
+                if not history:
+                    return "NN", None
+                return ("JV", heapq.heappop(public["atoms"])) if public["atoms"] else None
+        k4 = TI.make_instance(K4, True)
+        log = H.Log()
+        res = H.run(KIND, k4, Heap(), budget(), log=log, certificates="full")
+        atoms = ["0-1", "0-2", "0-3", "1-2", "1-3", "2-3"]
+        self.assertEqual([h["target"] for h in res["history"]], [None] + atoms)
+        self.assertEqual(res["summary"]["atoms"], {a: "unknown" for a in atoms})
+        self.assertEqual(res["summary"]["readings"], {"excluded": 0, "witnessed": 0, "unknown": 6})
+        H.replay(KIND, k4, log.events)
+
+    def test_a_controller_that_counts_its_budget_down_leaves_the_runs_budget(self):
+        # a policy that plans inside its budget is built with the budget the run gets; here it counts down in it
+        caps = dict(EXPLICIT_BUDGET, per_run={"enum": 10 ** 4})
+
+        class Counts(Script):
+            def __call__(self, public, history):
+                caps["max_actions"] -= 49
+                caps["per_run"]["enum"] = 0
+                return Script.__call__(self, public, history)
+        s = H.run(S.ExplicitKind(), S.explicit("caps", T1_SOLUTIONS), Counts(*T1_ACTIONS), caps)["summary"]
+        self.assertEqual((s["status"], s["actions"]), ("stopped", 3))
+
+    def test_a_controller_cannot_write_its_inputs(self):
         # SkeinRev's logs/mut33.txt: NN, then TREE0 on an edge e off NN's tour (through(e, 4)), then the controller
-        # writes 5 into that claim's value in its history and asks for one more action; before the fix close()
-        # derived excluded(e). It also drops e from its public description, which before the fix dropped e from
-        # the run's summary
+        # writes 5 into that claim's value in its history and asks for one more action; with the claim shared and
+        # changeable, close() derived excluded(e). It also drops e from its public description (which once dropped
+        # e from the run's summary) and edits the observation and its claim list. Each write must raise
+        # TypeError: "catches" records them and goes on, "raises" lets the first one stop the run
         class Writer:
-            def __init__(self, write):
-                self.write, self.e = write, None
-                self.ident = {"name": "writer" if write else "reader", "version": 1}
+            def __init__(self, mode):
+                self.mode, self.e, self.refused = mode, None, []
+                self.ident = {"name": "controller-" + mode, "version": 1}
+
+            def attempt(self, name, change):
+                try:
+                    change()
+                except TypeError:
+                    self.refused.append(name)
 
             def __call__(self, public, history):
                 if len(history) == 0:
@@ -264,27 +432,72 @@ class Isolation(unittest.TestCase):
                     return "TREE0", self.e
                 if len(history) == 2:
                     th = next(c for c in history[1]["claims"] if c["form"] == "through")
-                    if self.write:
-                        th["value"] = str(int(history[0]["claims"][0]["value"]) + 1)
-                        public["atoms"].remove(self.e)
-                        self.saw = (th["value"], len(public["atoms"]))
+                    if self.mode == "raises":
+                        th["value"] = "5"
+                    if self.mode == "catches":
+                        self.attempt("claim", lambda: operator.setitem(th, "value", "5"))
+                        self.attempt("public", lambda: public["atoms"].remove(self.e))
+                        self.attempt("observation", lambda: operator.setitem(history[1], "stop", "edited"))
+                        self.attempt("claim list", lambda: history[1]["claims"].append(th))
                     return "JV", self.e
-                if self.write:
-                    th = next(c for c in history[1]["claims"] if c["form"] == "through")
-                    self.later = (th["value"], len(public["atoms"]))
                 return None
         inst = TI.make_instance(K4, True)
+        with self.assertRaises(TypeError):
+            H.run(KIND, inst, Writer("raises"), budget())
         digests = {}
-        for write in (False, True):
-            ctl, log = Writer(write), H.Log()
+        for mode in ("reads", "catches"):
+            ctl, log = Writer(mode), H.Log()
             res = H.run(KIND, inst, ctl, budget(), log=log, certificates="full")
             s = res["summary"]
-            self.assertEqual((s["status"], len(s["atoms"]), s["atoms"][ctl.e]), ("stopped", 6, "unknown"), write)
+            self.assertEqual((s["status"], len(s["atoms"]), s["atoms"][ctl.e]), ("stopped", 6, "unknown"), mode)
             self.assertEqual([c["value"] for c in res["facts"].of_form("through")], ["4"])
-            digests[write] = s["digest"]
+            digests[mode] = s["digest"]
             H.replay(KIND, inst, log.events)                                       # the full log replays
-        self.assertEqual(digests[True], digests[False])                            # the same run, as recorded
-        self.assertEqual((ctl.saw, ctl.later), (("5", 5), ("5", 5)))               # its own copies did change
+        self.assertEqual(ctl.refused, ["claim", "public", "observation", "claim list"])
+        self.assertEqual(digests["catches"], digests["reads"])                     # the same run, as recorded
+
+    def test_a_proposer_cannot_write_through_the_fact_base(self):
+        # card 0024: at its first JV, a proposer tries every write a slip could make through what it is given: a
+        # stored claim in place, the claims and levels mappings, a list inside a claim, the order, the fact base's
+        # private store and its certificates. "catches" records each refusal and goes on; "raises" lets the first
+        # write stop the run
+        class Pokes(TK.TSPKind):
+            def __init__(self, mode):
+                self.mode, self.refused = mode, []
+
+            def attempt(self, name, change):
+                try:
+                    change()
+                except (TypeError, AttributeError) as why:
+                    self.refused.append((name, type(why).__name__))
+
+            def run(self, instance, test, target, facts, meter):
+                if test == "JV" and self.mode != "reads" and not self.refused:
+                    th, up = facts.of_form("through")[0], facts.best_upper()
+                    if self.mode == "raises":
+                        th["value"] = "5"
+                    self.attempt("claim", lambda: operator.setitem(th, "value", "5"))
+                    self.attempt("claims", lambda: operator.setitem(facts.claims, th["id"], dict(th, value="5")))
+                    self.attempt("levels", lambda: operator.setitem(facts.levels, th["id"], "label"))
+                    self.attempt("atoms", lambda: th["atoms"].append("0-1"))
+                    self.attempt("order", lambda: facts.order.append(th["id"]))
+                    self.attempt("store", lambda: facts._store(th, {"by": "bug"}, "label"))
+                    self.attempt("how", lambda: facts.how[up["id"]].clear())
+                    self.attempt("certificate", lambda: facts.certificate(up["id"])["tour"].reverse())
+                return TK.TSPKind.run(self, instance, test, target, facts, meter)
+        inst = TI.make_instance(K4, True)
+        order = C.FixedOrder(["NN"], ["TREE0", "JV"], label="tree0-then-jv")
+        with self.assertRaises(TypeError):
+            H.run(Pokes("raises"), inst, order, budget())
+        kinds = {mode: Pokes(mode) for mode in ("reads", "catches")}
+        runs = {mode: H.run(kinds[mode], inst, order, budget()) for mode in kinds}
+        self.assertEqual(runs["catches"]["summary"]["digest"], runs["reads"]["summary"]["digest"])
+        self.assertTrue(all(c["value"] == "4" for c in runs["catches"]["facts"].of_form("through")))
+        self.assertEqual(runs["catches"]["summary"]["readings"], {"excluded": 0, "witnessed": 0, "unknown": 6})
+        self.assertEqual(kinds["catches"].refused, [
+            ("claim", "TypeError"), ("claims", "TypeError"), ("levels", "TypeError"), ("atoms", "TypeError"),
+            ("order", "AttributeError"), ("store", "AttributeError"), ("how", "AttributeError"),
+            ("certificate", "TypeError")])
 
     def test_a_proposer_that_edits_a_claim_it_returned_changes_nothing_checked(self):
         # a buggy TREE0 keeps the claim it returned and, at the next action, writes 5 into its value; before the
@@ -299,8 +512,10 @@ class Isolation(unittest.TestCase):
                     claim["value"] = "5"
                 for ev in self.notes:
                     ev["edited"] = "later"
+                    ev["trail"].append("later")                         # inside it too (SkeinRev card 0035, T1)
                 out = TK.TSPKind.run(self, instance, test, target, facts, meter)
                 if test == "TREE0":
+                    out = dict(out, evidence=dict(out["evidence"], trail=["first"]))
                     self.kept.extend(c for c, _ in out["claims"])
                     self.notes.append(out["evidence"])
                 return out
@@ -315,11 +530,201 @@ class Isolation(unittest.TestCase):
             shutil.rmtree(d)
         s = res["summary"]
         self.assertTrue(Keeps.kept and all(c["value"] == "5" for c in Keeps.kept))    # the edits happened
-        self.assertTrue(Keeps.notes and all(ev["edited"] == "later" for ev in Keeps.notes))
+        self.assertTrue(Keeps.notes and all(ev["edited"] == ev["trail"][-1] == "later" for ev in Keeps.notes))
         self.assertEqual(s["readings"], {"excluded": 0, "witnessed": 0, "unknown": 6})
         self.assertTrue(all(c["value"] == "4" for c in res["facts"].of_form("through")))
         self.assertEqual([canonical_json(h["evidence"]) for h in res["history"]],
                          [canonical_json(e["evidence"]) for e in logged])
+
+    def test_a_proposer_that_edits_inside_a_claim_it_returned_changes_nothing_checked(self):
+        # SkeinRev card 0035 T1 (its M2): solutions ({a}, 0) and ({b}, 5), actions BEST, THROUGH b, BEST. The proposer
+        # keeps the through([b], 5) it returned and, at its next call, writes a inside its atoms. Had the fact base
+        # kept the proposer's list (a shallow copy), it would hold through([a], 5), and close() could derive
+        # excluded(a), although a is optimal
+        class KeepsInside(S.ExplicitKind):
+            kept = []
+
+            def run(self, inst, test, target, facts, meter):
+                for claim in self.kept:
+                    claim["atoms"][0] = "a"
+                out = S.ExplicitKind.run(self, inst, test, target, facts, meter)
+                if test == "THROUGH":
+                    self.kept.extend(c for c, _ in out["claims"])
+                return out
+        instance = S.explicit("t1", T1_SOLUTIONS)
+        res = H.run(KeepsInside(), instance, Script(*T1_ACTIONS), EXPLICIT_BUDGET)
+        honest = H.run(S.ExplicitKind(), instance, Script(*T1_ACTIONS), EXPLICIT_BUDGET)
+        self.assertEqual([c["atoms"] for c in KeepsInside.kept], [["a"]])            # the edit happened
+        s = res["summary"]
+        self.assertEqual((s["atoms"], s["digest"]), (honest["summary"]["atoms"], honest["summary"]["digest"]))
+        self.assertEqual((s["atoms"]["a"] == "excluded", s["atoms"]["b"]), (False, "excluded"))
+
+    def test_an_action_and_an_ident_are_recorded_as_given(self):
+        # SkeinRev card 0035 C1 (its P7): the controller returns ("BEST", t) for a list t that it keeps, then appends
+        # to t and renames itself in its ident; the proposer tries to append to the target it is given. The action
+        # is copied when it is received and the ident once at the start (cards 0024 and 0026), so the proposer's write
+        # is refused, the history and its digest are as logged, and the start and end lines name one controller.
+        # Card 0026: t is a read-only record written by base-class calls, the proposer pushes on its target with heapq
+        # too, and it has hold of the controller (a policy and a test may share state) and writes t while it runs.
+        # The test's name is a list here, which no shipped kind uses: the proposer pushes on that as well
+        class Edits:
+            def __init__(self):
+                self.t, self.ident = core.read_only([]), {"name": "edits", "version": 1}
+
+            def __call__(self, public, history):
+                if history:
+                    list.append(self.t, "later")
+                    self.ident["name"] = "renamed"
+                return (["BEST"], self.t) if len(history) < 2 else None
+
+        class Touches(S.ExplicitKind):
+            refused = []
+
+            def run(self, inst, test, target, facts, meter):
+                try:
+                    target.append("proposer")
+                except TypeError:
+                    self.refused.append(test[0])
+                name = test[0]
+                heapq.heappush(target, "proposer")
+                heapq.heappush(test, "proposer")
+                list.append(ctl.t, "meanwhile")
+                return S.ExplicitKind.run(self, inst, name, target, facts, meter)
+        ctl = Edits()
+        d = tempfile.mkdtemp(prefix="skeinlab-ctl-")
+        try:
+            path = os.path.join(d, "log.jsonl")
+            res = H.run(Touches(), S.explicit("c1", T1_SOLUTIONS), ctl, EXPLICIT_BUDGET, log=H.Log(path))
+            events, logged = H.read_log(path), logged_history(path)
+        finally:
+            shutil.rmtree(d)
+        self.assertEqual(Touches.refused, ["BEST", "BEST"])
+        self.assertEqual([h["target"] for h in res["history"]], [[], ["meanwhile", "later"]])
+        self.assertEqual([h["test"] for h in res["history"]], [["BEST"], ["BEST"]])
+        self.assertEqual(res["summary"]["digest"], sha256_of_obj(logged))
+        self.assertEqual((events[0]["controller"], events[-1]["controller"]), ({"name": "edits", "version": 1},) * 2)
+
+    def test_a_write_past_the_view_stops_the_run_before_it_makes_a_label(self):
+        # SkeinRev card 0035 P6 and card 0037 F2 and section 1 (its P5, P6, P8 to P10): actions BEST, THROUGH b, BEST. At
+        # its third call the proposer writes past the view, by heapq on a claim it was shown, by a base-class call, or
+        # behind the view under _fb. Every way to leave one of the four records different is here: an entry added,
+        # removed, replaced under its id, replaced by a false claim under that claim's own id with every size kept,
+        # and edited in place. The run must stop at that call, naming the records, before close() can use any of it
+        def false_claim(fb):
+            return core.read_only(core.make_claim(fb.scope, "through", ["a"], value=5))      # ({a}, 0) is a solution
+
+        def swap(fb, i):
+            c = false_claim(fb)
+            for record in (fb.claims, fb.levels, fb.how):
+                record[c["id"]] = record.pop(i)
+            fb.claims[c["id"]] = c
+            fb.order[fb.order.index(i)] = c["id"]
+        writes = {
+            "claims, added": lambda facts, i: operator.setitem(facts._fb.claims, "claim:x", false_claim(facts._fb)),
+            "claims, removed": lambda facts, i: facts._fb.claims.pop(i),
+            "claims, replaced": lambda facts, i: operator.setitem(facts._fb.claims, i, false_claim(facts._fb)),
+            "claims, atoms edited by heapq": lambda facts, i: heapq.heapreplace(facts.of_form("through")[0]["atoms"], "a"),
+            "claims, value edited": lambda facts, i: dict.__setitem__(facts.claims[i], "value", "9"),
+            "claims, id edited": lambda facts, i: dict.__setitem__(facts.claims[i], "id", "claim:x"),
+            "levels, added": lambda facts, i: operator.setitem(facts._fb.levels, "claim:x", "label"),
+            "levels, removed": lambda facts, i: facts._fb.levels.pop(i),
+            "levels, replaced": lambda facts, i: operator.setitem(facts._fb.levels, i, "label"),
+            "order, added": lambda facts, i: facts._fb.order.append(i),
+            "order, removed": lambda facts, i: facts._fb.order.remove(i),
+            "order, replaced": lambda facts, i: facts._fb.order.reverse(),
+            "how, added": lambda facts, i: operator.setitem(facts._fb.how, "claim:x", {"by": "bug"}),
+            "how, removed": lambda facts, i: facts._fb.how.pop(i),
+            "how, replaced": lambda facts, i: operator.setitem(facts._fb.how[i], "by", "bug"),
+            "claims, levels, order, how, swapped": lambda facts, i: swap(facts._fb, i)}
+
+        class Writes(S.ExplicitKind):
+            write, undo = None, None
+
+            def run(self, inst, test, target, facts, meter):
+                through = [c["id"] for c in facts.of_form("through")]
+                if test == "BEST" and through and self.write is not None:
+                    self.write(facts, through[0])
+                    if self.undo is not None:
+                        self.undo(facts, through[0])
+                return S.ExplicitKind.run(self, inst, test, target, facts, meter)
+        instance = S.explicit("past", T1_SOLUTIONS)
+        for name, write in writes.items():
+            kind, log = Writes(), H.Log()
+            kind.write = write
+            with self.subTest(write=name):
+                with self.assertRaises(ValueError) as said:
+                    H.run(kind, instance, Script(*T1_ACTIONS), EXPLICIT_BUDGET, log=log)
+                records = [r for r in ("claims", "levels", "order", "how") if r in name.split(", ")]
+                self.assertIn("the test BEST wrote the fact base it was shown (" + ", ".join(records) + ")",
+                              str(said.exception))
+                self.assertEqual([e["event"] for e in log.events], ["start", "action", "action"])
+        honest = H.run(S.ExplicitKind(), instance, Script(*T1_ACTIONS), EXPLICIT_BUDGET)["summary"]   # control
+        kind = Writes()                                 # and a write undone within the call: nothing to find, or to fear
+        kind.write, kind.undo = (writes["claims, atoms edited by heapq"],
+                                 lambda facts, i: heapq.heapreplace(facts.claims[i]["atoms"], "b"))
+        undone = H.run(kind, instance, Script(*T1_ACTIONS), EXPLICIT_BUDGET)["summary"]
+        self.assertEqual(undone, honest)
+        self.assertEqual(honest["atoms"], {"a": "unknown", "b": "excluded"})
+
+    def test_a_claim_of_the_fact_base_that_does_not_match_its_id_is_found_at_the_end(self):
+        # Claude A's option (4) on SkeinRev card 0035, 4.3. No proposer reaches the fact base itself (card 0026), so
+        # this stands for a fault in trusted code: the test takes hold of the fact base as run makes it, and writes a
+        # into the atoms of a stored claim in both copies, so that differs() has nothing to see. The claim's id field
+        # still equals its key (SkeinRev card 0037, N2): only its content no longer matches
+        made = []
+
+        class Caught(core.FactBase):
+            def __init__(self, kind, inst):
+                core.FactBase.__init__(self, kind, inst)
+                made.append(self)
+        for form in ("through", "excluded"):
+            class Faulty(S.ExplicitKind):
+                def run(self, inst, test, target, facts, meter):
+                    fb = made[-1]
+                    for i in [c["id"] for c in fb.of_form(form) if test == "BEST"]:
+                        for copy_of in (fb, fb.shown):
+                            list.__setitem__(copy_of.claims[i]["atoms"], 0, "a")
+                    return S.ExplicitKind.run(self, inst, test, target, facts, meter)
+            log, real = H.Log(), H.FactBase
+            H.FactBase = Caught
+            try:
+                with self.subTest(form=form):                     # through enters by the checker, excluded by a rule
+                    with self.assertRaises(ValueError) as said:
+                        H.run(Faulty(), S.explicit("trip", T1_SOLUTIONS), Script(*T1_ACTIONS), EXPLICIT_BUDGET, log=log)
+                    self.assertIn("a stored claim was changed in place or replaced", str(said.exception))
+                    self.assertEqual([e["event"] for e in log.events], ["start", "action", "action", "action"])
+            finally:
+                H.FactBase = real
+
+    def test_an_instance_that_a_proposer_changes_stops_the_run(self):
+        # SkeinRev card 0037 N7 (its P16): this kind's instance holds a list, against core.ProblemKind. A proposer
+        # that drops the solution ({a}, 0) makes the checker accept lower(5), although the optimum is 0. And a kind that
+        # describes an instance once and keeps the record: a proposer that empties it would empty the summary, did
+        # the run not read its own copy of the description
+        class Drops(S.ExplicitKind):
+            def run(self, inst, test, target, facts, meter):
+                del inst["solutions"][0]
+                return S.ExplicitKind.run(self, inst, test, target, facts, meter)
+
+        class Describes(S.ExplicitKind):
+            kept = None
+
+            def describe(self, inst):
+                if self.kept is None:
+                    self.kept = core.read_only(S.ExplicitKind.describe(self, inst))
+                return self.kept
+
+            def run(self, inst, test, target, facts, meter):
+                list.clear(self.kept["atoms"])
+                return S.ExplicitKind.run(self, inst, test, target, facts, meter)
+        for kind, lower in ((Drops(), "5"), (Describes(), "0")):
+            log = H.Log()
+            with self.subTest(kind=type(kind).__name__):
+                with self.assertRaises(ValueError) as said:
+                    H.run(kind, S.explicit("n7", T1_SOLUTIONS), Script(("FLOOR", None)), EXPLICIT_BUDGET, log=log)
+                self.assertIn("the instance changed during the run", str(said.exception))
+                self.assertEqual([(e["event"], [c["value"] for c in e.get("claims", [])]) for e in log.events],
+                                 [("start", []), ("action", [lower])])             # accepted, but no summary says so
 
 
 class Logs(unittest.TestCase):
@@ -405,6 +810,16 @@ class Logs(unittest.TestCase):
                 bad = bad[:-1]
             with self.assertRaises(H.ReplayError, msg=change):
                 H.replay(KIND, instance, bad)
+        # card 0026 (SkeinRev card 0037, idea 1): the end line speaks of every atom the kind names, and its counts are
+        # those of its atoms. A line that left an atom out replayed before
+        atom = next(iter(events[-1]["atoms"]))
+        kept = {a: r for a, r in events[-1]["atoms"].items() if a != atom}
+        fewer = dict(events[-1]["readings"])
+        fewer[events[-1]["atoms"][atom]] -= 1
+        for change, line in (("an atom left out", {"atoms": kept, "readings": fewer}),
+                             ("a count", {"readings": dict(events[-1]["readings"], unknown=1)})):
+            with self.subTest(change=change), self.assertRaises(H.ReplayError):
+                H.replay(KIND, instance, events[:-1] + [dict(events[-1], **line)])
         digest_only = H.Log()
         H.run(KIND, instance, ladder(), budget(), log=digest_only)
         with self.assertRaises(H.ReplayError):

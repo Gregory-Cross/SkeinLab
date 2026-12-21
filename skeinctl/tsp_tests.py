@@ -414,7 +414,7 @@ def test_twoopt(inst, scope, target, facts, meter):
     if up is None:
         return unknown("precondition: no incumbent to improve")
     c, n = inst.c, inst.n
-    t = list(facts.how[up["id"]]["certificate"]["tour"])
+    t = list(facts.certificate(up["id"])["tour"])
     moves, improved = 0, True
     while improved:
         improved = False

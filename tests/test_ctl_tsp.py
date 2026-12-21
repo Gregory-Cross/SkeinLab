@@ -1,7 +1,9 @@
 """The TSP tests of the controller core against the definitions (card 0021): each test alone, against a
 brute-force oracle written from the definitions (tests/ctl_support.Brute), with its certificate checked by
 tsp_check, weakened certificates refused, each guard of the checker on its smallest false claim (card 0023),
-preconditions and budgets read as unknown, and no test leaning on another."""
+preconditions and budgets read as unknown, and no test leaning on another. Every negative test names the guard
+that must refuse by its exact reason (card 0024), so it fails when that guard is removed even if another guard
+would still refuse."""
 import copy
 import itertools
 import unittest
@@ -49,7 +51,17 @@ def edges(n):
     return list(itertools.combinations(range(n), 2))
 
 
-class Definitions(unittest.TestCase):
+class PinsReasons:
+    """Card 0024: a negative test states the reason of the guard that must refuse, inside a subtest labelled with
+    that reason, so a failure names the guard (the mutant table of card 0024 reads the labels)."""
+
+    def assert_reason(self, reason, got):
+        with self.subTest(reason=reason):
+            self.assertTrue(core.refused(got), got)
+            self.assertEqual(got.reason, reason)
+
+
+class Definitions(PinsReasons, unittest.TestCase):
     def cases(self):
         out = []
         for costs in itertools.product(range(3), repeat=6):                 # every matrix on 4 cities over {0, 1, 2}
@@ -142,7 +154,7 @@ class Definitions(unittest.TestCase):
             self.assertLessEqual(opt, res["evidence"]["cost"])
             self.assertLessEqual(res["evidence"]["cost"], nn)
             self.assertEqual(KIND.check_solution(inst, res["evidence"]["tour"])[0], res["evidence"]["cost"])
-            self.assertTrue(core.refused(KIND.check_solution(inst, [0, 1, 2, 3, 4, 5, 5])))
+            self.assert_reason("a city is missing or repeated", KIND.check_solution(inst, [0, 1, 2, 3, 4, 5, 5]))
 
     def test_comb_rows_hold_for_every_tour(self):
         for n, want in ((6, None), (7, 2100)):
@@ -159,7 +171,7 @@ class Definitions(unittest.TestCase):
             self.assertEqual(least, 10)                             # every comb row holds for every tour, tightly
 
 
-class ExactThrough(unittest.TestCase):
+class ExactThrough(PinsReasons, unittest.TestCase):
     def test_thru_is_the_least_tour_through_the_edge(self):
         for n, count in ((5, 3), (6, 3), (7, 3)):
             B = brute(n)
@@ -174,13 +186,16 @@ class ExactThrough(unittest.TestCase):
                     self.assertIn(K.edge_name(a, b), up["atoms"])
                     self.assertEqual(facts.numeric_bound(low["atoms"]), through[q])          # a number: no context
                     more = core.make_claim(low["scope"], "through", low["atoms"], value=through[q] + 1)
-                    self.assertTrue(core.refused(core.FactBase(KIND, inst).add(more, {"kind": "enumeration"})))
+                    self.assert_reason("a marked tour is cheaper than the claim",
+                                       core.FactBase(KIND, inst).add(more, {"kind": "enumeration"}))
                     pair = core.make_claim(low["scope"], "through", low["atoms"] + ["0-1" if (a, b) != (0, 1) else "0-2"],
                                            value=through[q])
-                    self.assertTrue(core.refused(core.FactBase(KIND, inst).add(pair, {"kind": "enumeration"})))
+                    self.assert_reason("this certificate proves a context-free claim about one edge",
+                                       core.FactBase(KIND, inst).add(pair, {"kind": "enumeration"}))
 
 
-class ContextAndRestriction(unittest.TestCase):
+class ContextAndRestriction(PinsReasons, unittest.TestCase):
+    NOT_EXACT = "the fixed edges are not exactly the edges the context excludes"
     def exclude_all(self, inst, facts, B, only=lambda q: True):
         cost = B.costs(B.vec(inst.c))
         _, lab, _ = B.labels(cost)
@@ -217,7 +232,7 @@ class ContextAndRestriction(unittest.TestCase):
                 if Fraction(claim["value"]) > through[q]:
                     found += 1                                              # and here it is not a bound on every tour
                     plain = core.make_claim(claim["scope"], "through", claim["atoms"], value=claim["value"])
-                    self.assertTrue(core.refused(facts.add(plain, cert)))   # the context cannot be dropped
+                    self.assert_reason(self.NOT_EXACT, facts.add(plain, cert))   # the context cannot be dropped
         self.assertGreater(found, 0)
 
     def test_fixings_need_their_context(self):
@@ -231,9 +246,10 @@ class ContextAndRestriction(unittest.TestCase):
         self.assertTrue(claim["context"])
         short = core.make_claim(claim["scope"], "through", claim["atoms"], value=claim["value"],
                                 context=claim["context"][1:])
-        self.assertTrue(core.refused(facts.add(short, cert)))
+        self.assert_reason(self.NOT_EXACT, facts.add(short, cert))
         other = core.FactBase(KIND, inst)                                    # a fact base without those labels
-        self.assertTrue(core.refused(other.add(claim, cert)))
+        self.assert_reason("the context of a checked claim must name excluded or required claims of the fact base",
+                           other.add(claim, cert))                          # the core refuses it first
         self.assertIsInstance(facts.add(claim, cert), str)
 
     def test_restriction_closes_the_instance_from_the_elimination_side(self):
@@ -256,11 +272,16 @@ class ContextAndRestriction(unittest.TestCase):
                 self.assertFalse(reading == "witnessed" and lab[q] == "E")
             if low["context"]:                                               # the enumeration needs its context
                 bare = core.make_claim(low["scope"], "lower", value=low["value"])
-                self.assertTrue(core.refused(core.FactBase(KIND, inst).add(bare, cert)))
+                self.assert_reason(self.NOT_EXACT, core.FactBase(KIND, inst).add(bare, cert))
 
 
-class WeakenedCertificates(unittest.TestCase):
-    """Each certificate, changed in one way that makes it prove less, is refused; malformed ones are refused too."""
+class WeakenedCertificates(PinsReasons, unittest.TestCase):
+    """Each certificate, changed in one way that makes it prove less, is refused; malformed ones are refused too.
+    Card 0024: each refusal is pinned to the guard that must make it; the control is the unchanged certificate,
+    which differs from each changed one only in what that guard reads, and is accepted."""
+    FAILS = {"JV": "the third-city rule fails for this witness", "MAX3": "the three-star test fails for this witness"}
+    NOT_WITHIN = "an improving tour is not within {} removed edges"
+    MALFORMED = "malformed certificate"
 
     def setUp(self):
         self.B = brute(7)
@@ -279,30 +300,42 @@ class WeakenedCertificates(unittest.TestCase):
                 return (a, b), res["claims"][0]
         raise AssertionError("no edge passes " + test)
 
-    def refused(self, claim, cert):
-        return core.refused(core.FactBase(KIND, self.inst).add(claim, cert))
+    def add(self, claim, cert):
+        """What a fresh fact base answers: the claim's id, or a refusal."""
+        return core.FactBase(KIND, self.inst).add(claim, cert)
+
+    def accepts(self, claim, cert):
+        self.assertIsInstance(self.add(claim, cert), str)
 
     def test_jv_and_max3_witnesses(self):
         for test, kind in (("JV", "jv"), ("MAX3", "max3")):
             (a, b), (claim, cert) = self.first_yes(test)
-            self.assertFalse(self.refused(claim, cert))
+            self.accepts(claim, cert)
             cv = self.B.vec(self.inst.c)
             table = self.B.jv(cv, a, b) if test == "JV" else self.B.max3(cv, a, b)
+            self.assertTrue(any(val > 0 for _, val in table) and any(not val > 0 for _, val in table))
             for r, val in table:
-                self.assertEqual(self.refused(claim, {"kind": kind, "r": r}), not val > 0)
+                if val > 0:
+                    self.accepts(claim, {"kind": kind, "r": r})
+                else:
+                    self.assert_reason(self.FAILS[test], self.add(claim, {"kind": kind, "r": r}))
             for r in (a, b, -1, 7, "2", None):
-                self.assertTrue(self.refused(claim, {"kind": kind, "r": r}))
-            self.assertTrue(self.refused(claim, {"kind": kind}))
-            self.assertTrue(self.refused(dict(claim, atoms=["0-9"]), cert))                 # not a claim of this record
+                self.assert_reason("the witness must be a third city", self.add(claim, {"kind": kind, "r": r}))
+            self.assert_reason(self.MALFORMED, self.add(claim, {"kind": kind}))
+            self.assert_reason("id does not match content", self.add(dict(claim, atoms=["0-9"]), cert))  # the core's
             two = core.make_claim(claim["scope"], "excluded", claim["atoms"] + ["5-6" if claim["atoms"] != ["5-6"] else "4-6"])
-            self.assertTrue(self.refused(two, cert))
+            self.assert_reason("this certificate proves a context-free claim about one edge", self.add(two, cert))
 
     def test_exchange_certificates(self):
         for test in ("X2", "X3"):
             (a, b), (claim, cert) = self.first_yes(test)
-            self.assertFalse(self.refused(claim, cert))
+            self.accepts(claim, cert)
             marked = list(K.marked_tours(7, a, b))
             self.assertEqual(len(cert["moves"]), 120)
+            every = "the certificate must name one improving tour for each of the (n-2)! marked tours"
+            reasons = {"same": self.NOT_WITHIN.format(cert["k"]), "far": self.NOT_WITHIN.format(cert["k"]),
+                       "dearer": "an improving tour is not strictly cheaper",
+                       "notatour": "an improving tour is not a tour", "short": every, "k": every}
             for change in ("same", "far", "dearer", "short", "notatour", "k"):
                 bad = copy.deepcopy(cert)
                 if change == "same":
@@ -327,33 +360,47 @@ class WeakenedCertificates(unittest.TestCase):
                 else:
                     bad["k"] = 4
                 if bad != cert:
-                    self.assertTrue(self.refused(claim, bad), (test, change))
+                    self.assert_reason(reasons[change], self.add(claim, bad))
+        # a 3-exchange does not prove X2. On this instance the X3 certificate uses no 3-exchange, so it does prove X2
+        # (test_an_exchange_certificate_keeps_to_its_k has the case where it does not); card 0021 asserted only the
+        # first branch, so nothing was asserted here
         (a, b), (claim, cert3) = self.first_yes("X3")
         if any(len(K.tour_edges(t) - K.tour_edges(m)) == 3 for t, m in zip(K.marked_tours(7, a, b), cert3["moves"])):
-            self.assertTrue(self.refused(claim, dict(cert3, k=2)))      # a 3-exchange does not prove X2
+            self.assert_reason(self.NOT_WITHIN.format(2), self.add(claim, dict(cert3, k=2)))
+        else:
+            self.accepts(claim, dict(cert3, k=2))
 
     def test_bound_certificates(self):
         e = K.edge_name(0, 1)
+        below = {"TREE0": "the 1-tree bound is below the claim", "SEC": "the Lagrangian bound is below the claim",
+                 "COMB": "the Lagrangian bound is below the claim"}
         for test in ("TREE0", "SEC", "COMB"):
             res, _ = run(self.inst, test, e)
             claim, cert = res["claims"][0]
-            self.assertFalse(self.refused(claim, cert))
+            self.accepts(claim, cert)
             more = core.make_claim(claim["scope"], "through", claim["atoms"], value=Fraction(claim["value"]) + 1)
-            self.assertTrue(self.refused(more, cert), test)             # one more than the certificate gives
+            self.assert_reason(below[test], self.add(more, cert))          # one more than the certificate gives
             less = core.make_claim(claim["scope"], "through", claim["atoms"], value=Fraction(claim["value"]) - 1)
-            self.assertFalse(self.refused(less, cert))                  # a weaker claim is still proved
-            self.assertTrue(self.refused(claim, {"kind": cert["kind"]}))
+            self.accepts(less, cert)                                       # a weaker claim is still proved
+            self.assert_reason(self.MALFORMED, self.add(claim, {"kind": cert["kind"]}))
+            key = "p" if test == "TREE0" else "pi"
+            for bad in ("one half", "1/0"):                                # card 0026 (SkeinRev card 0037, N5): refused,
+                self.assert_reason(self.MALFORMED,                         # not raised on (ValueError, ZeroDivisionError)
+                                   self.add(claim, dict(cert, **{key: [bad] + cert[key][1:]})))
         res, _ = run(self.inst, "SEC", e)
         claim, cert = res["claims"][0]
-        if cert["mu"]:
-            neg = dict(cert, mu=["-1"] + cert["mu"][1:])
-            self.assertTrue(self.refused(claim, neg))
-        self.assertTrue(self.refused(claim, dict(cert, fixed=["2-3"])))               # a fixing with no context
-        self.assertTrue(self.refused(claim, dict(cert, cuts=cert["cuts"] + [[0, 0]], mu=cert["mu"] + ["1"])))
+        self.assertTrue(cert["mu"])
+        neg = dict(cert, mu=["-1"] + cert["mu"][1:])
+        self.assert_reason("a cut multiplier is negative", self.add(claim, neg))                       # skeinlab's
+        self.assert_reason("the fixed edges are not exactly the edges the context excludes",
+                           self.add(claim, dict(cert, fixed=["2-3"])))                                 # no context
+        self.assert_reason("a cut must be a set of distinct cities with 1 <= |S| <= n - 1",
+                           self.add(claim, dict(cert, cuts=cert["cuts"] + [[0, 0]], mu=cert["mu"] + ["1"])))
         bad_comb = {"handle": [0, 1, 2], "teeth": [[0, 3], [1, 4], [5, 6]], "nu": "1"}  # a tooth misses the handle
-        self.assertTrue(self.refused(claim, dict(cert, combs=[bad_comb])))
+        self.assert_reason("a tooth must meet the handle and its complement",
+                           self.add(claim, dict(cert, combs=[bad_comb])))
         overlap = {"handle": [0, 1, 2], "teeth": [[0, 3], [0, 4], [2, 5]], "nu": "1"}
-        self.assertTrue(self.refused(claim, dict(cert, combs=[overlap])))
+        self.assert_reason("the teeth must be pairwise disjoint", self.add(claim, dict(cert, combs=[overlap])))
         # a valid comb with a large multiplier proves only a weaker bound, so the claim is refused, not accepted wrongly
         good = {"handle": [0, 1, 2], "teeth": [[0, 3], [1, 4], [2, 5]], "nu": "1000"}
         got = K.subtour_bound(self.inst, dict(cert, combs=[good]), forced=(0, 1))
@@ -372,27 +419,38 @@ class WeakenedCertificates(unittest.TestCase):
     def test_tours_and_wrong_forms(self):
         res, facts = run(self.inst, "NN")
         claim, cert = res["claims"][0]
-        self.assertFalse(self.refused(claim, cert))
+        self.accepts(claim, cert)
         dearer = core.make_claim(claim["scope"], "upper", claim["atoms"], value=Fraction(claim["value"]) - 1)
-        self.assertTrue(self.refused(dearer, cert))
+        self.assert_reason("the tour's cost is not the claimed value", self.add(dearer, cert))
         fewer = core.make_claim(claim["scope"], "upper", claim["atoms"][1:], value=claim["value"])
-        self.assertTrue(self.refused(fewer, cert))
-        self.assertTrue(self.refused(claim, {"kind": "tour", "tour": [0, 1, 2, 3, 4, 5]}))
-        self.assertTrue(self.refused(claim, {"kind": "jv", "r": 2}))
-        self.assertTrue(self.refused(claim, None))
+        self.assert_reason("the claim's atoms are not the tour's edges", self.add(fewer, cert))
+        off = next(K.edge_name(a, b) for a, b in edges(7) if K.edge_name(a, b) not in claim["atoms"])
+        more = core.make_claim(claim["scope"], "upper", claim["atoms"] + [off], value=claim["value"])
+        self.assert_reason("the claim's atoms are not the tour's edges", self.add(more, cert))    # no tour has 8 edges
+        self.assert_reason("not a sequence of n cities", self.add(claim, {"kind": "tour", "tour": [0, 1, 2, 3, 4, 5]}))
+        self.assert_reason("no checker for a upper claim with a jv certificate",
+                           self.add(claim, {"kind": "jv", "r": 2}))
+        self.assert_reason(self.MALFORMED, self.add(claim, None))
         req = core.make_claim(claim["scope"], "required", ["0-1"])
-        self.assertTrue(self.refused(req, {"kind": "jv", "r": 2}))                     # no certificate proves that form
+        self.assert_reason("no checker for a required claim with a jv certificate",
+                           self.add(req, {"kind": "jv", "r": 2}))                  # no certificate proves that form
         other = core.make_claim("tsp:somewhere-else", "upper", claim["atoms"], value=claim["value"])
-        self.assertTrue(self.refused(other, cert))
+        self.assert_reason("the claim is about another instance", self.add(other, cert))   # the core's
 
 
 UNIT4 = [[0 if i == j else 1 for j in range(4)] for i in range(4)]
 
 
-class TrustedGuards(unittest.TestCase):
+class TrustedGuards(PinsReasons, unittest.TestCase):
     """Card 0023 (SkeinRev card 0032, N1): each guard of the trusted checker that no other test reached, on the
     reviewer's smallest case. The oracle shows each claim false; the checker must refuse it with that guard's own
-    reason, so the test fails if the guard is removed. Each control changes only what the guard reads, and passes."""
+    reason, so the test fails if the guard is removed. Each control changes only what the guard reads, and passes.
+    Card 0024: then the guards that keep a certificate to its form, which no test reached either. Without one of
+    these the claim is still refused (as a malformed certificate, or by a later guard) or is true, so they are not
+    what makes the checker sound; each is pinned on a claim that is true, so that only its own guard refuses it.
+    Card 0026 (SkeinRev card 0037, N1): a guard may be a disjunction, and a test of the whole guard can miss the loss
+    of one half. Five halves whose loss would let in a false claim are pinned on SkeinRev's smallest cases, each shown
+    false here by enumeration, four of them in this class (the fifth is an atom too many in test_tours_and_wrong_forms)."""
 
     def verdict(self, c, form, atoms=(), value=None, cert=None, context=()):
         inst = inst_of(c)
@@ -401,8 +459,11 @@ class TrustedGuards(unittest.TestCase):
         return K.check(inst, claim, cert, list(context))
 
     def assert_refused_by(self, got, reason):
-        self.assertTrue(core.refused(got), got)
-        self.assertEqual(got.reason, reason)
+        self.assert_reason(reason, got)
+
+    def excluded(self, c, *names):
+        scope = KIND.describe(inst_of(c))["id"]
+        return [core.make_claim(scope, "excluded", [e]) for e in names]
 
     def test_n1a_an_exchange_move_must_be_strictly_cheaper(self):
         # K4 with unit costs: all three tours are optimal and 0-1 lies on two, so excluded(0-1) is false; each marked
@@ -463,12 +524,29 @@ class TrustedGuards(unittest.TestCase):
                                "the context of a bound must consist of excluded claims about one edge each")
         excluded = core.make_claim(scope, "excluded", ["0-3"])                  # control: the form the guard wants
         self.assertIsNone(self.verdict(c, "through", ["0-1"], value=37, cert=cert, context=[excluded]))
+        # card 0026: and about one edge. The tours of this K4 cost 6 (0-1-3-2), 8 and 10; no optimal tour has both 0-1
+        # and 0-3, so excluded({0-1, 0-3}) is true. Read as excluded(0-1) it would leave the tour of cost 10 alone,
+        # and lower(10) would pass, although the optimum is 6
+        c = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0]]
+        B = brute(4)
+        cost = B.costs(B.vec(c))
+        self.assertEqual(sorted(cost), [6, 8, 10])
+        both = (1 << B.eid(0, 1)) | (1 << B.eid(0, 3))
+        self.assertEqual([w for w, mk in zip(cost, B.tm) if mk & both == both], [8])
+        pair = core.make_claim(KIND.describe(inst_of(c))["id"], "excluded", ["0-1", "0-3"])
+        cert = {"kind": "restricted", "fixed": ["0-1"]}
+        self.assert_refused_by(self.verdict(c, "lower", value=10, cert=cert, context=[pair]),
+                               "the context of a bound must consist of excluded claims about one edge each")
+        self.assertIsNone(self.verdict(c, "lower", value=6, cert=dict(cert, fixed=["0-3"]),
+                                       context=self.excluded(c, "0-3")))                      # control: a true context
 
     def test_n1d_comb_teeth_are_disjoint_and_cross_the_handle(self):
         # pi = 0 and nu = 1, with costs equal to the comb's coefficients, so the certificate's bound is exactly 10;
         # a tour through the edge costs 8. The last row is the control: a valid comb, where every tour costs >= 10
         for n, handle, teeth, e, least, reason in (
                 (4, [0, 1], [[0, 2], [1, 3], [0, 2]], (0, 1), 8, "the teeth must be pairwise disjoint"),
+                (4, [0, 1], [[0, 2], [1, 3], [1, 3]], (0, 1), 8, "the teeth must be pairwise disjoint"),    # card 0026:
+                (4, [0, 1], [[0, 2], [0, 2], [1, 3]], (0, 1), 8, "the teeth must be pairwise disjoint"),    # every pair
                 (5, [0, 1, 2], [[0, 3], [1, 4], [2]], (0, 2), 8, "a tooth must meet the handle and its complement"),
                 (6, [0, 1, 2], [[0, 3], [1, 4], [2, 5]], (0, 1), 10, None)):
             sets = [handle] + teeth
@@ -492,8 +570,111 @@ class TrustedGuards(unittest.TestCase):
                                "a tour avoiding the fixed edges is cheaper")
         self.assertIsNone(self.verdict(c, "lower", value=47, cert=cert))                     # control
 
+    # card 0024: the form guards. K4 with unit costs: every tour costs 4
 
-class PreconditionsAndBudgets(unittest.TestCase):
+    def test_a_one_tree_certificate_is_about_one_edge_and_well_formed(self):
+        cert = {"kind": "one-tree", "root": 0, "p": ["0"] * 4}                  # the forced 1-tree weighs 4
+        self.assertIsNone(self.verdict(UNIT4, "through", ["0-1"], value=4, cert=cert))           # control
+        self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1", "2-3"], value=4, cert=cert),
+                               "this certificate proves a context-free claim about one edge")
+        for bad in (dict(cert, root=4), dict(cert, p=["0"] * 3)):
+            self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1"], value=4, cert=bad),
+                                   "malformed 1-tree certificate")
+        # card 0026: no potential too many either. A fifth one enters the bound's 2 sum p and no edge's weight, so it
+        # would prove through(0-1, 6)
+        self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1"], value=6, cert=dict(cert, p=["0"] * 4 + ["1"])),
+                               "malformed 1-tree certificate")
+
+    def test_a_context_free_certificate_takes_no_context(self):
+        # card 0026 (SkeinRev card 0037, N4): form rules, not soundness (a claim proved without its context is true under
+        # it). Each certificate is accepted without the context, which is all the guard reads
+        dear = [row[:] for row in UNIT4]
+        dear[0][1] = dear[1][0] = 9                                     # 0-1 lies on no optimal tour
+        free, xk = "this certificate proves a context-free claim about one edge", [[0, 2, 1, 3], [0, 2, 1, 3]]
+        tour = {"kind": "tour", "tour": [0, 1, 2, 3]}
+        for c, form, atoms, value, cert, reason in (
+                (UNIT4, "upper", ["0-1", "0-3", "1-2", "2-3"], 4, tour, "the tour's cost is not the claimed value"),
+                (dear, "excluded", ["0-1"], None, {"kind": "jv", "r": 2}, free),
+                (dear, "excluded", ["0-1"], None, {"kind": "max3", "r": 2}, free),
+                (dear, "excluded", ["0-1"], None, {"kind": "xk", "k": 2, "moves": xk}, free),
+                (UNIT4, "through", ["0-1"], 4, {"kind": "one-tree", "root": 0, "p": ["0"] * 4}, free),
+                (UNIT4, "through", ["0-1"], 4, {"kind": "enumeration"}, free)):
+            self.assertIsNone(self.verdict(c, form, atoms, value=value, cert=cert), cert["kind"])
+            self.assert_refused_by(self.verdict(c, form, atoms, value=value, cert=cert,
+                                                context=self.excluded(c, "0-2")), reason)
+
+    def test_fixed_edges_are_distinct_edge_names(self):
+        cert = {"kind": "subtour", "pi": ["0"] * 4, "cuts": [], "mu": [], "combs": [], "fixed": []}   # bound 1
+        self.assertIsNone(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=cert))           # control
+        for fixed in (["0-2", "0-2"], "0-2"):
+            self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=dict(cert, fixed=fixed)),
+                                   "fixed must be a list of distinct edge names")
+        self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=dict(cert, fixed=["0-9"])),
+                               "a fixed edge is not an edge")
+
+    def test_a_subtour_bound_is_about_one_edge_or_about_every_tour(self):
+        cert = {"kind": "subtour", "pi": ["0"] * 4, "cuts": [], "mu": [], "combs": [], "fixed": []}
+        self.assertIsNone(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=cert))           # controls
+        self.assertIsNone(self.verdict(UNIT4, "lower", value=0, cert=cert))
+        self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1", "2-3"], value=1, cert=cert),
+                               "a through claim checked here is about one edge")
+        self.assert_refused_by(self.verdict(UNIT4, "lower", ["0-1"], value=0, cert=cert),
+                               "a lower claim checked here has no atoms and no fixed edge")
+        self.assert_refused_by(self.verdict(UNIT4, "lower", value=0, cert=dict(cert, fixed=["0-2"]),
+                                            context=self.excluded(UNIT4, "0-2")),
+                               "a lower claim checked here has no atoms and no fixed edge")
+
+    def test_the_forced_edge_is_not_fixed(self):
+        cert = {"kind": "subtour", "pi": ["0"] * 4, "cuts": [], "mu": [], "combs": []}
+        self.assertIsNone(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=dict(cert, fixed=["0-2"]),
+                                       context=self.excluded(UNIT4, "0-2")))                    # control
+        self.assert_refused_by(self.verdict(UNIT4, "through", ["0-1"], value=1, cert=dict(cert, fixed=["0-1"]),
+                                            context=self.excluded(UNIT4, "0-1")),
+                               "the fixed edges must be distinct edges other than the forced one")
+
+    def test_the_forced_edge_is_an_edge(self):
+        # card 0026 (SkeinRev card 0037, N2): check cannot reach this guard, since parse_edge gives u < v < n. It is
+        # what stops a direct caller that names an edge the other way round
+        cert = {"pi": ["0"] * 4, "cuts": [], "mu": []}
+        self.assertEqual(K.subtour_bound(inst_of(UNIT4), cert, forced=(0, 1)), 1)                # control
+        self.assert_refused_by(K.subtour_bound(inst_of(UNIT4), cert, forced=(1, 0)), "the forced edge is not an edge")
+
+    def test_the_restricted_enumeration_proves_a_lower_claim_over_some_tour(self):
+        cert = {"kind": "restricted", "fixed": []}
+        self.assertIsNone(self.verdict(UNIT4, "lower", value=4, cert=cert))                     # control
+        for form, atoms in (("through", ["0-1"]), ("lower", ["0-1"])):
+            self.assert_refused_by(self.verdict(UNIT4, form, atoms, value=4, cert=cert),
+                                   "the restricted enumeration proves a lower claim")
+        self.assertIsNone(self.verdict(UNIT4, "lower", value=4, cert=dict(cert, fixed=["0-1"]),
+                                       context=self.excluded(UNIT4, "0-1")))                    # control: 0-2-1-3
+        self.assert_refused_by(self.verdict(UNIT4, "lower", value=4, cert=dict(cert, fixed=["0-1", "0-2"]),
+                                            context=self.excluded(UNIT4, "0-1", "0-2")),      # city 0 keeps one edge
+                               "no tour avoids the fixed edges")
+
+    def test_a_comb_has_three_teeth_of_distinct_cities(self):
+        # n = 6 with costs equal to the comb's coefficients (test_n1d's control): the valid comb proves 10
+        handle, teeth = [0, 1, 2], [[0, 3], [1, 4], [2, 5]]
+        c = [[sum(1 for s in [handle] + teeth if (u in s) != (v in s)) for v in range(6)] for u in range(6)]
+        cert = {"kind": "subtour", "pi": ["0"] * 6, "cuts": [], "mu": [], "fixed": []}
+
+        def comb(t):
+            return dict(cert, combs=[{"handle": handle, "teeth": t, "nu": "1"}])
+        self.assertIsNone(self.verdict(c, "through", ["0-1"], value=10, cert=comb(teeth)))      # control
+        self.assert_refused_by(self.verdict(c, "through", ["0-1"], value=10, cert=comb(teeth[:2])),
+                               "a comb has three teeth")
+        # card 0026: and not four. n = 8, each cost the number of the four teeth an edge crosses: the least tour costs 8,
+        # but with one multiplier more, for the fifth cut, the comb's constant 10 - 4 * 2 would prove lower(10)
+        four = [[0, 4], [1, 5], [2, 6], [3, 7]]
+        c8 = [[sum(1 for s in four if (u in s) != (v in s)) for v in range(8)] for u in range(8)]
+        self.assertEqual(min(brute(8).costs(brute(8).vec(c8))), 8)
+        self.assert_refused_by(self.verdict(c8, "lower", value=10, cert=dict(cert, pi=["0"] * 8, mu=["0"], combs=[
+            {"handle": [0, 1, 2, 3], "teeth": four, "nu": "1"}])), "a comb has three teeth")
+        for t in ([[0, 3], [1, 4], [2, 6]], [[0, 3], [1, 4], [2, 5, 5]]):
+            self.assert_refused_by(self.verdict(c, "through", ["0-1"], value=10, cert=comb(t)),
+                                   "a comb's sets are lists of distinct cities")
+
+
+class PreconditionsAndBudgets(PinsReasons, unittest.TestCase):
     def test_outside_a_precondition_reads_unknown(self):
         asym = TI.make_instance([[0, 1, 2, 3], [4, 0, 5, 6], [7, 8, 0, 9], [1, 2, 3, 0]], False)
         three = TI.make_instance([[0, 1, 2], [1, 0, 3], [2, 3, 0]], True)
@@ -503,7 +684,8 @@ class PreconditionsAndBudgets(unittest.TestCase):
                 self.assertEqual((res["outcome"], res["claims"]), ("unknown", []))
                 self.assertTrue(res["stop"].startswith("precondition"))
         claim = core.make_claim(KIND.describe(asym)["id"], "excluded", ["0-1"])
-        self.assertTrue(core.refused(K.check(asym, claim, {"kind": "jv", "r": 2}, [])))
+        self.assert_reason("the TSP checker takes a symmetric integer instance on at least 4 cities",
+                           K.check(asym, claim, {"kind": "jv", "r": 2}, []))
         eight = panel(8, 1, 1, 20, "eight")[0]
         res, _ = run(eight, "COMB", "0-1")
         self.assertEqual(res["outcome"], "unknown")

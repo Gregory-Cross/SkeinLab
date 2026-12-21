@@ -11,27 +11,31 @@ Words (see the package docstring for the rest):
   ("check_charge"). Wall time ("wall_ns", integer nanoseconds) is logged beside each action and enters neither
   the history, nor a controller's input, nor the digest.
 - history: the list of observations (core.read_history reads it); a controller sees it and the public
-  description, nothing else. It sees copies (card 0023, SkeinRev card 0033 F1): its own copy of the public
-  description, made once per run, and a copy of each observation, made once when the observation is recorded.
-  So nothing a controller writes reaches the fact base, the log, the digest or the summary; a write into its
-  copies changes only what it sees itself later. digest: SHA-256 of the canonical JSON of the history: equal
-  digests mean the same run, clock aside.
+  description, nothing else. digest: SHA-256 of the canonical JSON of the history: equal digests mean the same
+  run, clock aside.
+- own copies (card 0026, SkeinRev card 0037 F1): run never reads again an object that a controller or a proposer
+  holds. The public description and each observation are copied once for the controller; its ident and its actions,
+  the budget (which the caller may have given the controller too) and a proposer's claims and evidence are copied
+  when they come in; a proposer reads its own copy of the action and of the fact base (core.FactView). So whatever
+  a controller does to the objects it was given or gave, by a plain write (which raises: they are read-only records),
+  heapq or a base-class call, changes only what that controller reads next: not the fact base, the log, the history,
+  the digest or the summary. Only the instance is shared, with the proposers: it must be immutable (core.ProblemKind).
 - log: a JSONL file, one canonical JSON object per line, written only by appending (skeinlab.util.append_text).
   Each line carries seq (1, 2, ...) and prev, the SHA-256 of the previous line's text ("" for the first), so a
-  changed, dropped or reordered line is detected by read_log.
+  changed, dropped or reordered line is detected by read_log. Log.events holds each line read back from its text.
 - replay: with certificates "full" the log holds every certificate, and replay rebuilds the fact base from the
-  log alone with the kind's checker and the core's rules, no proposer involved.
+  log alone with the kind's checker and the core's rules, no proposer involved. It recomputes the end line's
+  readings for the atoms the kind names, not for those the line lists, so a line that leaves an atom out fails.
 - held-out split: instances that do not exist until one logged look (skeinlab.holdout.HeldOut). heldout first
   appends a "frozen" line per controller (its ident and the budget; the line's query id is the SHA-256 of that
   record), then takes the look with those ids as the frozen queries, then runs. HeldOut refuses a look whose
   queries were not frozen and any second look at the split.
 """
-import copy
 import time
 
 from skeinlab.util import append_text, canonical_json, exists, loads_strict, read_lines, sha256_hex, sha256_of_obj
 
-from .core import BudgetHit, FactBase, Meter, OUTCOMES, refused
+from .core import BudgetHit, FactBase, Meter, OUTCOMES, claim_id, read_only, refused
 
 
 class LogError(ValueError):
@@ -62,11 +66,11 @@ class Log:
         self.prev = sha256_hex(canonical_json(self.events[-1])) if self.events else ""
 
     def append(self, event):
-        rec = dict(event, seq=len(self.events) + 1, prev=self.prev)
-        text = canonical_json(rec)
+        text = canonical_json(dict(event, seq=len(self.events) + 1, prev=self.prev))
         if self.path is not None:
             append_text(self.path, text + "\n")
         self.prev = sha256_hex(text)
+        rec = loads_strict(text)                        # what the line says: shares nothing with event (card 0026)
         self.events.append(rec)
         return rec
 
@@ -88,25 +92,37 @@ def _add(total, part):
         total[unit] = total.get(unit, 0) + k
 
 
-def _size(facts):
-    """Card 0023 (SkeinRev card 0032, N3): the sizes of the fact base's four records. Only FactBase.add and derive
-    grow them, so a change across a proposer's call means the proposer wrote the fact base. An in-place change of
-    a stored claim keeps the sizes and is not detected; a read-only view would be the stronger guard."""
-    return len(facts.order), len(facts.claims), len(facts.how), len(facts.levels)
+def _count(atoms):
+    return {r: sum(1 for v in atoms.values() if v == r) for r in ("excluded", "witnessed", "unknown")}
 
 
 def run(kind, inst, controller, budget, log=None, certificates="digest", split=None):
     """One run. Returns {"summary", "history", "facts"}. certificates: "digest" logs each certificate's SHA-256,
-    "full" the certificate too (needed by replay)."""
+    "full" the certificate too (needed by replay).
+
+    What stops a run with ValueError, beyond a malformed budget or result:
+    - after each proposer's call, any difference between the copy of the fact base it was shown and the fact base
+      (core.FactBase.differs): a claim added, removed, replaced (under its own id or another's) or edited in place, or
+      the same for a level, the order or a how entry (but not inside a certificate: its proposer made it, and no rule
+      reads it), however it was written. A write undone within the call is not seen, and need not be: no label
+      rests on that copy.
+    - at the end, a claim of the fact base itself whose content no longer matches its id (Claude A's option (4) on
+      SkeinRev card 0035, 4.3), or an instance whose description changed. No object that a proposer is given leads to
+      the fact base itself, so the first stands for a fault in trusted code. Neither sees a write undone before the
+      end, and the first does not see a false claim stored under its own id: differs does, unless both copies were
+      written alike."""
     check_budget(budget)
     if certificates not in ("digest", "full"):
         raise ValueError("certificates is digest or full")
     log = Log() if log is None else log
-    public = kind.describe(inst)
-    shown_public = copy.deepcopy(public)                # what the controller gets (F1): never the harness's own
+    budget = read_only(budget, anew=True)               # own copies (card 0026; the module docstring says why)
+    public = read_only(kind.describe(inst), anew=True)
+    their_public, their_history = read_only(public, anew=True), []      # the controller's
+    ident = read_only(controller.ident, anew=True)      # once (C1): the start line and the summary agree
     facts = FactBase(kind, inst)
-    history, shown, spent, check_spent, refusals = [], [], {}, {}, 0
-    log.append({"event": "start", "instance": public["id"], "kind": public["kind"], "controller": controller.ident,
+    view = facts.view()                                 # what a proposer gets: a view of the fact base's second copy
+    history, spent, check_spent, refusals = [], {}, {}, 0
+    log.append({"event": "start", "instance": public["id"], "kind": public["kind"], "controller": ident,
                 "budget": budget, "certificates": certificates, "split": split})
     while True:
         if len(history) >= budget["max_actions"]:
@@ -116,18 +132,19 @@ def run(kind, inst, controller, budget, log=None, certificates="digest", split=N
         if used_up:
             status = "budget: " + used_up[0]
             break
-        action = controller(shown_public, tuple(shown))
+        action = controller(their_public, tuple(their_history))
         if action is None:
             status = "stopped"
             break
-        test, target = action
+        test, target = read_only(action, anew=True)     # C1: what is recorded is what was asked
         meter = Meter({u: min(cap, budget["per_run"][u] - spent.get(u, 0)) for u, cap in budget["per_action"].items()})
         cmeter = Meter(budget["check_per_action"])
         t0 = time.perf_counter_ns()
-        size = _size(facts)
-        res = kind.run(inst, test, target, facts, meter)
-        if _size(facts) != size:
-            raise ValueError("the test " + str(test) + " wrote the fact base; a proposer only reads it")
+        res = kind.run(inst, *read_only((test, target), anew=True), view, meter)
+        wrote = facts.differs()
+        if wrote:
+            raise ValueError("the test " + str(test) + " wrote the fact base it was shown (" + ", ".join(wrote) +
+                             "); a proposer only reads it")
         outcome, stop = res["outcome"], res["stop"]
         if outcome not in OUTCOMES or (outcome != "yes" and res["claims"]):
             raise ValueError("a test returns yes, no or unknown, and claims only with yes")
@@ -147,12 +164,11 @@ def run(kind, inst, controller, budget, log=None, certificates="digest", split=N
             outcome = "unknown"
         derived = facts.close()
         wall = time.perf_counter_ns() - t0
-        obs = {"seq": len(history) + 1, "test": test, "target": target, "outcome": outcome, "stop": stop,
-               "claims": [facts.claims[i] for i in accepted], "derived": [facts.claims[i] for i in derived],
-               "evidence": copy.deepcopy(res["evidence"]), "charge": dict(meter.spent),
-               "check_charge": dict(cmeter.spent)}
+        obs = read_only({"seq": len(history) + 1, "test": test, "target": target, "outcome": outcome, "stop": stop,
+                         "claims": [facts.claims[i] for i in accepted], "derived": [facts.claims[i] for i in derived],
+                         "evidence": res["evidence"], "charge": meter.spent, "check_charge": cmeter.spent}, anew=True)
         history.append(obs)
-        shown.append(copy.deepcopy(obs))                # the controller's copy (F1): obs holds stored claims
+        their_history.append(read_only(obs, anew=True))
         entry = dict(obs, event="action", wall_ns=wall,
                      certificate_sha256=[sha256_of_obj(c) for c in certs],
                      derived_how=[{k: facts.how[i][k] for k in ("rule", "premises", "params")} for i in derived])
@@ -161,11 +177,15 @@ def run(kind, inst, controller, budget, log=None, certificates="digest", split=N
         log.append(entry)
         _add(spent, meter.spent)
         _add(check_spent, cmeter.spent)
+    changed = sorted(i for i, c in facts.claims.items() if claim_id(c) != i)
+    if changed:                                         # a tripwire (card 0024): nothing should have reached here
+        raise ValueError("a stored claim was changed in place or replaced: " + changed[0])
+    if kind.describe(inst) != public:                   # card 0026 (SkeinRev card 0037, N7)
+        raise ValueError("the instance changed during the run: a kind's instance must be immutable")
     up, lo = facts.best_upper(), facts.best_lower()
     atoms = {a: facts.status(a) for a in public["atoms"]}
-    counts = {r: sum(1 for v in atoms.values() if v == r) for r in ("excluded", "witnessed", "unknown")}
-    summary = {"instance": public["id"], "controller": controller.ident, "status": status, "actions": len(history),
-               "charge": spent, "check_charge": check_spent, "readings": counts, "atoms": atoms,
+    summary = {"instance": public["id"], "controller": ident, "status": status, "actions": len(history),
+               "charge": spent, "check_charge": check_spent, "readings": _count(atoms), "atoms": atoms,
                "upper": None if up is None else up["value"], "lower": None if lo is None else lo["value"],
                "closed": facts.opt() is not None, "refused": refusals,
                "outcomes": {o: sum(1 for h in history if h["outcome"] == o) for o in OUTCOMES},
@@ -181,8 +201,9 @@ class ReplayError(ValueError):
 def replay(kind, inst, events):
     """Check one run's events (from its start line to its end line, logged with certificates "full") with the
     kind's checker and the core's rules only: every claim is re-accepted from its logged certificate, every
-    derived claim re-derived by its logged rule, and the end line's readings recomputed. Returns the fact base;
-    ReplayError names the first event that does not check."""
+    derived claim re-derived by its logged rule, and the end line's readings recomputed for every atom of the
+    instance (card 0026: not only for those the end line lists). Returns the fact base; ReplayError names the first
+    event that does not check."""
     if not events or events[0]["event"] != "start" or events[-1]["event"] != "end":
         raise ReplayError("a run's events begin with its start line and end with its end line")
     if events[0]["certificates"] != "full":
@@ -204,9 +225,9 @@ def replay(kind, inst, events):
             if refused(got) or got != claim["id"]:
                 raise ReplayError(where + ": a derived claim does not follow by its rule")
     end = events[-1]
-    atoms = {a: facts.status(a) for a in end["atoms"]}
+    atoms = {a: facts.status(a) for a in kind.describe(inst)["atoms"]}
     up, lo = facts.best_upper(), facts.best_lower()
-    if (atoms != end["atoms"] or (facts.opt() is not None) != end["closed"]
+    if (atoms != end["atoms"] or _count(atoms) != end["readings"] or (facts.opt() is not None) != end["closed"]
             or (None if up is None else up["value"]) != end["upper"]
             or (None if lo is None else lo["value"]) != end["lower"]):
         raise ReplayError("the end line's readings do not follow from the claims")

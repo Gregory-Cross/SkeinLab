@@ -1,18 +1,22 @@
 """The problem-independent core (card 0021): claims, the meter, rule T and the five combination rules against
 truth by enumeration on a second problem kind (solutions listed outright), the triage's counterexamples to the
-literal rules C7, C2 and C6 (REVIEW.md section 1.2), the fact base, and where the package lives.
+literal rules C7, C2 and C6 (REVIEW.md section 1.2), the fact base, read-only records (card 0024), and where the
+package lives.
 
 Truth of a claim with a level (what rule T asserts): a numeric claim of level numeric holds on every solution;
 one of level label holds on every optimal solution; a label claim is a statement about the optimal solutions."""
+import copy
 import importlib
 import itertools
 import os
+import pickle
 import sys
 import unittest
 from fractions import Fraction
 
 from skeinlab import stagekit
 from skeinlab.tspinst import hv
+from skeinlab.util import canonical_json
 from tests import ctl_support as S
 
 core = S.core
@@ -305,6 +309,80 @@ class Facts(unittest.TestCase):
                 return True
         self.assertTrue(core.refused(core.FactBase(Sloppy(), inst).add(up, ENUM)))       # neither None nor a refusal
 
+    def test_a_claim_is_copied_before_it_is_checked(self):
+        # card 0026 (SkeinRev card 0037, N6): a claim object whose items() is not what its keys give. The true
+        # through(b, 5) is what [] reads; the false through(a, 5) is what a copy gets. Tested by [] and then copied to
+        # be stored, it put the false claim into the fact base
+        inst = S.explicit("n6", [(0, "a"), (5, "b")])
+        facts = core.FactBase(KIND, inst)
+        true, false = (core.make_claim(facts.scope, "through", [a], value=5) for a in "ba")
+
+        class TwoFaced(dict):
+            def items(self):
+                return false.items()
+        got = facts.add(TwoFaced(true), ENUM)
+        self.assertTrue(core.refused(got), got)
+        self.assertEqual((got.reason, facts.claims), ("false by enumeration", {}))       # one object: the false one
+        self.assertEqual(facts.add(dict(true), ENUM), true["id"])                        # control
+
+        # SkeinRev card 0037 P15: a form that equals two strings. Its text is "through", and through(b, 5) is false, for
+        # ({b}, 0) is a solution; but it also equals "upper", which ({b}, 5) proves
+        class TwoForms(str):
+            __hash__ = str.__hash__
+
+            def __eq__(self, other):
+                return str.__eq__(self, other) or other == "upper"
+        twice = core.FactBase(KIND, S.explicit("p15", [(0, "b"), (5, "b")]))
+        claim = core.make_claim(twice.scope, "through", ["b"], value=5)
+        self.assertTrue(KIND.true(twice.inst, dict(claim, form=TwoForms("through"))))    # as the kind's checker reads it
+        got = twice.add(dict(claim, form=TwoForms("through")), ENUM)
+        self.assertTrue(core.refused(got), got)
+        self.assertEqual((got.reason, twice.claims), ("false by enumeration", {}))
+
+    def test_a_claim_that_is_no_record_is_refused_not_raised_on(self):
+        inst = S.explicit("rec", [(0, "a"), (5, "b")])
+        facts = core.FactBase(KIND, inst)
+        good = core.make_claim(facts.scope, "through", ["b"], value=5)
+        cover = core.make_claim(facts.scope, "cover", ["a"], parts=[["a"]])
+        record = "a claim is a record of JSON values"
+        fields = "a claim has exactly the fields scope, form, atoms, value, context, parts, id"
+        for bad, reason in ((dict(good, value=Fraction(5)), record), (dict(good, atoms={"b"}), record),
+                            (dict(cover, parts=[{1: 2}]), record), (None, fields), ({1: 2}, fields),
+                            (dict(good, value="five"), "value is not a rational"),
+                            (dict(good, value="1/0"), "value is not a rational")):
+            with self.subTest(claim=repr(bad)[:60]):
+                got = facts.add(bad, ENUM)
+                self.assertTrue(core.refused(got), got)
+                self.assertEqual(got.reason, reason)
+        self.assertEqual(facts.claims, {})
+        self.assertEqual(facts.add(good, ENUM), good["id"])                              # control
+
+    def test_a_view_reads_a_second_copy_kept_in_step(self):
+        # card 0026 (SkeinRev card 0037, F2): claims stored before and after the view is made are in both copies; the
+        # copies are equal and share no claim, so a write past the read-only records changes what the view reads and
+        # nothing the rules read
+        inst = S.explicit("view", [(0, "a"), (5, "b"), (7, "c")])
+        facts = core.FactBase(KIND, inst)
+        add = lambda form, atoms, v: facts.add(core.make_claim(facts.scope, form, atoms, value=v), ENUM)
+        self.assertEqual(facts.differs(), [])                                            # no view yet
+        th = add("through", ["b"], 5)
+        view = facts.view()
+        add("upper", ["a"], 0)
+        facts.close()
+        self.assertEqual(facts.differs(), [])
+        self.assertEqual([c["form"] for c in facts.claims.values()], ["through", "upper", "excluded"])
+        self.assertEqual((dict(view.claims), dict(view.levels), list(view.order)),
+                         (facts.claims, facts.levels, facts.order))
+        for i in facts.order:
+            mine, shown = facts.claims[i], view.claims[i]
+            self.assertFalse({id(x) for x in (mine, mine["atoms"], mine["context"])}
+                             & {id(x) for x in (shown, shown["atoms"], shown["context"])})
+        list.__setitem__(view.claims[th]["atoms"], 0, "a")
+        self.assertEqual((view.claims[th]["atoms"], facts.claims[th]["atoms"]), (["a"], ["b"]))
+        self.assertEqual((facts.differs(), facts.status("a"), facts.status("b")), (["claims"], "unknown", "excluded"))
+        list.__setitem__(facts.view().claims[th]["atoms"], 0, "b")                       # every view reads the one copy
+        self.assertEqual(facts.differs(), [])
+
     def test_a_context_holds_only_excluded_and_required_claims(self):
         # card 0023, SkeinRev card 0032 N2 (its out/latent32.txt, L1): read witnessed(a) as "the solutions that
         # contain a", and through(b, 5) under it is true; with the incumbent 0 it would exclude b, yet b lies in the
@@ -403,6 +481,96 @@ class Facts(unittest.TestCase):
         self.assertEqual(seen["tried"], {("T", "a"), ("U", None), ("U2", None)})
 
 
+class ReadOnlyRecords(unittest.TestCase):
+    """Card 0024: core.read_only gives a record that refuses every change in place, is equal to the value it was
+    made from and has the same canonical JSON, shares nothing changeable with it, and copies back to plain values."""
+    # what dict and list have beyond object, split into what reads and what changes in place; a method a later
+    # interpreter adds fails the first test until it is sorted here
+    DICT_READS = {"__class_getitem__", "__contains__", "__getitem__", "__iter__", "__len__", "__or__", "__reversed__",
+                  "__ror__", "copy", "fromkeys", "get", "items", "keys", "values"}
+    DICT_CHANGES = {"__setitem__": ("k", 1), "__delitem__": ("a",), "__ior__": ({"k": 1},), "clear": (), "pop": ("a",),
+                    "popitem": (), "setdefault": ("k", 1), "update": ({"k": 1},)}
+    LIST_READS = {"__add__", "__class_getitem__", "__contains__", "__getitem__", "__iter__", "__len__", "__mul__",
+                  "__reversed__", "__rmul__", "copy", "count", "index"}
+    LIST_CHANGES = {"__setitem__": (0, 9), "__delitem__": (0,), "__iadd__": ([9],), "__imul__": (2,), "append": (9,),
+                    "extend": ([9],), "insert": (0, 9), "pop": (), "remove": (1,), "clear": (), "sort": (),
+                    "reverse": ()}
+
+    def record(self):
+        return {"a": [3, 1, 2], "b": {"c": "x", "d": [None, True]}, "t": (4, [5]), "s": "y"}
+
+    def test_every_change_in_place_is_refused(self):
+        self.assertEqual(set(dir(dict)) - set(dir(object)) - self.DICT_READS, set(self.DICT_CHANGES))
+        self.assertEqual(set(dir(list)) - set(dir(object)) - self.LIST_READS, set(self.LIST_CHANGES))
+        rec = self.record()
+        ro = core.read_only(rec)
+        before = canonical_json(ro)
+        for name, args in self.DICT_CHANGES.items():
+            for target in (ro, ro["b"]):
+                with self.subTest(name=name), self.assertRaises(TypeError):
+                    getattr(target, name)(*args)
+        for name, args in self.LIST_CHANGES.items():
+            for target in (ro["a"], ro["b"]["d"], ro["t"][1]):
+                with self.subTest(name=name), self.assertRaises(TypeError):
+                    getattr(target, name)(*(args if name != "remove" else (target[0],)))
+        self.assertEqual(canonical_json(ro), before)
+        self.assertEqual(ro, rec)
+
+    def test_it_is_the_same_value_and_shares_nothing(self):
+        rec = self.record()
+        ro = core.read_only(rec)
+        self.assertEqual((ro, canonical_json(ro)), (rec, canonical_json(rec)))
+        self.assertIsInstance(ro["t"], tuple)                                      # a tuple stays a tuple
+        self.assertIs(core.read_only(ro), ro)                                      # already read-only: as it is
+        rec["a"].append(7)
+        rec["b"]["d"][0] = "changed"
+        rec["t"][1].append(6)
+        self.assertEqual(canonical_json(ro), canonical_json(self.record()))       # the record did not move
+        for back in (copy.deepcopy(ro), pickle.loads(pickle.dumps(ro))):
+            self.assertEqual((type(back), type(back["a"]), type(back["b"]["d"])), (dict, list, list))
+            self.assertEqual(back, self.record())
+            back["a"].append(8)                                                    # plain again: the caller's
+        self.assertEqual(type(copy.copy(ro)), dict)
+        for bad in ({"a": {1, 2}}, {"a": Fraction(1, 2)}, [object()]):
+            with self.assertRaises(TypeError):
+                core.read_only(bad)
+
+    def test_anew_shares_nothing_with_a_read_only_record_either(self):
+        # card 0026: read_only alone keeps a read-only record, or a read-only part of one, shared. That is no copy
+        # against a write that calls no method (heapq, a base-class call); anew=True is, at every depth
+        def parts(x):
+            inside = [v for v in (x.values() if isinstance(x, dict) else x) if isinstance(v, (dict, list, tuple))]
+            return [y for v in inside for y in parts(v)] + ([x] if isinstance(x, (dict, list)) else [])
+        ro = core.read_only(self.record())
+        self.assertEqual(len(parts(ro)), 5)
+        self.assertIs(core.read_only({"k": ro["a"]})["k"], ro["a"])
+        for x in (ro, (ro, [ro["b"]]), self.record()):
+            new = core.read_only(x, anew=True)
+            self.assertEqual(new, x)
+            self.assertFalse({id(y) for y in parts(new)} & {id(y) for y in parts(x)})
+            self.assertTrue(all(isinstance(y, (core.ReadOnlyDict, core.ReadOnlyList)) for y in parts(new)))
+        text, number = type("Text", (str,), {}), type("Number", (int,), {})        # and no object of a subclass
+        new = core.read_only({text("k"): [text("v"), number(3), True, None]}, anew=True)
+        self.assertEqual(new, {"k": ["v", 3, True, None]})
+        self.assertEqual([type(y) for y in list(new) + new["k"]], [str, str, int, bool, type(None)])
+
+    def test_a_record_made_directly_holds_only_read_only_values_and_init_changes_nothing(self):
+        # card 0024 after SkeinRev card 0035 T1: a shallow record (read-only on top, a plain list or dict inside)
+        # cannot be made, so read_only, which returns a read-only record as it is, never passes on a changeable value
+        for bad in ([("a", [1])], [("a", {"b": 1})], [("a", (1, [2]))], [("a", Fraction(1, 2))]):
+            with self.subTest(made="dict"), self.assertRaises(TypeError):
+                core.ReadOnlyDict(bad)
+        for bad in ([[1]], [{"b": 1}], [(1, [2])], [object()]):
+            with self.subTest(made="list"), self.assertRaises(TypeError):
+                core.ReadOnlyList(bad)
+        made = core.ReadOnlyDict([("a", core.ReadOnlyList([1, (2, "x")])), ("b", None), ("c", True)])
+        self.assertEqual(made, {"a": [1, (2, "x")], "b": None, "c": True})
+        ro, rl = core.read_only({"a": 1}), core.read_only([1])
+        ro.__init__({"b": 2})                                                      # a second __init__ call
+        rl.__init__([2, 3])
+        self.assertEqual((ro, rl), ({"a": 1}, [1]))
+
+
 class Layout(unittest.TestCase):
     """Card 0023 (SkeinRev card 0032, N5 option b): the core is the top-level package skeinctl beside skeinlab/,
     imported by its own name, and the stage runner accepts a process that holds it
@@ -439,7 +607,7 @@ class Layout(unittest.TestCase):
     def test_the_controller_modules_import_no_floating_point_and_no_random_source(self):
         import ast
         from skeinlab.util import read_bytes
-        allowed = {"copy", "fractions", "itertools", "time", "skeinlab", "skeinlab.util", "skeinlab.tspcheck",
+        allowed = {"copy", "fractions", "itertools", "time", "types", "skeinlab", "skeinlab.util", "skeinlab.tspcheck",
                    "skeinlab.tspbounds", "skeinlab.tspinst", "skeinlab.lp"}
         for name in ("__init__", "core", "tsp_check", "tsp_tests", "tsp_kind", "controllers", "harness"):
             tree = ast.parse(read_bytes(S.os.path.join(S.FOLDER, name + ".py")))
