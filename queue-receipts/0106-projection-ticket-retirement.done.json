@@ -1,0 +1,1 @@
+{"branch":"dot/0106-projection-ticket","head":"a972d85e8201902e3055066bcca8f020233ca3b3","status":"PARTIAL","summary":"All 52 abstract mode traces and 30 comparisons matched; projector behavior remains conditional because the allowed sources omit its implementation.","done_at":"2026-12-21T19:16:07.351838556Z"}
