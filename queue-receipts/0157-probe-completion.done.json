@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0157-probe-completion",
+  "head": "075d7e248f81eac0f20202a52e6bb701b6596f08",
+  "status": "SEALED",
+  "summary": "180 symbolic probe paths and seven mutations checked: marker return follows normal answer close, but marker failure need not mean an incomplete answer.",
+  "done_at": "2026-12-21T22:43:27.700420689Z"
+}
