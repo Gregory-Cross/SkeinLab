@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0154-substitution-cost",
+  "head": "ac578c87da0a61daf0fc09c5ced586da03129e86",
+  "status": "SEALED",
+  "summary": "All 108 completed values agree, but direct substitution changes every payment total and first changes the stop location at budget 1.",
+  "done_at": "2026-12-21T22:42:23.918919476Z"
+}
