@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0158-limit-interactions",
+  "head": "6d1e5b847496a27ded569f5ee19fc4183393a2db",
+  "status": "SEALED",
+  "summary": "The 1,024 limit cases and 2,304 threshold edges agree: a returned-value limit keeps the completed debit and publishes no value.",
+  "done_at": "2026-12-21T22:49:27.330521892Z"
+}
