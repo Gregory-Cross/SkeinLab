@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0155-meter-independence",
+  "head": "9cbef1f3939c11f9b82dc0dda39859aba9dcc8d0",
+  "status": "SEALED",
+  "summary": "Fixed independent invoices expose all 40 selector changes; shared pricing hides 535 altered traces across 84 descriptors.",
+  "done_at": "2026-12-21T22:44:02.520783532Z"
+}
