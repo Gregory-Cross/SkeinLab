@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0164-probe-admission",
+  "head": "24c3008eb36c90088a9cb040a17c809b4eb84377",
+  "status": "SEALED",
+  "summary": "All 720 probe models agree: bad fuel stops before reading; bad arguments are ignored on checker refusal but still fail at zero fuel after admission.",
+  "done_at": "2026-12-21T23:11:18.635830534Z"
+}
