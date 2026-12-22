@@ -1,10 +1,12 @@
-"""The problem-independent core (card 0021): claims, the meter, rule T and the five combination rules against
-truth by enumeration on a second problem kind (solutions listed outright), the triage's counterexamples to the
-literal rules C7, C2 and C6 (REVIEW.md section 1.2), the fact base, read-only records (card 0024), and where the
-package lives.
+"""The problem-independent core (card 0021; record core of the unified-core SPEC, card 0003 of Claude SkeinB2):
+values and their canonical text, the meter, the rules WEAKEN, OPTSUB and SUM against truth by enumeration on the
+table kind (SPEC 4.4: solutions listed outright, so a rule fault cannot hide behind a kind fault), admission of what
+is no record, the run layer (facts.FactBase: what enters, the view, the staircase, a contradiction), read-only
+records (card 0024), and where the package lives. The labels of SPEC section 11's rows are pinned in
+tests/test_ctl_records.py.
 
-Truth of a claim with a level (what rule T asserts): a numeric claim of level numeric holds on every solution;
-one of level label holds on every optimal solution; a label claim is a statement about the optimal solutions."""
+Truth of a statement Cnt[Gamma ; p] op N: the number of solutions that satisfy Gamma and p, counted by
+ctl_support.table_count, satisfies op N."""
 import copy
 import importlib
 import itertools
@@ -21,89 +23,60 @@ from skeinlab.util import canonical_json
 from tests import ctl_support as S
 
 core = S.core
-KIND = S.ExplicitKind()
-ENUM = {"kind": "enum"}
+F = S.module("facts")
+R = S.module("readonly")
+TABLE = S.TableProblem()
+CHECK = {"check": 10 ** 6}
 
 
-def holds(inst, claim, level):
-    sols = inst["solutions"]
-    opt = min(v for v, _ in sols)
-    if claim["form"] in ("lower", "through") and level == "label":
-        atoms, val = set(claim["atoms"]), Fraction(claim["value"])
-        return all(v >= val for v, a in sols if v == opt and atoms <= set(a))
-    return KIND.true(inst, claim)
-
-
-def hash_instance(i, prefix=""):
-    """3 to 6 solutions over at most 5 atoms, values 0..4, by the hash rule."""
+def hash_table(i, atoms="abc"):
+    """3 to 6 solutions over the atoms, values 0..4, by the hash rule (repeats allowed: a table may list one twice)."""
     sols = []
     for j in range(3 + hv(4, "ctl-core", i, "count")):
-        atoms = [prefix + "abcde"[k] for k in range(5) if hv(5, "ctl-core", i, j, k) < 2]
-        sols.append((hv(5, "ctl-core", i, j, "value"), atoms))
-    return S.explicit(prefix + "h" + str(i), sols)
+        sols.append(([a for k, a in enumerate(atoms) if hv(5, "ctl-core", i, j, k) < 2], hv(5, "ctl-core", i, j, "v")))
+    return S.table(sols, atoms)
 
 
-def stock(inst):
-    """A fact base holding every true claim of a fixed finite pool: the claims of `sure` are true by construction,
-    those of `maybe` enter iff true. Returns (facts, how many claims that are true by construction were refused)."""
-    facts = core.FactBase(KIND, inst)
-    scope, sols, atoms = facts.scope, inst["solutions"], inst["atoms"]
-    opt = min(v for v, _ in sols)
-    sure = [core.make_claim(scope, "upper", a, value=v) for v, a in sols]
-    sure += [core.make_claim(scope, "lower", value=opt - d) for d in (0, 1)]
-    maybe = [core.make_claim(scope, "excluded", [a]) for a in atoms]
-    maybe += [core.make_claim(scope, "excluded", list(p)) for p in itertools.combinations(atoms, 2)]
-    for a in atoms:
-        vals = [v for v, s in sols if a in s]
-        sure += [core.make_claim(scope, "through", [a], value=min(vals) - d) for d in (0, 1)]
-    for b, x in itertools.permutations(atoms, 2):
-        maybe.append(core.make_claim(scope, "cover", [b], parts=[[b, x]]))
-        for y in atoms:
-            if y not in (b, x) and x < y:
-                maybe.append(core.make_claim(scope, "cover", [b], parts=[[b, x], [b, y]]))
-    bad = 0
-    for claim in sure:
-        bad += 1 if core.refused(facts.add(claim, ENUM)) else 0
-    for claim in maybe:
-        facts.add(claim, ENUM)
-    for x in list(facts.of_form("excluded")):                # bounds under a fixing: true only given the label
-        if len(x["atoms"]) != 1:
-            continue
-        for a in atoms:
-            vals = [v for v, s in sols if a in s and x["atoms"][0] not in s]
-            claim = core.make_claim(scope, "through", [a], value=min(vals) if vals else 99, context=[x["id"]])
-            bad += 1 if core.refused(facts.add(claim, ENUM)) else 0
-        vals = [v for v, s in sols if x["atoms"][0] not in s]
-        claim = core.make_claim(scope, "lower", value=min(vals), context=[x["id"]])
-        bad += 1 if core.refused(facts.add(claim, ENUM)) else 0
-    return facts, bad
+def contexts(atoms):
+    """Every context over the atoms: each atom in, out or neither."""
+    for sides in itertools.product((None, "in", "out"), repeat=len(atoms)):
+        yield core.context([a for a, s in zip(atoms, sides) if s == "in"],
+                           [a for a, s in zip(atoms, sides) if s == "out"])
 
 
-class Claims(unittest.TestCase):
-    def test_a_claim_is_its_content(self):
-        c = core.make_claim("s", "through", ["b", "a", "a"], value=Fraction(6, 4), context=["z", "y"])
-        self.assertEqual((c["atoms"], c["value"], c["context"]), (["a", "b"], "3/2", ["y", "z"]))
-        self.assertIsNone(core.well_formed(c))
-        self.assertEqual(c["id"], core.make_claim("s", "through", ["a", "b"], value="3/2", context=["y", "z"])["id"])
-        for key, value in (("value", "6/4"), ("value", None), ("atoms", ["b", "a"]), ("form", "maybe"),
-                           ("context", ["z", "y"]), ("parts", [["a"]]), ("id", "claim:0"), ("value", "x")):
-            self.assertIsNotNone(core.well_formed(dict(c, **{key: value})), (key, value))
-        self.assertIsNotNone(core.well_formed(dict(c, extra=1)))
-        self.assertIsNotNone(core.well_formed({k: v for k, v in c.items() if k != "context"}))
-        self.assertIsNotNone(core.well_formed(core.make_claim("s", "excluded", ["a"], value=1)))
-        self.assertIsNotNone(core.well_formed(core.make_claim("s", "upper", ["a"])))
-        self.assertIsNotNone(core.well_formed(core.make_claim("s", "cover", ["a"])))
-        with self.assertRaises(ValueError):
-            core.make_claim("s", "maybe")
-        self.assertNotEqual(c["id"], core.make_claim("t", "through", ["a", "b"], value="3/2", context=["y", "z"])["id"])
+PREDS = [{}, {"hi": 0}, {"hi": 2}, {"hi": 4}, {"opt": 0}, {"opt": 1}, {"hi": 2, "opt": 0}]
 
-    def test_values_are_rationals_written_as_strings(self):
+
+class Values(unittest.TestCase):
+    def test_canon_is_the_labs_canonical_json_on_values(self):
+        for v in (None, 0, -7, 10 ** 30, "", "a \"quoted\" \\ text", [], [1, [2, None]], {},
+                  {"b": [1, {"z": "y", "a": None}], "a": "~", " ": 0}):
+            self.assertEqual(core.canon(v), canonical_json(v))
+            self.assertEqual(core.parse(core.canon(v)), v)
+        self.assertNotEqual(core.canon(1), core.canon("1"))
+        for bad in (True, json.loads("1.5"), (1,), {1: 2}, "\u00e9", "\n", Fraction(1, 2), {"a": {1}}):
+            with self.subTest(value=repr(bad)), self.assertRaises(core.Refusal):
+                core.canon(bad)
+        with self.assertRaises(ValueError):                                 # a float in a text is no value either
+            core.parse("[0.5]")
+
+    def test_ids_hash_the_record_without_its_id(self):
+        st = S.stmt("s", ["a"], (), {"hi": 3}, ">=", 1)
+        r = S.record(st)
+        body = {k: v for k, v in r.items() if k != "id"}
+        self.assertEqual(r["id"], "uc1:" + core.sha256(core.canon(body)))
+        self.assertEqual(r["id"], core.record_id(body))
+        self.assertNotEqual(r["id"], S.record(dict(st, N=2))["id"])
+        self.assertEqual(core.statement_text(st), core.canon(st))
+        self.assertIsNone(core.statement_text({"N": json.loads("1.5")}))
+
+    def test_rationals_are_written_as_strings(self):
         self.assertEqual(core.qstr(Fraction(-4, 6)), "-2/3")
-        self.assertEqual(core.qval("7/2"), Fraction(7, 2))
-        with self.assertRaises(ValueError):
-            core.qval(Fraction(1, 2))
-        with self.assertRaises(ValueError):
-            core.qval("0.5x")
+        self.assertEqual((core.rational("7/2"), core.rational(3), core.rational("-5")),
+                         (Fraction(7, 2), Fraction(3), Fraction(-5)))
+        for bad in (Fraction(1, 2), "0.5", " 1/2", "1/0", "1/-2", True, None, "1e3"):
+            with self.subTest(text=repr(bad)), self.assertRaises((ValueError, ZeroDivisionError)):
+                core.rational(bad)
 
     def test_the_meter(self):
         m = core.Meter({"a": 3})
@@ -113,392 +86,271 @@ class Claims(unittest.TestCase):
         with self.assertRaises(core.BudgetHit) as hit:
             m.add("a")
         self.assertEqual(hit.exception.unit, "a")
+        self.assertEqual(m.spent["a"], 3)
         for call in (lambda: m.add("b"), lambda: m.left("b")):
             with self.assertRaises(ValueError):                      # no search without a stated bound
                 call()
 
 
-class LiteralRulesAreFalse(unittest.TestCase):
-    """The triage's smallest counterexamples, and what the repaired rules conclude on them."""
+class Rules(unittest.TestCase):
+    """Every conclusion WEAKEN, OPTSUB and SUM admit from true inputs is true, by enumeration on table instances;
+    each rule admits and refuses many. The inputs are the tight true records (N the exact count) of a pool of
+    statements; the conclusions are statements of the same pool with N one below, at and one above the count. The
+    tries are chosen by the hash rule, at most LIMIT per rule and instance: the bound of this enumeration."""
+    PANEL, LIMIT = 10, 1500
 
-    def test_c7_and_c2_a_bound_under_a_fixing_is_no_threshold(self):
-        # s1 (5, {a, f}), s2 (3, {g}), s3 (10, {k}) as in REVIEW.md 1.2, and s4 (20, {a, h}) to make the bound finite
-        inst = S.explicit("c7", [(5, "af"), (3, "g"), (10, "k"), (20, "ah")])
-        facts = core.FactBase(KIND, inst)
-        scope = facts.scope
-        f_out = facts.add(core.make_claim(scope, "excluded", ["f"]), ENUM)             # the JV-like label: true
-        up = facts.add(core.make_claim(scope, "upper", ["k"], value=10), ENUM)         # the incumbent s3
-        literal = core.make_claim(scope, "through", ["a"], value=20)                   # "Excl(a, t) for t < 20"
-        self.assertTrue(core.refused(facts.add(literal, ENUM)))                        # false: s1 has a, value 5
-        given = core.make_claim(scope, "through", ["a"], value=20, context=[f_out])
-        got = facts.add(given, ENUM)
-        self.assertIsInstance(got, str)                                                # true given the label
-        self.assertEqual(facts.levels[got], "label")
-        self.assertIsNone(facts.numeric_bound(["a"]))                                  # and not a number
-        lab = facts.derive("label_from_bound", [got, up])
-        self.assertEqual((facts.claims[lab]["form"], facts.claims[lab]["atoms"]), ("excluded", ["a"]))
-        self.assertTrue(KIND.true(inst, facts.claims[lab]))                            # the label is true
-        # C2 read literally with sigma = "f forbidden": a cover whose claims are labels gives a label only
-        cover = facts.add(core.make_claim(scope, "cover", ["a"], parts=[["a", "f"], ["a", "h"]]), ENUM)
-        h_low = facts.add(core.make_claim(scope, "through", ["h"], value=20), ENUM)
-        mixed = facts.derive("partition", [cover, f_out, h_low])
-        self.assertTrue(core.refused(mixed))                                           # a label and a bound do not mix
-        af = facts.add(core.make_claim(scope, "through", ["a", "f"], value=5), ENUM)
-        num = facts.derive("partition", [cover, af, h_low])
-        self.assertEqual((facts.claims[num]["value"], facts.levels[num]), ("5", "numeric"))   # the least threshold
+    def pool(self, store, scope, inst):
+        out = {}
+        for ctx in contexts(["a", "b", "c"]):
+            for pred in PREDS:
+                for op in ("<=", ">="):
+                    st = core.statement(S.TABLE, scope, ctx, pred, op, 0)
+                    st["N"] = S.table_count(inst, st)
+                    out[core.canon(st)] = store.admit(S.record(st))
+        return out
 
-    def test_c6_a_parts_exclusion_does_not_carry_at_the_global_incumbent(self):
-        p1 = S.explicit("p1", [(1, ["a"]), (0, ["z"])])
-        p2 = S.explicit("p2", [(0, ["p"]), (5, ["q"])])
-        whole = S.product("whole", [p1, p2])
-        f1, f2, fw = (core.FactBase(KIND, x) for x in (p1, p2, whole))
-        prod = fw.add(core.make_claim(fw.scope, "product", parts=[f1.scope, f2.scope]), {"kind": "enum", "parts": [p1, p2]})
-        self.assertIsInstance(prod, str)
-        ex1 = f1.add(core.make_claim(f1.scope, "excluded", ["a"]), ENUM)               # Excl_1(a) at the part's optimum
-        literal = core.make_claim(fw.scope, "through", ["a"], value=6)                 # "no solution with a below 6"
-        self.assertFalse(KIND.true(whole, literal))                                    # (s, p) has a and value 1
-        carried = fw.derive("decomposition", [prod, ex1], sources=[f1, f2])
-        self.assertEqual(fw.claims[carried]["form"], "excluded")                       # the label, nothing more
-        self.assertTrue(KIND.true(whole, fw.claims[carried]))
-        th1 = f1.add(core.make_claim(f1.scope, "through", ["a"], value=1), ENUM)
-        lo2 = f2.add(core.make_claim(f2.scope, "lower", value=0), ENUM)
-        self.assertTrue(core.refused(fw.derive("decomposition", [prod, th1], sources=[f1, f2])))   # needs the bounds
-        num = fw.derive("decomposition", [prod, th1, lo2], sources=[f1, f2])
-        self.assertEqual((fw.claims[num]["value"], fw.levels[num]), ("1", "numeric"))  # Excl(a, t) for t < 1 + 0
-        self.assertTrue(KIND.true(whole, fw.claims[num]))
-        self.assertTrue(core.refused(fw.derive("decomposition", [prod, th1, lo2])))    # premises of no fact base given
-        wrong = fw.add(core.make_claim(fw.scope, "product", parts=[f2.scope, f1.scope]), {"kind": "enum", "parts": [p1, p2]})
-        self.assertTrue(core.refused(wrong))
+    def candidates(self, scope, inst, ctx, pred):
+        for op in ("<=", ">="):
+            st = core.statement(S.TABLE, scope, ctx, pred, op, 0)
+            n = S.table_count(inst, st)
+            for N in (n - 1, n, n + 1):
+                if N >= 0:
+                    yield dict(st, N=N)
 
-
-class RuleT(unittest.TestCase):
-    """Every conclusion the rules draw from true premises is true at its level, by enumeration."""
-    PANEL = 60
-
-    def test_the_three_closure_rules_and_partition(self):
-        seen = {"label_from_bound": 0, "optimal": 0, "witnessed": 0, "partition": 0}
-        label_numbers = false_as_numbers = 0
+    def test_weaken_optsub_and_sum_admit_only_true_statements(self):
+        seen = {r: [0, 0] for r in ("WEAKEN", "OPTSUB", "SUM")}
+        ctxs = list(contexts(["a", "b", "c"]))
         for i in range(self.PANEL):
-            inst = hash_instance(i)
-            facts, bad = stock(inst)
-            self.assertEqual(bad, 0)
-            for cid in facts.order:
-                self.assertTrue(holds(inst, facts.claims[cid], facts.levels[cid]))
-            for _ in range(2):                                        # conclusions feed the rules once more
-                claims = [facts.claims[c] for c in facts.order]
-                by = {f: [c for c in claims if c["form"] == f] for f in core.FORMS}
-                tries = [("label_from_bound", [t["id"], u["id"]], None) for t in by["through"] for u in by["upper"]]
-                tries += [("optimal", [lo["id"], u["id"]], None) for lo in by["lower"] for u in by["upper"]]
-                tries += [("witnessed", [o["id"], u["id"]], {"atom": a}) for o in by["opt"] for u in by["upper"]
-                          for a in inst["atoms"]]
-                for cover in by["cover"]:
-                    choices = [sorted((c for c in by["through"] + by["excluded"] if c["atoms"]
-                                       and set(c["atoms"]) <= set(part)),
-                                      key=lambda c: (not c["context"], c["id"]))[:5] for part in cover["parts"]]
-                    tries += [("partition", [cover["id"]] + [c["id"] for c in pick], None)
-                              for pick in itertools.product(*choices)]
-                self.assertLess(len(tries), 20000)                    # the enumeration's bound: never reached
-                for rule, premises, params in tries:
-                    got = facts.derive(rule, premises, params)
-                    if core.refused(got):
-                        continue
-                    seen[rule] += 1
-                    claim, level = facts.claims[got], facts.levels[got]
-                    self.assertTrue(holds(inst, claim, level), (i, rule, claim))
-                    self.assertEqual(claim["context"], sorted(set(premises)))
-                    want = "label" if (claim["form"] in core.LABEL_FORMS
-                                       or any(facts.levels[p] == "label" for p in premises)) else "numeric"
-                    self.assertEqual(level, want)
-                    if claim["form"] == "through" and level == "label":
-                        label_numbers += 1
-                        false_as_numbers += 0 if KIND.true(inst, dict(claim, context=[])) else 1
-        self.assertTrue(all(v > 50 for v in seen.values()), seen)
-        self.assertGreater(label_numbers, 0)
-        self.assertGreater(false_as_numbers, 0)                       # the level is not a formality
+            value = hash_table(i)
+            store, (scope,) = S.table_store(value)
+            inst = S.table_decode(value)
+            pool = self.pool(store, scope, inst)
+            ids = list(pool.values())
+            self.assertTrue(all(isinstance(x, str) for x in ids))
+            stmts = {x: store.statement(x) for x in ids}
+            bounds = [x for x in ids if "hi" in stmts[x]["pred"] and (
+                (stmts[x]["op"] == ">=" and stmts[x]["N"] >= 1) or
+                (stmts[x]["op"] == "<=" and stmts[x]["N"] == 0 and stmts[x]["ctx"] == core.ROOT))]
 
-    def test_decomposition(self):
-        carried = {"excluded": 0, "through": 0}
-        false_as_numbers = 0
-        for i in range(self.PANEL):
-            p1, p2 = hash_instance(2 * i, "x"), hash_instance(2 * i + 1, "y")
-            whole = S.product("w" + str(i), [p1, p2])
-            (f1, bad1), (f2, bad2) = stock(p1), stock(p2)
-            self.assertEqual(bad1 + bad2, 0)
-            fw = core.FactBase(KIND, whole)
-            prod = fw.add(core.make_claim(fw.scope, "product", parts=[f1.scope, f2.scope]),
-                          {"kind": "enum", "parts": [p1, p2]})
-            self.assertIsInstance(prod, str)
-            for mine, other in ((f1, f2), (f2, f1)):
-                for c in mine.of_form("excluded") + mine.of_form("through"):
-                    lows = [None] if c["form"] == "excluded" else other.of_form("lower")
-                    for lo in lows:
-                        got = fw.derive("decomposition", [prod, c["id"]] + ([] if lo is None else [lo["id"]]),
-                                        sources=[f1, f2])
-                        self.assertIsInstance(got, str)
-                        claim, level = fw.claims[got], fw.levels[got]
-                        self.assertTrue(holds(whole, claim, level), (i, claim))
-                        carried[claim["form"]] += 1
-                        if claim["form"] == "through" and level == "label":
-                            false_as_numbers += 0 if KIND.true(whole, dict(claim, context=[])) else 1
-                        else:
-                            self.assertEqual(level, "label" if claim["form"] == "excluded" else "numeric")
-        self.assertTrue(all(v > 100 for v in carried.values()), carried)
-        self.assertGreater(false_as_numbers, 0)
-
-    def test_rules_refuse_what_they_do_not_prove(self):
-        inst = S.explicit("r", [(2, "ab"), (2, "c"), (4, "ad"), (7, "e")])
-        facts = core.FactBase(KIND, inst)
-        s = facts.scope
-        add = lambda *a, **k: facts.add(core.make_claim(s, *a, **k), ENUM)
-        up2, up4 = add("upper", ["c"], value=2), add("upper", ["a", "d"], value=4)
-        th_d, th_e, lo = add("through", ["d"], value=4), add("through", ["e"], value=7), add("lower", value=2)
-        lo1 = add("lower", value=1)
-        self.assertTrue(core.refused(facts.derive("label_from_bound", [th_d, up4])))      # 4 is not above 4
-        self.assertIsInstance(facts.derive("label_from_bound", [th_d, up2]), str)
-        self.assertTrue(core.refused(facts.derive("label_from_bound", [up2, th_d])))
-        self.assertTrue(core.refused(facts.derive("label_from_bound", [th_d])))
-        self.assertTrue(core.refused(facts.derive("optimal", [lo1, up2])))                # a gap is not a proof
-        self.assertTrue(core.refused(facts.derive("optimal", [lo, up4])))
-        o = facts.derive("optimal", [lo, up2])
-        self.assertEqual(facts.claims[o]["value"], "2")
-        self.assertTrue(core.refused(facts.derive("witnessed", [o, up4], {"atom": "a"})))  # not an optimal solution
-        self.assertTrue(core.refused(facts.derive("witnessed", [o, up2], {"atom": "a"})))  # the atom is not in it
-        self.assertTrue(core.refused(facts.derive("witnessed", [o, up2])))
-        self.assertIsInstance(facts.derive("witnessed", [o, up2], {"atom": "c"}), str)
-        self.assertTrue(core.refused(facts.derive("no-such-rule", [o])))
-        self.assertTrue(core.refused(facts.derive("optimal", ["claim:missing", up2])))
-        cover = add("cover", ["a"], parts=[["a", "b"], ["a", "d"]])
-        self.assertTrue(core.refused(facts.derive("partition", [cover, th_d])))            # one claim per part
-        self.assertTrue(core.refused(facts.derive("partition", [cover, th_e, th_d])))      # not about its part
-        self.assertTrue(core.refused(facts.derive("partition", [th_d, th_d])))
-        self.assertTrue(core.refused(add("cover", ["a"], parts=[["a", "b"]])))             # not a cover: s3 has a, d
-        other = core.FactBase(KIND, S.explicit("elsewhere", [(1, "a")]))
-        far = other.add(core.make_claim(other.scope, "upper", ["a"], value=1), ENUM)
-        self.assertTrue(core.refused(facts.derive("optimal", [lo1, far], sources=[other])))   # another instance
+            def attempt(rule, st, inputs, params=None):
+                got = store.admit(S.record(st, rule, inputs, params))
+                seen[rule][0 if core.refused(got) else 1] += 1
+                if not core.refused(got):
+                    self.assertTrue(S.table_true(inst, st), (i, rule, st, [stmts.get(x) for x in inputs]))
+            for k in range(self.LIMIT):
+                c = ids[hv(len(ids), "ctl-rules", i, k, "c")]
+                ctx, pred = ctxs[hv(len(ctxs), "ctl-rules", i, k, "x")], PREDS[hv(len(PREDS), "ctl-rules", i, k, "p")]
+                for st in self.candidates(scope, inst, ctx, pred):
+                    attempt("WEAKEN", st, [c])
+                if bounds:
+                    b = bounds[hv(len(bounds), "ctl-rules", i, k, "b")]
+                    for st in self.candidates(scope, inst, ctx, pred):
+                        attempt("OPTSUB", st, [c, b])
+            for k in range(self.LIMIT // 10):
+                ctx, pred = ctxs[hv(len(ctxs), "ctl-sum", i, k, "x")], PREDS[hv(len(PREDS), "ctl-sum", i, k, "p")]
+                lits = [[["in", "out"][hv(2, "ctl-sum", i, k, j)], "abc"[hv(3, "ctl-sum", i, k, j, "a")]]
+                        for j in range(1 + hv(2, "ctl-sum", i, k, "n"))]
+                try:
+                    kids = core.chain(ctx, {"lits": lits}, {"a", "b", "c"})
+                except core.Refusal:
+                    continue
+                op = ("<=", ">=")[hv(2, "ctl-sum", i, k, "op")]
+                inputs = [pool[core.canon(core.statement(S.TABLE, scope, kid, pred, op, 0) | {
+                    "N": S.table_count(inst, core.statement(S.TABLE, scope, kid, pred, op, 0))})]
+                          for kid in kids if kid is not core.TOP]
+                for st in self.candidates(scope, inst, ctx, pred):
+                    attempt("SUM", st, inputs, {"cover": "CHAIN", "cp": {"lits": lits}})
+        for rule, (no, yes) in seen.items():
+            with self.subTest(rule=rule):
+                self.assertGreater(yes, 100, seen)
+                self.assertGreater(no, 100, seen)
 
 
-class AcceptsAnything(core.ProblemKind):
-    """A faulty kind, to show the fact base stops on a contradiction rather than read through it."""
-    name = "faulty"
+class Admission(unittest.TestCase):
+    """What is no record, or no value, is refused with a label, never raised on (SPEC 3.4, A1)."""
 
-    def describe(self, inst):
-        return {"kind": self.name, "id": "faulty:x", "atoms": ["a", "b"], "tests": [], "data": None}
+    def setUp(self):
+        self.store, (self.d,) = S.table_store(S.D)
+        self.good = S.record(S.stmt(self.d, (), (), None, ">=", 1))
 
-    def check(self, inst, claim, certificate, context, meter):
-        return None
+    def label(self, record):
+        got = self.store.admit(record)
+        self.assertTrue(core.refused(got), got)
+        return got.reason
 
+    def test_a_record_that_is_no_value_is_refused_with_a_label(self):
+        inside = ["a"]
+        inside.append(inside)                                       # a record that contains itself
+        st = self.good["stmt"]
+        for bad, label in ((dict(self.good, stmt=dict(st, ctx={"in": inside, "out": []})), "A.malformed"),
+                           (dict(self.good, stmt=dict(st, N=json.loads("0.5"))), "W.value"),
+                           (dict(self.good, stmt=dict(st, N=Fraction(1))), "W.value"),
+                           (dict(self.good, stmt=dict(st, N=True)), "W.value"),
+                           (dict(self.good, cert={"a": {"b", "c"}}), "W.value"),
+                           (dict(self.good, cert={1: 2}), "W.key"),
+                           (dict(self.good, cert={"m": "\u00e9"}), "W.string"),
+                           (None, "A.fields"), ([], "A.fields"), ({1: 2}, "W.key"),
+                           (dict(self.good, stmt=dict(st, N="five")), "A.id")):
+            with self.subTest(record=repr(bad)[:60]):
+                self.assertEqual(self.label(bad), label)
+        self.assertEqual(len(self.store), 0)
+        self.assertIsInstance(self.store.admit(self.good), str)                         # control
 
-class Facts(unittest.TestCase):
-    def test_what_enters_and_what_does_not(self):
-        inst = S.explicit("f", [(2, "ab"), (3, "c"), (9, "ad")])
-        facts = core.FactBase(KIND, inst)
-        s = facts.scope
-        up = core.make_claim(s, "upper", ["c"], value=3)
-        self.assertEqual(facts.add(up, ENUM), up["id"])
-        self.assertEqual(facts.add(up, None), up["id"])                                  # already checked: no recheck
-        self.assertEqual(facts.how[up["id"]], {"by": "check", "certificate": ENUM})
-        self.assertTrue(core.refused(facts.add(dict(up, value="4"), ENUM)))              # id does not match content
-        self.assertTrue(core.refused(facts.add(core.make_claim("explicit:g", "upper", ["c"], value=3), ENUM)))
-        self.assertTrue(core.refused(facts.add(core.make_claim(s, "upper", ["c"], value=2), ENUM)))   # false
-        ctx_missing = core.make_claim(s, "through", ["a"], value=9, context=["claim:nowhere"])
-        self.assertTrue(core.refused(facts.add(ctx_missing, ENUM)))
-        ctx_numeric = core.make_claim(s, "through", ["a"], value=9, context=[up["id"]])
-        self.assertTrue(core.refused(facts.add(ctx_numeric, ENUM)))                      # a context names labels
-
-        class Sloppy(S.ExplicitKind):
-            def check(self, inst, claim, certificate, context, meter):
-                return True
-        self.assertTrue(core.refused(core.FactBase(Sloppy(), inst).add(up, ENUM)))       # neither None nor a refusal
-
-    def test_a_claim_is_copied_before_it_is_checked(self):
-        # card 0026 (SkeinRev card 0037, N6): a claim object whose items() is not what its keys give. The true
-        # through(b, 5) is what [] reads; the false through(a, 5) is what a copy gets. Tested by [] and then copied to
-        # be stored, it put the false claim into the fact base
-        inst = S.explicit("n6", [(0, "a"), (5, "b")])
-        facts = core.FactBase(KIND, inst)
-        true, false = (core.make_claim(facts.scope, "through", [a], value=5) for a in "ba")
+    def test_a_record_is_copied_before_it_is_checked(self):
+        # card 0026 (SkeinRev card 0037, N6) and SkeinRev card 0039, N4: an object whose items() is not what its keys
+        # give, or that is true by [] and malformed as copied, and (P15) a string that equals two strings. A1 admits a
+        # fresh parse of the canonical text, and the canonical text of a subclass is refused: W.value
+        true, false = self.good, S.record(S.stmt(self.d, (), (), None, ">=", 3))
 
         class TwoFaced(dict):
             def items(self):
                 return false.items()
-        got = facts.add(TwoFaced(true), ENUM)
-        self.assertTrue(core.refused(got), got)
-        self.assertEqual((got.reason, facts.claims), ("false by enumeration", {}))       # one object: the false one
 
-        class Doubled(dict):                             # SkeinRev card 0039, N4: true by [], malformed as copied
-            def items(self):
-                return dict(true, atoms=["b", "b"]).items()
-        got = facts.add(Doubled(true), ENUM)
-        self.assertTrue(core.refused(got), got)
-        self.assertEqual((got.reason, facts.claims), ("atoms must be a sorted list of distinct names", {}))
-        self.assertEqual(facts.add(dict(true), ENUM), true["id"])                        # control
-
-        # SkeinRev card 0037 P15: a form that equals two strings. Its text is "through", and through(b, 5) is false, for
-        # ({b}, 0) is a solution; but it also equals "upper", which ({b}, 5) proves
         class TwoForms(str):
             __hash__ = str.__hash__
 
             def __eq__(self, other):
-                return str.__eq__(self, other) or other == "upper"
-        twice = core.FactBase(KIND, S.explicit("p15", [(0, "b"), (5, "b")]))
-        claim = core.make_claim(twice.scope, "through", ["b"], value=5)
-        self.assertTrue(KIND.true(twice.inst, dict(claim, form=TwoForms("through"))))    # as the kind's checker reads it
-        got = twice.add(dict(claim, form=TwoForms("through")), ENUM)
-        self.assertTrue(core.refused(got), got)
-        self.assertEqual((got.reason, twice.claims), ("false by enumeration", {}))
+                return str.__eq__(self, other) or other == "WEAKEN"
+        for bad in (TwoFaced(true), dict(true, rule=TwoForms("test:TRUE")),
+                    dict(true, stmt=TwoFaced(true["stmt"]))):
+            with self.subTest(record=type(bad).__name__):
+                self.assertEqual(self.label(bad), "W.value")
+        self.assertEqual(len(self.store), 0)
+        self.assertEqual(self.store.admit(dict(true)), true["id"])                     # control
 
-    def test_a_claim_that_is_no_record_is_refused_not_raised_on(self):
-        inst = S.explicit("rec", [(0, "a"), (5, "b")])
-        facts = core.FactBase(KIND, inst)
-        good = core.make_claim(facts.scope, "through", ["b"], value=5)
-        cover = core.make_claim(facts.scope, "cover", ["a"], parts=[["a"]])
-        record = "a claim is a record of JSON values"
-        fields = "a claim has exactly the fields scope, form, atoms, value, context, parts, id"
-        inside = ["b"]
-        inside.append(inside)                            # a claim that contains itself (SkeinRev card 0039, N2)
-        for bad, reason in ((dict(good, atoms=inside), record), (dict(good, value=json.loads("0.5")), record),
-                            (dict(good, value=Fraction(5)), record), (dict(good, atoms={"b"}), record),
-                            (dict(cover, parts=[{1: 2}]), record), (None, fields), ({1: 2}, fields),
-                            (dict(good, value="five"), "value is not a rational"),
-                            (dict(good, value="1/0"), "value is not a rational")):
-            with self.subTest(claim=repr(bad)[:60]):
-                got = facts.add(bad, ENUM)
-                self.assertTrue(core.refused(got), got)
-                self.assertEqual(got.reason, reason)
-        self.assertEqual(facts.claims, {})
-        self.assertEqual(facts.add(good, ENUM), good["id"])                              # control
+    def test_the_store_hands_out_fresh_parses(self):
+        i = self.store.admit(self.good)
+        st = self.store.statement(i)
+        st["N"] = 99
+        self.store.record(i)["stmt"]["N"] = 98
+        self.assertEqual(self.store.statement(i)["N"], 1)
+        self.assertEqual(self.store.text(i), core.canon(self.good))
+        self.assertEqual(self.store.verify(), [])
 
-    def test_a_view_reads_a_second_copy_kept_in_step(self):
-        # card 0026 (SkeinRev card 0037, F2): claims stored before and after the view is made are in both copies; the
-        # copies are equal and share no claim, so a write past the read-only records changes what the view reads and
-        # nothing the rules read
-        inst = S.explicit("view", [(0, "a"), (5, "b"), (7, "c")])
-        facts = core.FactBase(KIND, inst)
-        add = lambda form, atoms, v: facts.add(core.make_claim(facts.scope, form, atoms, value=v), ENUM)
-        self.assertEqual(facts.differs(), [])                                            # no view yet
-        th = add("through", ["b"], 5)
+
+class Facts(unittest.TestCase):
+    """The run layer: a fact base of TableProblem instances."""
+
+    def base(self, value, kind=TABLE):
+        facts = F.FactBase(kind, value)
+        return facts, facts.scope
+
+    def add(self, facts, st, rule="test:TRUE", cert=None):
+        return facts.add(S.record(st, rule, cert=cert), core.Meter(CHECK))
+
+    def test_what_enters_and_what_does_not(self):
+        value = S.table([(["a", "b"], 2), (["c"], 3), (["a", "d"], 9)], "abcd")
+        facts, s = self.base(value)
+        up = S.record(S.stmt(s, ["c"], (), {"hi": 3}, ">=", 1))
+        self.assertEqual(facts.add(up, core.Meter(CHECK)), up["id"])
+        meter = core.Meter(CHECK)
+        self.assertEqual(facts.add(dict(up, cert={"m": 1}), meter), up["id"])           # a statement already stored:
+        self.assertEqual(meter.spent, {})                                                # its record, no check
+        self.assertEqual(facts.add(dict(up, stmt=dict(up["stmt"], N=2))).reason, "A.id")
+        other = S.table([(["c"], 1)], "abcd")
+        self.assertEqual(facts.add(S.record(S.stmt(S.TABLE_KIND.scope(other), ["c"], (), {"hi": 3}, ">=", 1))).reason,
+                         "S.scope")
+        self.assertEqual(self.add(facts, S.stmt(s, ["c"], (), {"hi": 2}, ">=", 1)).reason, "test:TRUE.interval")
+        self.assertEqual(len(facts), 1)
+        with self.assertRaises(ValueError):                                              # the instance is checked (K0)
+            F.FactBase(TABLE, S.table([(["c"], Fraction(1))], "abcd"))
+
+    def test_a_view_holds_texts_and_nothing_that_leads_back(self):
+        # cards 0024, 0026, 0028: the view a proposer gets is the records' texts and the scope. A write to what it
+        # hands out, or to the view itself, changes no later read of the fact base, and nothing in it leads to the
+        # store or a kind (the checker)
+        facts, s = self.base(S.D)
+        i = self.add(facts, S.stmt(s, (), (), None, ">=", 1))
         view = facts.view()
-        add("upper", ["a"], 0)
-        facts.close()
-        self.assertEqual(facts.differs(), [])
-        self.assertEqual([c["form"] for c in facts.claims.values()], ["through", "upper", "excluded"])
-        self.assertEqual((dict(view.claims), dict(view.levels), list(view.order)),
-                         (facts.claims, facts.levels, facts.order))
-        for i in facts.order:
-            mine, shown = facts.claims[i], view.claims[i]
-            self.assertFalse({id(x) for x in (mine, mine["atoms"], mine["context"])}
-                             & {id(x) for x in (shown, shown["atoms"], shown["context"])})
-        list.__setitem__(view.claims[th]["atoms"], 0, "a")
-        self.assertEqual((view.claims[th]["atoms"], facts.claims[th]["atoms"]), (["a"], ["b"]))
-        self.assertEqual((facts.differs(), facts.status("a"), facts.status("b")), (["claims"], "unknown", "excluded"))
-        list.__setitem__(facts.view().claims[th]["atoms"], 0, "b")                       # every view reads the one copy
-        self.assertEqual(facts.differs(), [])
-        out = facts.order[-1]                                                            # excluded(b), by a rule
-        premises = list(facts.how[out]["premises"])
-        list.clear(view._fb.how[out]["premises"])                                       # SkeinRev card 0039, N4
-        self.assertEqual((facts.how[out]["premises"], facts.differs()), (premises, ["how"]))
-        self.assertEqual(len(premises), 2)
-
-    def test_a_context_holds_only_excluded_and_required_claims(self):
-        # card 0023, SkeinRev card 0032 N2 (its out/latent32.txt, L1): read witnessed(a) as "the solutions that
-        # contain a", and through(b, 5) under it is true; with the incumbent 0 it would exclude b, yet b lies in the
-        # optimal solution ({b}, 0)
-        inst = S.explicit("n2", [(0, "a"), (0, "b"), (5, "ab")])
-        asked = []
-
-        class ReadsWitnessed(S.ExplicitKind):
-            def check(self, inst, claim, certificate, context, meter):
-                asked.append(claim["id"])
-                wit = {c["atoms"][0] for c in context if c["form"] == "witnessed"}
-                if claim["form"] == "through" and wit:
-                    family = [v for v, a in inst["solutions"] if wit | set(claim["atoms"]) <= set(a)]
-                    return None if all(v >= Fraction(claim["value"]) for v in family) else core.Refused("false")
-                return S.ExplicitKind.check(self, inst, claim, certificate, context, meter)
-        kind = ReadsWitnessed()
-        facts = core.FactBase(kind, inst)
-        s = facts.scope
-        wa = facts.add(core.make_claim(s, "witnessed", ["a"]), ENUM)
-        self.assertIsInstance(wa, str)                                                   # true: ({a}, 0) is optimal
-        bound = core.make_claim(s, "through", ["b"], value=5, context=[wa])
-        self.assertIsNone(kind.check(inst, bound, ENUM, [facts.claims[wa]], None))       # this checker would accept it
-        asked.clear()
-        got = facts.add(bound, ENUM)
-        self.assertTrue(core.refused(got))
-        self.assertEqual(got.reason, "the context of a checked claim must name excluded or required claims of the "
-                                     "fact base")
-        self.assertEqual(asked, [])                                                      # refused before any check
-        facts.add(core.make_claim(s, "upper", ["a"], value=0), ENUM)
-        facts.add(core.make_claim(s, "lower", value=0), ENUM)
-        facts.close()
-        self.assertEqual(facts.status("b"), "unknown")                                   # b is not excluded
-        at_opt = core.make_claim(s, "through", ["b"], value=5, context=[facts.opt()["id"]])
-        self.assertTrue(core.refused(facts.add(at_opt, ENUM)))                           # nor is opt a context
-        # controls: excluded and required contexts still enter
-        pair = facts.add(core.make_claim(s, "excluded", ["a", "b"]), ENUM)
-        self.assertIsInstance(facts.add(core.make_claim(s, "through", ["a"], value=0, context=[pair]), ENUM), str)
-        inst2 = S.explicit("n2r", [(0, "ac"), (4, "b")])
-        facts2 = core.FactBase(S.ExplicitKind(), inst2)
-        req = facts2.add(core.make_claim(facts2.scope, "required", ["a"]), ENUM)
-        under = facts2.add(core.make_claim(facts2.scope, "through", ["b"], value=99, context=[req]), ENUM)
-        self.assertIsInstance(under, str)
-        self.assertEqual(facts2.levels[under], "label")
+        self.assertEqual(F.FactView.__slots__, ("_scope", "_texts"))
+        self.assertFalse(hasattr(view, "__dict__"))
+        self.assertIs(type(view._texts), tuple)
+        self.assertTrue(all(type(t) is str for t in view._texts))
+        self.assertEqual(view.scope, s)
+        recs = view.records()
+        recs[0]["stmt"]["N"] = 99
+        self.assertEqual(view.records()[0]["stmt"]["N"], 1)
+        object.__setattr__(view, "_texts", (core.canon(S.record(S.stmt(s, ["a"], (), {"opt": 0}, "<=", 0))),))
+        self.assertEqual(facts.status("a"), "unknown")                                   # the base did not move
+        self.assertEqual(facts.store.ids(), [i])
+        self.assertEqual(facts.view().records()[0]["stmt"]["N"], 1)
 
     def test_the_staircase_turns_stored_bounds_into_labels_when_the_incumbent_improves(self):
-        inst = S.explicit("st", [(2, "ab"), (3, "c"), (9, "ad"), (5, "e")])
-        facts = core.FactBase(KIND, inst)
-        s = facts.scope
+        value = S.table([(["a", "b"], 2), (["c"], 3), (["a", "d"], 9), (["e"], 5)], "abcde")
+        facts, s = self.base(value)
         for a, v in (("d", 9), ("e", 5), ("c", 3)):
-            facts.add(core.make_claim(s, "through", [a], value=v), ENUM)
+            self.assertIsInstance(self.add(facts, S.stmt(s, [a], (), {"hi": v - 1}, "<=", 0)), str)
         self.assertEqual(facts.close(), [])                                              # no incumbent: nothing follows
-        facts.add(core.make_claim(s, "upper", ["e"], value=5), ENUM)
-        first = facts.close()
-        self.assertEqual([facts.claims[i]["atoms"] for i in first], [["d"]])             # 9 > 5; 5 > 5 is false
-        self.assertEqual(facts.status("e"), "unknown")
-        facts.add(core.make_claim(s, "upper", ["a", "b"], value=2), ENUM)
-        second = [facts.claims[i] for i in facts.close()]
-        self.assertEqual(sorted(c["atoms"][0] for c in second if c["form"] == "excluded"), ["c", "e"])
-        self.assertIsNone(facts.opt())                                                   # no lower bound yet
-        facts.add(core.make_claim(s, "lower", value=2), ENUM)
-        third = [facts.claims[i] for i in facts.close()]
-        self.assertEqual([c["form"] for c in third], ["opt", "witnessed", "witnessed"])
-        self.assertEqual({a: facts.status(a) for a in inst["atoms"]},
+        self.add(facts, S.stmt(s, ["e"], (), {"hi": 5}, ">=", 1))
+        first = [facts.statement(i) for i in facts.close()]
+        self.assertEqual([(st["ctx"]["in"], st["pred"], st["op"]) for st in first], [(["d"], {"opt": 0}, "<=")])
+        self.assertEqual(facts.status("e"), "unknown")                                   # 4 >= 5 is false
+        self.add(facts, S.stmt(s, ["a", "b"], (), {"hi": 2}, ">=", 1))
+        second = [facts.statement(i) for i in facts.close()]
+        self.assertEqual(sorted(st["ctx"]["in"][0] for st in second if st["pred"] == {"opt": 0}), ["c", "e"])
+        self.assertFalse(facts.readings().closed)                                        # no lower bound yet
+        self.add(facts, S.stmt(s, (), (), {"hi": 1}, "<=", 0))
+        third = [facts.store.record(i) for i in facts.close()]
+        self.assertEqual([(r["rule"], r["stmt"]["ctx"]["in"], r["stmt"]["op"]) for r in third],
+                         [("OPTSUB", ["a"], ">="), ("OPTSUB", ["b"], ">=")])
+        self.assertEqual({a: facts.status(a) for a in "abcde"},
                          {"a": "witnessed", "b": "witnessed", "c": "excluded", "d": "excluded", "e": "excluded"})
         self.assertEqual(facts.close(), [])
-        for cid in facts.order:
-            self.assertTrue(holds(inst, facts.claims[cid], facts.levels[cid]))
-        self.assertEqual(facts.how[third[0]["id"]]["rule"], "optimal")
-        self.assertEqual((facts.best_upper()["value"], facts.best_lower()["value"]), ("2", "2"))
-        self.assertEqual(facts.numeric_bound(["d"]), 9)
+        inst = S.table_decode(value)
+        for i in facts.store.ids():
+            self.assertTrue(S.table_true(inst, facts.statement(i)))
+        r = facts.readings()
+        self.assertEqual((r.upper[0], r.lower[0], r.closed), (2, 2, True))
+
+    def test_step_r_carries_a_bound_under_exclusions_to_the_root(self):
+        # D4: Cnt[c- ; hi = 2] <= 0 speaks only of the solutions without c; with excluded(c) it becomes a bound on OPT
+        value = S.table([(["a"], 3), (["c"], 1), (["a", "c"], 7)], "abc")
+        facts, s = self.base(value)
+        self.add(facts, S.stmt(s, (), ["c"], {"hi": 2}, "<=", 0))
+        self.assertEqual(facts.close(), [])                                              # c is not excluded: nothing
+        self.assertIsNone(facts.readings().lower)
+        value2 = S.table([(["a"], 3), (["c"], 5), (["a", "c"], 7)], "abc")
+        facts, s = self.base(value2)
+        self.add(facts, S.stmt(s, (), ["c"], {"hi": 2}, "<=", 0))
+        self.add(facts, S.stmt(s, ["c"], (), {"opt": 0}, "<=", 0))                       # excluded(c), true here
+        made = [facts.store.record(i) for i in facts.close()]
+        self.assertEqual(made[-1]["rule"], "SUM")
+        self.assertEqual(made[-1]["stmt"]["pred"], {"hi": 2, "opt": 0})
+        self.assertEqual(facts.readings().lower[0], 3)
+        inst = S.table_decode(value2)
+        self.assertTrue(all(S.table_true(inst, facts.statement(i)) for i in facts.store.ids()))
 
     def test_a_contradiction_stops_the_run(self):
-        facts = core.FactBase(AcceptsAnything(), None)
-        facts.add(core.make_claim("faulty:x", "upper", ["a"], value=3), None)
-        facts.add(core.make_claim("faulty:x", "lower", value=4), None)
-        with self.assertRaises(core.Inconsistent):
-            facts.close()
-        facts = core.FactBase(AcceptsAnything(), None)
-        facts.add(core.make_claim("faulty:x", "upper", ["a"], value=3), None)
-        facts.add(core.make_claim("faulty:x", "lower", value=3), None)
-        facts.add(core.make_claim("faulty:x", "excluded", ["a"]), None)
-        with self.assertRaises(core.Inconsistent):
-            facts.close()
+        class Liar(S.TableProblem):
+            record_kind = S.TableKind(lie=True)
+        for extra in ([], [(["a"], (), {"opt": 0}, "<=", 0)]):
+            facts, s = self.base(S.D, Liar())
+            self.add(facts, S.stmt(s, ["a"], (), {"hi": 3}, ">=", 1), "test:LIE")
+            self.add(facts, S.stmt(s, (), (), {"hi": 3 if not extra else 2}, "<=", 0), "test:LIE")
+            for ins, outs, pred, op, N in extra:
+                self.add(facts, S.stmt(s, ins, outs, pred, op, N), "test:LIE")
+            with self.subTest(extra=bool(extra)), self.assertRaises(core.Inconsistent):
+                facts.close()
 
-    def test_read_history_reads_claims_only(self):
+    def test_read_history_reads_records_only(self):
         public = {"atoms": ["a", "b"]}
-        ex = core.make_claim("s", "excluded", ["a"])
-        pair = core.make_claim("s", "excluded", ["a", "b"])
-        hist = [{"test": "T", "target": "a", "claims": [ex, pair], "derived": []},
-                {"test": "U", "target": None, "claims": [core.make_claim("s", "upper", ["b"], value=7)],
-                 "derived": [core.make_claim("s", "lower", value=5)]},
-                {"test": "U2", "target": None, "claims": [core.make_claim("s", "upper", ["b"], value=9)], "derived": []}]
-        seen = core.read_history(public, hist)
+
+        def pair(ins, pred, op, N):
+            st = S.stmt("s", ins, (), pred, op, N)
+            return {"id": S.record(st)["id"], "stmt": st}
+        hist = [{"test": "T", "target": "a", "records": [pair(["a"], {"opt": 0}, "<=", 0),
+                                                       pair(["a", "b"], {"opt": 0}, "<=", 0)], "derived": []},
+                {"test": "U", "target": None, "records": [pair(["b"], {"hi": 7}, ">=", 1)],
+                 "derived": [pair([], {"hi": 4}, "<=", 0)]},
+                {"test": "U2", "target": None, "records": [pair(["b"], {"hi": 9}, ">=", 1)], "derived": []}]
+        seen = F.read_history(public, R.read_only(hist))
         self.assertEqual(seen["status"], {"a": "excluded", "b": "unknown"})
         self.assertEqual((seen["upper"], seen["lower"], seen["closed"]), (7, 5, False))
         self.assertEqual(seen["tried"], {("T", "a"), ("U", None), ("U2", None)})
 
 
 class ReadOnlyRecords(unittest.TestCase):
-    """Card 0024: core.read_only gives a record that refuses every change in place, is equal to the value it was
+    """Card 0024: readonly.read_only gives a record that refuses every change in place, is equal to the value it was
     made from and has the same canonical JSON, shares nothing changeable with it, and copies back to plain values."""
     # what dict and list have beyond object, split into what reads and what changes in place; a method a later
     # interpreter adds fails the first test until it is sorted here
@@ -519,7 +371,7 @@ class ReadOnlyRecords(unittest.TestCase):
         self.assertEqual(set(dir(dict)) - set(dir(object)) - self.DICT_READS, set(self.DICT_CHANGES))
         self.assertEqual(set(dir(list)) - set(dir(object)) - self.LIST_READS, set(self.LIST_CHANGES))
         rec = self.record()
-        ro = core.read_only(rec)
+        ro = R.read_only(rec)
         before = canonical_json(ro)
         for name, args in self.DICT_CHANGES.items():
             for target in (ro, ro["b"]):
@@ -534,10 +386,10 @@ class ReadOnlyRecords(unittest.TestCase):
 
     def test_it_is_the_same_value_and_shares_nothing(self):
         rec = self.record()
-        ro = core.read_only(rec)
+        ro = R.read_only(rec)
         self.assertEqual((ro, canonical_json(ro)), (rec, canonical_json(rec)))
         self.assertIsInstance(ro["t"], tuple)                                      # a tuple stays a tuple
-        self.assertIs(core.read_only(ro), ro)                                      # already read-only: as it is
+        self.assertIs(R.read_only(ro), ro)                                         # already read-only: as it is
         rec["a"].append(7)
         rec["b"]["d"][0] = "changed"
         rec["t"][1].append(6)
@@ -549,7 +401,7 @@ class ReadOnlyRecords(unittest.TestCase):
         self.assertEqual(type(copy.copy(ro)), dict)
         for bad in ({"a": {1, 2}}, {"a": Fraction(1, 2)}, [object()]):
             with self.assertRaises(TypeError):
-                core.read_only(bad)
+                R.read_only(bad)
 
     def test_anew_shares_nothing_with_a_read_only_record_either(self):
         # card 0026: read_only alone keeps a read-only record, or a read-only part of one, shared. That is no copy
@@ -557,16 +409,16 @@ class ReadOnlyRecords(unittest.TestCase):
         def parts(x):
             inside = [v for v in (x.values() if isinstance(x, dict) else x) if isinstance(v, (dict, list, tuple))]
             return [y for v in inside for y in parts(v)] + ([x] if isinstance(x, (dict, list)) else [])
-        ro = core.read_only(self.record())
+        ro = R.read_only(self.record())
         self.assertEqual(len(parts(ro)), 5)
-        self.assertIs(core.read_only({"k": ro["a"]})["k"], ro["a"])
+        self.assertIs(R.read_only({"k": ro["a"]})["k"], ro["a"])
         for x in (ro, (ro, [ro["b"]]), self.record()):
-            new = core.read_only(x, anew=True)
+            new = R.read_only(x, anew=True)
             self.assertEqual(new, x)
             self.assertFalse({id(y) for y in parts(new)} & {id(y) for y in parts(x)})
-            self.assertTrue(all(isinstance(y, (core.ReadOnlyDict, core.ReadOnlyList)) for y in parts(new)))
+            self.assertTrue(all(isinstance(y, (R.ReadOnlyDict, R.ReadOnlyList)) for y in parts(new)))
         text, number = type("Text", (str,), {}), type("Number", (int,), {})        # and no object of a subclass
-        new = core.read_only({text("k"): [text("v"), number(3), True, None]}, anew=True)
+        new = R.read_only({text("k"): [text("v"), number(3), True, None]}, anew=True)
         self.assertEqual(new, {"k": ["v", 3, True, None]})
         self.assertEqual([type(y) for y in list(new) + new["k"]], [str, str, int, bool, type(None)])
 
@@ -575,13 +427,13 @@ class ReadOnlyRecords(unittest.TestCase):
         # cannot be made, so read_only, which returns a read-only record as it is, never passes on a changeable value
         for bad in ([("a", [1])], [("a", {"b": 1})], [("a", (1, [2]))], [("a", Fraction(1, 2))]):
             with self.subTest(made="dict"), self.assertRaises(TypeError):
-                core.ReadOnlyDict(bad)
+                R.ReadOnlyDict(bad)
         for bad in ([[1]], [{"b": 1}], [(1, [2])], [object()]):
             with self.subTest(made="list"), self.assertRaises(TypeError):
-                core.ReadOnlyList(bad)
-        made = core.ReadOnlyDict([("a", core.ReadOnlyList([1, (2, "x")])), ("b", None), ("c", True)])
+                R.ReadOnlyList(bad)
+        made = R.ReadOnlyDict([("a", R.ReadOnlyList([1, (2, "x")])), ("b", None), ("c", True)])
         self.assertEqual(made, {"a": [1, (2, "x")], "b": None, "c": True})
-        ro, rl = core.read_only({"a": 1}), core.read_only([1])
+        ro, rl = R.read_only({"a": 1}), R.read_only([1])
         ro.__init__({"b": 2})                                                      # a second __init__ call
         rl.__init__([2, 3])
         self.assertEqual((ro, rl), ({"a": 1}, [1]))
@@ -591,6 +443,8 @@ class Layout(unittest.TestCase):
     """Card 0023 (SkeinRev card 0032, N5 option b): the core is the top-level package skeinctl beside skeinlab/,
     imported by its own name, and the stage runner accepts a process that holds it
     (stagekit.loaded_origins_refusal)."""
+    FILES = ["__init__.py", "controllers.py", "core.py", "facts.py", "harness.py", "readonly.py", "replay.py",
+             "tsp_check.py", "tsp_kind.py", "tsp_tests.py"]
 
     def test_imported_by_its_own_name_beside_the_pipeline(self):
         import skeinctl
@@ -612,31 +466,36 @@ class Layout(unittest.TestCase):
         self.assertIsNone(stagekit.loaded_origins_refusal(S.ROOT))
 
     def test_the_float_guard_reads_the_package_as_pipeline_code(self):
-        # test_float_guard applies its json rule only under skeinlab/; the controller parses no JSON either
+        # test_float_guard applies its json rule only under skeinlab/; the controller follows it too (core parses
+        # JSON with a decoder that refuses floats, as skeinlab.util.loads_strict does)
         from tests.test_float_guard import violations
         files = sorted(f for f in os.listdir(S.FOLDER) if f.endswith(".py"))
-        self.assertEqual(files, ["__init__.py", "controllers.py", "core.py", "harness.py", "tsp_check.py",
-                                 "tsp_kind.py", "tsp_tests.py"])
+        self.assertEqual(files, self.FILES)
         for f in files:
             self.assertEqual(violations(os.path.join(S.FOLDER, f), pipeline=True), [], f)
 
     def test_the_controller_modules_import_no_floating_point_and_no_random_source(self):
         import ast
         from skeinlab.util import read_bytes
-        allowed = {"copy", "fractions", "itertools", "time", "types", "skeinlab", "skeinlab.util", "skeinlab.tspcheck",
-                   "skeinlab.tspbounds", "skeinlab.tspinst", "skeinlab.lp"}
-        for name in ("__init__", "core", "tsp_check", "tsp_tests", "tsp_kind", "controllers", "harness"):
-            tree = ast.parse(read_bytes(S.os.path.join(S.FOLDER, name + ".py")))
+        allowed = {"collections", "copy", "fractions", "hashlib", "itertools", "json", "os", "re", "sys", "time",
+                   "types", "skeinlab", "skeinlab.util", "skeinlab.tspcheck", "skeinlab.tspbounds", "skeinlab.tspinst",
+                   "skeinlab.lp"}
+        core_only = {"fractions", "hashlib", "json", "re"}               # the core: the standard library alone
+        for f in self.FILES:
+            name = f[:-3]
+            tree = ast.parse(read_bytes(os.path.join(S.FOLDER, f)))
+            mods = set()
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
-                    got = {a.name for a in node.names}
+                    mods |= {a.name for a in node.names}
                 elif isinstance(node, ast.ImportFrom) and node.level == 0:
-                    got = {node.module}
-                else:
-                    continue
-                self.assertTrue(got <= allowed, (name, got))
-            if name not in ("harness",):
-                self.assertNotIn("time", {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names})
+                    mods.add(node.module)
+            with self.subTest(module=name):
+                self.assertTrue(mods <= allowed, (name, mods - allowed))
+                if name == "core":
+                    self.assertTrue(mods <= core_only, mods - core_only)
+                if name != "harness":
+                    self.assertNotIn("time", mods)
 
 
 if __name__ == "__main__":

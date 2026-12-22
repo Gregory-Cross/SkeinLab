@@ -8,7 +8,7 @@ when nothing is left.
 """
 from skeinlab.util import canonical_json, sha256_hex
 
-from .core import read_history
+from .facts import read_history
 
 # The lab ladder's order (0073: JV, MAX3, 1-tree, SEC, COMB, X2, X3), after a tour and the root bound, without
 # the two enumerations that decide what is left (LADDER) and with them (COMPLETE)

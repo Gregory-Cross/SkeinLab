@@ -1,43 +1,40 @@
-"""skeinctl, the SkeinLab controller's shared core (card 0021; moved here from skeinlab/controller by card 0023):
-the parts every design version of the controller shares. It holds no decision policy and no structure fitting;
-both are still in design.
+"""skeinctl, the SkeinLab controller's shared core (card 0021; moved here from skeinlab/controller by card 0023;
+claims and rule T replaced by the record core of the unified-core SPEC, section 8.1, by card 0003 of Claude
+SkeinB2): the parts every design version of the controller shares. It holds no decision policy and no structure
+fitting; both are still in design.
 
-Words used in this package, in mathematical terms:
+Words used in this package, in mathematical terms (core's docstring gives the record core's in full, SPEC sections
+3 and 9):
 
-- instance: I = (S, v, A, atoms). S is a finite set of solutions, v: S -> Q a value to be minimised, A a finite
+- instance: I = (S, v, A, atoms). S is a finite set of solutions, v: S -> Z a value to be minimised, A a finite
   set of atoms, and atoms(s) a subset of A for every solution s. OPT = min v over S. A solution is optimal when
   v(s) = OPT.
-- problem kind: a set of instances together with the five operations of core.ProblemKind (the "interface": a
-  list of functions, each with the property the core relies on).
-- claim: a statement about one instance, of one of the forms of core.FORMS. Its two families:
-    numeric   upper(u): some solution has value u.   lower(b): every solution has value >= b.
-              through(B, l): every solution s with B a subset of atoms(s) has value >= l. This is the statement
-              Excl(B, t) of the design texts ("no solution of value <= t contains B") for every t < l at once.
-    label     excluded(B): no optimal solution contains B (Excl(B, OPT), the label E when B is one atom).
-              required(a): every optimal solution contains a (label R). witnessed(a): some optimal solution
-              contains a. opt(u): OPT = u.
-- threshold: the largest set of values on which a claim speaks. A numeric claim speaks of every solution; a label
-  claim only of the optimal ones. "Threshold OPT" in the design texts is the label family here.
-- context of a claim: the claims its derivation used. A checked claim's context may hold only claims of the
-  forms excluded and required (core.CONTEXT_FORMS). A solution s respects excluded(B) when B is not a subset of
-  atoms(s), and respects required(a) when a is in atoms(s). A numeric claim whose context holds such claims (a
-  bound computed with certified atoms fixed out, say) speaks only of the solutions that respect all of them; every
-  optimal solution does, so the claim still yields labels, and its number must not be used as a number. Its
-  level (FactBase.levels) is then "label". This is rule T of the triage (REVIEW.md section 1.2), the repair of the
-  combination rules C2, C6 and C7. witnessed(a) and opt(u) are refused as context: "the solutions containing a"
-  need not include every optimal solution, so a bound on them may exclude an atom some optimal solution holds
-  (SkeinRev, card 0032, N2). A derived claim's context is the list of its premises, of any form.
-- certificate: a finite object c such that the kind's checker accepts (claim, c) only if the claim is true.
-- test: a named procedure with a stated precondition which, run on (instance, target, fact base) inside a budget,
-  returns an outcome and, with outcome yes, claims with certificates.
-- outcome: yes (claims were produced and the checker accepted each), no (the test's defining condition is false
+- value: null, an integer, a string of printable ASCII, a list of values, or an object with string keys (SPEC 3.1).
+  canon(v) is its canonical JSON text; equal values have equal texts.
+- context: a pair Gamma = (in, out) of disjoint sorted lists of atoms; a solution s satisfies Gamma when every atom
+  of in is in atoms(s) and none of out is. The root is ([], []).
+- predicate: {"hi": h} (v(s) <= h), {"opt": 0} (v(s) = OPT) or both.
+- statement: Cnt[Gamma ; p] op N, op <= or >=, N >= 0 an integer: the number of solutions that satisfy Gamma and p is
+  at most, or at least, N. It is a value with fields kind, scope (the instance's id), ctx, pred, op, N.
+- record: a statement with the rule that proves it, the rule's params, the ids of its inputs (records stored
+  before it), a certificate, and its id "uc1:" + SHA-256 of the canonical text of the rest. A store admits a record
+  only when its rule proves it from its inputs (SPEC 3.3: WEAKEN, OPTSUB, SUM over CHAIN, and test:NAME, a test of
+  the record kind that reads the instance and the certificate); otherwise it returns a refusal with a short label.
+- readings (SPEC 9.5): excluded(a), Cnt[[a],[] ; opt = 0] <= 0; witnessed(a), Cnt[[a],[] ; opt = 0] >= 1; upper u,
+  Cnt[root ; hi = u] >= 1; lower b, Cnt[root ; hi = b - 1] <= 0. closed: upper = lower. A store holding a
+  contradiction raises core.Inconsistent when read.
+- record kind: what the core trusts about a problem kind: how to decode an instance value, its scope, its atoms and
+  its tests (tsp_check.KIND for the TSP).
+- certificate: a value c such that a test accepts (statement, c) only if the statement is true.
+- test of a run (a proposer): a named procedure with a stated precondition which, run on (instance, target, view)
+  inside a budget, returns an outcome and, with outcome yes, records with certificates.
+- outcome: yes (records were produced and the store admitted each), no (the test's defining condition is false
   for this instance and target, whatever the state: an exact failure), or unknown (a budget was reached, a
-  precondition failed, or the checker refused). Unknown is never read as no.
-- observation: the record of one executed test: test, target, outcome, the claims gained (with those the core
-  derived from them), evidence (numbers and witnesses that carry no authority), and the charge.
-- state space: a state is a history, a finite sequence of observations of one instance. The fact base (the set of
-  checked claims), the incumbent (the least value u of an upper claim), the bound (the greatest b of a lower
-  claim) and the reading of each atom (excluded, witnessed or unknown) are functions of the history.
+  precondition failed, or the store refused). Unknown is never read as no.
+- observation: the record of one executed test: test, target, outcome, the records gained (with those derived
+  from them), evidence (numbers and witnesses that carry no authority), and the charge.
+- state space: a state is a history, a finite sequence of observations of one instance. The fact base (the store
+  of admitted records) and the readings are functions of the history.
 - controller: a function from (the instance's public description, the history) to the next action, a pair
   (test, target), or to None (stop).
 - charge: a map from named units (elementary operations a test counts as it works: inequalities evaluated, tours
@@ -46,10 +43,12 @@ Words used in this package, in mathematical terms:
   fixed here: that is a policy choice.
 - budget: a cap per unit for one action and for one run, and a cap on the number of actions.
 
-Modules: core (problem-independent: claims, rule T, the combination rules, fact base, meter, the interface),
-tsp_check (the trusted checker for the TSP kind: imports no proposer), tsp_tests (the TSP tests: proposers),
-tsp_kind (the TSP problem kind), controllers (two trivial controllers), harness (runs, budgets, the log, the
-held-out protocol).
+Modules: core (problem-independent and standard library only: values, records, the rules, the store, the check
+cache, the readings, the meter, replay of a record log), tsp_check (the TSP record kind: imports no proposer),
+readonly (read-only records), facts (the run layer: problem interface, fact base and its derivations, the
+proposers' view), tsp_tests (the TSP tests: proposers), tsp_kind (the TSP problem kind), controllers (two trivial
+controllers), harness (runs, budgets, the log, the held-out protocol), replay (a script: replays a record log in a
+fresh process from the bytes it hashes, SPEC 9.3).
 
 Layout (card 0023, SkeinRev card 0032 finding N5, option b). This is a top-level package beside skeinlab/, not
 inside it: it is no part of the pipeline, and its place says so. skeinlab's code version (util.code_version) and

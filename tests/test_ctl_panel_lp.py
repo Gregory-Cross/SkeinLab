@@ -14,6 +14,7 @@ from skeinlab import tspinst as TI
 from tests import ctl_support as S
 
 core = S.core
+F = S.module("facts")
 K = S.module("tsp_check")
 TK = S.module("tsp_kind")
 KIND = TK.TSPKind()
@@ -30,13 +31,13 @@ class DuetPanelLP(unittest.TestCase):
         wrong, counts = [], {"SEC@OPT and not X3": 0, "root LP = OPT": 0, "unsound": 0, "COMB above SEC": 0}
 
         def lp(inst, test, target):
-            facts = core.FactBase(KIND, inst)
-            res = KIND.run(inst, test, target, facts, core.Meter(BIG))
+            facts = F.FactBase(KIND, inst)
+            res = KIND.run(inst, test, target, facts.view(), core.Meter(BIG))
             self.assertEqual(res["outcome"], "yes", (test, target, res["stop"]))
-            claim, cert = res["claims"][0]
-            self.assertIsInstance(facts.add(claim, cert, core.Meter({"check": 10 ** 8})), str)
+            rec = res["records"][0]
+            self.assertIsInstance(facts.add(rec, core.Meter({"check": 10 ** 8})), str)
             self.assertEqual(res["evidence"]["value"], res["evidence"]["lp_value"])     # the certificate is tight
-            return Fraction(res["evidence"]["value"]), Fraction(claim["value"])
+            return Fraction(res["evidence"]["value"]), rec["stmt"]["pred"]["hi"] + 1      # the bound the record states
 
         for rec in recs:
             inst = TI.make_instance(S.matrix(7, rec["c"]), True)

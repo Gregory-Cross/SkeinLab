@@ -1,34 +1,38 @@
 """The TSP tests: proposers. Each is a separate procedure with its precondition; nothing it returns is trusted,
-and a claim it proposes counts only after tsp_check.check accepts its certificate. No test reads the incumbent:
-a bound test proposes a bound that holds whatever the incumbent is, and the core turns bounds into labels
-(core.FactBase.close). No test uses a relation between tests; in particular X3 never consults MAX3 and MAX3 never
-consults X3.
+and a record it proposes counts only after the core admits it by its test of tsp_check (card 0003 of Claude
+SkeinB2: records of SPEC 10.3 in place of claims). No test reads the incumbent: a bound test proposes a bound that
+holds whatever the incumbent is, and the run layer turns bounds into labels (facts.FactBase.close). No test uses a
+relation between tests; in particular X3 never consults MAX3 and MAX3 never consults X3.
 
-A test takes (inst, scope, target, facts, meter) and returns {"outcome", "stop", "claims", "evidence"}:
-target is an edge (u, v), u < v, or None; facts is the fact base (read only); meter counts the test's units and
+A test takes (inst, scope, target, facts, meter) and returns {"outcome", "stop", "records", "evidence"}:
+target is an edge (u, v), u < v, or None; facts is a facts.FactView (texts only); meter counts the test's units and
 raises core.BudgetHit at a cap, which the kind turns into outcome unknown. Evidence carries no authority.
 
-Tests and their units (the definitions and proofs are in tsp_check's docstring):
-- JV       per edge; excluded(e). Units: cmp (inequalities). No = no third city is a witness.
-- MAX3     per edge; excluded(e), pattern form. Units: cmp (patterns). No = no third city is a witness.
-- X2, X3   per edge; excluded(e). Units: tour (tours scored). No = some marked tour is a strict local optimum
+Tests, the records they propose (e+ the context with e in, X- with the edges X out; h = the bound minus 1, the
+bound rounded up) and their units (the definitions and proofs are in tsp_check's docstring):
+- JV       per edge; Cnt[e+ ; opt = 0] <= 0 by JV. Units: cmp (inequalities). No = no third city is a witness.
+- MAX3     per edge; the same by MAX3, pattern form. Units: cmp (patterns). No = no third city is a witness.
+- X2, X3   per edge; the same by XK. Units: tour (tours scored). No = some marked tour is a strict local optimum
            (the witness). The certificate names an improving tour for each of the (n-2)! marked tours.
-- TREE0    per edge; through(e, l): the forced 1-tree rooted at city 0 with no penalties. Units: edge.
-- SEC      per edge; through(e, l): the subtour LP with x_e = 1 (exact, skeinlab.lp.solve; cuts by components
-           and by skeinlab.lp.stoer_wagner). Units: pivot, round, mincut.
-- SECF     as SEC with every edge the fact base already excludes left out; the bound then speaks only of tours
-           that avoid them, so its claim carries those exclusions as context (level label).
+- TREE0    per edge; Cnt[e+ ; hi = h] <= 0 by ONETREE: the forced 1-tree rooted at city 0 with no penalties.
+           Units: edge.
+- SEC      per edge; Cnt[e+ ; hi = h] <= 0 by SUBTOUR: the subtour LP with x_e = 1 (exact, skeinlab.lp.solve; cuts
+           by components and by skeinlab.lp.stoer_wagner). Units: pivot, round, mincut.
+- SECF     as SEC with every edge the records already exclude left out: Cnt[e+ X- ; hi = h] <= 0, X those edges.
+           It speaks only of the tours that avoid X (level label).
 - COMB     as SEC, then three-tooth comb rows until none is violated; n <= COMB_MAX_N. Units: pivot, round,
            mincut, row (comb rows scanned).
-- ROOT     instance; lower(b): the subtour LP (skeinlab.tspbounds.subtour_lp). Units: pivot, round, mincut.
-- NN       instance; upper(u): nearest neighbour from city 0 (skeinlab.tspbounds.nearest_neighbour). Units: cmp.
-- TWOOPT   instance; upper(u): first-improvement 2-exchange from the incumbent's tour. Precondition: the fact base
-           holds an upper claim. Units: move.
-- THRU     atom; upper(m) and through(e, m): the cheapest tour through e, by enumerating the (n-2)! marked tours.
-           It decides e as soon as OPT is known: m > OPT excludes e, m = OPT witnesses it. Units: tour.
-- REST     instance; upper(u) and lower(u): the cheapest tour among the edges the fact base has not excluded, by
-           enumeration. Its lower claim carries those exclusions as context (level label): it bounds OPT, since
-           every optimal tour lies in those edges. Units: tour (path extensions).
+- ROOT     instance; Cnt[root ; hi = h] <= 0 by SUBTOUR: the subtour LP (skeinlab.tspbounds.subtour_lp). Units:
+           pivot, round, mincut.
+- NN       instance; Cnt[T+ ; hi = c(T)] >= 1 by TOUR: nearest neighbour from city 0
+           (skeinlab.tspbounds.nearest_neighbour). Units: cmp.
+- TWOOPT   instance; the same for the first-improvement 2-exchange from the best tour of the records.
+           Precondition: the records hold a TOUR record. Units: move.
+- THRU     atom; the cheapest tour T through e by TOUR, and Cnt[e+ ; hi = c(T) - 1] <= 0 by ENUM, by enumerating
+           the (n-2)! marked tours. It decides e as soon as OPT is known. Units: tour.
+- REST     instance; the cheapest tour T among the edges the records do not exclude, by TOUR, and
+           Cnt[X- ; hi = c(T) - 1] <= 0 by RESTRICTED, X the excluded edges, by enumeration (level label when X is
+           not empty: it bounds OPT, since every optimal tour avoids X). Units: tour (path extensions).
 
 Not here, on purpose: the reduced-cost screen and the 1-tree pool with LP duals as penalties (sound for every
 dual, but which optimal dual is used is an open decision), PROP, and a per-instance batch form of X2 and X3.
@@ -41,27 +45,32 @@ from skeinlab import tspcheck as TC
 from skeinlab.lp import solve, stoer_wagner
 
 from . import tsp_check as K
-from .core import BudgetHit, make_claim, qstr
+from .core import BudgetHit, context, make_record, qstr, statement
 
 COMB_MAX_N = 7          # comb rows are enumerated outright; beyond this the test's precondition fails
 COMB_ROWS_PER_ROUND = 16
 _COMB_ROWS = {}
 
 
-def yes(claims, evidence):
-    return {"outcome": "yes", "stop": None, "claims": claims, "evidence": evidence}
+def yes(records, evidence):
+    return {"outcome": "yes", "stop": None, "records": records, "evidence": evidence}
 
 
 def no(evidence):
-    return {"outcome": "no", "stop": None, "claims": [], "evidence": evidence}
+    return {"outcome": "no", "stop": None, "records": [], "evidence": evidence}
 
 
 def unknown(stop, evidence=None):
-    return {"outcome": "unknown", "stop": stop, "claims": [], "evidence": evidence or {}}
+    return {"outcome": "unknown", "stop": stop, "records": [], "evidence": evidence or {}}
 
 
-def _excluded(scope, e):
-    return make_claim(scope, "excluded", [K.edge_name(*e)])
+def record(scope, ins, outs, pred, op, N, test, cert):
+    """The record of a TSP test: Cnt[ins in, outs out ; pred] op N, by test:`test` with the certificate."""
+    return make_record(statement(K.NAME, scope, context(ins, outs), pred, op, N), "test:" + test, cert=cert)
+
+
+def _excluded(scope, e, test, cert):
+    return record(scope, [K.edge_name(*e)], [], {"opt": 0}, "<=", 0, test, cert)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -76,7 +85,7 @@ def test_jv(inst, scope, e, facts, meter):
         meter.add("cmp", inst.n - 3)
         g = K.jv_gain(inst.c, a, b, r)
         if g > 0:
-            return yes([(_excluded(scope, e), {"kind": "jv", "r": r})], {"witness": r, "gain": qstr(g)})
+            return yes([_excluded(scope, e, "JV", {"r": r})], {"witness": r, "gain": qstr(g)})
         best = g if best is None or g > best else best
     return no({"best_gain": qstr(best)})
 
@@ -102,7 +111,7 @@ def test_max3(inst, scope, e, facts, meter):
         meter.add("cmp", max3_pattern_count(inst.n))
         m, _ = K.max3_margin(inst.c, a, b, r)
         if m > 0:
-            return yes([(_excluded(scope, e), {"kind": "max3", "r": r})], {"witness": r, "margin": qstr(m)})
+            return yes([_excluded(scope, e, "MAX3", {"r": r})], {"witness": r, "margin": qstr(m)})
         best = m if best is None or m > best else best
     return no({"best_margin": qstr(best)})
 
@@ -158,7 +167,7 @@ def _xk(k):
             if better is None:
                 return no({"witness": list(tours[i]), "cost": costs[i]})
             moves[i] = list(better)
-        return yes([(_excluded(scope, e), {"kind": "xk", "k": k, "moves": moves})], {"marked_tours": len(tours)})
+        return yes([_excluded(scope, e, "XK", {"k": k, "moves": moves})], {"marked_tours": len(tours)})
     return test
 
 
@@ -169,8 +178,10 @@ test_x3 = _xk(3)
 # ---------------------------------------------------------------------------------------------------------
 # Bounds
 
-def _through(scope, e, bound, context=()):
-    return make_claim(scope, "through", [K.edge_name(*e)], value=TC.ceil_q(bound), context=context)
+def _through(scope, e, bound, test, cert, fixed=()):
+    """Cnt[e+ X- ; hi = ceil(bound) - 1] <= 0, X the fixed edges."""
+    return record(scope, [K.edge_name(*e)], [K.edge_name(*f) for f in fixed], {"hi": TC.ceil_q(bound) - 1}, "<=", 0,
+                  test, cert)
 
 
 def test_tree0(inst, scope, e, facts, meter):
@@ -178,8 +189,8 @@ def test_tree0(inst, scope, e, facts, meter):
     meter.add("edge", n * (n - 1) // 2)
     p = [Fraction(0)] * n
     bound = K.forced_one_tree(inst.c, e, 0, p)
-    cert = {"kind": "one-tree", "root": 0, "p": [qstr(x) for x in p]}
-    return yes([(_through(scope, e, bound), cert)], {"value": qstr(bound)})
+    cert = {"root": 0, "p": [qstr(x) for x in p]}
+    return yes([_through(scope, e, bound, "ONETREE", cert)], {"value": qstr(bound)})
 
 
 def comb_rows(n):
@@ -310,11 +321,10 @@ def forced_lp(inst, e, fixed, with_combs, meter):
     at = n + (1 if e is not None else 0)
     mu = [max(Fraction(0), v) for v in y[at:at + len(cuts)]]
     nu = [max(Fraction(0), v) for v in y[at + len(cuts):at + len(cuts) + len(combs)]]
-    cert = {"kind": "subtour", "pi": [qstr(v) for v in y[:n]],
+    cert = {"pi": [qstr(v) for v in y[:n]],
             "cuts": [list(S) for S, m in zip(cuts, mu) if m != 0], "mu": [qstr(m) for m in mu if m != 0],
             "combs": [{"handle": list(h), "teeth": [list(t) for t in teeth], "nu": qstr(m)}
-                      for (_, h, teeth), m in zip(combs, nu) if m != 0],
-            "fixed": sorted(K.edge_name(*f) for f in fixed)}
+                      for (_, h, teeth), m in zip(combs, nu) if m != 0]}
     return "optimal", cert, res.value
 
 
@@ -322,7 +332,7 @@ def _lp_test(with_combs, use_fixings):
     def test(inst, scope, e, facts, meter):
         if with_combs and inst.n > COMB_MAX_N:
             return unknown("precondition: comb rows are enumerated only for n <= " + str(COMB_MAX_N))
-        fixed, context = excluded_edges(inst, facts, skip=e) if use_fixings else ([], [])
+        fixed = excluded_edges(inst, facts, skip=e) if use_fixings else []
         status, cert, value = forced_lp(inst, e, fixed, with_combs, meter)
         if status != "optimal":
             return unknown("the LP is infeasible; no certificate of that is built here")
@@ -331,7 +341,7 @@ def _lp_test(with_combs, use_fixings):
             return unknown("the proposer's own certificate was refused: " + bound.reason)
         evidence = {"value": qstr(bound), "lp_value": qstr(value), "cuts": len(cert["cuts"]),
                     "combs": len(cert["combs"]), "fixed": len(fixed)}
-        return yes([(_through(scope, e, bound, context), cert)], evidence)
+        return yes([_through(scope, e, bound, "SUBTOUR", cert, fixed)], evidence)
     return test
 
 
@@ -350,30 +360,31 @@ def test_root(inst, scope, target, facts, meter):
         return unknown("budget: " + ("pivot" if out["status"] == "budget" else "round"))
     if out["status"] != "optimal":
         return unknown("the subtour LP stopped: " + str(out["status"]))
-    cert = dict(out["cert"], kind="subtour", combs=[], fixed=[])
+    cert = {"pi": out["cert"]["pi"], "cuts": out["cert"]["cuts"], "mu": out["cert"]["mu"], "combs": []}
     bound = K.subtour_bound(inst, cert)
     if K.refused(bound):
         return unknown("the proposer's own certificate was refused: " + bound.reason)
-    claim = make_claim(scope, "lower", value=TC.ceil_q(bound))
-    return yes([(claim, cert)], {"value": qstr(bound), "lp_value": qstr(out["value"]), "cuts": work["cuts"]})
+    low = record(scope, [], [], {"hi": TC.ceil_q(bound) - 1}, "<=", 0, "SUBTOUR", cert)
+    return yes([low], {"value": qstr(bound), "lp_value": qstr(out["value"]), "cuts": work["cuts"]})
 
 
 # ---------------------------------------------------------------------------------------------------------
 # Tours
 
 def _upper(inst, scope, tour):
+    """(the TOUR record Cnt[T+ ; hi = c(T)] >= 1, the cost)."""
     tour = list(tour)
     tour = tour[tour.index(0):] + tour[:tour.index(0)]          # tspcheck.check_tour takes a tour from city 0
     cost = TC.check_tour(inst, tour)
-    claim = make_claim(scope, "upper", [K.edge_name(u, v) for u, v in K.tour_edges(tour)], value=cost)
-    return claim, {"kind": "tour", "tour": list(tour)}
+    edges = [K.edge_name(u, v) for u, v in K.tour_edges(tour)]
+    return record(scope, edges, [], {"hi": cost}, ">=", 1, "TOUR", {"tour": list(tour)}), cost
 
 
 def test_nn(inst, scope, target, facts, meter):
     meter.add("cmp", inst.n * inst.n)
     tour = TB.nearest_neighbour(inst, 0)
-    claim, cert = _upper(inst, scope, tour)
-    return yes([(claim, cert)], {"tour": list(tour), "cost": int(claim["value"])})
+    up, cost = _upper(inst, scope, tour)
+    return yes([up], {"tour": list(tour), "cost": cost})
 
 
 def test_thru(inst, scope, e, facts, meter):
@@ -383,38 +394,36 @@ def test_thru(inst, scope, e, facts, meter):
         w = K.tour_cost(inst.c, t)
         if best is None or w < best[0]:
             best = (w, t)
-    low = make_claim(scope, "through", [K.edge_name(*e)], value=best[0])
-    return yes([_upper(inst, scope, best[1]), (low, {"kind": "enumeration"})], {"tour": list(best[1]), "cost": best[0]})
+    low = record(scope, [K.edge_name(*e)], [], {"hi": best[0] - 1}, "<=", 0, "ENUM", {})
+    return yes([_upper(inst, scope, best[1])[0], low], {"tour": list(best[1]), "cost": best[0]})
 
 
 def excluded_edges(inst, facts, skip=None):
-    """The edges the fact base excludes one by one, with the ids of those claims."""
-    fixed, context = [], []
-    for claim in facts.of_form("excluded"):
-        f = K.parse_edge(claim["atoms"][0], inst.n) if len(claim["atoms"]) == 1 else None
+    """The edges the records exclude one by one, in the order of their first exclusion, but `skip`."""
+    fixed = []
+    for name in facts.excluded():
+        f = K.parse_edge(name, inst.n)
         if f is not None and f != skip and f not in fixed:
             fixed.append(f)
-            context.append(claim["id"])
-    return fixed, context
+    return fixed
 
 
 def test_rest(inst, scope, target, facts, meter):
-    fixed, context = excluded_edges(inst, facts)
+    fixed = excluded_edges(inst, facts)
     least, tour = K.restricted_best(inst.c, fixed, lambda k: meter.add("tour", k))
     if least is None:
-        return unknown("no tour avoids the excluded edges: the fact base is inconsistent")
-    up = _upper(inst, scope, tour)
-    low = make_claim(scope, "lower", value=least, context=context)
-    cert = {"kind": "restricted", "fixed": sorted(K.edge_name(*f) for f in fixed)}
-    return yes([up, (low, cert)], {"tour": tour, "cost": least, "fixed": len(fixed)})
+        return unknown("no tour avoids the excluded edges: the records are inconsistent")
+    up, _ = _upper(inst, scope, tour)
+    low = record(scope, [], [K.edge_name(*f) for f in fixed], {"hi": least - 1}, "<=", 0, "RESTRICTED", {})
+    return yes([up, low], {"tour": tour, "cost": least, "fixed": len(fixed)})
 
 
 def test_twoopt(inst, scope, target, facts, meter):
-    up = facts.best_upper()
-    if up is None:
+    best = facts.best_tour()
+    if best is None:
         return unknown("precondition: no incumbent to improve")
     c, n = inst.c, inst.n
-    t = list(facts.certificate(up["id"])["tour"])
+    t = list(best[1])
     moves, improved = 0, True
     while improved:
         improved = False
@@ -428,6 +437,5 @@ def test_twoopt(inst, scope, target, facts, meter):
                     improved = True
     k = t.index(0)
     t = t[k:] + t[:k]
-    claim, cert = _upper(inst, scope, t)
-    return yes([(claim, cert)], {"tour": t, "cost": int(claim["value"]), "moves": moves,
-                                 "improved": int(claim["value"]) < int(up["value"])})
+    up, cost = _upper(inst, scope, t)
+    return yes([up], {"tour": t, "cost": cost, "moves": moves, "improved": cost < best[0]})

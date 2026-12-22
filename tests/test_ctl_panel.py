@@ -17,6 +17,7 @@ from skeinlab.util import file_sha256
 from tests import ctl_support as S
 
 core = S.core
+F = S.module("facts")
 K = S.module("tsp_check")
 TK = S.module("tsp_kind")
 KIND = TK.TSPKind()
@@ -26,7 +27,7 @@ SOURCE_SHA256 = "d1d41b1664779f7631715bfff33a28f2ad05bc83e68dc8bf13aa8ba824324a0
 
 
 def evidence(inst, test, target=None):
-    res = KIND.run(inst, test, target, core.FactBase(KIND, inst), core.Meter(BIG))
+    res = KIND.run(inst, test, target, F.FactBase(KIND, inst).view(), core.Meter(BIG))
     return res["outcome"], res["evidence"]
 
 

@@ -1,6 +1,7 @@
-"""The TSP problem kind: the five operations of core.ProblemKind for symmetric integer instances on n >= 4
-cities (skeinlab.tspinst.Instance). Solutions are tours, the value is the tour's cost, atoms are edges ("u-v",
-u < v) and atoms(tour) is its edge set.
+"""The TSP problem kind: the operations of facts.ProblemKind for symmetric integer instances on n >= 4 cities
+(skeinlab.tspinst.Instance). Solutions are tours, the value is the tour's cost, atoms are edges ("u-v", u < v) and
+atoms(tour) is its edge set. Its record kind, which the core trusts, is tsp_check.KIND ("tsp"); this kind's own name
+"tsp-symmetric" is kept from before the move, so query ids stay.
 
 Reused from skeinlab, unchanged: tspinst (the instance, its id, its JSON form), tspcheck.check_tour (the
 trusted tour checker), and, through tsp_check and tsp_tests, tspcheck.check_subtour_cert and ceil_q, lp.solve,
@@ -16,29 +17,35 @@ from skeinlab import tspinst as TI
 
 from . import tsp_check as K
 from . import tsp_tests as T
-from .core import BudgetHit, ProblemKind, Refused
+from .core import BudgetHit, Refused
+from .facts import ProblemKind
 
 _ALL = "symmetric integer instance, n >= 4"
+_EXCL = "Cnt[e+ ; opt = 0] <= 0"
+_THROUGH = "Cnt[e+ ; hi = h] <= 0"
+_TOUR = "Cnt[T+ ; hi = c(T)] >= 1"
 
-# name: (procedure, target, claim form, precondition, units, no possible, certificate, reads the fact base)
+# name: (procedure, target, records proposed, precondition, units, no possible, certificate, reads the records)
 TESTS = {
-    "NN": (T.test_nn, "instance", "upper", _ALL, ("cmp",), False, "T0", False),
-    "TWOOPT": (T.test_twoopt, "instance", "upper", _ALL + "; an upper claim is in the fact base", ("move",), False,
+    "NN": (T.test_nn, "instance", _TOUR, _ALL, ("cmp",), False, "T0", False),
+    "TWOOPT": (T.test_twoopt, "instance", _TOUR, _ALL + "; a TOUR record is in the records", ("move",), False,
                "T0", True),
-    "ROOT": (T.test_root, "instance", "lower", _ALL, ("pivot", "round", "mincut"), False, "T0", False),
-    "JV": (T.test_jv, "atom", "excluded", _ALL, ("cmp",), True, "T0", False),
-    "MAX3": (T.test_max3, "atom", "excluded", _ALL, ("cmp",), True, "T0", False),
-    "TREE0": (T.test_tree0, "atom", "through", _ALL, ("edge",), False, "T0", False),
-    "SEC": (T.test_sec, "atom", "through", _ALL, ("pivot", "round", "mincut"), False, "T0", False),
-    "SECF": (T.test_secf, "atom", "through", _ALL, ("pivot", "round", "mincut"), False, "T0", True),
-    "COMB": (T.test_comb, "atom", "through", _ALL + "; n <= " + str(T.COMB_MAX_N),
+    "ROOT": (T.test_root, "instance", "Cnt[root ; hi = h] <= 0", _ALL, ("pivot", "round", "mincut"), False, "T0",
+             False),
+    "JV": (T.test_jv, "atom", _EXCL, _ALL, ("cmp",), True, "T0", False),
+    "MAX3": (T.test_max3, "atom", _EXCL, _ALL, ("cmp",), True, "T0", False),
+    "TREE0": (T.test_tree0, "atom", _THROUGH, _ALL, ("edge",), False, "T0", False),
+    "SEC": (T.test_sec, "atom", _THROUGH, _ALL, ("pivot", "round", "mincut"), False, "T0", False),
+    "SECF": (T.test_secf, "atom", "Cnt[e+ X- ; hi = h] <= 0, X the excluded edges", _ALL,
+             ("pivot", "round", "mincut"), False, "T0", True),
+    "COMB": (T.test_comb, "atom", _THROUGH, _ALL + "; n <= " + str(T.COMB_MAX_N),
              ("pivot", "round", "mincut", "row"), False, "T0 given comb validity (standard)", False),
-    "X2": (T.test_x2, "atom", "excluded", _ALL, ("tour",), True, "T1 (the check enumerates (n-2)! tours)", False),
-    "X3": (T.test_x3, "atom", "excluded", _ALL, ("tour",), True, "T1 (the check enumerates (n-2)! tours)", False),
-    "THRU": (T.test_thru, "atom", "upper and through", _ALL, ("tour",), False,
+    "X2": (T.test_x2, "atom", _EXCL, _ALL, ("tour",), True, "T1 (the check enumerates (n-2)! tours)", False),
+    "X3": (T.test_x3, "atom", _EXCL, _ALL, ("tour",), True, "T1 (the check enumerates (n-2)! tours)", False),
+    "THRU": (T.test_thru, "atom", _TOUR + " and " + _THROUGH, _ALL, ("tour",), False,
              "T1 (the check enumerates (n-2)! tours)", False),
-    "REST": (T.test_rest, "instance", "upper and lower", _ALL, ("tour",), False,
-             "T1 (the check enumerates the tours among the edges not excluded)", True),
+    "REST": (T.test_rest, "instance", _TOUR + " and Cnt[X- ; hi = h] <= 0, X the excluded edges", _ALL, ("tour",),
+             False, "T1 (the check enumerates the tours among the edges not excluded)", True),
 }
 UNITS = ("cmp", "tour", "edge", "pivot", "round", "mincut", "row", "move")
 CHECK_UNITS = ("check",)
@@ -58,6 +65,10 @@ def applicable(inst):
 
 class TSPKind(ProblemKind):
     name = "tsp-symmetric"
+    record_kind = K.KIND
+
+    def value(self, inst):
+        return K.value_of(inst.n, inst.c)
 
     def describe(self, inst):
         return {"kind": self.name, "id": TI.instance_id(inst),
@@ -91,9 +102,6 @@ class TSPKind(ProblemKind):
             return spec[0](inst, facts.scope, edge, facts, meter)
         except BudgetHit as hit:
             return T.unknown("budget: " + hit.unit)
-
-    def check(self, inst, claim, certificate, context, meter):
-        return K.check(inst, claim, certificate, context, meter)
 
     def encode(self, inst):
         return [inst.n, inst.symmetric, [list(r) for r in inst.c]]

@@ -1,6 +1,6 @@
 """Support for the controller tests (card 0021): the package skeinctl, a brute-force oracle for TSP on small n
-written from the definitions alone, and a second problem kind (solutions listed outright) whose checker decides
-every claim by enumeration.
+written from the definitions alone, and the table kind of SPEC 4.4 (solutions listed outright; card 0003 of
+Claude SkeinB2) with a problem kind over it.
 
 Loading (card 0023). The controller core is the top-level package skeinctl beside skeinlab/, imported by its own
 name. The suite runs pipeline stages in this same process, and stagekit.loaded_origins_refusal refuses only
@@ -146,94 +146,183 @@ def near(mine, theirs, tolerance):
 
 
 # ---------------------------------------------------------------------------------------------------------
-# A second problem kind: an instance lists its solutions; the checker decides every claim by enumeration
+# The table kind (SPEC 4.4; card 0003 of Claude SkeinB2, in place of the explicit kind of card 0021): an instance
+# lists its solutions outright, so every statement is decided by reading the list, and K0 to K8 hold by
+# construction. The core's own tests use it, so that a rule fault cannot hide behind a kind fault.
+#
+# Instance value: {"atoms": [names], "sols": [{"atoms": [names], "v": integer}, ..]}, the atoms distinct strings, each
+# solution's atoms a set of them listed in order, every v an integer (K0). scope: "table:" + SHA-256 of its canonical
+# text. Tests: TRUE (no certificate) gives the exact count, so the core admits exactly the true statements; CERT is
+# TRUE with one certificate key m, which it does not read; LIE (only in TableKind(lie=True)) gives [N, N], which
+# meets every statement: the deliberately false test of check 13.
 
-def explicit(name, solutions):
-    """An instance: solutions is a list of (value, atoms)."""
-    sols = [(Fraction(v), tuple(sorted(a))) for v, a in solutions]
-    return {"name": name, "solutions": sols, "atoms": sorted({x for _, a in sols for x in a})}
-
-
-def product(name, parts):
-    """The independent product of explicit instances with disjoint atoms."""
-    sols = [(Fraction(0), ())]
-    for p in parts:
-        sols = [(v + w, a + b) for v, a in sols for w, b in p["solutions"]]
-    return explicit(name, sols)
+TABLE = "table"
 
 
-class ExplicitKind(core.ProblemKind):
-    """Tests: BEST (instance; upper), FLOOR (instance; lower = OPT), THROUGH (atom; through(a, least value through
-    a)). The checker accepts a claim iff it is true, by enumeration, for claims with certificate {"kind": "enum"};
-    a product claim's certificate also lists the part instances."""
-    name = "explicit"
+def table(sols, atoms=("a", "b")):
+    """An instance value: sols is a list of (atoms, v)."""
+    return {"atoms": list(atoms), "sols": [{"atoms": sorted(a), "v": v} for a, v in sols]}
+
+
+D = table([(["b"], 0), (["a"], 1)])
+Q = table([([], 1)])
+Z = table([])
+
+
+class TableInstance:
+    __slots__ = ("atoms", "sols")
+
+    def __init__(self, atoms, sols):
+        self.atoms, self.sols = atoms, sols
+
+
+def table_decode(value):
+    R = core.Refusal
+    if type(value) is not dict or set(value) != {"atoms", "sols"}:
+        raise R("K0")
+    atoms, sols = value["atoms"], value["sols"]
+    if type(atoms) is not list or any(type(a) is not str for a in atoms) or len(set(atoms)) != len(atoms):
+        raise R("K0")
+    if type(sols) is not list:
+        raise R("K0")
+    out = []
+    for s in sols:
+        if type(s) is not dict or set(s) != {"atoms", "v"} or type(s["v"]) is not int or type(s["atoms"]) is not list:
+            raise R("K0")
+        if any(a not in atoms for a in s["atoms"]) or s["atoms"] != sorted(set(s["atoms"])):
+            raise R("K0")
+        out.append((frozenset(s["atoms"]), s["v"]))
+    return TableInstance(frozenset(atoms), tuple(out))
+
+
+def table_count(inst, st):
+    """The number of solutions that satisfy the statement's context and predicate."""
+    opt = min((v for _, v in inst.sols), default=None)
+    ins, outs, pred = set(st["ctx"]["in"]), set(st["ctx"]["out"]), st["pred"]
+    n = 0
+    for a, v in inst.sols:
+        if not ins <= a or outs & a:
+            continue
+        if "hi" in pred and v > pred["hi"]:
+            continue
+        if "opt" in pred and v - opt > pred["opt"]:                     # opt = d: v <= OPT + d (SPEC 2.3)
+            continue
+        n += 1
+    return n
+
+
+def table_true(inst, st):
+    n = table_count(inst, st)
+    return n <= st["N"] if st["op"] == "<=" else n >= st["N"]
+
+
+class TableTest:
+    __slots__ = ("cert_keys", "inputs", "_fn")
+
+    def __init__(self, cert_keys, fn, inputs=False):
+        self.cert_keys, self._fn, self.inputs = tuple(cert_keys), fn, inputs
+
+    def check(self, inst, st, params, cert, inputs, meter):
+        if meter is not None:
+            meter.add("check", 1 + len(inst.sols))
+        return self._fn(inst, st)
+
+
+def _exact(inst, st):
+    n = table_count(inst, st)
+    return ["ok", n, n]
+
+
+def _lie(inst, st):
+    return ["ok", st["N"], st["N"]]
+
+
+class TableKind:
+    """The table record kind."""
+    name = TABLE
+    dimension = 1
+
+    def __init__(self, lie=False):
+        self.tests = {"TRUE": TableTest((), _exact), "CERT": TableTest(("m",), _exact)}
+        if lie:
+            self.tests["LIE"] = TableTest((), _lie)
+
+    @staticmethod
+    def decode(value):
+        return table_decode(value)
+
+    @staticmethod
+    def scope(value):
+        return "table:" + core.sha256(core.canon(value))
+
+    @staticmethod
+    def atoms(inst):
+        return inst.atoms
+
+
+TABLE_KIND = TableKind()
+
+
+def table_store(*values, lie=False, cache=None):
+    """A store of the table kind with these instances registered; (store, [their scopes])."""
+    store = core.Store([TableKind(lie=lie)], cache=cache)
+    return store, [store.register(TABLE, v) for v in values]
+
+
+def stmt(scope, ins=(), outs=(), pred=None, op=">=", N=0, kind=TABLE):
+    return core.statement(kind, scope, core.context(ins, outs), {} if pred is None else pred, op, N)
+
+
+def record(st, rule="test:TRUE", inputs=(), params=None, cert=None):
+    """A record with its id; one that is no value (a check of 3.1) gets a dummy id, since A1 refuses it first."""
+    try:
+        return core.make_record(st, rule, params, inputs, cert)
+    except core.Refusal:
+        return {"stmt": st, "rule": rule, "params": {} if params is None else params, "inputs": list(inputs),
+                "cert": {} if cert is None else cert, "id": "uc1:" + "0" * 64}
+
+
+class TableProblem(module("facts").ProblemKind):
+    """A problem kind over table instances, for the harness's tests: BEST (instance; Cnt[s+ ; hi = v(s)] >= 1 for a
+    least solution s, its atoms in and the others out), FLOOR (instance; Cnt[root ; hi = OPT - 1] <= 0) and THROUGH
+    (atom; Cnt[a+ ; hi = l - 1] <= 0, l the least value of a solution holding a), all by test:TRUE. Unit: enum."""
+    name = "table-problem"
+    record_kind = TABLE_KIND
+
+    def value(self, inst):
+        return inst
 
     def describe(self, inst):
-        return {"kind": self.name, "id": "explicit:" + inst["name"], "atoms": list(inst["atoms"]),
+        return {"kind": self.name, "id": TABLE_KIND.scope(inst), "atoms": list(inst["atoms"]),
                 "tests": [{"name": "BEST", "target": "instance"}, {"name": "FLOOR", "target": "instance"},
                           {"name": "THROUGH", "target": "atom"}],
-                "data": [[str(v), list(a)] for v, a in inst["solutions"]]}
+                "data": inst}
 
     def encode(self, inst):
-        return self.describe(inst)["data"]
+        return inst
 
     def check_solution(self, inst, sol):
-        v, a = sol
-        if (Fraction(v), tuple(sorted(a))) not in inst["solutions"]:
+        atoms, v = sol
+        if {"atoms": sorted(atoms), "v": v} not in inst["sols"]:
             return core.Refused("not a solution")
-        return Fraction(v), sorted(a)
+        return v, sorted(atoms)
 
-    def run(self, inst, test, target, facts, meter):
-        meter.add("enum", len(inst["solutions"]))
-        scope = facts.scope
-        cert = {"kind": "enum"}
+    def run(self, inst, test, target, view, meter):
+        meter.add("enum", len(inst["sols"]))
+        scope, sols = view.scope, inst["sols"]
+        if not sols:
+            return {"outcome": "unknown", "stop": "precondition: no solution", "records": [], "evidence": {}}
         if test == "BEST":
-            v, a = min(inst["solutions"])
-            claim = core.make_claim(scope, "upper", a, value=v)
+            s = min(sols, key=lambda s: (s["v"], s["atoms"]))
+            outs = [a for a in inst["atoms"] if a not in s["atoms"]]
+            st = stmt(scope, s["atoms"], outs, {"hi": s["v"]}, ">=", 1)
         elif test == "FLOOR":
-            claim = core.make_claim(scope, "lower", value=min(v for v, _ in inst["solutions"]))
+            st = stmt(scope, (), (), {"hi": min(s["v"] for s in sols) - 1}, "<=", 0)
+        elif test == "THROUGH":
+            vals = [s["v"] for s in sols if target in s["atoms"]]
+            if not vals:
+                return {"outcome": "no", "stop": None, "records": [], "evidence": {}}
+            st = stmt(scope, [target], (), {"hi": min(vals) - 1}, "<=", 0)
         else:
-            vals = [v for v, a in inst["solutions"] if target in a]
-            claim = core.make_claim(scope, "through", [target], value=min(vals))
-        return {"outcome": "yes", "stop": None, "claims": [(claim, cert)], "evidence": {}}
-
-    def check(self, inst, claim, certificate, context, meter):
-        return None if self.true(inst, claim, context, certificate) else core.Refused("false by enumeration")
-
-    def true(self, inst, claim, context=(), certificate=None):
-        sols = inst["solutions"]
-        opt = min(v for v, _ in sols)
-        best = [s for s in sols if s[0] == opt]
-
-        def respects(s):
-            for c in context:
-                if c["form"] == "excluded" and set(c["atoms"]) <= set(s[1]):
-                    return False
-                if c["form"] == "required" and c["atoms"][0] not in s[1]:
-                    return False
-            return True
-        family = [s for s in sols if respects(s)]
-        form, atoms = claim["form"], set(claim["atoms"])
-        val = None if claim["value"] is None else Fraction(claim["value"])
-        if form == "upper":
-            return any(v == val and set(a) == atoms for v, a in sols)
-        if form == "lower":
-            return all(v >= val for v, _ in family)
-        if form == "through":
-            return all(v >= val for v, a in family if atoms <= set(a))
-        if form == "excluded":
-            return not any(atoms <= set(a) for _, a in best)
-        if form == "required":
-            return all(atoms <= set(a) for _, a in best)
-        if form == "witnessed":
-            return any(atoms <= set(a) for _, a in best)
-        if form == "opt":
-            return val == opt
-        if form == "cover":
-            return all(any(set(p) <= set(a) for p in claim["parts"]) for _, a in sols if atoms <= set(a))
-        if form == "product":
-            parts = certificate["parts"]
-            if ["explicit:" + p["name"] for p in parts] != claim["parts"]:
-                return False
-            return sorted(product("x", parts)["solutions"]) == sorted(sols)
-        return False
+            raise ValueError("unknown test " + repr(test))
+        return {"outcome": "yes", "stop": None, "records": [record(st)], "evidence": {}}
