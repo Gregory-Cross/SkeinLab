@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0225-answers-before-the-evaluator",
+  "head": "4cb1a14ce28f9fb58528c9f29fa9de66957e2379",
+  "status": "PARTIAL",
+  "summary": "80 frozen base cases, 217 logical grant variants agree across two models; ten hand predictions and ten refusals match; exact E3 installed records not run.",
+  "done_at": "2026-12-22T12:49:05.196608179Z"
+}
