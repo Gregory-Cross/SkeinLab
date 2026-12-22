@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0247-division-in-c-with-its-proof",
+  "head": "54dfe0f435806664a58ee4a3e9057b57dd8b78e9",
+  "status": "PARTIAL",
+  "summary": "22,900 healthy divisions agree, including 1,180 add-backs (1,000 constructed ordinary cases); standalone C draft and arithmetic proof; native/runtime qualification not run.",
+  "done_at": "2026-12-22T23:13:16.412251754Z"
+}
