@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0217-finding-a-known-value-faster",
+  "head": "bfafcddb4b2f3e949558bf9d70c8ae709b15ac1e",
+  "status": "PARTIAL",
+  "summary": "10000 ordinary model sequences agree; deterministic AVL and linear argument checks conditionally preserve semantics; byte-budget and physical stop qualification unresolved, native NOT RUN.",
+  "done_at": "2026-12-22T11:20:42.040531618Z"
+}
