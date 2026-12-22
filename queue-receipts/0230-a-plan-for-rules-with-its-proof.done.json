@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0230-a-plan-for-rules-with-its-proof",
+  "head": "df5fbb739d601280deeb539b398adbfdb37b2f4e",
+  "status": "PARTIAL",
+  "summary": "5120 guard-free nested programs and 1536 guard variants; 75654 normalized model comparisons agree; actual compiler and physical record proof open.",
+  "done_at": "2026-12-22T22:10:31.185352836Z"
+}
