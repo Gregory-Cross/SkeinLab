@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0246-multiplication-in-c-with-its-proof",
+  "head": "19300229117ec2178631426f38b17c5773dd2c5a",
+  "status": "PARTIAL",
+  "summary": "22,825 healthy products agree, including accumulator at 2^64−1; annotated standalone C draft and conditional proof; native compilation/runtime integration and physical qualification open.",
+  "done_at": "2026-12-22T23:12:45.047050816Z"
+}
