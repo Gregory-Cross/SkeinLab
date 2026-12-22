@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0244-finding-the-right-rule-faster",
+  "head": "9135974adb3f8484af18155db3fb5cf34c4eb2f7",
+  "status": "PARTIAL",
+  "summary": "20,000 normalized pairs across 200 rulesets agree, including 6,997 overlaps; modeled retrievals decrease but logical predicates unchanged; installed wire and native performance unproved.",
+  "done_at": "2026-12-22T22:57:24.855590725Z"
+}
