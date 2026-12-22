@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0210-does-the-price-cover-the-work",
+  "head": "9e1b7a3d06c3f03a88893ebba584b628400054d3",
+  "status": "PARTIAL",
+  "summary": "Selected core work is conditionally tariff-bounded; three benign calculator paths replay; physical overhead and cleanup envelopes unestablished; native not run.",
+  "done_at": "2026-12-22T10:20:36.212044371Z"
+}
