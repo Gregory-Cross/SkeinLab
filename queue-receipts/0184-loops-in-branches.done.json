@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0184-loops-in-branches",
+  "head": "57690324e885945ef0f7bf3b523cc8bda42b3962",
+  "status": "SEALED",
+  "summary": "Selected-branch self-tail reuse lowered the H6 paper peak from 194 to 17 frames, with unchanged semantics; 12 bounded controls cover 28 modeled faults.",
+  "done_at": "2026-12-22T03:49:43.930076498Z"
+}
