@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0249-a-dictionary-for-mathematicians",
+  "head": "82ac1d3c9952d2ea8652df2408b1aeea1aa559ab",
+  "status": "STOPPED",
+  "summary": "STOPPED under strict finish rule: 3,021 lines and 25,536 lexical family hits indexed, but full occurrence-by-occurrence semantic adjudication and final dependency order not established; status only.",
+  "done_at": "2026-12-22T23:48:05.847532459Z"
+}
