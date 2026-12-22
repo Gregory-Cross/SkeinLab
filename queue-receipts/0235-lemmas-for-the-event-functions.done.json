@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0235-lemmas-for-the-event-functions",
+  "head": "8ef626c8fff7f55f777be1e910b8eb7461ac963a",
+  "status": "PARTIAL",
+  "summary": "20,000 healthy abstract states and 139,032 normalized comparisons agree; ten logical contrasts; physical caller/record and actual execution unproved.",
+  "done_at": "2026-12-22T22:22:16.989556465Z"
+}
