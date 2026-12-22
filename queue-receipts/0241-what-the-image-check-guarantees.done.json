@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0241-what-the-image-check-guarantees",
+  "head": "fd400edfd066bad3c6b7c87d04877c19ae6094da",
+  "status": "PARTIAL",
+  "summary": "Conditional static call-site inventory, local transfer and stack recurrence; seven positive paper controls; complete trace, physical frame and native qualification unproved.",
+  "done_at": "2026-12-22T22:46:31.820287880Z"
+}
