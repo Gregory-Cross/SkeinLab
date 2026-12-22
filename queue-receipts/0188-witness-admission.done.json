@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0188-witness-admission",
+  "head": "8dd31cde645e17c41a9406ccf596a85ac9a84594",
+  "status": "PARTIAL",
+  "summary": "The paper reader matched 135 predictions and distinguished 99 of 105 alternatives; no comparable E3 holdout or native lexical diagnostics were verified.",
+  "done_at": "2026-12-22T04:18:00.472339646Z"
+}
