@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0175-b8-separators",
+  "head": "4f99c49f0cf7b33de0bc9b12d088272e810b8fe3",
+  "status": "SEALED",
+  "summary": "All 102 B8 observations agree; a 915-start threshold search found one new operand-order separator, while 14 alternatives remain indistinguishable in that family.",
+  "done_at": "2026-12-22T00:09:28.316904944Z"
+}
