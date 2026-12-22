@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0177-b8-separators-r1",
+  "head": "24359b3cae8462cc0facddbdb4abf3152fe3a889",
+  "status": "SEALED",
+  "summary": "The B8 rescore preserves 102 observations, rejects ten false credits, and finds three threshold separators among 53 fixed-panel survivors.",
+  "done_at": "2026-12-22T00:53:00.292707276Z"
+}
