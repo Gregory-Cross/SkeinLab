@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0205-what-the-comparer-passes",
+  "head": "4f335fdaa88805078ba634b4b7d2fc72018da247",
+  "status": "PARTIAL",
+  "summary": "39 source-directed cases and 111111 abstract event sequences; no wrong agreement demonstrated, deadline qualification remains; actual comparer not run.",
+  "done_at": "2026-12-22T09:14:31.566966724Z"
+}
