@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0228-sorts-for-parameters",
+  "head": "e47aa81ca92d7e3cb71cc9bba22332519a519b7d",
+  "status": "PARTIAL",
+  "summary": "Five parameter-sort designs across eight cases; 1508 source lines indexed, governing subset adjudicated; explicit evidence-first guard proposal, no tariff or owner decision.",
+  "done_at": "2026-12-22T12:49:40.830846290Z"
+}
