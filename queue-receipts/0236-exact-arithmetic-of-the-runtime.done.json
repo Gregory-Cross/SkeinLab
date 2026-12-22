@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0236-exact-arithmetic-of-the-runtime",
+  "head": "ae9fb7c12c4aecb9ee3e3c9c4721e784fcdf9bc6",
+  "status": "PARTIAL",
+  "summary": "44,025 healthy ordered operand pairs and 132,075 arithmetic checks agree; conditional canonical arithmetic proof, physical memory, numeral conversion and native qualification open.",
+  "done_at": "2026-12-22T22:22:50.647829908Z"
+}
