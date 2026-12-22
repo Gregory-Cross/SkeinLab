@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "61d630719ecc169d64ee9e91ef397ebccbaf734f81ce21cfc386ffbdf09ac659",
+  "card_sha256": "67145bc718d8ce1c17ed6c4fe8aab856c6b69dcf08b6226d26fe2197bf6d59c8",
+  "accepted_at": "2026-12-22T11:08:18.7696737Z",
+  "branch": "dot/0217-finding-a-known-value-faster"
+}
