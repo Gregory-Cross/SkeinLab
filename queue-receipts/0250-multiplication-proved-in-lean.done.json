@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0250-multiplication-proved-in-lean",
+  "head": "7d64f9fc012799f0ab2d03e772e8fae4a374b5e1",
+  "status": "PARTIAL",
+  "summary": "49 proposed Lean theorems, ten examples and 17,075 healthy product checks; C-shaped buffer/row correspondence; actual Lean elaboration and native qualification NOT RUN.",
+  "done_at": "2026-12-22T23:56:38.859019756Z"
+}
