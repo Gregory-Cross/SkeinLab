@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "f537b639ff23a915f3a6888777459871c02c88393d59df156cdcf4554b099247",
+  "card_sha256": "f58e80190d4a61590a15369179b87e48dec9e5771d5084fc43d1cd9e89f81222",
+  "refused_at": "2026-12-22T11:07:43.6788896Z",
+  "reason": "Requires the corrected 0207 text and comparison baseline as technical input, but the sealed input list omits their paths, commit and SHA-256; the card forbids unlisted inputs. Replacement with explicit public bindings needed."
+}
