@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0181-witness-analysis",
+  "head": "840a5f2e48a4a55dfb02236490790813b58fda39",
+  "status": "PARTIAL",
+  "summary": "The analysis audit found 25 new public separators plus two conditional; historical B6 replay could not run because the sealed sheet contains no expected answers.",
+  "done_at": "2026-12-22T02:54:07.511926844Z"
+}
