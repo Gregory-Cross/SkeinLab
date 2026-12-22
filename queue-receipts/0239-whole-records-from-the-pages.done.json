@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0239-whole-records-from-the-pages",
+  "head": "2101a0ff19119826efcfd41d0bce7b08c3fc32c0",
+  "status": "PARTIAL",
+  "summary": "320 distinct program candidates, 2,748 bounded runs and 5,496 projections; 26 report and 12 interruption desk lines match; complete canonical evaluator streams remain unverified.",
+  "done_at": "2026-12-22T22:48:34.006174750Z"
+}
