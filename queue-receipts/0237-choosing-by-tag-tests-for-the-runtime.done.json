@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0237-choosing-by-tag-tests-for-the-runtime",
+  "head": "418fb189ebf3a55a18c7d091175541b3467b2e6c",
+  "status": "PARTIAL",
+  "summary": "19,305 bounded evaluations, 38,610 projections, 60 hand-predicted logical contrasts and 22 paper purchases; actual runtime, memory tests and minimum suite not established.",
+  "done_at": "2026-12-22T22:23:38.322719407Z"
+}
