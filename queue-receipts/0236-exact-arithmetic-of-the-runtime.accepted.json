@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "4d4f959cf2a558b587fd0cbc755e7080cec32d8539178199eaf9f71946d3011b",
+  "card_sha256": "9f9648de3f990863ba1c3c5d6c1ae6f36445c6e692f96a829da9426a9d9d1553",
+  "accepted_at": "2026-12-22T22:15:25.1811185Z",
+  "branch": "dot/0236-exact-arithmetic-of-the-runtime"
+}
