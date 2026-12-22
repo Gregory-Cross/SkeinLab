@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0186-witness-guards",
+  "head": "1a0a7cf5e44e568b7f4c7e5afd9053b26d6bcb65",
+  "status": "SEALED",
+  "summary": "The guard audit matched 84 fixed observer predictions and found bounded separators for all 25 modeled faults the fixed panel missed.",
+  "done_at": "2026-12-22T03:51:20.298070219Z"
+}
