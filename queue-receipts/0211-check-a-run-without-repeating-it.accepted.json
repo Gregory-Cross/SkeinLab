@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "125020127da52bf0ebd013d27f1a33a085dded237a35c78f631a0659a5172fe7",
+  "card_sha256": "883a0d97842ddd72c0af7b921218225d05d5c7bfbbdf9d5fee7c75c0beb45e4a",
+  "accepted_at": "2026-12-22T10:37:30.4049225Z",
+  "branch": "dot/0211-check-a-run-without-repeating-it"
+}
