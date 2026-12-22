@@ -34,11 +34,13 @@ the short words in brackets. "malformed" is any certificate the test cannot read
   marked_tours, a tour T' [moves, tour] with 1 <= |T minus T'| <= k [k] and c(T') < c(T) [cost]. Proof: an optimal
   marked tour has no strictly cheaper tour at all. The test enumerates the (n-2)! marked tours itself; the
   certificate only names the improving tour of each. Trust level T1: the check is an enumeration.
+  A k other than 2 or 3 is refused as [moves].
   JV, MAX3 and XK take exactly the predicate {opt = 0} [pred] and the context e+ [ctx].
 - ONETREE {"root", "p"}: Cnt[e+ ; hi = h] <= 0 with h <= ceil(L) - 1 [bound], L = the least weight of a 1-tree
   rooted at root that contains e under w_f = c_f - p_u - p_v, plus 2 sum p [cert: root a city, p n rationals].
   Proof: a tour through e is such a 1-tree and has w-weight c(T) - 2 sum p; tour costs are integers (lemma L3a of
   handoffs/B1-LEMMAS.md), hence the ceiling.
+  The context is exactly e+ [ctx].
 - SUBTOUR {"pi", "cuts", "mu", "combs"}: Cnt[Gamma ; hi = h] <= 0, Gamma with at most one edge e in and any set X of
   edges out [ctx], h <= ceil(L) - 1 [bound]. A cut is a set S of cities with 1 <= |S| <= n - 1 [cut]; mu >= 0 [mu];
   a comb {"handle", "teeth", "nu"} has three pairwise disjoint teeth, each meeting the handle and its complement
@@ -52,11 +54,15 @@ the short words in brackets. "malformed" is any certificate the test cannot read
   entered as four cuts of multiplier nu, plus 2 nu per comb, minus min(0, r_f) for f in X, plus max(0, r_e) (lemma
   L3c). The statement speaks of the tours that avoid X and needs no record about X: those enter only when X is
   removed again (step R, skeinctl.facts).
+  A comb's nu is >= 0 [mu]; pi has n entries and mu one per cut [count]; check_subtour_cert's refusal for an
+  instance that is not symmetric, which K0 rules out, is [cert].
 - ENUM {}: Cnt[e+ ; hi = h] <= 0: every tour through e is listed (the (n-2)! marked tours) and costs more than h
   [bound]. Trust level T1.
+  The context is exactly e+ [ctx].
 - RESTRICTED {}: Cnt[X- ; hi = h] <= 0: every tour that avoids X is listed (by enumerating the Hamiltonian cycles of
   the graph of the other edges) and costs more than h [bound]; if there is none, it refuses [none], as the checker
   before the move did. Trust level T1.
+  The context has no edge in [ctx].
   ONETREE, SUBTOUR, ENUM and RESTRICTED take exactly the predicate {hi} [pred].
 
 Rationals in certificates are integers or strings "p" or "p/q" (core.rational); anything else is malformed. Each test

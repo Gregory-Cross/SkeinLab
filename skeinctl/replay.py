@@ -2,16 +2,18 @@
 
     python -I -X pycache_prefix=skeinctl/replay.py/no-bytecode-cache skeinctl/replay.py LOG [LOG ...]
 
-(one log per process for a replay that counts: each starts with nothing from another). It reads the bytes of the core (skeinctl/core.py), of the TSP record kind (skeinctl/tsp_check.py) and of the one
-repository module that kind holds (skeinlab/tspcheck.py), prints their SHA-256, and runs exactly those bytes: each
-is compiled from the bytes hashed and run as its module, never imported from a file or a bytecode cache. The
-packages skeinctl and skeinlab are empty stand-ins with no search path, so nothing else of the repository can be
-imported, and skeinlab's own loader (skeinlab/__init__.py) is not run: tspcheck imports only the standard library.
-Python's bytecode cache is dead from the start: the script refuses (exit status 2) unless the process was
-started with -I and with -X pycache_prefix naming a path below a regular file, where no folder can exist (run_all.py
-uses such a path), or an empty folder; so the standard modules too are compiled from source. Before the first log, and again at the end, the script refuses to go
-on if the process holds a module loaded from a repository file that is not one of the three, or from a repository
-file whose name does not end in .py (exit status 2).
+(one log per process for a replay that counts: each starts with nothing from another). It reads the bytes of the core
+(skeinctl/core.py), of the TSP record kind (skeinctl/tsp_check.py) and of the one repository module that kind holds
+(skeinlab/tspcheck.py), prints their SHA-256, and runs exactly those bytes: each is compiled from the bytes hashed and
+run as its module, never imported from a file or a bytecode cache. The packages skeinctl and skeinlab are empty
+stand-ins with no search path, so nothing else of the repository can be imported, and skeinlab's own loader
+(skeinlab/__init__.py) is not run: tspcheck imports only the standard library.
+Python's bytecode cache is dead from the start: the script refuses (exit status 2) unless the process was started with
+-I and with -X pycache_prefix naming a path below a regular file, where no folder can exist (run_all.py uses such a
+path), or an empty folder if -B is given too (without -B the imports before the check write bytecode into it, and the
+check refuses); so the standard modules too are compiled from source. Before the first log, and again at the end, the
+script refuses to go on if the process holds a module loaded from a repository file that is not one of the three, or
+from a repository file whose name does not end in .py (exit status 2).
 
 Then each log is replayed with core.replay into its own empty store and empty cache. A log is a file of ASCII text
 whose every line ends with LF (SPEC 9.2); a file that is not is refused with L.bytes at line 1. One JSON line per log
@@ -118,7 +120,7 @@ def main(paths):
     sys.dont_write_bytecode = True
     if not sys.flags.isolated or not no_cache_folder(sys.pycache_prefix):
         print(json.dumps({"refused": "start this script as SPEC 9.3 says: python -I -X pycache_prefix=PATH, PATH below "
-                                     "a regular file or an empty folder"}))
+                                     "a regular file, or an empty folder with -B"}))
         return 2
     if "skeinctl" in sys.modules or "skeinlab" in sys.modules:
         print(json.dumps({"refused": "the process already holds skeinctl or skeinlab: run this script alone"}))

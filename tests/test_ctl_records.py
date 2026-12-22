@@ -158,6 +158,15 @@ class CacheKeys(Admits):
             s3.admit(rec, core.Meter({"check": 3}))             # a hit is charged too, and stops at the cap
         self.assertEqual(len(s3), 0)
 
+    def test_a_hit_for_one_certificate_is_not_used_for_another(self):
+        # the certificate is part of the key (SPEC 9.4; SkeinRev, card 0043): with one cache, a tour that does not
+        # prove the statement is refused after a tour that does
+        store, (g,) = tsp_store(G)
+        store._cache = core.Cache()
+        st = tst(g, [K.edge_name(0, 1)], [], {"hi": 4}, ">=", 1)
+        self.admit(store, S.record(st, rule="test:TOUR", cert={"tour": [0, 1, 2, 3]}))
+        self.refuse(store, S.record(st, rule="test:TOUR", cert={"tour": [0, 2, 1, 3]}), "test:TOUR.ctx")
+
     def test_a_changed_result_does_not_change_the_stored_one(self):
         cache = core.Cache()
         got = cache.call("f", [0], lambda m: ["ok", 1, None], None)
@@ -307,6 +316,22 @@ class RuleRows(Admits):
         self.row("R.scope", S.stmt(self.d, ["a"], (), {"opt": 0}, ">=", 1), "OPTSUB", [c, b],
                  control=(S.stmt(self.d, ["a"], (), {"opt": 1}, ">=", 1), [c, b_d]))
 
+    def test_r_scope_on_every_input(self):
+        # the scope test on every input of OPTSUB and SUM, not only on OPTSUB's b (SkeinRev, card 0043): each row is
+        # false on D, and a core that skips the test on that input admits it
+        q_c = self.inp(self.q, (), ["a", "b"], {"hi": 1}, ">=", 1)                 # true on Q
+        b_d = self.inp(self.d, (), (), {"hi": -1}, "<=", 0)                        # OPT >= 0 on D
+        sigma = S.stmt(self.d, (), ["a", "b"], {"opt": 1}, ">=", 1)
+        self.assertFalse(S.table_true(S.table_decode(D), sigma))
+        c = self.inp(self.d, ["a"], (), {"hi": 1}, ">=", 1)
+        self.row("R.scope", sigma, "OPTSUB", [q_c, b_d],
+                 control=(S.stmt(self.d, ["a"], (), {"opt": 1}, ">=", 1), [c, b_d]))
+        am = self.inp(self.z, (), ["a"], {}, "<=", 0)                              # Z has no solution
+        ap = self.inp(self.z, ["a"], (), {}, "<=", 0)
+        sigma = S.stmt(self.d, (), (), {}, "<=", 0)
+        self.assertFalse(S.table_true(S.table_decode(D), sigma))
+        self.row("R.scope", sigma, "SUM", [am, ap], CHAIN_A, control=(S.stmt(self.z, (), (), {}, "<=", 0), [am, ap]))
+
     def test_optsub_hi(self):
         c = self.inp(self.q, (), (), {"hi": 0}, "<=", 0)
         b = self.inp(self.q, (), (), {"opt": 0}, ">=", 1)
@@ -401,6 +426,15 @@ class RuleRows(Admits):
         self.row("K.cp", S.stmt(self.d, (), (), {}, "<=", 0), "SUM", [],
                  {"cover": "CHAIN", "cp": {"lits": [["up", "a"]]}})
 
+    def test_input_count_and_cover_labels(self):
+        # labels no other row reaches (SkeinRev, card 0043): WEAKEN takes exactly one input, CHAIN at least one
+        # literal, and the only cover is CHAIN
+        one = self.inp(self.d, op=">=", N=1)
+        self.row("R.inputs", S.stmt(self.d, op=">=", N=1), "WEAKEN", [one, one],
+                 control=(S.stmt(self.d, op=">=", N=1), [one]))
+        self.row("K.cp", S.stmt(self.d, op=">=", N=1), "SUM", [one], {"cover": "CHAIN", "cp": {"lits": []}})
+        self.row("K.cp", S.stmt(self.d, op=">=", N=1), "SUM", [], {"cover": "LIST", "cp": {"lits": [["in", "a"]]}})
+
 
 class RecordRows(Admits):
     """The rows of check 12's second table: on D, around Cnt[root] >= 1."""
@@ -418,6 +452,17 @@ class RecordRows(Admits):
         self.refuse(store, S.record(S.stmt(d, op=">=", N=1, kind="nokind")), "S.kind")
         good = self.admit(store, S.record(st))
         self.admit(store, S.record(st, rule="WEAKEN", inputs=[good]))
+
+    def test_scope_kind_and_ascii_keys(self):
+        # a statement of one kind on another kind's instance, and a key that is not printable ASCII inside a
+        # certificate (SkeinRev, card 0043): rows no other test reaches
+        store, (g,) = tsp_store(G)
+        self.refuse(store, S.record(S.stmt(g, op=">=", N=1)), "S.scope")                   # a table statement on G
+        self.admit(store, S.record(tst(g, (), (), {"hi": 4}, ">=", 1), rule="test:TOUR", cert={"tour": [0, 1, 2, 3]}))
+        store, (d,) = S.table_store(D)
+        st = S.stmt(d, op=">=", N=1)
+        self.refuse(store, S.record(st, rule="test:CERT", cert={"m": {"\u00e9": 0}}), "W.string")
+        self.admit(store, S.record(st, rule="test:CERT", cert={"m": {"e": 0}}))                # control
 
     def test_registration(self):
         store = core.Store([K.KIND])
@@ -519,6 +564,26 @@ class Inconsistent(Admits):
         self.admit(store, S.record(S.stmt(d, (), (), {"hi": 0}, "<=", 0), rule="test:LIE"))     # lower 1
         with self.assertRaises(core.Inconsistent):
             store.readings(d)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Readings come only from their exact forms (SPEC 9.5; SkeinRev, card 0043). Each record below is true on D, and the
+# reading a looser form would take from it is false: b is in the optimal solution {b}, and OPT = 0
+
+class ReadingForms(Admits):
+    def test_only_opt_0_gives_excluded(self):
+        store, (d,) = S.table_store(D)
+        self.admit(store, S.record(S.stmt(d, ["b"], (), {"hi": -1, "opt": 0}, "<=", 0)))
+        self.assertEqual(store.readings(d).status("b"), "unknown")
+        self.admit(store, S.record(S.stmt(d, ["a"], (), {"opt": 0}, "<=", 0)))            # control: excluded(a)
+        self.assertEqual(store.readings(d).status("a"), "excluded")
+
+    def test_only_n_at_least_1_gives_upper(self):
+        store, (d,) = S.table_store(D)
+        self.admit(store, S.record(S.stmt(d, (), (), {"hi": -5}, ">=", 0)))
+        self.assertIsNone(store.readings(d).upper)
+        self.admit(store, S.record(S.stmt(d, (), (), {"hi": 0}, ">=", 1)))                # control: upper 0
+        self.assertEqual(store.readings(d).upper[0], 0)
 
 
 if __name__ == "__main__":
