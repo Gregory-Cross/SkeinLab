@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0193-random-programs-r1",
+  "head": "964a1cba40e41921cb13fb26a6470d3627463e21",
+  "status": "SEALED",
+  "summary": "R1 kept all 600 prior public and accounting predictions; independent checks verified the 42 corrected check digests, bounded runner and shrinker.",
+  "done_at": "2026-12-22T05:14:39.409184631Z"
+}
