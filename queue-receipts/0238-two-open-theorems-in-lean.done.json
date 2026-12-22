@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0238-two-open-theorems-in-lean",
+  "head": "65c9649f4eb15ffe1a11dd96cb65dc6d4677a3f1",
+  "status": "PARTIAL",
+  "summary": "Conditional paper proofs and generic Lean lifting draft; 5,535 desk runs and 348,705 ordered and 304,819 sufficient-return comparisons agree; concrete Lean obligations and compilation open.",
+  "done_at": "2026-12-22T22:34:31.078599341Z"
+}
