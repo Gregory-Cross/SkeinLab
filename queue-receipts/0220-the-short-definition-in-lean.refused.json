@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "28c4679e07d4cb966acdae09c8f7776a40c2ea80d15fdd44c80177e4c141c657",
+  "card_sha256": "527e3378cc23b5833e1684c111a1a22bb785c1549c1e0c33a0358f2836fd7f48",
+  "refused_at": "2026-12-22T11:24:11.0812312Z",
+  "reason": "Prior 0207 file now listed and accessible on public GitHub, but its pinned blob is unavailable in the read-only acer1 Git object store; local Get-FileHash could not verify it. Card requires verification on acer1. Coordinator must make the exact pinned commit available locally or provide a sealed replacement allowing remote-only verification."
+}
