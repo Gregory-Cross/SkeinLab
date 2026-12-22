@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0180-witness-tuples",
+  "head": "df7234045e069ec982d6afa7982f6eaf55e434e4",
+  "status": "PARTIAL",
+  "summary": "The tuple audit matched 709 comparable observations and found one missed orphan-site fault; 29 observations were unavailable.",
+  "done_at": "2026-12-22T02:59:16.875071855Z"
+}
