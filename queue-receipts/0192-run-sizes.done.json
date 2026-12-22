@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0192-run-sizes",
+  "head": "968dfb5bf25c8fdca2f059e112ccd3ac0a742a14",
+  "status": "PARTIAL",
+  "summary": "All nine paper runs matched independently, including H8’s 390,140,345 private bytes and digest; native E3 output was not measured.",
+  "done_at": "2026-12-22T05:15:33.029858614Z"
+}
