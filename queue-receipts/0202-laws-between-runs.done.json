@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0202-laws-between-runs",
+  "head": "68957b4a8d471c0d4909f724ae92b28936b46d81",
+  "status": "PARTIAL",
+  "summary": "All 26 laws and 19 separators rechecked; normalized refusal metadata refined, comparison results unchanged; native not run.",
+  "done_at": "2026-12-22T08:37:42.433689532Z"
+}
