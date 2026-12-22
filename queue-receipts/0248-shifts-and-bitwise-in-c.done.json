@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0248-shifts-and-bitwise-in-c",
+  "head": "8867c1e2fe6a35fc8e46e6ab82ef47c7bbd20b1e",
+  "status": "PARTIAL",
+  "summary": "Five natural arithmetic candidates and line proofs; 3,478,522 healthy 32/64-bit model comparisons agree; native C, integration and event qualification not run.",
+  "done_at": "2026-12-22T23:43:55.101204916Z"
+}
