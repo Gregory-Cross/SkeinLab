@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0194-witness-event-records",
+  "head": "60199a4c847ec6c3836156a8c8023f418c8df498",
+  "status": "PARTIAL",
+  "summary": "E3 paper writer matched 12 stop slices and projections; 95 of 96 record changes were witnessed without changing the public projection.",
+  "done_at": "2026-12-22T05:25:41.379811352Z"
+}
