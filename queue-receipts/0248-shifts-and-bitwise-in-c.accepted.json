@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "12ee6ef17a98e875db83e825840759561e5e0cfa2648c6f985509f3034de13a8",
+  "card_sha256": "48c649cb9df884a4060012b163bb8830a274bc559e27b9e32b9c10648199775d",
+  "accepted_at": "2026-12-22T23:37:06.0999401Z",
+  "branch": "dot/0248-shifts-and-bitwise-in-c"
+}
