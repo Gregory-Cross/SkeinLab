@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0185-cheaper-rank",
+  "head": "5504fad163688bd979bb7bb72af2472049d62b70",
+  "status": "SEALED",
+  "summary": "The checked H8 paper fixture uses 31.8% less work and 34.0% fewer modeled records at 55 frames; H4 and H6 remain unchanged.",
+  "done_at": "2026-12-22T03:53:50.653352610Z"
+}
