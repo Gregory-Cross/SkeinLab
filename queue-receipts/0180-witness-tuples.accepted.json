@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "a898227c607c6ec5cdb36ff6bee8b4fb92cd9d5f736bfd214f9a4e9194a3b309",
+  "card_sha256": "c17a4437142c609ca43150e60b48d909c67f12eebc5c93e55caa00261d8d2e8d",
+  "accepted_at": "2026-12-22T02:40:24.4070300Z",
+  "branch": "dot/0180-witness-tuples"
+}
