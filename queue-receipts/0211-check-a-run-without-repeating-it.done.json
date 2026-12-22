@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0211-check-a-run-without-repeating-it",
+  "head": "bb1ffaa98819709d9006462b3e4157773c5c24fa",
+  "status": "PARTIAL",
+  "summary": "20 scoped observer records and 15 hand records accepted; all 2102 toy semantic changes refused; actual E3 replay unavailable; conditional verification only.",
+  "done_at": "2026-12-22T10:53:22.696967582Z"
+}
