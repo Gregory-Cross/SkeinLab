@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0242-calls-that-match-no-rule",
+  "head": "21fa7e1b556cae80120a00a8940fc2b1416b7933",
+  "status": "PARTIAL",
+  "summary": "119 logical runs, 280 commits and 98 unpaid cuts; conditional abstract ownership proof; actual runtime fault tests, physical storage and exact E3 wire not run.",
+  "done_at": "2026-12-22T22:47:26.284764983Z"
+}
