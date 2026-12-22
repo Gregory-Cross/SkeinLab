@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0196-equal-values-at-size",
+  "head": "3a5e06476fed7d02a86a9c3ac1152aed20ee4ba0",
+  "status": "PARTIAL",
+  "summary": "Independent full-content checks matched all eight paper offers; against the toy table, 32 fault variants were witnessed without testing a native store.",
+  "done_at": "2026-12-22T05:48:06.277735740Z"
+}
