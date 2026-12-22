@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0243-multiply-and-divide-for-the-runtime",
+  "head": "16507b29f1f4cc8ffe171fff7f37b58c3f47723d",
+  "status": "PARTIAL",
+  "summary": "4,608 correct products, 4,534 positive divmods and 74 zero-divisor cases; conditional arithmetic proofs; classical correction, target C integration and native/fault tests not run.",
+  "done_at": "2026-12-22T22:55:50.738607383Z"
+}
