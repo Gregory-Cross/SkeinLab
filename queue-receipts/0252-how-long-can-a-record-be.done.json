@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0252-how-long-can-a-record-be",
+  "head": "2dc205aa2e7ad923492ae0878646203715127fc7",
+  "status": "STOPPED",
+  "summary": "STOPPED: sealed inputs omit Compare printer bodies and complete emission closure; full exact byte inventory and its dependent proof and tests cannot be established; status only.",
+  "done_at": "2026-12-22T23:53:12.470055789Z"
+}
