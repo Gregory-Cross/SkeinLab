@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0179-two-more-programs",
+  "head": "489629a6a7a88151f48515a3db6e6b18f7d16f36",
+  "status": "PARTIAL",
+  "summary": "Two paper programs passed bounded checks; 64 graph names matched independent oracle; no installed or native replay, owner directed PARTIAL.",
+  "done_at": "2026-12-22T08:41:06.422593387Z"
+}
