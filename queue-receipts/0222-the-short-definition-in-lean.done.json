@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0222-the-short-definition-in-lean",
+  "head": "94e08d0f1fd9946ea66ae27e2af4081205e1c6ea",
+  "status": "PARTIAL",
+  "summary": "Core-only Lean draft, six candidate lemma proofs, three scoped propositions and ten predicted records; Lean unavailable, compilation and mechanized proofs NOT RUN.",
+  "done_at": "2026-12-22T11:55:32.789692535Z"
+}
