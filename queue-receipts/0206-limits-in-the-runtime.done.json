@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0206-limits-in-the-runtime",
+  "head": "d993f729105a91bf3ea199f5a1a4a30dc8ad66ac",
+  "status": "PARTIAL",
+  "summary": "Defensive source-only review identifies conditional arithmetic, ingress, holder and allocation bounds; generated extents and physical lifetime unestablished; no native or fault reproduction.",
+  "done_at": "2026-12-22T09:16:09.521499749Z"
+}
