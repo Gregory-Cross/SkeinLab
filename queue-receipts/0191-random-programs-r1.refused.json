@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "90891762b63b59d3824a779784d4864b5e95a3d4e3510bf38856c552b16472a1",
+  "card_sha256": "fd110ad6e8c237a1a099c3ce2c938ced66123464f4582fb3f53a346256416b90",
+  "refused_at": "2026-12-22T04:37:25.3920321Z",
+  "reason": "The 14 listed files from card 0187 could not be found at their pinned paths for the required read-only SHA-256 verification on acer1. No work started."
+}
