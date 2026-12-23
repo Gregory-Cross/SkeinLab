@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0288-names-by-order-of-forming",
+  "head": "3fe11db71e5e1a947c3bc4f62e2a086c4b30f12a",
+  "status": "PARTIAL",
+  "summary": "Thirty modeled records translate exactly, 82 fresh formations versus 48 old misses, four countermodels detected; abstract theorem conditional, installed E3 wire unverified.",
+  "done_at": "2026-12-23T02:11:41.153275661Z",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "pointer_sha256": "f53af0ef3537c7e6c73c36b58e15f3a9836eeaf0ab175411845d5bf5baf3a3ad",
+  "card_sha256": "82f0ccced56d9a9c817b3725b07f4f4b3c66c8cfa1ea612cd46306e4351d0d34"
+}
