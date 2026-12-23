@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0291-checking-an-offer-quickly",
+  "head": "839e928df98c5506915cc43f535c39d78c8ad931",
+  "status": "PARTIAL",
+  "summary": "Current catalogue already uses hash indexing; 32621 tiny cases agree across source/AVL/oracle. Deterministic comparison ceiling proof, no ordinary speed claim or installed C integration.",
+  "done_at": "2026-12-23T02:14:23.385701353Z",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "pointer_sha256": "5d24551485298645a6406f4d6c377f96f357cf24e8f23597c751aced3c1c1149",
+  "card_sha256": "cdd2ad2473b90d26f37bc3230ae879e65f54de07347ba4daf62671caffe10ed2"
+}
