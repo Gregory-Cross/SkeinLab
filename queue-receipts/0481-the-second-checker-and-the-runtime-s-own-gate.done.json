@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0481-the-second-checker-and-the-runtime-s-own-gate",
+  "head": "81c227c16fcd1717947ed3db590e551c51fccf0e",
+  "status": "PARTIAL",
+  "summary": "Seven checker patches; 203 accepted writer examples, five CLI controls and actual gate-only reserved-cell tests; exhaustive gate/main application open.",
+  "done_at": "2026-12-23T21:09:27.410Z",
+  "queue_commit": "8773fad5d78c332d7c10eb52f9b0529b695e4b3a",
+  "pointer_sha256": "d76c194d9cfc47268ecd2b43df08a8ab7bae4671a5b65ba4b4ea087e909ce12f",
+  "card_sha256": "d1cbf9ae936cb86aaf51aadb7e091bd0285358a19612204c735d5013ffa3df79"
+}
