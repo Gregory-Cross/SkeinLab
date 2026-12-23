@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "413fdb14b9cce2db89a07fb66b61b33ad86f9df45034a21bf7bc37b80b6cd3ed",
+  "card_sha256": "f1fb6315a9a3f92db3a5f1fab512d9cc06b3528b47ec8c52a6bd975f56908f16",
+  "accepted_at": "2026-12-23T00:37:33.5376282Z",
+  "branch": "dot/0263-bitwise-proved-in-lean"
+}
