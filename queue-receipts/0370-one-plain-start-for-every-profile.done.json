@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0370-one-plain-start-for-every-profile",
+  "head": "aa2e6838c42641dcea6125ca0c8d8b04dbde4786",
+  "status": "PARTIAL",
+  "summary": "All 11 named reference profiles reachable; 828 bounded purchases, 730 frozen matches/98 explained discrepancies; current compiler source bindings absent, comparison not run.",
+  "done_at": "2026-12-23T10:33:20.623Z",
+  "queue_commit": "6061f5785159d240b45230751b56539a59b27c59",
+  "pointer_sha256": "255a7fd20fcaff34f4cddcff34220bdee3f3bfdb79db311169076db613f26d10",
+  "card_sha256": "38af517be7796c17812366c129c7801feb48d550a063af3b6ad42d7f67de72a6"
+}
