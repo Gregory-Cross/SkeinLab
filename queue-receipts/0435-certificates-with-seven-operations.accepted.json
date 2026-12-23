@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0435-certificates-with-seven-operations",
+  "accepted_at": "2026-12-23T16:27:55.786Z",
+  "pointer_sha256": "eaa7bf8171e71f93219c2ad184ab3af3b8a4042b73f5ba88c97a58f8005fef38",
+  "card_sha256": "f15001a23890070a5c8f522f73544838e2dc668d36cc4639453d09df2b3a3699",
+  "queue_commit": "7f81f7222964e893fc10896f5f45bd5d2ed370c6"
+}
