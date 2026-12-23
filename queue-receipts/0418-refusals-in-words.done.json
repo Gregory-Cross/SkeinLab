@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0418-refusals-in-words",
+  "head": "246a301375854e517949996bb41875daebbbf16f",
+  "status": "PARTIAL",
+  "summary": "Conditional prepare guard replaces 1,430/1,936 observed exceptions; 2,158 successful prepare and 2,678 emit byte digests unchanged. Five readers 0/50→50/50 exact location/kind/repair. Full repo/compiler campaign NOT RUN.",
+  "done_at": "2026-12-23T15:15:45.527Z",
+  "queue_commit": "4dfc258d8faaedcbad3abb2f08d0cc3b71e5838f",
+  "pointer_sha256": "fe436d054bde619ac8e01aec14c1cc13000cb5f1535732ddc6f70fec5bd0c366",
+  "card_sha256": "89f573044cf697cd19d3c7e18e4116e173e651c7c1d9491d3395adea67aa72a4"
+}
