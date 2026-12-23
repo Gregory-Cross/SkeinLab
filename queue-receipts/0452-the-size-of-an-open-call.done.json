@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0452-the-size-of-an-open-call",
+  "head": "44879cacac19d645769efb37c2bb21b76a42b120",
+  "status": "PARTIAL",
+  "summary": "Proposed exact F frame rule; 1,207/2,000 earlier live refusals vs unit-per-call, 793 same; conditional storage theorem; native NOT RUN.",
+  "done_at": "2026-12-23T18:14:19.426Z",
+  "queue_commit": "3b4a58d0db4b6471d84b37863bb81b1be8a2a1ce",
+  "pointer_sha256": "e448500c4b74ed2e636119390eefc83db611c36708e0ddfc22deb424086a4e9c",
+  "card_sha256": "bd14fbd781e4fd59b388887bb573dcef7cebbbbe6cd3ca7ff38ccfc200e68a5e"
+}
