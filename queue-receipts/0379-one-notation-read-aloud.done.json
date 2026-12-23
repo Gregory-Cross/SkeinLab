@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0379-one-notation-read-aloud",
+  "head": "a0c35688733f2a83abdfbdb1634b5a83d8ad020a",
+  "status": "PARTIAL",
+  "summary": "Three notation experiments; 76 exact round trips, 30/30 native replays, seven independent simulated reader reports; no human or adoption claim.",
+  "done_at": "2026-12-23T11:17:43.449Z",
+  "queue_commit": "98b699703ecdbcee06bbce8a804431363d222156",
+  "pointer_sha256": "0e85fc132120b93e7b15eef954bd7c7a43bc538ba7b24a4f68793093766eb783",
+  "card_sha256": "586532df8e9686fc61ec7276530b2ced8a98b2b0fe39b72d6eb4a15b40b49950"
+}
