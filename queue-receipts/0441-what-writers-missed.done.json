@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0441-what-writers-missed",
+  "head": "9e37382ef9f7ab042a68ac26bc4971b0858ff760",
+  "status": "PARTIAL",
+  "summary": "Nine bound reports, 19 wishes, finite31-context cover; recommend priced bounded traversal, tooling parallel, shape contracts next. Independent fold rewrite clearer; new native records and unnamed prior coverage NOT RUN.",
+  "done_at": "2026-12-23T17:09:46.191Z",
+  "queue_commit": "46c029466f97d44fcd8de9acb9a9b047f1515181",
+  "pointer_sha256": "c89e6cc143d0cbb3ab010193a0905e2822bea8cefa9fa35200802a91563d2aea",
+  "card_sha256": "30d64c1487f5b97dada69e748f5254b529ca9bbf791c327e0eba2a4b3965323b"
+}
