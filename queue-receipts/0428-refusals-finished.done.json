@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0428-refusals-finished",
+  "head": "1f0689e7a8f7ef28c38ddae41585c55bb034cbc8",
+  "status": "PARTIAL",
+  "summary": "All 18 prior false table refusals repaired; 17256/17472 agree, 216 named lax; 6760 writer exceptions converted and 11162 prior success digests unchanged; 16 tests pass 1 skipped; fresh targeted run NOT RUN.",
+  "done_at": "2026-12-23T16:07:24.837Z",
+  "queue_commit": "19371deed60addf5cc7986cb59f745d4ddb95fa9",
+  "pointer_sha256": "7522bdc58a3c5dbcd87f941c365f9f6b1c5b83c1114487fbef9baeba51d26198",
+  "card_sha256": "74afa5c9f5ed040a307db4c1b5eb23f0bc36936ae02a5b09317c50db0acf4c94"
+}
