@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0315-faster-records-same-bytes",
+  "head": "f8b4a463ee24da4b4c03cb6516fd1ed98210ec1a",
+  "status": "PARTIAL",
+  "summary": "Three safe record-writing patches, 175 exact timed runs, combined 18–19% median savings chain/live/equal, 4,400 native arm states identical, 3,942 exact ref matches; sanitizer limitations explicit.",
+  "done_at": "2026-12-23T05:31:28.982382487Z",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77",
+  "pointer_sha256": "4bd989386b0e9652c93cf4db78160539e9d1880c182734db0fcd71628f85e828",
+  "card_sha256": "3441929addafe6ad44913158be9e12df744aa2811c8eb6bebf4088641497e4b0"
+}
