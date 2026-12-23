@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0485-the-set-for-seven-mended",
+  "head": "73df7a6d6b79762f39491b8c0d1fa23b61b025d4",
+  "status": "PARTIAL",
+  "summary": "508 citation triage:93 misleading,3 bounded right,412 unresolved; 20 new docs x2 exact; provisional small union194, old records unchanged.",
+  "done_at": "2026-12-23T21:37:25.229Z",
+  "queue_commit": "d16fa2a78b7f818fb4e8de84eb688136204818d6",
+  "pointer_sha256": "9283544ab3d1aae1ca270ae7fcec0715777f1ed3a330a83e13ca6376eb888fc6",
+  "card_sha256": "a844ded17d1f0986e616c7fa6b67d6643ea5007c8779dbc272a00f3b79538036"
+}
