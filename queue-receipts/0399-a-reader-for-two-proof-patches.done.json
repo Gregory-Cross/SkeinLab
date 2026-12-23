@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0399-a-reader-for-two-proof-patches",
+  "head": "a051a5751dca67ac7a17194954c75b576b453763",
+  "status": "PARTIAL",
+  "summary": "Desk PASS WITH NITS first Lean patch; overall RETURN for missing General/Parity/TupleSum source and insufficient safe disk for Lean toolchain. Generic Behaves interruption scope counterexample; no kernel run.",
+  "done_at": "2026-12-23T13:12:18.601Z",
+  "queue_commit": "b99e9ed2692090f60821cba1907328d99c5d1946",
+  "pointer_sha256": "df57d02151dbf8170bca09ebdadf9223aae29d4cda23824597a0c358ca68d2c0",
+  "card_sha256": "d718ee1c2bb278cb520591a837af281c6253fcf8e837dd8b2f85a11c0ce4e75e"
+}
