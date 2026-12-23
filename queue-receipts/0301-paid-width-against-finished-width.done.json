@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0301-paid-width-against-finished-width",
+  "head": "bb06a0baa951d33c3995f49a52286c7f900807e7",
+  "status": "PARTIAL",
+  "summary": "Proposed local defensive arithmetic-width check; 5,808 mathematical checks and ten contrasts; native patch replay remains NOT RUN.",
+  "done_at": "2026-12-23T03:30:02.858882376Z",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "pointer_sha256": "54435c6e7e7cf40a750783d23f3ef214b1badca9824a5e0477e8b6e4a70ea75f",
+  "card_sha256": "d11bcec0873d78b42a1c197c0b880c8b592a05d0f639a1e218be1dc7cd3b4b91"
+}
