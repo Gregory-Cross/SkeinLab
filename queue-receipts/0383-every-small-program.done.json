@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0383-every-small-program",
+  "head": "128c204e9c5124e555c4867bcdd38da670093010",
+  "status": "PARTIAL",
+  "summary": "Exhaustive frozen finite grammar 5975 programs through size4, 17988 normalized actual matches, 20/22 model faults detected by ten-case cover; full-record oracle not run.",
+  "done_at": "2026-12-23T11:35:48.494Z",
+  "queue_commit": "be1fc812fd2f7c3ed67d2f7eaf4d78d657b550e6",
+  "pointer_sha256": "5f56b4e1e4f93b6a4dc0e35c1f331edb0b2748506947382d2de3b4b7a74356cc",
+  "card_sha256": "48ead477859ee8b459335caba2dec32679afc88fa1c732cce138a1f5801bd8b8"
+}
