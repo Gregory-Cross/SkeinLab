@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0257-division-proved-in-lean",
+  "head": "4984ae37eb006f38720f312c90b88f087901f724",
+  "status": "PARTIAL",
+  "summary": "79 proposed core Lean theorems and eight examples including two addbacks; 3,008 desk pairs and 3,859 long windows pass. Root 1,196,208 independent small-base windows agree. Actual Lean checking NOT RUN.",
+  "done_at": "2026-12-23T00:19:31.829562951Z"
+}
