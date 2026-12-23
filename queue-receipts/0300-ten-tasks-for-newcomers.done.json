@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0300-ten-tasks-for-newcomers",
+  "head": "53036e48f8ba4ae1b7ca55f209ebc65a42f8419c",
+  "status": "SEALED",
+  "summary": "Ten standalone draft tasks with two self-trials and twelve balance checks; no outside assignment or approved policy.",
+  "done_at": "2026-12-23T03:29:31.702780199Z",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "pointer_sha256": "bb7c5f6602c3a27802b9d15cb0adfc04f42a28bc0517844b0f3d5a4784346c18",
+  "card_sha256": "74b71bcef5ae40a64ccbda2509fd4e24776e5ffb5c4e74902f199a3c1b6ff088"
+}
