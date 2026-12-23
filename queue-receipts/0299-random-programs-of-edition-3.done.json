@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0299-random-programs-of-edition-3",
+  "head": "6b99ff483a1d9f577e71c6a382485699158ca578",
+  "status": "PARTIAL",
+  "summary": "10k deterministic paper candidates cover 18 paid rows, 31 motif targets and 465 pairs; eight toy distinctions detected; installed reference acceptance not run.",
+  "done_at": "2026-12-23T03:27:30.007481424Z",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "pointer_sha256": "7d2e3ae0e25fa6e60a6c8b791f5dae759f3ec1b3a6e3f5e2682438b48d83cda7",
+  "card_sha256": "54caf405827d6c3190b700d883d025d7d7672bdd49290d2733786130b5bc5fac"
+}
