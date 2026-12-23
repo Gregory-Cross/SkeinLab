@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "9d15a66b51cb5220b5ead79d4072da5b10914aa56587c7b1a9236748c3dba63a",
+  "card_sha256": "f7ff5f36bd1b9f85cc8722be4a51280ab4cf1087685738017340e31582106969",
+  "accepted_at": "2026-12-23T00:07:28.2691614Z",
+  "branch": "dot/0257-division-proved-in-lean"
+}
