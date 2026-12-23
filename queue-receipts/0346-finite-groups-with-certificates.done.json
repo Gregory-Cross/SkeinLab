@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0346-finite-groups-with-certificates",
+  "head": "f37c90505ba6189c2914c3490c900d45a7b6ba0e",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: 24 group types through order12, all same-order pair model checks and 19 actual cases match; generator associativity proof cheaper 46/48 comparisons, order16 count collision identified. Remaining native cases NOT RUN.",
+  "done_at": "2026-12-23T08:13:03.953Z",
+  "queue_commit": "f85103fc4af1144d573662a17d05077248455cb3",
+  "pointer_sha256": "b778313d53cb53dcfa1da969338ecac480211b62bdd993bcc76e9632a9e10527",
+  "card_sha256": "c40e3301a0ca5d0175f522e56287b4500a0b6cc425c0bfae3f81a352b802c105"
+}
