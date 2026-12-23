@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0357-two-definitions-that-take-turns",
+  "head": "f8567324f08f77fa7f7e2c954dd19ea6dcda555c",
+  "status": "PARTIAL",
+  "summary": "20/20 actual paired E3 result/price runs; restricted unequal-arity dispatcher proof, ten lower draft-L model peaks but zero-turn counterexample; independent hand 2/2 actual source/translated runs; new live/compiler mechanisms NOT RUN.",
+  "done_at": "2026-12-23T09:35:19.439Z",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f",
+  "pointer_sha256": "0f4403080efe2bcb841c2dea1480158c48fef39f1fb0bcc7d22d83827946ec4c",
+  "card_sha256": "78ee6616f6eab4933b90a61a70d9b995dd2c50cf43199829675f82c76f7c07ec"
+}
