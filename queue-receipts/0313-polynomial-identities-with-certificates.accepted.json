@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "f59bf19e2894ab07c50bf11a1e56ef5087d8bd9403f34afc9419bea95f3ad724",
+  "card_sha256": "3f7c95c61e8f00cb9a6a6d75a6b7d751c09997d1d8eaf8076839d463610ca32d",
+  "accepted_at": "2026-12-23T04:43:34Z",
+  "branch": "dot/0313-polynomial-identities-with-certificates",
+  "queue_commit": "5ee1581fe98ee09e85d0b480809c06b804c19d77"
+}
