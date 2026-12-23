@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0422-one-table-of-a-right-document",
+  "head": "d6a6857f782f5aafad1c3719fa3634a0f5c4f457",
+  "status": "PARTIAL",
+  "summary": "Proposed 227-line table checker agrees 17,114/17,472 actual reference cells; all 358 differences preserved incl 18 false refusals. 5/5 independent table docs. Useful test, not admission replacement.",
+  "done_at": "2026-12-23T15:37:00.580Z",
+  "queue_commit": "d08a5343ef45ea527c5ce9178f6ae9deb207aa64",
+  "pointer_sha256": "3de7757f267e5c74791f189813c9025cb2118bcd24f8164821ff371b6c567406",
+  "card_sha256": "afb4c0d31aa24a48dd8e5207d1142624670ed9063518caab1b37d0f113172690"
+}
