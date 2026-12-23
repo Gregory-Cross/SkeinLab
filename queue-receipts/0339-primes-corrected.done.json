@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0339-primes-corrected",
+  "head": "5e1886627d89bf257516809f052d4f6551bc3f01",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: eight added false prime-certificate claims refused in healthy E3; 17 actual and 320 mathematical labels match; eight benign wrong-answer models and five reader desk separators. Larger examples source/model only.",
+  "done_at": "2026-12-23T07:51:35.424Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "c7c1668c37c46b70f62a0b21632896b4419593a62aea3e75101ceb68d78745e1",
+  "card_sha256": "7d609c78448d31104c5e70d9ca417806d72003bd4b9e7a61ee541c73aeb9a781"
+}
