@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0270-linear-systems-with-certificates",
+  "head": "6183fdb24bcb37689c171844d4e8dabbfb40c314",
+  "status": "PARTIAL",
+  "summary": "Both small certificate checker models accept all 606 valid systems and no 50 false or 14 malformed controls; all 606 residuals independently verified; installed E3 not run.",
+  "done_at": "2026-12-23T01:18:49.328625427Z"
+}
