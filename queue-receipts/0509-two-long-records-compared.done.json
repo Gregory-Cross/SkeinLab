@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0509-two-long-records-compared",
+  "head": "c94f338991c0edfd034addcf2efc4aa04d1e6d77",
+  "status": "PARTIAL",
+  "summary": "Four dual-reference stream comparisons exact; native attestation not run",
+  "done_at": "2026-12-23T23:31:54.740Z",
+  "queue_commit": "fc4370aff9709accb65451860c619cd297f09ff0",
+  "pointer_sha256": "5d1f3e23a931f860bf80d43f6248473f09fb10170f3de505f1b36d987815b53f",
+  "card_sha256": "4e79ef3ed02ad366f8306bca2b04bbc4508e175dfaecafacb3e86ca08cdbf119"
+}
