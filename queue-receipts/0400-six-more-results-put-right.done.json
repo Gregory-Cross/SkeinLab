@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0400-six-more-results-put-right",
+  "head": "bc2ee97966dd07b4e97752e697a365bd1e2dc55b",
+  "status": "PARTIAL",
+  "summary": "Six corrected folders; 15,000 exact drawn notation roundtrips, 60 independent final/initial reader checks, 57 malformed CLI controls, 17,988 exact old purchases plus117 new observations. Historical caps and unbound sources explicitly partial.",
+  "done_at": "2026-12-23T13:42:59.061Z",
+  "queue_commit": "d6cc2fcd3fe86ea52c0504719b456415c95ac97e",
+  "pointer_sha256": "e6b8b43357c030c18c4b33f2620f2aca64faccc012a166b0e8584d3728688a50",
+  "card_sha256": "0e4ae1c351958a8f42d8aa511ce24b5f692b0f733bf823af1d22d55f84948696"
+}
