@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0344-an-evaluator-from-the-text-on-live-memory",
+  "head": "06cf409ff61289eb59f84f37b25bf1b4c5ceb60b",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: independent text-only logical live-cell evaluator matches all 30 peaks/outcomes and 11 supplements; two hand work totals corrected. 18 ambiguities and ten wording proposals; patched reference/full wire NOT RUN.",
+  "done_at": "2026-12-23T08:12:34.931Z",
+  "queue_commit": "f85103fc4af1144d573662a17d05077248455cb3",
+  "pointer_sha256": "dae77c28a12cbecec6596445b1b44d37448307e2c9093cc8abb26b977c9a7b7c",
+  "card_sha256": "c55df911655214abd860562b1f3cfa958d2c00b5f62456c5c0158809d128b602"
+}
