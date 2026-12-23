@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0382-rules-instead-of-branches",
+  "head": "f3157dd8cbee7d1f2b19a043d9d7f69a2cab3113",
+  "status": "PARTIAL",
+  "summary": "Eight library and three checker rule rewrites; 7874 model comparisons, 71 final Linux and five independent overlap controls exact; current compiler unbound.",
+  "done_at": "2026-12-23T11:27:27.937Z",
+  "queue_commit": "98b699703ecdbcee06bbce8a804431363d222156",
+  "pointer_sha256": "976fcedf93441eea87d9066d5814b5cacfd64c71bc9873b34edf5019e2273590",
+  "card_sha256": "fec79485b10cc56eadee41a327c7f89006b98aaf3908a285bd49125a7f267c10"
+}
