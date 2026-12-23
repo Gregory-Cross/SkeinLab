@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0278-small-graphs-up-to-isomorphism",
+  "head": "b7971a8c8e8e22775c5724e7c0816d2f007eb2a1",
+  "status": "PARTIAL",
+  "summary": "Three finite methods agree through n6 (1,1,2,4,11,34,156); Burnside n7 =1044 without graph search, certificate and candidate programs; installed E3 not run.",
+  "done_at": "2026-12-23T01:36:35.034332242Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "2aad24decca2bd01784b35bd9f499ad04294400117389e83e31f6b43be7f55ef",
+  "card_sha256": "9fa30695c20099aaed86b62c391b4606977f7383f911b688176da405d065c704"
+}
