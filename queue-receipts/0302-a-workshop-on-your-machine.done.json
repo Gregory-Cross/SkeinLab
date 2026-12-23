@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0302-a-workshop-on-your-machine",
+  "head": "53f1845667a9658a2554350943732c97b142c5a7",
+  "status": "PARTIAL",
+  "summary": "Linux OCaml/GMP/Zarith workshop built; all 904 suite captures match published identities, 400 corrected E3 predictions agree, G28 native output byte-identical; prior 1,315 starts unbound and NOT RUN.",
+  "done_at": "2026-12-23T03:36:38.709190816Z",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "pointer_sha256": "308ea89703b62f782ffdb37a87b8bf9d142a514a6da30b95082ecde7a0a41612",
+  "card_sha256": "c26f01849ef524178189564060f4185768e679c28b4ef1d3eb35f2cd5d512eea"
+}
