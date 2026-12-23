@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "561b903498986ac0e2b026a4607d57dcbd975073e93a333bbc3370ec0b41f468",
+  "card_sha256": "86835dc24430d22acef27d07c2ae1228488dc87acb374d6bd03fc6ef5fc9a65c",
+  "accepted_at": "2026-12-23T04:22:08Z",
+  "branch": "dot/0310-fractions-in-edition-3",
+  "queue_commit": "85c8af7b6389365960a72016a46144ffe72b852a"
+}
