@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "3fe53bfe5e3507655920eb10e48d70c1d918eba8b4eab9b9300b1c912482ef73",
+  "card_sha256": "a13037133a3d47be5a9584e21c0ef2415f203daca1998b26bebc0edf1ce2bf4f",
+  "accepted_at": "2026-12-23T05:08:29Z",
+  "branch": "dot/0317-linear-systems-as-first-public-example",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77"
+}
