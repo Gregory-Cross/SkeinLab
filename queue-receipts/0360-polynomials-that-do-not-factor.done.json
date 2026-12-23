@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0360-polynomials-that-do-not-factor",
+  "head": "254365dbd0029c8f7d82c850a3b226003dfcb65d",
+  "status": "PARTIAL",
+  "summary": "12/12 positive and 225/225 original wrong actual exact, 4 additional known-factorable false claims actual; 275 model negatives, 8/8 hand reader. Shifted Eisenstein resolves Φ8, exact multi-prime proof; fixed factor-family 10M model frontier, native frontier NOT RUN.",
+  "done_at": "2026-12-23T09:44:49.679Z",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f",
+  "pointer_sha256": "ed5bc66159d7aec9e8ae8949954caaf5d2b0ac3a98028b1721c93b750d0026b0",
+  "card_sha256": "0f2ee873809da85b11b357b0e7d5681468dad5a647b398246e6f5379eded5d38"
+}
