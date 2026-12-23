@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0273-graphs-as-numbers",
+  "head": "e7a636ddee6b498afb0a7aeceff000c5446fe52d",
+  "status": "PARTIAL",
+  "summary": "Four candidate models agree on 1303 small graphs; raw logical work strictly lower in every row; 200 fixtures reconstructed, no installed extension or large-graph runs.",
+  "done_at": "2026-12-23T01:25:13.614306381Z",
+  "queue_commit": "f2a792114299eb1293536fc8b2e860fa9317a541",
+  "pointer_sha256": "04e8af4861c85d304f602c29040d8522e6fd445db515d03b86a0d657d7139d32",
+  "card_sha256": "64be88674c1c65cd34a5431272d220e106ba99cf538663de9df6962e15b81660"
+}
