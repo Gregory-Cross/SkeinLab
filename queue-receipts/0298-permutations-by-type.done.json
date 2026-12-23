@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0298-permutations-by-type",
+  "head": "14b6b4e6eb6d78502e2bdad91eb8c0486aaa5455",
+  "status": "PARTIAL",
+  "summary": "Three methods agree through n9; n8 3634 across 22 types, n9 26620 across 30; bounded suffix cuts and E3 paper prices, no fast formula or native replay.",
+  "done_at": "2026-12-23T03:24:08.715603014Z",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "pointer_sha256": "f99c19c52763f9cc5caed2373724ef5d5a7bc557707cc2c745469e00ce2a24e8",
+  "card_sha256": "4c30e7c758551e277c3a4f96e4ab097ff2337e070f8537b746bc376439748577"
+}
