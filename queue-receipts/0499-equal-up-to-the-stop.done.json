@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0499-equal-up-to-the-stop",
+  "head": "ed81a3b2a965cce017c1b80bb3feb16f7df25464",
+  "status": "PARTIAL",
+  "summary": "Exact reconstructed pre-stop prefixes;1166 corrected draw matches,34 preentry refusals; frame scope; internal event metadata omitted from public packet.",
+  "done_at": "2026-12-23T22:49:01.138Z",
+  "queue_commit": "c118917b90ec3249e046d08614eaa770f963f300",
+  "pointer_sha256": "b938cee6b9c1f1f1d7bb6b768209fa7407bc645348a15d6eafddf5b22b47a576",
+  "card_sha256": "ecc7a416313b4a8529e74b4b8909fe6b2b49ee660272863c50004a83b9ab357c"
+}
