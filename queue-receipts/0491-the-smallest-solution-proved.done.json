@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0491-the-smallest-solution-proved",
+  "head": "fa86fd97dc2f2b8fa44352cfcdcd2bb4cc7726a7",
+  "status": "PARTIAL",
+  "summary": "Paper Pell minimality independently reviewed;11 Lean support lemmas,186 finite inputs; universal kernel theorem/termination/refinement open.",
+  "done_at": "2026-12-23T21:55:37.977Z",
+  "queue_commit": "084d32b4030607f0deb8eabf144d9e319de34acc",
+  "pointer_sha256": "66c7506770b68002c65c7092110f882ea6df383ee442ba9c1fe4cb2dac08db50",
+  "card_sha256": "c00c5a5e2159c2e6fdfefee8237a0267eb9fdbc22d0e3633aabc84daa759604a"
+}
