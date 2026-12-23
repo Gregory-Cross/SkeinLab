@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0255-does-the-price-cover-the-work",
+  "head": "b7f78a03589626bc3ddab8126034a339c8257991",
+  "status": "PARTIAL",
+  "summary": "Conditional source-level work and storage bounds for implemented E3 forms; 47 inputs, 186 lexical loop locations, 373 bounded controls; exact tight physical maxima and native qualification unestablished.",
+  "done_at": "2026-12-23T00:17:04.129664501Z"
+}
