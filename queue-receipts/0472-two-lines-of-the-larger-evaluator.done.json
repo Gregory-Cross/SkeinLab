@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0472-two-lines-of-the-larger-evaluator",
+  "head": "e32f5a546f1fd88a8df8663c6bdc429cadeea223",
+  "status": "PARTIAL",
+  "summary": "A4 width-limit and division emission patches; 200 E3 and 1000 division exact twice, actual oversized shl priority; giant Add/path timeout, opaque ledgers omitted.",
+  "done_at": "2026-12-23T20:20:09.035Z",
+  "queue_commit": "7aaeeb5700671612243a7d51acfb7f2ec9b85fab",
+  "pointer_sha256": "9eb86a9094d29916dbbeb297d969c27256ed4ab879c50388aaec069829d2f3a5",
+  "card_sha256": "e1530370b28c81511504880ae2a8dccbd87cd0564ea31e95c8610a1ffb35cd39"
+}
