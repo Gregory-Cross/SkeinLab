@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0506-ten-says-smallest-the-four-steps",
+  "head": "e3ef42f84c391a61c728ae4ad7fe1285a285627a",
+  "status": "PARTIAL",
+  "summary": "All forward Pell steps and entry inversion checked; one row premise remains",
+  "done_at": "2026-12-23T23:22:36.707Z",
+  "queue_commit": "d16ff4653457f48f161e91b2d6efba3be986cba6",
+  "pointer_sha256": "dd5cf40a28e732fcc9e71989da8cf18bea3d2a5eaf21d42bb6b6592559b39dab",
+  "card_sha256": "71b81aaee4afb2f53d2e7a68bd1173d415aeb86660034deb54510dc7bf47021f"
+}
