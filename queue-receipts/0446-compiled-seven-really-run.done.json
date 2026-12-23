@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0446-compiled-seven-really-run",
+  "head": "9a02628fe629ddce07ce06a4d40b741161278380",
+  "status": "PARTIAL",
+  "summary": "Locked evaluator 18/18 fresh repeats +3/3 independent replay; compiler patch preimages incomplete, eight required hashes absent; compiled comparisons NOT RUN.",
+  "done_at": "2026-12-23T17:52:21.244Z",
+  "queue_commit": "d1320dd8be4367ff0364a03b7f21ddc6822a7c8e",
+  "pointer_sha256": "4aadedf9dea705ffc23986ca0830015d6919ea7ea19bb26c27a764231c558777",
+  "card_sha256": "a9fbfdbda30f592021cad1cde896fc0e917ce547c78a68a5ad00a44a559d8392"
+}
