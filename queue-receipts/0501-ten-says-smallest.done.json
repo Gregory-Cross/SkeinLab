@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0501-ten-says-smallest",
+  "head": "93da32e6b349ff532a9b5387ff54b49930958460",
+  "status": "PARTIAL",
+  "summary": "Kernel period and checked-row minimality,9 shelf definitions/1397 sites exact, conditional Loop join and two exact Lean runs; general bridge open.",
+  "done_at": "2026-12-23T22:55:32.603Z",
+  "queue_commit": "7a985c1180ed9da498bf6c426cfe89f98f23fe31",
+  "pointer_sha256": "9794cd04b254c0fa0bfecbb942d4f78bdf10dffc67f48f92374b2bf8a4a340a3",
+  "card_sha256": "214f660d58c7f296a9ec0f041c7a1f725016b54030a0a6cf5d03ad21c96dec26"
+}
