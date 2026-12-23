@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0442-when-is-a-record-right",
+  "head": "f0c2b2d090e302eff3c92139a50e46e344df2e92",
+  "status": "PARTIAL",
+  "summary": "Local record checker: 1,998/2,000 genuine, 4,130/5,000 mutations caught; blind provenance escape; conditional sufficiency only.",
+  "done_at": "2026-12-23T17:34:24.473Z",
+  "queue_commit": "0a319e99df1b8ed05d72966be925a0cf465c598c",
+  "pointer_sha256": "c275201a67114a55495137f3448d614def2744c5dd2d12b12015d04c23dd1f0a",
+  "card_sha256": "897303dd1aad55dad89d238a7f29f25df50a8f9eb31fc644e00c01b23e6177e2"
+}
