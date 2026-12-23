@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0354-integer-matrices-in-normal-form",
+  "head": "20d216a95e0e00b9d107ebb5502d238cebceefce",
+  "status": "PARTIAL",
+  "summary": "259/259 exact model checks; 10/12 positives, 39/240 wrong certificates across all eight classes, 7/7 obstruction and 3/3 independent hand cases actual. Two large caps; 201 additional wrongs not run within deadline.",
+  "done_at": "2026-12-23T09:07:11.153Z",
+  "queue_commit": "645557687196e5beb0e9be5b1740e92afbde962e",
+  "pointer_sha256": "f8518b8d01049ea13e915d5f13046af703e12f8feea60735ffa00a2ac08f6dda",
+  "card_sha256": "5211ea54e76a8b0a580c70c926bb0373dc7f0ca35de61bb226ed436a638ca57d"
+}
