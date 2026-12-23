@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "ec6948877e8c6eacbb27d1ab40a754fd6caa66353e6485406d6f19fdb7f7cc7a",
+  "card_sha256": "bcffefcee17bf69e818c9bc8cbfb496ae0f5dafc62c0403a29d83de90f186e27",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "accepted_at": "2026-12-23T01:56:22.001Z",
+  "branch": "dot/0286-how-many-calls-stay-open"
+}
