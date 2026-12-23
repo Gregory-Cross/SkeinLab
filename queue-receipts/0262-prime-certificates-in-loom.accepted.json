@@ -1,0 +1,6 @@
+{
+  "pointer_sha256": "5ca7b5f1b9cfb847284d331b0e16fc1ea76fb87bbb5d473d84c5483a8b500b0d",
+  "card_sha256": "3151f66b7157fee7fc78d28765f8105fe9cfec40d9206f35a4bebcf95219794a",
+  "accepted_at": "2026-12-23T00:37:23.2862130Z",
+  "branch": "dot/0262-prime-certificates-in-loom"
+}
