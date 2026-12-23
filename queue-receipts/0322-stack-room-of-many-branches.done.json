@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0322-stack-room-of-many-branches",
+  "head": "c55015209e14f17d9aee38a4a25d376eccfb9a91",
+  "status": "SEALED",
+  "summary": "SEALED bounded Linux evidence: 1000 branches use 256B vs 72208B; 1000 call arms 336B vs 136256B; actual selected runs match reference and every 327 both-pin native capture is byte-identical.",
+  "done_at": "2026-12-23T06:17:40.006Z",
+  "queue_commit": "8ad207cab7b3053ff3bd0d19e4ecf20543f20ee1",
+  "pointer_sha256": "6a654be831491b23814375a2e7427b1c21b2f9c9f667980fd09c9a7639f29671",
+  "card_sha256": "abf7e09f68489087012029fa3faea7641a8787cb90171e4948d6a3ff35ae6e48"
+}
