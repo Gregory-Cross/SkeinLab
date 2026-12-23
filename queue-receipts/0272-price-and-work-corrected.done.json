@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0272-price-and-work-corrected",
+  "head": "5c49a5cadb761a22f406b78cd84c0df8add17aab",
+  "status": "PARTIAL",
+  "summary": "Corrected subtraction inequality, all 1600 ordered width pairs; old form false on 780 pairs; 25 priced or structural rows, exact total physical work and installed replay remain open.",
+  "done_at": "2026-12-23T01:23:20.083716081Z",
+  "queue_commit": "f2a792114299eb1293536fc8b2e860fa9317a541",
+  "pointer_sha256": "d050c1b0db71cc0ac9b133585ba059528d173c07e8e0e24c0b24747c567b732a",
+  "card_sha256": "efdd1cd136e6adb43772884b6713e9cd07fbdc569fdd5caaa549d1912677145f"
+}
