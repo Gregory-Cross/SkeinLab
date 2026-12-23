@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0335-the-playground-with-the-new-names",
+  "head": "3d64d65d018fc6d74405eb33f5d0558bac910d2c",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: fresh naming candidate all 720 projected comparisons match; five naming controls and reader inventory/type corrections verified. Actual forthcoming evaluator/browser external review NOT RUN.",
+  "done_at": "2026-12-23T07:24:01.774Z",
+  "queue_commit": "ddb5955101965af807ce4eb5ce6f4945fc1eb27a",
+  "pointer_sha256": "ba3098905cab51dcd51132fd3fae33cef3cbf8081ac448a421ded5f0bd87255a",
+  "card_sha256": "69b1d6f3da6a651eafe5e2adc9838598da6ce8a1f12208ea97e14b2227f0acc3"
+}
