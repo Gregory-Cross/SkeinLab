@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0334-arithmetic-faults-the-rest",
+  "head": "3f21708dd678274dc88c51e3a197cc9bd3216398",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: all 117 benign record-copy variants distinct on actual healthy records; 88 reference captures, independent 10+3 checks. Original 132/E3-N6 coverage and live operational mutation NOT RUN.",
+  "done_at": "2026-12-23T07:25:58.551Z",
+  "queue_commit": "ddb5955101965af807ce4eb5ce6f4945fc1eb27a",
+  "pointer_sha256": "7d9dbf904c13ef08e2b3bc08dd9349b9210ea653f244379a4bfbe0fc98a964b2",
+  "card_sha256": "ff8053f7a87104be46c2fbc006d6fc01b196becd786fb5897cdb40684088a61d"
+}
