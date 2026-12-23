@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0487-a-second-set-for-edition-3",
+  "head": "86fe3df03f18f98cba60db2c587a68483e7f446c",
+  "status": "PARTIAL",
+  "summary": "120 genuine narrow semantic variants all survive 104160 frozen purchases; one packed extra doc catches all, 2/6 held-out actual caught; scope limits.",
+  "done_at": "2026-12-23T21:42:39.349Z",
+  "queue_commit": "d16fa2a78b7f818fb4e8de84eb688136204818d6",
+  "pointer_sha256": "8ca1b80662533c78d18e61e42d0425b7498391d3b4cbb2889d5da90dd3967b42",
+  "card_sha256": "3969ed2114f2149172b75797e42386b0167138d10c3ad270a3ab44c0dc8cc8ec"
+}
