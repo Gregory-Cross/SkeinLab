@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0453-the-wrong-programs-really-run",
+  "head": "ce1d07f37900d506aeab09703514687efd2035ea",
+  "status": "PARTIAL",
+  "summary": "505 canonical and 165 prior static comparisons reproduced; 10/65 benign variants accepted, 55 outside-template refusals; native/history blocked pending input authority.",
+  "done_at": "2026-12-23T18:15:36.297Z",
+  "queue_commit": "3b4a58d0db4b6471d84b37863bb81b1be8a2a1ce",
+  "pointer_sha256": "41de856b929f1659b9fdc7eeb24ce74c8535abd8d3b17f466da13e6115319e78",
+  "card_sha256": "24a9387454cf298472f6f6b46f08f645a28fc9788edb734bb89cf8a9e656251e"
+}
