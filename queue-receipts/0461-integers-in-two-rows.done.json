@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0461-integers-in-two-rows",
+  "head": "28b414c9360e8a0072f8f436dc8203d74ced481e",
+  "status": "PARTIAL",
+  "summary": "Two-row signed integer definitions and proofs, 5000×9 host checks, 108 funded tuple-proxy comparisons; named-choice/native NOT RUN.",
+  "done_at": "2026-12-23T18:53:56.756Z",
+  "queue_commit": "8a415aa4755a59c390314ed58cb5c987a7e4ac04",
+  "pointer_sha256": "35ddf4938f3a1baa693700cf212be7f162af5e570da5cb009894492a703e1ed7",
+  "card_sha256": "5c22abe6fc2d5490040df2c96ba8468a0a00e4cb02f83091b32ea752aec36858"
+}
