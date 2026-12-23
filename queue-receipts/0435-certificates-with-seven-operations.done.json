@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0435-certificates-with-seven-operations",
+  "head": "68834391e34473910a7ff073ab7bd3d10717d73d",
+  "status": "PARTIAL",
+  "summary": "24 E4 proposed-price model cases correct incl 50/100/200-digit prime and matrix64; 3584 grid prices exact, E3 model9/12 match 3 caps; three historical actual runs match. Actual E4/compiled/admission NOT RUN.",
+  "done_at": "2026-12-23T16:38:01.002Z",
+  "queue_commit": "7f81f7222964e893fc10896f5f45bd5d2ed370c6",
+  "pointer_sha256": "eaa7bf8171e71f93219c2ad184ab3af3b8a4042b73f5ba88c97a58f8005fef38",
+  "card_sha256": "f15001a23890070a5c8f522f73544838e2dc668d36cc4639453d09df2b3a3699"
+}
