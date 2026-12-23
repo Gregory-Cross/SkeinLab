@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0341-reading-and-packing-long-numbers",
+  "head": "1df16c65319e715869c2af8552d2b57cb19bc5c0",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: all 10000 inputs exact across six isolated numeric arms; 1808 completed packing-only suite pairs equal; reader/combined experiments interrupted by worker-service stop, no final qualification or combined frontier.",
+  "done_at": "2026-12-23T08:01:41.982Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "8007f0ad62ad7c375b25307bc4ddcf1a2a45ae36c7a45dc622d4849423c53319",
+  "card_sha256": "82953183b25e29a2e5390c5b97e281a282dbc025836164fab43fc2e3af6fdb86"
+}
