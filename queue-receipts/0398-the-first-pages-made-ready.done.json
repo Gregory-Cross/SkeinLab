@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0398-the-first-pages-made-ready",
+  "head": "e6682c2efb5ea91a0c19dc9f49cfa9efdf660a4e",
+  "status": "PARTIAL",
+  "summary": "Joined newcomer draft 14/14 postimages exact, 15 model/example checks, two hand readers. Current source changes and four old page preimages unbound; current evaluator/browser/Windows NOT RUN. Owner publication decision remains.",
+  "done_at": "2026-12-23T13:12:13.725Z",
+  "queue_commit": "b99e9ed2692090f60821cba1907328d99c5d1946",
+  "pointer_sha256": "816e1de9b76057b6befc562c6529fa5c4e68a99063dc582c347610e0506737ef",
+  "card_sha256": "37df9f5914f65b0e0e7baa7d7f185f92dace759d2e8581ce81cbcacbe307ae70"
+}
