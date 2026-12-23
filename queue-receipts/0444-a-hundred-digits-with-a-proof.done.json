@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0444-a-hundred-digits-with-a-proof",
+  "head": "b71bea0879f66aaf5e90d2974e8e6a9b59a996c6",
+  "status": "PARTIAL",
+  "summary": "All five 100-place exact digit bounds actually run; 18/18 tuple/W/C/E matches; 20 model sizes with independent rational checks; full native sweep not run.",
+  "done_at": "2026-12-23T17:36:32.899Z",
+  "queue_commit": "0a319e99df1b8ed05d72966be925a0cf465c598c",
+  "pointer_sha256": "2a6919b923ab36c875b5a32d28578e6b1c4a280df8096adfa25282ed0defd044",
+  "card_sha256": "9ec0979d690ee52eec35de67a8aa78d7d5af2c3fe43973d50b308f489cc908eb"
+}
