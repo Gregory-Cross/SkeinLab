@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0436-seven-operations-really-run",
+  "head": "76ebee87e88c47c9ae8957b9729cb2078962fd27",
+  "status": "PARTIAL",
+  "summary": "Actual patched E4 Linux evaluator builds; all4000 whole stdout/exit matches, 18/24 certs exact result/W/C/E, 2 prime200 caps, 4 matrices NOT RUN. Compiled path unbound; no speedup claim.",
+  "done_at": "2026-12-23T17:02:25.712Z",
+  "queue_commit": "a5c4f36c352bc6913c10173a4340798a5bc27ad3",
+  "pointer_sha256": "d32d3f4194fe6797a0772dfc0922cce2c99338ab51ef66fceeb96edd62c2defa",
+  "card_sha256": "f52dfbfa4f6c4d04c2c8e85db9b1331de7efb52480bc4578a4e28728fbff62e4"
+}
