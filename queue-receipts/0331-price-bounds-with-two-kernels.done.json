@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0331-price-bounds-with-two-kernels",
+  "head": "7ae29f320bdd0d8ca5de89bdfe86c30f9c8f4147",
+  "status": "SEALED",
+  "summary": "SEALED conditional author evidence: 10000 actual E3 purchases fit both independently authored rule bounds; B safely tightens 112 compare proofs; real caps and malformed certificates corrected.",
+  "done_at": "2026-12-23T07:12:26.124Z",
+  "queue_commit": "2c77cdc3098ab9feb45c0ddd08308ec290e6fe2e",
+  "pointer_sha256": "fa15afc9a68885bda8c271caaa2140fa50a8edf4295ae9fedd4b11205bfaef0b",
+  "card_sha256": "d84c94fe831ee14415afac16bee8c45c380834dde90b2917b47e7d153095a127"
+}
