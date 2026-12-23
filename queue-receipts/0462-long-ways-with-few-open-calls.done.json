@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0462-long-ways-with-few-open-calls",
+  "head": "7494760c7f7941e964cff06f6532b4e3827095ba",
+  "status": "SEALED",
+  "summary": "Tail certificate checks: 5/5 exact primary streams, 82 arms, 35 exact pairs; 200-digit reference 570.6s, 300-digit compiled return; direct-power stack boundary tested.",
+  "done_at": "2026-12-23T19:26:30.658Z",
+  "queue_commit": "22c9f06da7a6a2b0d673b4ddb73d0ecd5b48b437",
+  "pointer_sha256": "9c468f1b3eb7c16e1ac6c318c73c9f62c199d1ec70df5684f78ca5448cae5577",
+  "card_sha256": "e2bd2baeaf174a89e9612f6edad8d9155c7c0807d3b42a3fa9d08f99445a9525"
+}
