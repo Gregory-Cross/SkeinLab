@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0356-how-long-a-name-keeps-its-value",
+  "head": "bccf240b11dbe282da34c77132a6648be3b564eb",
+  "status": "PARTIAL",
+  "summary": "Structural last-read versus scope: 5/20 improved, 15 tied; 742 common events and 112 threshold controls; exact proof of unbounded improvement ratio, 22/22 old-E3 native values/W/C. New L runtime NOT RUN.",
+  "done_at": "2026-12-23T09:36:19.983Z",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f",
+  "pointer_sha256": "318e3876ef2a477ca219e62d293684e1f72a465efbbd0ffc3f70eb8902453d9b",
+  "card_sha256": "660feeec4eaa0b96a922a3ac0a4a27c3a4e37edeba2b4b2f163d2d6dcc084c7f"
+}
