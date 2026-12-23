@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0259-more-allowance-changes-nothing-before",
+  "head": "ed19a42cf0d75d720c3e93883a0b9f0f0362cf15",
+  "status": "PARTIAL",
+  "summary": "Literal byte-prefix claim false; corrected conditional 25-row semantic-prefix theorem, 360 programs, 11,409 grant pairs, 22,818 observer and 160,646 normalized line comparisons pass. Actual wire/runtime not qualified.",
+  "done_at": "2026-12-23T00:31:35.602481002Z"
+}
