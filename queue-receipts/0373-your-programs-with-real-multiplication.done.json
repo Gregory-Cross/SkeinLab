@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0373-your-programs-with-real-multiplication",
+  "head": "5081503ed05a89a7ef9a510704a180b83aae1bb1",
+  "status": "PARTIAL",
+  "summary": "Reviewed draft E4 build, 904 legacy exact each arm; 1642/1644 new checker runs exact, 2 stream caps; forecast 28.27% vs 28.46%; model 5000 distinct library cases.",
+  "done_at": "2026-12-23T11:02:31.122Z",
+  "queue_commit": "969663e862335e53c0885f141df2ea81b9145818",
+  "pointer_sha256": "78a46404e8f77235c5295dff1a7b90797a978a48996f432afc52671126dabc26",
+  "card_sha256": "6c26edfc8ab34c4b21d5278dfca7bf072aa6eac2911fd28728f5841bb86b5a6b"
+}
