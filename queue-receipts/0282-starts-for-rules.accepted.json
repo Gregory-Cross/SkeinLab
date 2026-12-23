@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "2c3445797d6505128ce4572e6cdeb473a46d931b6a2a0ed2634f5174bdb15e7f",
+  "card_sha256": "5eae82d2a9e1feb417b5b3ec3aed93e631de74ca3f06144cd84819f5c2fc63ec",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "accepted_at": "2026-12-23T01:48:25.021Z",
+  "branch": "dot/0282-starts-for-rules"
+}
