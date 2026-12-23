@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0484-the-final-tree-and-the-whole-set",
+  "head": "fe36c09f16dd8c1193804c43c6b4e6767a6d401b",
+  "status": "STOPPED",
+  "summary": "Stopped at required exact-apply gate: patch7 offset -1 in calls.py; six exact applied, 1016 stored records audited, zero final-tree runs.",
+  "done_at": "2026-12-23T21:31:47.283Z",
+  "queue_commit": "d16fa2a78b7f818fb4e8de84eb688136204818d6",
+  "pointer_sha256": "b8689816787a7624969ef89c91d2f7d1cf47f57f74e672ee4c830b773d91a1d3",
+  "card_sha256": "5bd59dd5c090332475dee6eb1858635dd6dc33e56313ff34c635cc3611028d54"
+}
