@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0386-the-silent-members-of-a-record",
+  "head": "f1d370f564ea19ee444038fad9f5f18e00653841",
+  "status": "PARTIAL",
+  "summary": "3,000 fresh Linux purchases, 14,094 records; revised structural checker passes same captures and detects 18/20 form mutations; full reachable shape exhaustiveness and semantic validation not established.",
+  "done_at": "2026-12-23T12:01:11.643Z",
+  "queue_commit": "53c1463487f1d72aed00db28fe58414e00253b15",
+  "pointer_sha256": "e492fa2772f0b388ddeb980953e2216aa123371837bda983c95c3ef6da404509",
+  "card_sha256": "9ef5ed549edf5483f93ee168bf49d192477a5e1c4d689e5cd7657ee90ffecc44"
+}
