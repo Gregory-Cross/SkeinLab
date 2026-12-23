@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0427-structures-with-prices",
+  "head": "7f1836abab1acb8c9c5c20464540a6fb16bcfbd2",
+  "status": "PARTIAL",
+  "summary": "Four E3 container programs/checkers; 2000×24 modeled operations, 10044 price rows, 12 bad controls; 24/135 historical Linux comparisons exact, rest NOT RUN after disconnect; map count wins from sampled 128.",
+  "done_at": "2026-12-23T16:01:09.429Z",
+  "queue_commit": "19371deed60addf5cc7986cb59f745d4ddb95fa9",
+  "pointer_sha256": "f78b49c4184886632c6ef2464ccfbf92242c5ec7f25aa6af4fd5279cbf935599",
+  "card_sha256": "5857cc349c0f36ca1f0509638ba5444257728f59884801c7c8be885c1024abf8"
+}
