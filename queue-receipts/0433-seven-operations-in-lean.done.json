@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0433-seven-operations-in-lean",
+  "head": "fbda454d5f1e8215bdf039680056f1e6094eb429",
+  "status": "PARTIAL",
+  "summary": "Lean4.34 typed seven-op lane 16 named theorem audits; Lean4.8 13 shared price proof statements; 8000 projected streams, 520048 fields match after profile repair. Full mixed E4/conservative extension and peer raw replay open.",
+  "done_at": "2026-12-23T16:40:41.418Z",
+  "queue_commit": "7f81f7222964e893fc10896f5f45bd5d2ed370c6",
+  "pointer_sha256": "6c0c53b3cca55901f716ce2301059aa5cf825598574d4d58b6f0b246d8072302",
+  "card_sha256": "a4cb79c5404c29b22cf89853ac30f45d77b02113759d3f2606206824df898dea"
+}
