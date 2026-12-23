@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0374-a-text-that-becomes-a-program",
+  "head": "4a306e8012fbd9f5891a01da6fdaf7e183254b9d",
+  "status": "PARTIAL",
+  "summary": "Experimental explicit notation; 51/51 bound graph round trips, 9/9 native paired records, 40 diagnostics and two reader trials; not a new adopted syntax.",
+  "done_at": "2026-12-23T10:58:00.171Z",
+  "queue_commit": "969663e862335e53c0885f141df2ea81b9145818",
+  "pointer_sha256": "3bddb8918b7da1fc3bd1217fe15acd826f539bcc17a3df4a5121106dc123cd48",
+  "card_sha256": "2f1e60bcd3bc66ab064ad46cf3b0c6bc48de529491dc01b09369091ffa2ded81"
+}
