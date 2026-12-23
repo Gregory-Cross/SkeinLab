@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0369-the-drawing-with-its-prices",
+  "head": "0cec64b3b212215d1e71f245258547b97728ae16",
+  "status": "PARTIAL",
+  "summary": "Repaired price visualization, 11 actual records and 1 hypothetical, all 12 raster-inspected; 32 malformed refusals; independent derivative review not permitted.",
+  "done_at": "2026-12-23T10:24:59.834Z",
+  "queue_commit": "590e4fa2cdfa0b85cbff4618278029d3f73f69ff",
+  "pointer_sha256": "d8b1777195084d0a9086096825a15f05092e0b4b9581a522fb4d81f516d29a4e",
+  "card_sha256": "971c0c3437a16e957e1ea39e22696d4f3616b7948aeebf326f5d700a94a7c087"
+}
