@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0305-compiler-against-evaluator-at-random",
+  "head": "0753b4151fd06c497b1781f40e37aeb4cabde521",
+  "status": "PARTIAL",
+  "summary": "19,020 exact-byte meaningful comparisons plus four larger-budget loop successes; 4,956/6,000 pair candidates; stopped arms and unfinished normal prefix, no unexplained difference.",
+  "done_at": "2026-12-23T04:44:39Z",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67",
+  "pointer_sha256": "3005eff779b2d8efcf3505698889ee418626d2bd35f6747644c11997e7d9c2ef",
+  "card_sha256": "ad44c242c165552029b39edc54ceee895559161f97558d66dc8af4e619a0ac59"
+}
