@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0364-our-neighbours-on-one-page",
+  "head": "b519c7af4bddc4ec31e51d8939357f8b5d171a91",
+  "status": "SEALED",
+  "summary": "Seven-neighbour reader page, corrected prior literature, two simulated readers, independently verified primary citations; three proposed experiments not run.",
+  "done_at": "2026-12-23T09:55:03.388Z",
+  "queue_commit": "37da97640ad45011a93a667873015293ce92eb8c",
+  "pointer_sha256": "6df973a401eb0229f4730a47be768999e57a5c115e54b95849bb5b1b69452766",
+  "card_sha256": "c5b9aeb218925308b65ef2fc9d935b83ce98e5eedcfa532cc1ef267e404b043d"
+}
