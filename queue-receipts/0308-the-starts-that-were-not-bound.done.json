@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0308-the-starts-that-were-not-bound",
+  "head": "54afde6908f950a3e04bb71f67ac324bbdac1ee3",
+  "status": "PARTIAL",
+  "summary": "All 1,315 previously unbound starts run, 2,630/2,630 predicted Linux observations agree, 20 expected B14 diagnostics; 1,122 regression representatives, 138 quick smoke tests.",
+  "done_at": "2026-12-23T04:20:54.627984810Z",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67",
+  "pointer_sha256": "dea091c41892d17de9ba7bb2b1f77f679e0b44df084cfe453ea73329d7b5e8b5",
+  "card_sha256": "2d1d1b46d573329d4e103283a27d594a91a8cfb567753c5ec650c32ec0d94ba4"
+}
