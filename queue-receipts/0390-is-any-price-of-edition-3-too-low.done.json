@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0390-is-any-price-of-edition-3-too-low",
+  "head": "d6af4926a03c24108b58fea498d3a91d132b5895",
+  "status": "PARTIAL",
+  "summary": "All 18 E3 priced rows covered conditionally; 267,248 schedule tests and 524,288 grant controls. Recommend freeze only with grouped/metadata interpretation confirmed; Get separate headers cost 4 vs quote 3. Physical qualification NOT RUN.",
+  "done_at": "2026-12-23T12:33:31.595Z",
+  "queue_commit": "b743c5b89ceb631b61e4502ed2da3c4612f52c61",
+  "pointer_sha256": "82789c68da0fdd58127995efe347577ddf46d422b236cda7a2691bea8ca8641c",
+  "card_sha256": "338358ddd94289f6b159786ab4f5afd1c6e478102d13a8f6df57c33e7e511d36"
+}
