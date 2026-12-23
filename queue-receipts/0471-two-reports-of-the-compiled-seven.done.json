@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0471-two-reports-of-the-compiled-seven",
+  "head": "fd09f01f7a744a9add6bf8adbf13b0487a90f638",
+  "status": "PARTIAL",
+  "summary": "Two separate compiler report repairs; 15 A4 pre-entry reports, 34 E3 exact, five limit diagnostics, 100 E3 exact regressions; E4 reference unbound.",
+  "done_at": "2026-12-23T20:13:44.862Z",
+  "queue_commit": "7aaeeb5700671612243a7d51acfb7f2ec9b85fab",
+  "pointer_sha256": "1ee655b4383b13c00ee2e003683a1007e2c7e757f5f32e7f000e90939415a87e",
+  "card_sha256": "2bff0bcdf8677bc68724a8a8369983c7a80188e7f5b379acf37429155a2c7bac"
+}
