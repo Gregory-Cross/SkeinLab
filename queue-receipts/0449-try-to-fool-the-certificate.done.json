@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0449-try-to-fool-the-certificate",
+  "head": "a321ad80197a404113b30ca0b55884fd7e56c5a2",
+  "status": "PARTIAL",
+  "summary": "165/165 independently generated C/start mutations statically refused, five whitespace repairs, admission boundary exposed; native mutant execution NOT RUN.",
+  "done_at": "2026-12-23T17:54:31.650Z",
+  "queue_commit": "d1320dd8be4367ff0364a03b7f21ddc6822a7c8e",
+  "pointer_sha256": "ca2f3541b6f4f0f35c433473ce506613622d96461967f2243e3d706b71b77624",
+  "card_sha256": "cf7cc6ef5ef4c0c7d52f45d310f840cd80dd0bf83f2a9906367eef86c356c6c2"
+}
