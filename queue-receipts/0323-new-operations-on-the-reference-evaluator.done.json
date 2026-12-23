@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0323-new-operations-on-the-reference-evaluator",
+  "head": "e5518b77494d675ccd99695f909e8322ace54a01",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: patched Linux evaluator matches all 1790 earlier completed peer offers and recovers 765 more; 256 independent replay matches; minimal non-name T10 record difference isolated.",
+  "done_at": "2026-12-23T06:26:29.695Z",
+  "queue_commit": "8ad207cab7b3053ff3bd0d19e4ecf20543f20ee1",
+  "pointer_sha256": "b7fe9a61b68a1b7a25af83ab54d107e118a823284e59b5807623a3034506750a",
+  "card_sha256": "42b156000dc8fb5e15e0db73270e963900e5750667108ece2f2279ce6ef17be9"
+}
