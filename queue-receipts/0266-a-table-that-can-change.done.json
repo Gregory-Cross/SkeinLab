@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0266-a-table-that-can-change",
+  "head": "ee0ee867e6eede5883b9bfd0da22c38264ccaf8a",
+  "status": "PARTIAL",
+  "summary": "Canonical fixed-domain sparse trie candidate; 2,000 sequences/301,131 operations match dictionary, 64-entry start gives 2576, exact price recurrence checked at width2. Installed descriptor/native not run.",
+  "done_at": "2026-12-23T01:04:30.611134345Z"
+}
