@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0392-a-table-made-by-a-rule",
+  "head": "8659b34912c28d47295d27a4cc6b700c44120c0c",
+  "status": "PARTIAL",
+  "summary": "18/18 modeled programs match independent value and exact W/C; 16/16 boundary controls and 6 reader comparisons. Reservation, delayed formation and builder differ on refusal. Full admission/native/compiled NOT RUN.",
+  "done_at": "2026-12-23T12:37:28.153Z",
+  "queue_commit": "b743c5b89ceb631b61e4502ed2da3c4612f52c61",
+  "pointer_sha256": "419c46a1651d1bc30f7061fb4145a91855c96db9aabc156552a356923e19bb4f",
+  "card_sha256": "1b0f0fdd7d45ca958d15a62ec42eca142cb7333d065d26c56b73206e77b543d2"
+}
