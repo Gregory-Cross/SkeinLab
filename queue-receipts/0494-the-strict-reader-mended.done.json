@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0494-the-strict-reader-mended",
+  "head": "b355ad4ed38ecda194c6e59b404bb305852ab527",
+  "status": "PARTIAL",
+  "summary": "Six strict reader repairs,1345 actual comparisons agree on classifications/loci/counts; iterative2000 sites; exhaustive atomic coverage unrun.",
+  "done_at": "2026-12-23T22:00:15.533Z",
+  "queue_commit": "996a96cb25f7486586bd7908ee61f38f3457e523",
+  "pointer_sha256": "8a39c07e0cbe6cc377114534cb58e1b7616c42e4a321ea949a6b370f441ff4ab",
+  "card_sha256": "246452a2e0ae000f90a984efefe455f1d17d58dc8bd98571b7c0fde134a33c55"
+}
