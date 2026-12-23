@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0359-can-a-graph-be-drawn-flat",
+  "head": "2f8006d2cb1169e3a7845f3ef6d747999d444eb6",
+  "status": "PARTIAL",
+  "summary": "310/310 exact primary E3 runs, 292 invalid refusals incl160 false claims, 7/7 independent reader R1; exact rotation/subdivision proofs, isolate 10M max235, measured path1672/cycle1701, native scale6/15 completed and nine capped.",
+  "done_at": "2026-12-23T09:48:10.647Z",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f",
+  "pointer_sha256": "1319a180b253167bb3dd0e20bd5046b0629d440e542839ef6253cd47d1790dc4",
+  "card_sha256": "3e2472cc721cd288d4ca091c30abe44f8708cc8ab81fb294c7336b3927a7836d"
+}
