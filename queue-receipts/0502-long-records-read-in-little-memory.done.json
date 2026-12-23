@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0502-long-records-read-in-little-memory",
+  "head": "cfdae92d116e3e0ec1ad5cd03dc9e38c9e9ebdac",
+  "status": "PARTIAL",
+  "summary": "All9 long actual loops pass bounded reader; three300001 events 572/603/630MB,17MiB observed RSS;404 frozen and15/44 wrong variants detected.",
+  "done_at": "2026-12-23T22:53:10.172Z",
+  "queue_commit": "7a985c1180ed9da498bf6c426cfe89f98f23fe31",
+  "pointer_sha256": "3fa3d6f398e1ce8bd4cf1bac098f98dae66a327a8793341f0ea4faea075ffff2",
+  "card_sha256": "923bf4d128b3248c653607bc58f866adc0c3caae33e8af87d941890aa301b4bd"
+}
