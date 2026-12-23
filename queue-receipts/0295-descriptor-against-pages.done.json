@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0295-descriptor-against-pages",
+  "head": "617c7e0d5e55634d1412f2c8057bb367d1c949dc",
+  "status": "PARTIAL",
+  "summary": "Two blind passes map 1237 descriptor leaves and 425 reverse units; 25 tariff rows agree, PI source pin and failure-payload scope remain open; native not run.",
+  "done_at": "2026-12-23T03:16:48.227752742Z",
+  "queue_commit": "d8843aa3fbc0ccba55b7f0a8bf47b4164baaf3b0",
+  "pointer_sha256": "85e004c361ec87004c3c8079d3d341082b2b1347589f81e6da99aa1feda73a11",
+  "card_sha256": "7a3003750c020bff8bdd3e1c03e09e1f00f34a0b6007b86b255c3700c0a985f2"
+}
