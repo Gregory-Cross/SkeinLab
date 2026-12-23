@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0439-price-and-time",
+  "head": "3ef12f2c7c7b30ec8a21f1a7a99fa530a6fd9a6d",
+  "status": "PARTIAL",
+  "summary": "56/148 current timing cases attempted, 54 complete exact predicted W/C, two 8s zero-output decimal admission caps, 92 NOT RUN after lock waits. Alias expansion exponential at linear charges; 107 prior matched native rows separately.",
+  "done_at": "2026-12-23T17:02:14.943Z",
+  "queue_commit": "a5c4f36c352bc6913c10173a4340798a5bc27ad3",
+  "pointer_sha256": "d14f1bb0ad928270ce70e9416831d74d286e929dd85ede3b8ca49c097424e089",
+  "card_sha256": "8c639948c24390f5c0d357d4f1acebd9208c7aa2a6e43bbe7ff54da266833973"
+}
