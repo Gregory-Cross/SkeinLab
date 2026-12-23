@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0347-an-event-by-event-drawing",
+  "head": "46f87bfab4b6f83a885d491931b4cfc43ef89fa5",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: 160-line SVG tool, ten capture views and six synthetic comparison views; 10000-event aggregation, independent 93 mark checks and malformed-name refusals. Actual visual/raster review blocked, full semantic decoder NOT RUN.",
+  "done_at": "2026-12-23T08:21:55.476Z",
+  "queue_commit": "f85103fc4af1144d573662a17d05077248455cb3",
+  "pointer_sha256": "3a8be41d5449a2f6300bcadbc699cc211decc0931551dfbf996eafbcf60c27ed",
+  "card_sha256": "c5a25625f7026f826f7a3a86a86184d3e2bab100d217bd2ab0de8c8ec0656a65"
+}
