@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0279-orthogonal-squares",
+  "head": "0f48ce8cf3f821a9a81e3e29dc8afdf0e891d4f4",
+  "status": "PARTIAL",
+  "summary": "All 61 reduced squares of orders 3–5 agree; 9408 reduced order-six catalogue rows independently enumerated, no order-six mate search or installed E3 replay.",
+  "done_at": "2026-12-23T01:38:04.822448379Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "3fc4ffabf2c08e6523c74a7029b42ae4d7fd432529a8c81ed0f86440c6d7c523",
+  "card_sha256": "abf99dbcda83de2b1d3f70b0fa445c3ea8d1d27edf56e365ac9ccd622ee69568"
+}
