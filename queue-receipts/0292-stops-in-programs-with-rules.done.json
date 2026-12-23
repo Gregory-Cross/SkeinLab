@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0292-stops-in-programs-with-rules",
+  "head": "38b511141ecc8603840b281e07370c039153e685",
+  "status": "PARTIAL",
+  "summary": "100 candidate rule/schedule starts and 100 controls agree; 84 interruptions, 8 work and 8 construction refusals; physical O9 and installed E3 unverified.",
+  "done_at": "2026-12-23T02:15:51.107901245Z",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "pointer_sha256": "976ef7af56b89d0acbd34e2709bc082b2a226cf94abc3eaf97c02861c9264a32",
+  "card_sha256": "0b4675d7bc1f060e3905c038028b17f3f85d27cbfb856302b1c08c570efabc1c"
+}
