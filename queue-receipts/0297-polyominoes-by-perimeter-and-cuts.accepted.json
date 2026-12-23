@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "0489acfb5f559d290fd803777ab5ccc93ccf438d56e4e7fde922e306439fb1c2",
+  "card_sha256": "b4347ea1618213c584c4def29321589640b574733c3e9cfd895e5ec7ea6baea8",
+  "queue_commit": "d8843aa3fbc0ccba55b7f0a8bf47b4164baaf3b0",
+  "accepted_at": "2026-12-23T03:10:45.339Z",
+  "branch": "dot/0297-polyominoes-by-perimeter-and-cuts"
+}
