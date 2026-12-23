@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0389-a-price-for-the-digits-really-read",
+  "head": "ef3727466859e04055b933c8d20a1bdf26b5de5e",
+  "status": "PARTIAL",
+  "summary": "Proposed width-only grouped-digit price schedules, 2,880 grid and 67,584 exact model tests, all 2,040 programs preserve values/C/event count with lower full-model W; new evaluator and physical schedule NOT RUN.",
+  "done_at": "2026-12-23T12:03:31.417Z",
+  "queue_commit": "53c1463487f1d72aed00db28fe58414e00253b15",
+  "pointer_sha256": "38616628f54dc984fa03ce55a18c7283f0ff36664a6486e82891a869632acbf1",
+  "card_sha256": "216f7fb3fc4b80a99c2d6ce790fabcaad671c7d51e3a1eee889f46a3c768f1e9"
+}
