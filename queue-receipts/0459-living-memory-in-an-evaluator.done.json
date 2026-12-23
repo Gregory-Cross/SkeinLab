@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0459-living-memory-in-an-evaluator",
+  "head": "0f217f8aa9405fa41b915cab409c01dc807545dc",
+  "status": "PARTIAL",
+  "summary": "Two independently written symbolic evaluators agree 2000/2000; exact peak replay and P−1 live refusal all2000; actual E3 extension NOT RUN.",
+  "done_at": "2026-12-23T18:53:39.734Z",
+  "queue_commit": "8a415aa4755a59c390314ed58cb5c987a7e4ac04",
+  "pointer_sha256": "135722e1d95c2da69df77a32f9e49109f1d7d5f1edc97958c445b9b4457a3142",
+  "card_sha256": "4a674270bcc03327a2c87142edf7f9949c89e217c8e23a95b1f3df75223ee9ed"
+}
