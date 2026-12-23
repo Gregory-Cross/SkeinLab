@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0479-wrong-evaluators-against-the-frozen-set",
+  "accepted_at": "2026-12-23T20:47:48.175Z",
+  "pointer_sha256": "a268cbb3dad4682d26eb7bd263aac4b71532782f6450415f93524e3204aa3dad",
+  "card_sha256": "36c11a3d2056d7bfd541f677d1f5df4648f48333cc09c450f4ad5322c5ff1650",
+  "queue_commit": "8773fad5d78c332d7c10eb52f9b0529b695e4b3a"
+}
