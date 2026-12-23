@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0468-fool-the-second-checker",
+  "head": "6497195c7c79174493ae660b5daec5974ba360ff",
+  "status": "PARTIAL",
+  "summary": "165 logical mutants refused; 60 benign accepted/equal, 50 benign refused; 21 richer variants and three runtime assumptions tested; encoded ledgers omitted.",
+  "done_at": "2026-12-23T20:10:54.235Z",
+  "queue_commit": "d45e082d912ad55629f4f7d9fbbdef9d30620c84",
+  "pointer_sha256": "6a439586a050f76bcf9112eecdcb510f1316f457a8715fa06c1064ca8c2543d5",
+  "card_sha256": "c0b2a6d953be9a62d67f5a6b2789f312f85e820567b2f3efac71251a8ac2fbc3"
+}
