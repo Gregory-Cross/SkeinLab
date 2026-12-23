@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0271-decimal-text-proved-in-lean",
+  "head": "57d714e31ddbee9deed92f69cfb372a0b5d77d01",
+  "status": "PARTIAL",
+  "summary": "Core Lean decimal conversion author proof; 190 interval premises and 2801 word-list model checks pass; Lean compile and exact 0250 definition correspondence remain open.",
+  "done_at": "2026-12-23T01:21:01.837606858Z",
+  "queue_commit": "f2a792114299eb1293536fc8b2e860fa9317a541",
+  "pointer_sha256": "6cb7a4b9da88004170b1f7f14e80e92aed61639d4123df0b5b3c0c1062931bc7",
+  "card_sha256": "de8a904e172e614dc7e545cf08aa551b8fe7d2f1828769729820a6c51eccc174"
+}
