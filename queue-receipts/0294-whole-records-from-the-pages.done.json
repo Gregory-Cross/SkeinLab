@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0294-whole-records-from-the-pages",
+  "head": "805c49e4e688504ff9ec9fdeddb8f6cfe0f22c0b",
+  "status": "PARTIAL",
+  "summary": "Twelve candidate starts, 123 logical record lines, 1891 shared fields and 842 detailed checks agree; canonical wire layout OPEN in named pages, no actual evaluator read/run.",
+  "done_at": "2026-12-23T03:19:00.193149253Z",
+  "queue_commit": "d8843aa3fbc0ccba55b7f0a8bf47b4164baaf3b0",
+  "pointer_sha256": "5d849a9b9bf8a091c7872ea6bdff78b1183b6ad7ff5ecff65c8aae413b67b8cd",
+  "card_sha256": "9d0dcedaaa72b9aa354cd8af2ef1ac818307276a37f10c1e235c91c91fe0f6e8"
+}
