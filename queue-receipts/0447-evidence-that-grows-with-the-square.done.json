@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0447-evidence-that-grows-with-the-square",
+  "head": "624d8b9b827d84f4dcaa7ed0df73097a72b2086f",
+  "status": "PARTIAL",
+  "summary": "94 historical streams exact reversible D1/P1; 256-child synthetic frame 41.6× D1 reduction; prior corpus and native writer not run.",
+  "done_at": "2026-12-23T17:51:57.765Z",
+  "queue_commit": "d1320dd8be4367ff0364a03b7f21ddc6822a7c8e",
+  "pointer_sha256": "b8f657167438494022f6bb0bc18b2e8d2ded1ab09da95632ac895391c59b636e",
+  "card_sha256": "e32a892858ee2ccc6d3f4e91a0dcdf1b460fc211762cc9607cf9d224f9bb18fb"
+}
