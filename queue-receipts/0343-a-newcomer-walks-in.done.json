@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0343-a-newcomer-walks-in",
+  "head": "731fbe8e26acbf997939d2e2d7327d839c6a3b4b",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: three blind newcomer walks and patched fourth review; all 36 internal link path targets exist, practical toolchain blocker clarified. Unbound files, Windows execution and fresh install NOT RUN.",
+  "done_at": "2026-12-23T07:58:03.567Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "6230d1ceaee2d1124ed8e0bd8d2751105bccc8dc97e68b15b3113901c7faeaff",
+  "card_sha256": "19d9ebf478c2e4af3372a59d3b8cbbaf7edfc678c78e5d308fcd0e0697410f81"
+}
