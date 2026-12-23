@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "4bd989386b0e9652c93cf4db78160539e9d1880c182734db0fcd71628f85e828",
+  "card_sha256": "3441929addafe6ad44913158be9e12df744aa2811c8eb6bebf4088641497e4b0",
+  "accepted_at": "2026-12-23T05:08:03Z",
+  "branch": "dot/0315-faster-records-same-bytes",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77"
+}
