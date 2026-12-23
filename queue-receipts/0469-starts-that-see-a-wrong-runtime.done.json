@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0469-starts-that-see-a-wrong-runtime",
+  "head": "31a2b55c9900514b7f92f86e0ef7778a2419c6a4",
+  "status": "PARTIAL",
+  "summary": "All 81 frozen logical evidence-printer faults detected in 4536 complete tests; minimum measured cover 10 purchases; full encoded ledger withheld, broader runtime open.",
+  "done_at": "2026-12-23T20:10:09.416Z",
+  "queue_commit": "d45e082d912ad55629f4f7d9fbbdef9d30620c84",
+  "pointer_sha256": "bd3cd0edaebc75ac2107eda32fad03e8682bdf5df54f27198c6b1b2a25c0c97d",
+  "card_sha256": "9d7727378306f1da5c27a24f9a7eaaa854d444a6407c061cdd210442b3d3c5c3"
+}
