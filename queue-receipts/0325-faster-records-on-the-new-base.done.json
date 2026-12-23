@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0325-faster-records-on-the-new-base",
+  "head": "a9ec85d5613ed84dd2493d7bc0833fef28f1d1e7",
+  "status": "SEALED",
+  "summary": "SEALED author evidence: clean string plus one-line macro preserves all 4184 actual native captures and 420 exact timings; chain median 24.619 to 18.494 ms. Independent review and installed acceptance remain separate.",
+  "done_at": "2026-12-23T06:31:33.602Z",
+  "queue_commit": "8ad207cab7b3053ff3bd0d19e4ecf20543f20ee1",
+  "pointer_sha256": "098ef82ca14ef25da74a67059467b7af920ac94042b6141ce44170b0a8c56c3c",
+  "card_sha256": "d7627178a88733f556a5f9a3fec6e37c6786e10ea8c37a7937ebac61144585f2"
+}
