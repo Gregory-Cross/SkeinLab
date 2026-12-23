@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "54b449d0cf1d1e81dbb6dd552ea59cb916767dd508c7ae76f1e7cb9df58136bc",
+  "card_sha256": "f9e4b1c1d94b93143f3c2429e5613a5d2289ae92d5be71c96e2b3670ba949d1b",
+  "accepted_at": "2026-12-23T03:49:23Z",
+  "branch": "dot/0303-integers-as-two-rows",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67"
+}
