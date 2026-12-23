@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0489-where-two-records-part",
+  "head": "85e4849c9c65345dc206b8f0939cf01ab5a174e6",
+  "status": "PARTIAL",
+  "summary": "63 actual wrong evaluator replays:56 right,7 near,0 misleading;10 transport controls,162 E3-h member witnesses; schema/price proof incomplete.",
+  "done_at": "2026-12-23T21:52:54.317Z",
+  "queue_commit": "084d32b4030607f0deb8eabf144d9e319de34acc",
+  "pointer_sha256": "ed8f7d310701f376cda2fad1ad0bbc421e050277b414ebf28c19855bdc1bb742",
+  "card_sha256": "46a323714e7d84b77179116a2825663250befbbba40163f496fed2ceec7b4b51"
+}
