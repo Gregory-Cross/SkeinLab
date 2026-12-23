@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0460-short-evidence-on-the-shelf",
+  "accepted_at": "2026-12-23T18:47:49.312Z",
+  "pointer_sha256": "d1f47a2b0309c9b2dca4dfef1fc9a8c7e445238c0def211c2d88e4c45d937d6a",
+  "card_sha256": "517ad809a46641825056d177350e29a858eaedfbb4a323d9ede73b58d61844fb",
+  "queue_commit": "8a415aa4755a59c390314ed58cb5c987a7e4ac04"
+}
