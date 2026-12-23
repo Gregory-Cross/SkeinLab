@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0437-what-a-wrong-evaluator-gets-away-with",
+  "head": "cdb3cf221ae89c67e33a7c231ca131458d131518",
+  "status": "PARTIAL",
+  "summary": "765/765 mutations, 735 observed trial/patch kills, 9 additional witnesses with finite min cover8;21 full-doc unresolved;16/16 historical replay;19/20 independent visible hypotheses observed; baseline caps/differences explicit.",
+  "done_at": "2026-12-23T17:03:32.805Z",
+  "queue_commit": "a5c4f36c352bc6913c10173a4340798a5bc27ad3",
+  "pointer_sha256": "8f21aade5fd99f85ba662598defe67de04457182378c7a537576672db3106596",
+  "card_sha256": "914aac91a2ed6ef055fd32dc81e43dc16219b52bab5477ce0474d241387c9559"
+}
