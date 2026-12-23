@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "2aad24decca2bd01784b35bd9f499ad04294400117389e83e31f6b43be7f55ef",
+  "card_sha256": "9fa30695c20099aaed86b62c391b4606977f7383f911b688176da405d065c704",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "accepted_at": "2026-12-23T01:28:05.973Z",
+  "branch": "dot/0278-small-graphs-up-to-isomorphism"
+}
