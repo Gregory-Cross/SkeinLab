@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0426-large-runs-finished",
+  "head": "f4b3b9662ba65cc802af8a0dbd6c5f8b8e3aae94",
+  "status": "PARTIAL",
+  "summary": "104/104 mandatory whole current Linux runs match; three larger complete incl 10.404GB Sylvester64, total 30.215GB complete streamed; final compact Schur481 interrupted infrastructure at 3.489GB, no terminal result.",
+  "done_at": "2026-12-23T16:23:12.188Z",
+  "queue_commit": "19371deed60addf5cc7986cb59f745d4ddb95fa9",
+  "pointer_sha256": "7e0e29e91ed5e7e56dfad88c152ded93d9921bacf1350490ac4243d9117daaa6",
+  "card_sha256": "15bf9a1b79374295892bdf6ce28c5752391413ec985147fddf7cebe53702ae61"
+}
