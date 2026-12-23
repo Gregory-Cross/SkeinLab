@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0362-a-price-bound-with-its-general-proof",
+  "head": "ae86fc44d7e364fc1d6c4ce8292dd777d71bc1d9",
+  "status": "PARTIAL",
+  "summary": "Conditional general price bound, 2200 actual contained, 80 mutants detected by peers; full raw wire admission and formal kernel proof not established.",
+  "done_at": "2026-12-23T09:57:46.817Z",
+  "queue_commit": "37da97640ad45011a93a667873015293ce92eb8c",
+  "pointer_sha256": "251a5f51db84f5e8bf5907120f8d4756aa5060b62cfea5e8b4d2170fb19724a6",
+  "card_sha256": "e3e6149ec95f3c364d89f4f50ea5cd2fb9f9b012c1444fa50397af0225314760"
+}
