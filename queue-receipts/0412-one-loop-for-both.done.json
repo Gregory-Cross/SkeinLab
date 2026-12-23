@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0412-one-loop-for-both",
+  "head": "6d76ef481a56320364d6ea9bc1131b41a95366a4",
+  "status": "PARTIAL",
+  "summary": "Unified loop proposal: 27 exact funded model comparisons, nine historical native E3 recursion runs, 847 grant controls and eight direct checks. Incremental rows preferred; paid stutters matter. Current/new native NOT RUN.",
+  "done_at": "2026-12-23T14:37:12.776Z",
+  "queue_commit": "6873b3ea57043bdc1301bc9d8029beac9d26c916",
+  "pointer_sha256": "168f265b7326412e7764a1ce32f303c572e448d36aeab91a8d550764223fe42d",
+  "card_sha256": "543a7a721bdf3b7555b76bed64a63c42307fb35a807ccf648798c71e7fa18730"
+}
