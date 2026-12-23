@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0316-what-multiplication-brings",
+  "head": "499b4ca1ab41dca7aa515acc1e5a1f6b2779418a",
+  "status": "PARTIAL",
+  "summary": "2,000 exact model comparisons, 1,578 matching physical purchases, tested dense-system 10m-work frontier 141→155; five hand prices match; explicit draft peer caps and missing executions.",
+  "done_at": "2026-12-23T05:38:20Z",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77",
+  "pointer_sha256": "552fddc914b1659dce004c237ad0997005979c89fece2e410b45e385a8bf938e",
+  "card_sha256": "311e8b461bfdc2b6801991fbbe7b7985cdcf7362aa36c9d190582d0f12bb2fcc"
+}
