@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0445-price-and-time-finished",
+  "head": "9026ad34d774862b5ff6f3a414573e61d6f06e7a",
+  "status": "PARTIAL",
+  "summary": "264 remaining nondecimal attempts: 252 exact W/C returns, 12 pre-entry tool errors; conditional time bound and quadratic private-frame obstruction.",
+  "done_at": "2026-12-23T17:35:18.118Z",
+  "queue_commit": "0a319e99df1b8ed05d72966be925a0cf465c598c",
+  "pointer_sha256": "c99b2d7e6be2c0dfa73b2ce6e20e0d5e2f2795842cb243d5e3c70d1ba5e6be20",
+  "card_sha256": "ff66cbd53d911a8072dcb38581727fd28bee8b494c6ddaa1fc1c74da2a330152"
+}
