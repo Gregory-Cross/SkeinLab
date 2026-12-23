@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0350-what-the-messages-say",
+  "head": "7fe3d4286746255a29b85961711f71f3dc18584e",
+  "status": "PARTIAL",
+  "summary": "200 ordinary mistakes, 40 linked-exact supplements, 17 parser witnesses; 9/10 reader diagnoses and 10/10 repairs. Exhaustive minimality and reachability not established.",
+  "done_at": "2026-12-23T08:32:21.115Z",
+  "queue_commit": "8089a10d6fe31a4c057f36ac487854e0570593a8",
+  "pointer_sha256": "85f88da7b9e76853632fdc08a343840882a904dd12625671e014126e944ac5dd",
+  "card_sha256": "3a36991549a49bfb58b20715fadee0f1ee15b4449bc2f8544a1a6380d4a318b0"
+}
