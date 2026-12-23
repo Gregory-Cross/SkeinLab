@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0488-five-programs-that-need-the-seven",
+  "head": "dd3e441ae5351a8288161ff5c7a0f5f688706708",
+  "status": "PARTIAL",
+  "summary": "Five certificate programs: 30/30 actual outcomes, 20 yes/10 no, all seven ops and event prices; reference-only staging limits.",
+  "done_at": "2026-12-23T21:38:19.527Z",
+  "queue_commit": "d16fa2a78b7f818fb4e8de84eb688136204818d6",
+  "pointer_sha256": "c7a30e11b728ec39158167bcfbc5aa74eeb51c20583a93a12beb5826e7a843b1",
+  "card_sha256": "74aadeabedc2a2807cdd9693f92992cf10aac14c74a989ed28b2c25f80763731"
+}
