@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0425-a-record-without-the-volume",
+  "head": "a5a0a5c892a3ae2ef757cc8dedbfaa5b359cf124",
+  "status": "PARTIAL",
+  "summary": "Two 128MB synthetic streams; fault located at step 54321, 10 samples missed it; R1 endpoint/length controls pass. Actual Loom checkpoint/resume NOT RUN.",
+  "done_at": "2026-12-23T15:52:27.975Z",
+  "queue_commit": "19371deed60addf5cc7986cb59f745d4ddb95fa9",
+  "pointer_sha256": "9e0061d8e1108e685ddb37991d0b8e5121ab899a9c41d0068f14c4be586a0373",
+  "card_sha256": "93e34f6972b49888a5f3103c7fe7bdc8c35767651bc77a314cab3079ed89ed95"
+}
