@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0394-the-largest-things-it-can-take",
+  "head": "f53d8270f4f667b659a697424934e10a92e79815",
+  "status": "PARTIAL",
+  "summary": "12 growth axes tested; exact explicit limits and two diagnostic gaps: compact reserved-ground count mislabelled walk, ordinary 262,144-character name stack overflow. No wrong completed result; host frontiers partial. Separate 83MB stream succeeds.",
+  "done_at": "2026-12-23T12:47:30.838Z",
+  "queue_commit": "b743c5b89ceb631b61e4502ed2da3c4612f52c61",
+  "pointer_sha256": "13e2ae026ebb2b95adfea87defb505c167ff8a7a7f5a87e49a59e125ce245971",
+  "card_sha256": "fa91528a4e3fa0a1808273452b1c125e949d7540294f5baee68ca1a8bcf7da46"
+}
