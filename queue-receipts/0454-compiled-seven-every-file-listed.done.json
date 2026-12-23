@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0454-compiled-seven-every-file-listed",
+  "head": "8e67d7b7c8a66433f330b9150773a5a96935262b",
+  "status": "PARTIAL",
+  "summary": "All 8 patches applied; 95/99 actual byte-digest pairs equal, four reference timeouts; 24/24 direct controls and 3/3 reader replay, full kept import blocked.",
+  "done_at": "2026-12-23T18:34:18.326Z",
+  "queue_commit": "0cbfc5d49e9cd67d7ae476ea0f2728dd29d7e0b7",
+  "pointer_sha256": "3d0ca4724b60aa03530a42247ce84ec19d693dceffba5f8d86cc5db905e84c32",
+  "card_sha256": "9fcc7881f7ad8143aeefa2dc6b5476208762b3d2ac09f48258a1d65e3aaff152"
+}
