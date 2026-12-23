@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0483-the-wrong-evaluators-run",
+  "head": "db8d9aaee8115eb4fbf8f5220dfddf686cdaffe5",
+  "status": "PARTIAL",
+  "summary": "Full434 x2 baseline matched; 70 actual variants, two genuine width8 semantic survivors caught by second set; 14 new documents, scope limits.",
+  "done_at": "2026-12-23T21:18:45.107Z",
+  "queue_commit": "63a1b91c908b57080a267f634c0e081b064c0e7e",
+  "pointer_sha256": "37d348e78d7a91abcede38a36e7212f254f682ebd3fd0006663db5721dd6d779",
+  "card_sha256": "a8dadefeaa74b2133303dad4c803b43d7f5574d62f32ec48a4d74bb287225126"
+}
