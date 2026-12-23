@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0268-ramsey-number-of-four-as-a-paper",
+  "head": "048972d6691b1e8cb5aa0659abe72f23beeb3708",
+  "status": "PARTIAL",
+  "summary": "Old Paley17 bound proved by hand; both model programs return 1, independent 2380 four-sets per colour find zero monochromatic K4s; installed E3 replay not run.",
+  "done_at": "2026-12-23T01:13:57.598228591Z"
+}
