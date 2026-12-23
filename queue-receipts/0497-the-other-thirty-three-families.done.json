@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0497-the-other-thirty-three-families",
+  "head": "dfb3483dcbbed9d08e0b14500d7f9d2bd7df7198",
+  "status": "PARTIAL",
+  "summary": "Four baseline mismatches resolved as terminal LF transport;868 exact;18 family sweeps,8 supplement catches;9 independent actual,28 docs<=63491 B.",
+  "done_at": "2026-12-23T22:25:45.291Z",
+  "queue_commit": "c8ad4e0150ce26f5a1639a0cc98ba7f452cc82e8",
+  "pointer_sha256": "fd31e6d6eb226fcf444fa9d84b804ec935693a7fbd919c00a532132ca8ee2b2d",
+  "card_sha256": "b34588eb12c5e998eeda45c5d03250894bbe3ddb811c65c4bb935b7ad4250b2a"
+}
