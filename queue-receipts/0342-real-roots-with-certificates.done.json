@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0342-real-roots-with-certificates",
+  "head": "7270d0d4687c0681de7fe606e77c50bba336e1d9",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: exact Sturm certificate panel 304 modeled outcomes, 19 actual captures all match; 224 bad certificate models refused, 133 false counts. Three hand counts and wrong-count reader agree; remaining native cases NOT RUN.",
+  "done_at": "2026-12-23T07:57:50.290Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "dc8483a6a0f70f731cf466f77333096310a343ef6635268848d0114c3944cef1",
+  "card_sha256": "9e19e50ca81b526dd20244f8fca08df0b1a54c9156ae6e59b6880439df3437db"
+}
