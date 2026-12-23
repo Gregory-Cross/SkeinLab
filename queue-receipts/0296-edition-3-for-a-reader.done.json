@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0296-edition-3-for-a-reader",
+  "head": "ced1177cf834be3d788d1d7317a14f26bf0ee288",
+  "status": "PARTIAL",
+  "summary": "Reader text maps 93 nonempty edition lines to 437 units; all 20 blind reader answers agree; external wire functions and fixture replay unverified.",
+  "done_at": "2026-12-23T03:20:29.611222508Z",
+  "queue_commit": "d8843aa3fbc0ccba55b7f0a8bf47b4164baaf3b0",
+  "pointer_sha256": "d3147a6e70a2984ff710aec8418e6fb64bb49a3bc31f1f8d3829390adafe6b9d",
+  "card_sha256": "1674b31f6b69532ce564fc5fadc50de6ed2274bb2f2586de658c34c9f9841d3a"
+}
