@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0274-finite-groups-checked",
+  "head": "ba5938094e410507605f01400d7707dfaaf1ef47",
+  "status": "PARTIAL",
+  "summary": "Middle-nucleus proof and 286 model runs across 143 tables; all classifications agree, group-only triple tests 883 versus 3624; installed E3 unverified.",
+  "done_at": "2026-12-23T01:27:05.421638651Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "d64d808d4a861f504eba9d7ecd202e9bb83b79f8d58a7bfec238bd85086b2c52",
+  "card_sha256": "596805a30b0b47b88071c3c4498f8c0740d4dabcf8bddef13b78ea700964962b"
+}
