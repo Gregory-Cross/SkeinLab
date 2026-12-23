@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0397-famous-wrong-guesses",
+  "head": "31f3d80016516d4181fb067d6e7f26ae25bab9a6",
+  "status": "PARTIAL",
+  "summary": "Eight mathematical counterexamples verified; seven distinct actual E3 refutations with exact model charges, 205 near-miss cases both models. Pólya host exact but full E3/price NOT RUN. Historical sources and limits recorded.",
+  "done_at": "2026-12-23T13:08:14.382Z",
+  "queue_commit": "f545828bf22b6847a8281e630f37afc8bddd327d",
+  "pointer_sha256": "c142f5cb5ff6ed278b440c9fb5879577a508438db00af4f41b24ae998e254563",
+  "card_sha256": "cc74413e13622c3ea9aba0c7cd4ef5fd0a5824fd32dfeaa4c97a79f490e07112"
+}
