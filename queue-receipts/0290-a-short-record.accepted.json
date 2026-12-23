@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "fd9e0454b2fa791e25c58103d05b904aa9479ce5869b559e2e6b0acd0beabf19",
+  "card_sha256": "a2aef0f4a1d3ace11eac23b27a52846ff628cf3150942fe684f6582109518a79",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "accepted_at": "2026-12-23T02:05:19.365Z",
+  "branch": "dot/0290-a-short-record"
+}
