@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0380-taking-turns-without-growing",
+  "head": "29e6fda6ad9d1766b7804d3fd468c0e92936abf7",
+  "status": "PARTIAL",
+  "summary": "Dynamic mutual-tail room model, 6000 baseline actual and 18000 model runs; reduced peaks on ample grants, fixed-L equivalence refuted; candidate native not run.",
+  "done_at": "2026-12-23T11:29:21.334Z",
+  "queue_commit": "98b699703ecdbcee06bbce8a804431363d222156",
+  "pointer_sha256": "d45f4ce75e2919bb25072d79d50addcdb8259b1c1dbb9a458341356b1fc336c1",
+  "card_sha256": "e2de6bf3fdeed7c4a92295758666c0109d6b968ecbe7aa201d64c1453812530a"
+}
