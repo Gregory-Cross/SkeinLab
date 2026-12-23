@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0486-wrong-documents-for-the-larger-edition",
+  "accepted_at": "2026-12-23T21:28:12.333Z",
+  "pointer_sha256": "d1b66f48ad63f477ee3ae91d86b0115b10fc79de6459c86c5dda6c3c1ef685e0",
+  "card_sha256": "bbac8b8700df53c064a259fd1848e7a996e8f3f740124862f777b05b86bf27f1",
+  "queue_commit": "d16fa2a78b7f818fb4e8de84eb688136204818d6"
+}
