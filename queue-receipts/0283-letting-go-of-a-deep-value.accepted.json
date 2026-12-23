@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "297789a2b37cf82fc51c36b0cbfdad837d0f52b1cd99bb6154ca2afff193ce43",
+  "card_sha256": "d20cf8976e142bb7778ff32a1a972fb458aa71798b90a09f8eeefb66fb50bc8d",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "accepted_at": "2026-12-23T01:48:46.358Z",
+  "branch": "dot/0283-letting-go-of-a-deep-value"
+}
