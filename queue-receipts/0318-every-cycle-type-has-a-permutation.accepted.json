@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "709eaf027aa86a9b6dd150973d550153235a7dc68e46dbb787348a44f4ec234e",
+  "card_sha256": "810ca20c755e6c2d51f3b8ff45119d363ded15814c85abe8928dca175864ab15",
+  "accepted_at": "2026-12-23T05:19:48Z",
+  "branch": "dot/0318-every-cycle-type-has-a-permutation",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77"
+}
