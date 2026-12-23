@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0309-where-a-compiled-program-spends-its-time",
+  "head": "67e67815b6f256ba0f8b2b2222e354f878bc4341",
+  "status": "SEALED",
+  "summary": "20/20 exact compiled controls and 370 healthy timings; bulk JSON copy 12–14% median savings on largest record-heavy starts without changing bytes; profiler limits explicit.",
+  "done_at": "2026-12-23T04:45:16Z",
+  "queue_commit": "85c8af7b6389365960a72016a46144ffe72b852a",
+  "pointer_sha256": "ee327b1c52044bc66930257485c9aba9dadd2e1abac7514a64a82b1ff0ccd946",
+  "card_sha256": "e28b91b35d806cdebc75afeb40ca23d6954cc9e3cd0e0029e0df25a25bba4f4c"
+}
