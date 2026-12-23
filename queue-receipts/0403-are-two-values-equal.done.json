@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0403-are-two-values-equal",
+  "head": "a65330c40b7f983cea7c52d1ea8c951a432948df",
+  "status": "PARTIAL",
+  "summary": "Two proposed equality/evidence candidates, 12 model programs, 110 controls, 169 order pairs and 2,197 triples exact; sharing-sensitive tariff exposes representation. Full admission/nativity NOT RUN.",
+  "done_at": "2026-12-23T13:44:09.724Z",
+  "queue_commit": "2e97edde13a2c840c1130074bbaccd6114b41d49",
+  "pointer_sha256": "bd6e7ef2cc295ea091f5234b5b3043438819ce2b38c8ae54d734f8db64c8cc80",
+  "card_sha256": "e110ad9eeb24f15a99e90b353264153de62c36d3dd73046df2cb43a96eab338f"
+}
