@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0267-edition-three-in-lean",
+  "head": "5e0c6b7e783f7922ab42ed09063424caa3b5b174",
+  "status": "PARTIAL",
+  "summary": "Uncompiled core Lean priced E3 skeleton, ten expression forms, three conditional theorem drafts and six hand-derived examples; actual Lean elaboration, E3 refinement and omitted records remain open.",
+  "done_at": "2026-12-23T01:05:22.457759048Z"
+}
