@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0375-ten-exercises-with-answers",
+  "head": "38abe90ff7b94622bed4c586dfca5ab0df9c2635",
+  "status": "SEALED",
+  "summary": "Ten complete exercises and separate answers; 34/34 author runs, 93/93 initial reader runs, two fresh targeted retests; simulated education, not human study.",
+  "done_at": "2026-12-23T10:59:05.619Z",
+  "queue_commit": "969663e862335e53c0885f141df2ea81b9145818",
+  "pointer_sha256": "5fc2ea2758caccf711cb86e1341c379f2732667584da2a30b7513ba85a2f762e",
+  "card_sha256": "7e25aac988be143e3a8dc719de6951ec9e518851179c2cad8f774a554ba028d2"
+}
