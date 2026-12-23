@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "1974452ba8a332428a4bd17c10e137b38686289a6771073b79eaecb11b3a2ff5",
+  "card_sha256": "b02af1a29f17da634740fcec60db1d1c2158fceaecf9ec53607dc420d2a90f11",
+  "accepted_at": "2026-12-23T04:02:39Z",
+  "branch": "dot/0307-names-by-order-as-expected-records",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67"
+}
