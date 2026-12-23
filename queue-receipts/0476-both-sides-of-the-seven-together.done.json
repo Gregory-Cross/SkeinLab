@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0476-both-sides-of-the-seven-together",
+  "head": "cd9c745d6ced57b50d6802f7f763583c316d5574",
+  "status": "PARTIAL",
+  "summary": "All ten patches applied; 150 pre-entry,1500 original valid and500 corrected rule pairs exact; structural and limit prefixes checked; prior99 and plants not run.",
+  "done_at": "2026-12-23T20:41:27.066Z",
+  "queue_commit": "74996b4b5342dea4e5e6784c44b3bab7100f8c49",
+  "pointer_sha256": "de3d3d2b1876c046bf2b9a05e9f9365ebef8378f97857d265f650adaab9dbdf5",
+  "card_sha256": "e628e62bf8bb8add58b7a73b039933300c7679c46b4063bcc187e0d078acc248"
+}
