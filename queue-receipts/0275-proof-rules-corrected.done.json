@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0275-proof-rules-corrected",
+  "head": "dd307dff682487fb49e26e09a3e97f3fbef5a9fe",
+  "status": "PARTIAL",
+  "summary": "Corrected private Stage before Commit across priced rules; 104 phase controls, 8192 width cases and 1456 max/reversal model runs pass; installed admission and wire replay unverified.",
+  "done_at": "2026-12-23T01:28:56.734496879Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "271ca344b32b5726710d57a811e8982ceb3a42a971bd38eb38db47dfc3023da4",
+  "card_sha256": "1e3b8fa5b1c8362a28b2d8bcca5bdf1244cefad4021076364462c00aa1b1cd84"
+}
