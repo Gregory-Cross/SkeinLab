@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0314-runtime-faults-that-our-tests-miss",
+  "head": "19c82a4d7a690ed254a41329a2e6dc9c616ce063",
+  "status": "PARTIAL",
+  "summary": "162 reachable safe record-output faults detected, 17-document finite minimum, 145 isolated writer-key witness checks and 34 healthy exact replays; broader runtime/memory faults NOT RUN.",
+  "done_at": "2026-12-23T05:34:07.253293973Z",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77",
+  "pointer_sha256": "e93df63b7be0862ae34a86786cde3d44ad66666641005d92b2e364e70b748522",
+  "card_sha256": "5b950a9206441c4d4815807065739fd6b4e27315e7fc2d5718496805428f261e"
+}
