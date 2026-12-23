@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0463-integers-really-run",
+  "head": "a88dff47f5441217ef4a6cf9278ea8a096a3df60",
+  "status": "PARTIAL",
+  "summary": "2289/2289 actual reference arithmetic and tariff passes, compiled records byte equal; six application controls; signed zero policy and unassisted wire pending.",
+  "done_at": "2026-12-23T19:30:17.469Z",
+  "queue_commit": "22c9f06da7a6a2b0d673b4ddb73d0ecd5b48b437",
+  "pointer_sha256": "5220092c705cbe188033d3daadcc4c7a55e121bdb6d83830b82aa7d83a0d30a1",
+  "card_sha256": "e1b8763d2fcfad629009397a494cf280ca8626fcb07cc104f556f3821efab3b9"
+}
