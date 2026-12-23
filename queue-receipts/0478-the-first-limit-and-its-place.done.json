@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0478-the-first-limit-and-its-place",
+  "head": "98aa6d20fe465be95fc34ce3c69df7d5f07143e8",
+  "status": "PARTIAL",
+  "summary": "First-limit diagnostic repair: 28 ordinary/limit +18 scheduled comparisons exact; outer/second visit controls and three plants; broader limits open.",
+  "done_at": "2026-12-23T20:39:50.184Z",
+  "queue_commit": "2ea9a44d43eba0719e933a12e2d93d45af056f21",
+  "pointer_sha256": "d1afc451959241813a3dd5b668377002cbdb612cfcbe5b63b17669f59c5ef0e0",
+  "card_sha256": "03f8bff1ecdc09f46d7a77f5895bb1598b1c063486a9156699baf1d0f5e83b6a"
+}
