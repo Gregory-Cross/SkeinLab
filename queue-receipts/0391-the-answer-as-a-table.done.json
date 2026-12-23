@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0391-the-answer-as-a-table",
+  "head": "8e7aefee2161ae89af4c1b34987feea39c62c76c",
+  "status": "SEALED",
+  "summary": "Canonical visible-answer DAG proposal, sharp conditional size bound, 1,000 equal and 1,000 distinct model pairs, 25 malformed refused; two readers 20/20. New observation not adopted or native.",
+  "done_at": "2026-12-23T12:36:36.686Z",
+  "queue_commit": "b743c5b89ceb631b61e4502ed2da3c4612f52c61",
+  "pointer_sha256": "a8966d0c8cad3aca94717296f2f393cb13a34b416c05c46a21d31cbba58985b9",
+  "card_sha256": "68cf72fdc720fff57f2a0788fb2b30cf3b36bb0dc4fa47e04d298abb47730c1c"
+}
