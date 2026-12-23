@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0438-one-compiled-program-certified",
+  "accepted_at": "2026-12-23T16:48:16.428Z",
+  "pointer_sha256": "4d4d1c532fd13dd0192da9ca2c44d39d4140086e2bc6d36d48f6004f0cd6bcc3",
+  "card_sha256": "c4904c3f7c916b62fe5106ace92449d69b55d343a8c661e6603c0d0bed9791fb",
+  "queue_commit": "a5c4f36c352bc6913c10173a4340798a5bc27ad3"
+}
