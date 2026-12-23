@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "dde0014b1b28a0ecabe20e437f1dfbe76009da8b2b4a61f6cb509098bba582f1",
+  "card_sha256": "32196f288ede4799473d09577ad673d44f01cc65761b68c5a2a03995a2fb0e29",
+  "accepted_at": "2026-12-23T04:33:18Z",
+  "branch": "dot/0311-your-first-loom-program",
+  "queue_commit": "85c8af7b6389365960a72016a46144ffe72b852a"
+}
