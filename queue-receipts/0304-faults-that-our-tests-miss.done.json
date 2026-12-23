@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0304-faults-that-our-tests-miss",
+  "head": "dc8b2a647f93c895699a21bd10d88d8047c2d4e3",
+  "status": "PARTIAL",
+  "summary": "185 semantic variants built; E3 catches 130, expanded tests catch 184, sole conditional equivalent; 52-document minimum within 263 measured candidates, 23 record-only and one diagnostic-only.",
+  "done_at": "2026-12-23T04:40:29.713393300Z",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67",
+  "pointer_sha256": "bde75848f05d9643a417fcf63873b00866bd9cf5c65194957b5b34e7fe010fe9",
+  "card_sha256": "ca7f97f41d015b0516a95ddc2a9d418c287d0030e7c408008b55ae6f431e16d8"
+}
