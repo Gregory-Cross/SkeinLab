@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "09686ead7df1d1186c235c02c0498010c0457cea61cae3620a51c7131337e072",
+  "card_sha256": "3f99cfb8dddfb63579f951142b968e28fe57abd3963d3b8bd84d28dc40849190",
+  "accepted_at": "2026-12-23T05:26:00Z",
+  "branch": "dot/0319-prime-numbers-with-certificates",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77"
+}
