@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "f99c19c52763f9cc5caed2373724ef5d5a7bc557707cc2c745469e00ce2a24e8",
+  "card_sha256": "4c30e7c758551e277c3a4f96e4ab097ff2337e070f8537b746bc376439748577",
+  "queue_commit": "3ada194eadcfe4d9bc5e61fad28c400f23eb31df",
+  "accepted_at": "2026-12-23T03:17:50.216Z",
+  "branch": "dot/0298-permutations-by-type"
+}
