@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0508-the-shortest-walk-the-last-seven",
+  "head": "f907aee9f03e62e359ea2a481c9b24f1d2a2603b",
+  "status": "PARTIAL",
+  "summary": "Typed bounded-walk soundness proved; six return-extraction premises remain",
+  "done_at": "2026-12-23T23:32:36.545Z",
+  "queue_commit": "fc4370aff9709accb65451860c619cd297f09ff0",
+  "pointer_sha256": "bf3c342d6b71a2b0a7fe1be162042736b211ab837d50aebce98663f36f1556ba",
+  "card_sha256": "f2ce7524762ce04c236118aa09a48e5d67e03468f8d8d0ca883580418f60c950"
+}
