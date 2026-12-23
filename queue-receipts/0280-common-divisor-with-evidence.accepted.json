@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "503b5fa49c607e5eef506cec6d81c2c5d6026a64b767358abb0188eff824f807",
+  "card_sha256": "aacac81cefcbc736420bf9dd010b2da7ab25d856f5811d4839b869b240b11403",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "accepted_at": "2026-12-23T01:32:56.502Z",
+  "branch": "dot/0280-common-divisor-with-evidence"
+}
