@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0265-how-to-prove-a-program",
+  "head": "c4e08b7a18ccc9d20063e126e0cc2d0748b28e1d",
+  "status": "SEALED",
+  "summary": "Conditional paper proof calculus for 13 E3 forms, three total-correctness examples, 43 checked quotations and 4,130 bounded arithmetic controls; independent review/installed qualification separate.",
+  "done_at": "2026-12-23T00:54:35.191714111Z"
+}
