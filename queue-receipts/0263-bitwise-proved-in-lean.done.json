@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0263-bitwise-proved-in-lean",
+  "head": "ab6660f5bfbc7fd9e81d4471d8133f5b72bbc973",
+  "status": "PARTIAL",
+  "summary": "Standalone core Lean paper draft for shifts, bitwise and finite sets; 7,040 shift and 76,800 bitwise controls pass, 5,461 set pairs, eight examples. Actual Lean checking NOT RUN.",
+  "done_at": "2026-12-23T00:47:36.401926090Z"
+}
