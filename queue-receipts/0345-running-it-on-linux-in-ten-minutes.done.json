@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0345-running-it-on-linux-in-ten-minutes",
+  "head": "da06fb977aedcc9814370a958e781bb1f1e6d6c8",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: 60-line Linux quickstart actually builds on OCaml4.14.1 and5.2.1, all 1808 observer runs and 26 aggregate suite identities match; sample returns5 both. Empty-container/external execution NOT RUN.",
+  "done_at": "2026-12-23T08:19:22.461Z",
+  "queue_commit": "f85103fc4af1144d573662a17d05077248455cb3",
+  "pointer_sha256": "5e13f0fb642ae4f389ead34781f53e4b23f1eb4edcd58ed07d670eda6fa50b96",
+  "card_sha256": "96b7abc9c4536fd862f61bc606b8013dee9118aa12c18415bda93744084138bb"
+}
