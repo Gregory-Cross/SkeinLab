@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "bde75848f05d9643a417fcf63873b00866bd9cf5c65194957b5b34e7fe010fe9",
+  "card_sha256": "ca7f97f41d015b0516a95ddc2a9d418c287d0030e7c408008b55ae6f431e16d8",
+  "accepted_at": "2026-12-23T03:49:37Z",
+  "branch": "dot/0304-faults-that-our-tests-miss",
+  "queue_commit": "24baad2c8caa5ab635b1cb93ac910d0d07f5ea67"
+}
