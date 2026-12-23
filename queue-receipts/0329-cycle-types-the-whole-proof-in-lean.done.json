@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0329-cycle-types-the-whole-proof-in-lean",
+  "head": "0d45ed4e85d63ceb15bbd72fec5bf4d7390d4a8c",
+  "status": "SEALED",
+  "summary": "SEALED: full constructive cycle-type theorem universally kernel-proved in Lean4.19 using only three standard axioms. All 155 modules clean-replayed; independent checks of all 507 partitions through n=14 pass. External review remains separate.",
+  "done_at": "2026-12-23T07:30:38.098Z",
+  "queue_commit": "2c77cdc3098ab9feb45c0ddd08308ec290e6fe2e",
+  "pointer_sha256": "19d708da536a9e11b4f74cd1067f17bd209322542ba21c467fe0c00c3e808e8c",
+  "card_sha256": "c403b9a28d92d861a316de366320df4062fa866af5bf6239503555cb4b608371"
+}
