@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0367-holes-in-a-surface",
+  "head": "9e4d7c6f01320a31d4f0fabd25ee485ff7431f4c",
+  "status": "PARTIAL",
+  "summary": "Ten exact integral homology certificates, 240 actual wrong refusals; RP2/Klein verified model but physical caps; four independent final controls match.",
+  "done_at": "2026-12-23T10:24:42.684Z",
+  "queue_commit": "590e4fa2cdfa0b85cbff4618278029d3f73f69ff",
+  "pointer_sha256": "3d90b18358fb917d6ba4d192ede8474cf61b914ef1047785bc6ee703de5c3cb8",
+  "card_sha256": "88e83ec2c66494dc5d3439f91b1886e8033996e1eddca3a638a476e035be28c7"
+}
