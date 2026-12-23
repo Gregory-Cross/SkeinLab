@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0376-always-positive-with-evidence",
+  "head": "a737b36fcd3665b57ddbe03c79396e920a69edaf",
+  "status": "PARTIAL",
+  "summary": "Three-way rational positivity certificates, 240 actual wrong refusals, three school inequalities verified, independent 8/8; 7 stream caps, fixed A22 model frontier.",
+  "done_at": "2026-12-23T11:02:19.617Z",
+  "queue_commit": "969663e862335e53c0885f141df2ea81b9145818",
+  "pointer_sha256": "833175e8c5c36911ed3874a71164927f3f26e5c70f4ed275482a13bb8cfdab3a",
+  "card_sha256": "5ff566363db3bf495a6d6bcb048aef0eb7f5200951fa1022359d425ec00ae861"
+}
