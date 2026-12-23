@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0338-linear-systems-the-page-for-the-public",
+  "head": "5f7f9f89442aa258ee9628528c847ed59cd9b40a",
+  "status": "PARTIAL",
+  "summary": "PARTIAL: 103-line revised linear-system tutorial and 72-line generator; all tested examples and commands pass in fresh directory, independent own system checked; record-binding distinction demonstrated. Fresh installation/browser NOT RUN.",
+  "done_at": "2026-12-23T07:53:04.160Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "1cae23c3a2659116199630e2051d022eb7e908e228185072aa4f2604dd8611d0",
+  "card_sha256": "1011acdbc660bee13bc0e460ba24d66341cf21e371221d052c93594d145f6102"
+}
