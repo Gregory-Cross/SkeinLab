@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "71502d77ea0f30e5340ea5c89b08bf736b790413c3ac93ce658bfea9114573ff",
+  "card_sha256": "4a456a94406ae6ab5ef7f5aff3415916b63e04ad4cf145b004b45bfa1eee73eb",
+  "accepted_at": "2026-12-23T04:41:50Z",
+  "branch": "dot/0312-price-bounds-read-from-the-text",
+  "queue_commit": "5ee1581fe98ee09e85d0b480809c06b804c19d77"
+}
