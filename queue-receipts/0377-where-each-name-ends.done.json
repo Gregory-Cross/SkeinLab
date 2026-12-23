@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0377-where-each-name-ends",
+  "head": "ceb7fc76b249c58d1fa6df76e8fb16e210edcdb4",
+  "status": "PARTIAL",
+  "summary": "Static liveness marker; 6000 actual runs exact, 848 lower last-read peaks; three checker examples, five hand and two simulated readers; no adoption.",
+  "done_at": "2026-12-23T11:15:29.960Z",
+  "queue_commit": "98b699703ecdbcee06bbce8a804431363d222156",
+  "pointer_sha256": "288e36ebcd2d9a936e12f967aaa5c79495b4a290a3e7a8ab4c4d0cbd3c00a875",
+  "card_sha256": "bd638ffb748257309baa692912b7d267e8155eeedc69b93fa9ca29613e149cf2"
+}
