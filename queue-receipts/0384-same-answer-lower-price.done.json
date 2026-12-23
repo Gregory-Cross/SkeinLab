@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0384-same-answer-lower-price",
+  "head": "1c13d881d78c230f5a780dd044ff1652c515c816",
+  "status": "PARTIAL",
+  "summary": "30 conditional source rules, 10 counterexamples, 5 actual rewritten pairs; four bound original programs save194W/0C, 36 unbound not run.",
+  "done_at": "2026-12-23T11:33:46.746Z",
+  "queue_commit": "be1fc812fd2f7c3ed67d2f7eaf4d78d657b550e6",
+  "pointer_sha256": "3b0d652b36415de6b2bd14c932788b23d6095bea5418803e89197d2d0874cd59",
+  "card_sha256": "62af738cf84034e07b1754ee92b154fead51fc2ace62537d753e5c5b0c2c7d88"
+}
