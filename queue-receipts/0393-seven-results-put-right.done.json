@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0393-seven-results-put-right",
+  "head": "d1f34a223209b1221c8305e3dc67dab50c4b7d18",
+  "status": "PARTIAL",
+  "summary": "Seven corrected standalone results; all added model checks and independent 3/3 guard removals, extensive exact Linux replays. Remaining stream caps, unbound historical tests and 0372/0376 audit explicitly NOT RUN.",
+  "done_at": "2026-12-23T13:07:59.182Z",
+  "queue_commit": "b743c5b89ceb631b61e4502ed2da3c4612f52c61",
+  "pointer_sha256": "56023cd23b8289f30169af2410f7c5cd53d6418057e8d5acf5d09d8871527aad",
+  "card_sha256": "976955fc9b93fb34bf5fd2789f74cf3d653cc94a6c64b97a88ad60dbe262a356"
+}
