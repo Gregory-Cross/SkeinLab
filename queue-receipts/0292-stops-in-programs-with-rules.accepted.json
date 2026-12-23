@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "976ef7af56b89d0acbd34e2709bc082b2a226cf94abc3eaf97c02861c9264a32",
+  "card_sha256": "0b4675d7bc1f060e3905c038028b17f3f85d27cbfb856302b1c08c570efabc1c",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "accepted_at": "2026-12-23T02:10:50.005Z",
+  "branch": "dot/0292-stops-in-programs-with-rules"
+}
