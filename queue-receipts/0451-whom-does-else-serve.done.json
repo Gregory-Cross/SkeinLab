@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0451-whom-does-else-serve",
+  "head": "895d251c37cbdf57f3e98e58352ef427e471ccf8",
+  "status": "PARTIAL",
+  "summary": "Keep E3 typed else freeze; 2,496 model trials all predicted, 156 paired differences; explicit outside proposal and independent reader lean.",
+  "done_at": "2026-12-23T18:13:31.629Z",
+  "queue_commit": "3b4a58d0db4b6471d84b37863bb81b1be8a2a1ce",
+  "pointer_sha256": "3329556b4e02f98ce13eb055fccbe33b44c5336f3e678f52b7bbbb3766885667",
+  "card_sha256": "8a9302c4927192c120a18eb60e809439147b602e2843f443e2885f76b96d506f"
+}
