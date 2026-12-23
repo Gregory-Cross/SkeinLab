@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0401-five-results-after-the-price-review",
+  "head": "403b37a742d368e20c93a0bc4e5cc209b1d9a411",
+  "status": "PARTIAL",
+  "summary": "Five corrected studies; reviewer grouped-step tariff reprice 2,040 cases, stronger packing, input DAG stress, corrected lost binding end marks, stronger E3 multiplication shows smaller marginal gain. Missing full historical/new native inputs explicitly partial.",
+  "done_at": "2026-12-23T13:47:01.177Z",
+  "queue_commit": "2e97edde13a2c840c1130074bbaccd6114b41d49",
+  "pointer_sha256": "06a890d095dbf766386a53f28cc5f03c29b481578a0269030d187be3d4c3eb1e",
+  "card_sha256": "f10901a296a172f07fef52f61540cb8e2452b232f8a1442dc146a20de1ab89ab"
+}
