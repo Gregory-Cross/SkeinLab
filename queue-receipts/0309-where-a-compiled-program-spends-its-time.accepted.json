@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "ee327b1c52044bc66930257485c9aba9dadd2e1abac7514a64a82b1ff0ccd946",
+  "card_sha256": "e28b91b35d806cdebc75afeb40ca23d6954cc9e3cd0e0029e0df25a25bba4f4c",
+  "accepted_at": "2026-12-23T04:21:59Z",
+  "branch": "dot/0309-where-a-compiled-program-spends-its-time",
+  "queue_commit": "85c8af7b6389365960a72016a46144ffe72b852a"
+}
