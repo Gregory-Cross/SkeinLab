@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0297-polyominoes-by-perimeter-and-cuts",
+  "head": "b2d3a603dc5590f3672c89908ebf4813aea4fbed",
+  "status": "PARTIAL",
+  "summary": "Two distinct polyomino censuses agree through n9, 13702 shape certificates; exact paper prices n1–6 and symbolic day estimate; joint literature table not found, native not run.",
+  "done_at": "2026-12-23T03:22:10.796041512Z",
+  "queue_commit": "d8843aa3fbc0ccba55b7f0a8bf47b4164baaf3b0",
+  "pointer_sha256": "0489acfb5f559d290fd803777ab5ccc93ccf438d56e4e7fde922e306439fb1c2",
+  "card_sha256": "b4347ea1618213c584c4def29321589640b574733c3e9cfd895e5ec7ea6baea8"
+}
