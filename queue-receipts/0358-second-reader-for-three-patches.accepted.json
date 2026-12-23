@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0358-second-reader-for-three-patches",
+  "accepted_at": "2026-12-23T09:28:16.671Z",
+  "pointer_sha256": "170f612eff683cbba7a740d49030e8e3cdd8213c4bbbc3140cc4bd5d737c26e5",
+  "card_sha256": "a9c195705fdfc974023623cae405815c70bcdc71891e002f35c4acc8229035c5",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f"
+}
