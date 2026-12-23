@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0319-prime-numbers-with-certificates",
+  "head": "005ffbbb450e488579054f9ecdbc785fcc78eade",
+  "status": "PARTIAL",
+  "summary": "Pratt E3/E4 checks refuse all 241 wrong certificates in both, all 46 primes through 200 E3, 38/46 E4; largest completed fixed 65,537, limits retained and global maximum unproved.",
+  "done_at": "2026-12-23T05:36:41.698237210Z",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77",
+  "pointer_sha256": "09686ead7df1d1186c235c02c0498010c0457cea61cae3620a51c7131337e072",
+  "card_sha256": "3f99cfb8dddfb63579f951142b968e28fe57abd3963d3b8bd84d28dc40849190"
+}
