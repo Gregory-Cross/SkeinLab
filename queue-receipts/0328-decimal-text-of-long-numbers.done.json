@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0328-decimal-text-of-long-numbers",
+  "head": "85183d220c4f61a8ab3dd1812a1d389b1034134e",
+  "status": "SEALED",
+  "summary": "SEALED bounded author evidence: decimal writer 5.63x faster at 131072 bits; all 904 suite observations on eight images and 10200 candidate/oracle controls exact; large end-to-end caps explicitly retained.",
+  "done_at": "2026-12-23T07:04:26.800Z",
+  "queue_commit": "2c77cdc3098ab9feb45c0ddd08308ec290e6fe2e",
+  "pointer_sha256": "a3124ba74b634adb86928657618e0535464dc5941738f08f1265c1a5bbc7e8a8",
+  "card_sha256": "89deb76cd99ec0da06708397fdfa1306610e4596404c0c5b7a0032b3e2d65366"
+}
