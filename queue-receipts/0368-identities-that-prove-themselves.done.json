@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0368-identities-that-prove-themselves",
+  "head": "b2cdad0987964a8407e4b2c0abd8f5557976a7d1",
+  "status": "PARTIAL",
+  "summary": "Eight fixed-form binomial identity certificates, 296/296 actual outcomes including 276 wrong; all 20 ten-case impostors rejected; scope conditional, no universal checker.",
+  "done_at": "2026-12-23T10:20:12.282Z",
+  "queue_commit": "590e4fa2cdfa0b85cbff4618278029d3f73f69ff",
+  "pointer_sha256": "8ee54db29993377fc79bbff31984197bf467898533f01930d8919dddf20c5124",
+  "card_sha256": "a0b5c9eb84889b057a78b40d883d50d115e6cf72828407e00b82babf081a36a4"
+}
