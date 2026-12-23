@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0432-the-loop-with-its-questions",
+  "head": "62836b74cd8d0f435829c915b4c01e33dffbd418",
+  "status": "PARTIAL",
+  "summary": "Six loop choices (four alternatives each), conditional I rule, independent normalized evaluator 2909/2909 matches across 2000 drawn +909 small grants/stops; owner-page reader clarified wording. Native/full wire/ownership NOT RUN.",
+  "done_at": "2026-12-23T16:36:22.214Z",
+  "queue_commit": "7f81f7222964e893fc10896f5f45bd5d2ed370c6",
+  "pointer_sha256": "4b28005f9fb32a9c6cea11d2b88f7c3e0ee6707cbcafca8bdf891a272b566055",
+  "card_sha256": "727e06b6d96ad522a9c1b326fd479182a10e9de30853a2c698ee52bd1be2dac1"
+}
