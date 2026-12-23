@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0421-the-lean-text-and-the-test-set",
+  "head": "9a0b31bb82753d625851fea50cb47f7f1cf18b35",
+  "status": "PARTIAL",
+  "summary": "320 trial docs and 2,000 prior draws hash bound; 37 desk intersection comparisons agree. Lean4.34 aborts startup under 1GiB even one worker, so executed conformance/kernel audit NOT RUN. Scope/statement review included.",
+  "done_at": "2026-12-23T15:34:56.307Z",
+  "queue_commit": "d08a5343ef45ea527c5ce9178f6ae9deb207aa64",
+  "pointer_sha256": "fd9c7ab2b7899a5f4fcc8726194842bb4b2aefec0453f8ec31f86c5370af4f5e",
+  "card_sha256": "1f8b1a37e33a98b6661f54959a7d23fae8494862eba3ae8a562a09ebba946b08"
+}
