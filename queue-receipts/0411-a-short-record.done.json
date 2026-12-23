@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0411-a-short-record",
+  "head": "777520687ff25794011498934416ec8ba43542a5",
+  "status": "PARTIAL",
+  "summary": "SR1 reversible line-local archival proposal: 94 streams/1,834 records byte exact, 29.1MB→8.1MB including heads, 42 grow. Independent reader exact. Does not cure exponential record production; current/native NOT RUN.",
+  "done_at": "2026-12-23T14:35:53.946Z",
+  "queue_commit": "6873b3ea57043bdc1301bc9d8029beac9d26c916",
+  "pointer_sha256": "8e1bede789f3d1c7edbd2cdab0b5e30f13be15c40ce6d43d7f55fc8e5b8fbcb1",
+  "card_sha256": "306686f6874550ca4015ef1561f2204bf8bfbcf2ea80fd246b2a7695e2e4892f"
+}
