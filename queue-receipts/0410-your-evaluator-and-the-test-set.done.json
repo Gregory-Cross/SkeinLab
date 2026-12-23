@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0410-your-evaluator-and-the-test-set",
+  "head": "d7c5ca27332b748b2d8f2639b7ba970095499c2b",
+  "status": "PARTIAL",
+  "summary": "All 370 trial successful streams exact both evaluators; corrected 266/270 refusal exit/empty pairs, two shared-root cap defects; three new gap docs all six current reference runs exact. Trial page mismatch; not a seal PASS.",
+  "done_at": "2026-12-23T14:33:31.621Z",
+  "queue_commit": "6873b3ea57043bdc1301bc9d8029beac9d26c916",
+  "pointer_sha256": "2546edb1f4336b097832da0b5a66270537ec84e5774e3aac0c8c05e8eabaf481",
+  "card_sha256": "9dce7a56110fdda683358651818072a03a90caf130604fb96f5b1b68194681ad"
+}
