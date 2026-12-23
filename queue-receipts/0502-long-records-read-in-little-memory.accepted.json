@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0502-long-records-read-in-little-memory",
+  "accepted_at": "2026-12-23T22:47:24.108Z",
+  "pointer_sha256": "3fa3d6f398e1ce8bd4cf1bac098f98dae66a327a8793341f0ea4faea075ffff2",
+  "card_sha256": "923bf4d128b3248c653607bc58f866adc0c3caae33e8af87d941890aa301b4bd",
+  "queue_commit": "7a985c1180ed9da498bf6c426cfe89f98f23fe31"
+}
