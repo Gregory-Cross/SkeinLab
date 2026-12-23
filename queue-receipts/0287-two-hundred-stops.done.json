@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0287-two-hundred-stops",
+  "head": "cfc2e1886703958894101b27d2ada0731dcc7338",
+  "status": "PARTIAL",
+  "summary": "200 candidate scheduled stops plus 20 marker controls agree in two models on 6529 normalized rows; later visit and physical cleanup coverage incomplete, installed E3 not run.",
+  "done_at": "2026-12-23T02:07:05.115319658Z",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "pointer_sha256": "48a257751f80b45ffef478a247fda78ea8101ef9f8a182d2bc2033f8cc49d335",
+  "card_sha256": "6149102d14912dd59facb608045dbeef361ecdd1d11f6053a32c5f0cc4962237"
+}
