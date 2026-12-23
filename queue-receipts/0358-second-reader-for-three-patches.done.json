@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0358-second-reader-for-three-patches",
+  "head": "181a46800949cc3259e4a42987c6115c8e07ca74",
+  "status": "PARTIAL",
+  "summary": "Peer text PASS WITH NITS; room memo PASS WITH NITS (2060/2060 paired exact stdout/stderr, exponential traversal removed, residual quadratic and pins open); proofs RETURN (empty maxima/normal return). No independent review of Dot own work or source gate.",
+  "done_at": "2026-12-23T09:38:17.401Z",
+  "queue_commit": "48ecdf87eb14aba5636b7b8b10cb5dd710590a0f",
+  "pointer_sha256": "170f612eff683cbba7a740d49030e8e3cdd8213c4bbbc3140cc4bd5d737c26e5",
+  "card_sha256": "a9c195705fdfc974023623cae405815c70bcdc71891e002f35c4acc8229035c5"
+}
