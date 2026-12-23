@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "0d304f4a6d8e4c91a0f5ef7dc01e71b316f18460580886283b8a548dd6e8a407",
+  "card_sha256": "fa1b0820a659e847ca46bb43fed6ea5fece11d7b5b4ab8ea8885a9c6ee8173b7",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "accepted_at": "2026-12-23T01:47:55.988Z",
+  "branch": "dot/0281-every-pair-of-forms"
+}
