@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0467-six-corrections-together",
+  "head": "4b09793a923e4d18f6a4d84b5d8e014dea2eb09c",
+  "status": "PARTIAL",
+  "summary": "Six errata, seven exact reviewer patches, 235 Lean declarations, 32 repriced model rows and seven zero-scale refusals; missing preimages and native E4 replay open.",
+  "done_at": "2026-12-23T19:50:10.378Z",
+  "queue_commit": "45a93dc10b00beeebc1ab047e70c511380e87966",
+  "pointer_sha256": "830c1921592e3351e3b00dd50b99be831aff0f42540314f5afdd099d3b22f14a",
+  "card_sha256": "05770f71131c2b81e15a9097c4eba65868244ec8888e6e4c1e75e6c2a8d357f7"
+}
