@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0340-a-permutation-from-its-cycles",
+  "head": "f611ca14f8f8501ba414d9d3809cbc02ea8ddef3",
+  "status": "SEALED",
+  "summary": "SEALED: all 1124 actual E3 purchases match exact model, 507 partition constructions and independent verifiers, 110 wrong inputs refused; all 271 prior Lean words n≤12 exactly equal. Large price frontier modeled.",
+  "done_at": "2026-12-23T08:19:50.998Z",
+  "queue_commit": "a7ecd31539b30bc6f84ef9f3bafe6e39ae9ecebd",
+  "pointer_sha256": "3319b2f5642c305ec34e1302a7c50878fd748207b8da5e7a16b86334927bfa03",
+  "card_sha256": "c41125ce8e66f2a3b4ed944f30377ae508f40685ca5a1a3e09999a960b1d5340"
+}
