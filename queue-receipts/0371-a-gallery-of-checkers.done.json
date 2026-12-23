@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0371-a-gallery-of-checkers",
+  "head": "81187ff5725d8dabc773d0f0259aae39ddcff950",
+  "status": "PARTIAL",
+  "summary": "Eight-checker gallery, all 53 claims and 45 controls matched, independent readers succeed on small claims; larger group stream cap stays UNKNOWN.",
+  "done_at": "2026-12-23T10:36:02.768Z",
+  "queue_commit": "6061f5785159d240b45230751b56539a59b27c59",
+  "pointer_sha256": "eb235382c82cb251557335a82b4956aaf153ba9ba8dc6c7febb31c32e0042953",
+  "card_sha256": "89d8e5af801a5b83a671aa7ba5f26a220562138a41472523cd9fc81d8809436b"
+}
