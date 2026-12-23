@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0277-sorting-with-proof",
+  "head": "2f326b1bf4d88c6826f7ab736b40ca7ead97fc3f",
+  "status": "PARTIAL",
+  "summary": "All 51688 stable sorting model runs agree; tail mergesort depth 11 versus recursive 201 on random naturals, at higher logical work; installed E3 not run.",
+  "done_at": "2026-12-23T01:33:52.851508331Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "263e8fb2de65c98e2481acf73abcc1aec8c228c6ac50c6dde3c7229d99475a2e",
+  "card_sha256": "79645e1a6aeafb8e1c22e2f1c65ca2a747fedc5d0eee5ddedbbed92a075ec123"
+}
