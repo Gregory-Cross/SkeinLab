@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0450-compiled-seven-with-every-file",
+  "head": "72b487448961c0ee7a6b670a9308c983b2edb386",
+  "status": "PARTIAL",
+  "summary": "330 explicit inputs and 56 starts verified; compiled comparison harness prepared, full build and run NOT RUN pending owner-approved pinned-tree rule.",
+  "done_at": "2026-12-23T18:15:40.268Z",
+  "queue_commit": "3b4a58d0db4b6471d84b37863bb81b1be8a2a1ce",
+  "pointer_sha256": "b8012deb1dd5f32bee0cbdff3f3a8e23e2dcb73f1c38618f34bb317356b7e7c7",
+  "card_sha256": "914e3f091a56265a6378a30bc41039827edbeb792e097cc7df184172f7d7dc6c"
+}
