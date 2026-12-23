@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0320-review-of-the-test-set-for-the-freeze",
+  "head": "68b4c810f4c696aece40357c61d1f16a4ae36419",
+  "status": "PARTIAL",
+  "summary": "RETURN: 264 pinned evaluator observations matched; four false-pass/incomplete-run controls expose freeze runner gaps; stale rule map and 185-fault comparison incomplete.",
+  "done_at": "2026-12-23T06:11:22.510Z",
+  "queue_commit": "8ad207cab7b3053ff3bd0d19e4ecf20543f20ee1",
+  "pointer_sha256": "7774e12e55c53d1071283e35919b12a3f083590644353aa8e110a15a44cbfc48",
+  "card_sha256": "8816451267cfec1f4f0375697ece92a240345e061345b9f85fdebb2acb37d5dc"
+}
