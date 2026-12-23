@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0368-identities-that-prove-themselves",
+  "accepted_at": "2026-12-23T10:09:02.386Z",
+  "pointer_sha256": "8ee54db29993377fc79bbff31984197bf467898533f01930d8919dddf20c5124",
+  "card_sha256": "a0b5c9eb84889b057a78b40d883d50d115e6cf72828407e00b82babf081a36a4",
+  "queue_commit": "590e4fa2cdfa0b85cbff4618278029d3f73f69ff"
+}
