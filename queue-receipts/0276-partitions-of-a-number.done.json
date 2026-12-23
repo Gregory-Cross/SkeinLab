@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0276-partitions-of-a-number",
+  "head": "98d81529137db613279f0b1102bada5687c4c724",
+  "status": "PARTIAL",
+  "summary": "128 partition-model values and independent price equations agree; p(420) = 22755290216580025259 (65 bits); E3 admission, native and wire replay not run.",
+  "done_at": "2026-12-23T01:30:42.686694665Z",
+  "queue_commit": "4f79caa87db7fd5dcf93f4b81610884d1a8f9e41",
+  "pointer_sha256": "8cadad6185ef9ca7137550e51e9b4f0589b030491d0f821e5d55bc8577b6a3de",
+  "card_sha256": "685400061231cea0fedb101254f59d427d83a4aa4ea44da440abc5c9ed0340fa"
+}
