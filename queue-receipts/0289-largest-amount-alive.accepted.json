@@ -1,0 +1,7 @@
+{
+  "pointer_sha256": "f051a959cfad2ebdb846a90f60d0f45ec36dfee465a539f675f987ea2d982a2c",
+  "card_sha256": "40736fb730b0a16edb3706a93fdbfedb97627859138a7ae27729be9d3600c93d",
+  "queue_commit": "e2e02c037b62e77b124ddc56f8639ec0f438ed1e",
+  "accepted_at": "2026-12-23T02:03:46.582Z",
+  "branch": "dot/0289-largest-amount-alive"
+}
