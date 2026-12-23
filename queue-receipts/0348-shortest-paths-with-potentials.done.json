@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0348-shortest-paths-with-potentials",
+  "head": "d6a8759856ec7a9b3459a3e883261ea694ee7452",
+  "status": "PARTIAL",
+  "summary": "292/292 main actual E3 matches including 276 invalid (167 false claims); independent reader 10/10. Three complete certificate proofs; model 10M frontier n=1965, native completed n=32, six large cases stream-capped.",
+  "done_at": "2026-12-23T08:43:06.496Z",
+  "queue_commit": "8089a10d6fe31a4c057f36ac487854e0570593a8",
+  "pointer_sha256": "dced1f05f9b6f351426890748eec893983ac74251f49bc603faec3625a77dbe5",
+  "card_sha256": "44365f5ab121855f95e491547588bdcf3cce862ee2b9f63102d4ae7cfb148ade"
+}
