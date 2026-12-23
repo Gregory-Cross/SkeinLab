@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0317-linear-systems-as-first-public-example",
+  "head": "df64f5bc28ae9bde4d3bb1dbfc38f39e9511d7e1",
+  "status": "SEALED",
+  "summary": "Revised solution/contradiction checker 60/60 Linux captures exact, smallest honest scalar 50 paid events, one-work-less stop; 150-line page revised after two simulated readers.",
+  "done_at": "2026-12-23T05:19:30.961892874Z",
+  "queue_commit": "16460f9c33059732dbb59cd586ae5f7b24a5dd77",
+  "pointer_sha256": "3fe53bfe5e3507655920eb10e48d70c1d918eba8b4eab9b9300b1c912482ef73",
+  "card_sha256": "a13037133a3d47be5a9584e21c0ef2415f203daca1998b26bebc0edf1ce2bf4f"
+}
