@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0351-edition-3-on-one-page",
+  "head": "8f73733d528968e89f34a37862e66cdf33442ecf",
+  "status": "PARTIAL",
+  "summary": "60-line source-mapped reference sheet, all 18 price rows and 28 actual checked runs, 56 byte-identical capture files; independent full-wire reader execution not run.",
+  "done_at": "2026-12-23T08:33:12.023Z",
+  "queue_commit": "8089a10d6fe31a4c057f36ac487854e0570593a8",
+  "pointer_sha256": "9aff76f2019a0aee691a74017cdca93a8a043d0ac7e386d03600ab6c13f07b9a",
+  "card_sha256": "7f23512ced8544bb06f1dc99118ba17a799fdcc3f204e2be7aed3f576c044651"
+}
