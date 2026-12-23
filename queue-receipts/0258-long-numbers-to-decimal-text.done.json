@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0258-long-numbers-to-decimal-text",
+  "head": "dac04b23f86ae90ccc66041508af6196143fc6af",
+  "status": "PARTIAL",
+  "summary": "Nine-digit decimal candidate, exact rational digit bound at most one high; 225,615 healthy output comparisons agree, 118,348,429 limb steps; actual converter body and native qualification remain unverified.",
+  "done_at": "2026-12-23T00:13:13.641917961Z"
+}
