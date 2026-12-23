@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0388-every-way-a-run-can-end",
+  "head": "cc71ad01c3c869516b3ec9b73085552cbbdeedca",
+  "status": "PARTIAL",
+  "summary": "Endings table and visitor fixes; 152 direct actual comparisons, 140 helper pairs and 24 reader comparisons all match; physical/compiled and two patch targets not run.",
+  "done_at": "2026-12-23T12:00:17.237Z",
+  "queue_commit": "53c1463487f1d72aed00db28fe58414e00253b15",
+  "pointer_sha256": "df8ace75710a734434ab3549a11c8c9704f5c8102b86a331f9b96db090fb6452",
+  "card_sha256": "15808b4e9ebbe61ad7f374973e0fcac3f5bb8d6a2fa8cc76e9191dd618279e6c"
+}
