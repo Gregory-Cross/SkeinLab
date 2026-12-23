@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0464-living-memory-in-the-real-evaluator",
+  "head": "c79171fed9cf227ebb30699801ceb468a781a750",
+  "status": "PARTIAL",
+  "summary": "Actual opt-in live counter: 1800 admitted originals match both models, 200 pre-entry; 56 baseline exact, five timing pairs, canonical profile open.",
+  "done_at": "2026-12-23T19:29:06.297Z",
+  "queue_commit": "22c9f06da7a6a2b0d673b4ddb73d0ecd5b48b437",
+  "pointer_sha256": "9b27267b74e4ac8ae32a21913df8eea6a444a1f89bbd2149c04cf6960dc046f0",
+  "card_sha256": "718383e72b4864eae11b044a45983137f82f5db684aabc99e55dcb30c5c0cf9b"
+}
