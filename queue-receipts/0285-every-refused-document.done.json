@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0285-every-refused-document",
+  "head": "799830b37b36dbf6961a511c9f08ac1912cfd85c",
+  "status": "PARTIAL",
+  "summary": "178 candidate/healthy-neighbor comparisons pass bounded desk checker; 21 refusal causes accounted for, nine coupled on a3a; installed and physical limit checks not run.",
+  "done_at": "2026-12-23T02:02:07.862317123Z",
+  "queue_commit": "5a099556381a5d54e0a5aecb7a2f98d0299fabac",
+  "pointer_sha256": "0be0fe62f1fc435e6835fda806a9eeacb8b91e4e9d83dc3162e48cf8e9bcf32f",
+  "card_sha256": "76ebdeec2ef7a603f2106cd2fb6085ffc17c9867fd15ba0b000adebfd52b063e"
+}
