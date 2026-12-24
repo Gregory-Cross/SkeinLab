@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0548-where-doubling-could-fail",
+  "accepted_at": "2026-12-24T04:39:52.707Z",
+  "pointer_sha256": "cd46c0388a51bdfcb73370d3d9d30825da8d0a8da815932edfbf0395e826189d",
+  "card_sha256": "cf482f5aa4221ad2172ae946bdd1450e3dd3d5f919e6591b5360a40138520e36",
+  "queue_commit": "ed5295928deb8a297fe84fedb82931804f5cd299"
+}
