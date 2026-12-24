@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0637-an-allowance-for-every-program",
+  "head": "94cb0b927cff0b208c57d5e01c85a28d61a1ce18",
+  "status": "PARTIAL",
+  "summary": "Four useful hand-proved shelf allowance candidates, 23 exact reference tests, generic kernel quote/count lemmas; four formulas and universal source join remain open",
+  "done_at": "2026-12-24T18:32:07.495Z",
+  "queue_commit": "783397c6f21f6f6cbbcf4ef72a8085eb412e3fdd",
+  "pointer_sha256": "89e3ee95e8d17b89e3c5055b0ed1cfb2fd02c9b22c4d71ad321613a48c8e340a",
+  "card_sha256": "974cf83400489171a2c67b467522eb8141ba4bdbd9a84d3afb5f6b3659e4b178"
+}
