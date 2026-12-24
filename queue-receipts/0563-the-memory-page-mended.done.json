@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0563-the-memory-page-mended",
+  "head": "9b41262dbac341bfa99ccf22e165bcd4732a899c",
+  "status": "PARTIAL",
+  "summary": "live-limit page repaired; 5000 model checks and Lean plateau theorem",
+  "done_at": "2026-12-24T07:29:34.182Z",
+  "queue_commit": "bbd3bbe7424e119268e7e425d223e07d1f6865ea",
+  "pointer_sha256": "44df9df2ea69ce1018bba3a320656f77f4bcdccaa686bcf1b7fe73759aaa6fb4",
+  "card_sha256": "5dc8edeef196501994bffafde35f929621410f592dede89d16ad6126b25abc10"
+}
