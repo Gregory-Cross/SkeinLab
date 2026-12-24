@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0653-more-proofs-in-edition-four",
+  "head": "f8c6e328200244b84e40a0b992be246f3ea0ce60",
+  "status": "PARTIAL",
+  "summary": "E4 direct 06/07 proofs, six eligibility checks, 18 exact grant controls; remaining ports partial",
+  "done_at": "2026-12-24T20:54:34.482Z",
+  "queue_commit": "d9e6e88352af68ee9ee380e7f1bdb0ac11755879",
+  "pointer_sha256": "a5e1fc5f7e3a13d55d130d251accbce26734728a5fad755c7de694e07c3b8dfc",
+  "card_sha256": "c776a81eb672d17c61c55f265e9b424103dd62aa810cb30b5f1aa0044d861ef1"
+}
