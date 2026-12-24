@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0626-a-colouring-that-cannot-be-better",
+  "head": "03bd53cfb92a370253d6d6ed24e6c05dad8af619",
+  "status": "PARTIAL",
+  "summary": "Colouring and clique certificate: 44 exact Linux results, 650 independent classifications; full recursive kernel bridge remains open",
+  "done_at": "2026-12-24T17:10:09.441Z",
+  "queue_commit": "8b662915f3848b95e058fb9c1150eabe6acb9e20",
+  "pointer_sha256": "3a1b3f4be7374adad216eb67d7aeea13a58e039caf7055e40b50e31da31c6c26",
+  "card_sha256": "53c67025d5d2a831d02e983e4f1445a025e1999d7b75b793095eab755b096021"
+}
