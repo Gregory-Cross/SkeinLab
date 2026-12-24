@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0636-euclid-as-an-exercise",
+  "head": "fbb01a74821f21d07336a10d16abb64a153d9b97",
+  "status": "SEALED",
+  "summary": "Euclid exercise source identity and greatest-divisor theorem kernel-proved, 16 exact Linux observations, fresh page checker passes; reader R0 math only",
+  "done_at": "2026-12-24T18:28:43.749Z",
+  "queue_commit": "783397c6f21f6f6cbbcf4ef72a8085eb412e3fdd",
+  "pointer_sha256": "de3b9934d56006b23ed25447547925f16124d468cba8339db947ad6113ee21a3",
+  "card_sha256": "9e302bd2ec4fc0dcc1baf69896a8c83fe1ec2108c05a97568ebec57cd60e8bb3"
+}
