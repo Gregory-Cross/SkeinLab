@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0628-the-42-points-with-fewer-steps",
+  "head": "1abc319099fb4de45c4ce52040e8ff1152360cca",
+  "status": "PARTIAL",
+  "summary": "42-point Ramsey check completes both observers under 74 MB; mathematical route and catalogue kernel-proved; full source bridge open",
+  "done_at": "2026-12-24T17:17:18.083Z",
+  "queue_commit": "8b662915f3848b95e058fb9c1150eabe6acb9e20",
+  "pointer_sha256": "28a77a7a8c1dd1599437f35675ece0dac8cb56a8ca1f081e2360cb2364c678a2",
+  "card_sha256": "a04ae227b2f3c64edc50fe160c030c8a7d3a4b6db36a4050a77808a8d247cbaf"
+}
