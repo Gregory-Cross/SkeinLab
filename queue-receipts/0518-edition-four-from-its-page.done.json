@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0518-edition-four-from-its-page",
+  "head": "4798ed2eda1f44d045fd3d73fb47bfc187c0f1df",
+  "status": "PARTIAL",
+  "summary": "Page-only E4 model: 664 archived exact, 88 different, 352 incomplete; reference build unbound",
+  "done_at": "2026-12-24T00:46:29.116Z",
+  "queue_commit": "a98cf2c156535f4ad61a77e6909b2eecde2f5a90",
+  "pointer_sha256": "20101b83229abdeba560c85c767794cad24fef9ab644f57def36392112004bc6",
+  "card_sha256": "b9a6021e488caed3152eeed2ce4df9b9bcb64f1ddf0e83993e704c52ce24f61f"
+}
