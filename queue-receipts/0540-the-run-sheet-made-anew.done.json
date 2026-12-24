@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0540-the-run-sheet-made-anew",
+  "head": "c7c1cfc93d56088f4e3ab0d1a4063a11943ec40f",
+  "status": "PARTIAL",
+  "summary": "Run sheet remake: final 49 synthetic, 16 actual Linux replays and 19 independent controls pass; Windows and hour review not run",
+  "done_at": "2026-12-24T03:44:00.116Z",
+  "queue_commit": "9cd48c0ed11763cbb21d026bb6d085be1e147f91",
+  "pointer_sha256": "3de52626b6ac5a1fa1829d0d899492bd30069cb9bf043476793d1bc59fff9c40",
+  "card_sha256": "2501aa7b7d974d8bd1a8419b2274a09ebe1e5236fadf0cd58371fd377a3e62e7"
+}
