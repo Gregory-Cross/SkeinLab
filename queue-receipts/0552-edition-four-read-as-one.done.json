@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0552-edition-four-read-as-one",
+  "head": "57464ecd2194754c1c4a042ea79933d2fade4dc9",
+  "status": "PARTIAL",
+  "summary": "RETURN judge: 1128 archived and 20550 fresh/alias comparisons exact; false match resource refusal reproduced",
+  "done_at": "2026-12-24T05:39:19.798Z",
+  "queue_commit": "e3140c080065caed42d7cc7acb6873f2c15caf1b",
+  "pointer_sha256": "8578305ea8fb5a8a3813a4d2178f4230768fef0800df580657802657316150a7",
+  "card_sha256": "bb3c7e3850e4e51b48a9c39940183c3af99a61035fc279e18da55fd8ce4e20b2"
+}
