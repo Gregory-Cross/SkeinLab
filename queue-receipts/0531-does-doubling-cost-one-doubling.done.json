@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0531-does-doubling-cost-one-doubling",
+  "head": "e65733232c9cbabb99102ae08381c240ce92ea08",
+  "status": "PARTIAL",
+  "summary": "Weighted construction: 783 exact targets, 392 doubling pairs equal; triangular and asymptotic bounds; universal law open",
+  "done_at": "2026-12-24T02:21:41.836Z",
+  "queue_commit": "1d7535596bde16b7914c424fbdf96749d0c3bd05",
+  "pointer_sha256": "25d58867c972d2d99fa8bbfcd9b95c460c8fbe66273f84560947cf6df5522991",
+  "card_sha256": "7b8894ea1cf2213aceee65ce48006c6fa943f796d99cd65bf89d2dd50bf12c8b"
+}
