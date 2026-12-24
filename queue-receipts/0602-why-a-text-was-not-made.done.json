@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0602-why-a-text-was-not-made",
+  "head": "939d0ec3d709c8acaeb2431c23bd0c2868754105",
+  "status": "PARTIAL",
+  "summary": "Independent grounds judge 2554 archive offers; 54 report texts exact; partial fresh rerun and remediation",
+  "done_at": "2026-12-24T13:00:37.640Z",
+  "queue_commit": "41f7b6b34dc837ac883c0fc1f29e9b053888ff4d",
+  "pointer_sha256": "eef4abc7d75600d0ee48b34199fd1663f1c4adc80fa3d87f690ef3f54a4e0062",
+  "card_sha256": "60c13ac9eae01dbe55e7ed9cc62303a43cd6f2a1379c0cb5ef2a9fac296e74b0"
+}
