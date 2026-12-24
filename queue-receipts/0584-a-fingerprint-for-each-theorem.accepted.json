@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0584-a-fingerprint-for-each-theorem",
+  "accepted_at": "2026-12-24T10:06:38.508Z",
+  "pointer_sha256": "1e40288b0cd6c59514221153d84aba1c96fdca9f18d097b95dd24b9c88411993",
+  "card_sha256": "e892f78a90944858ccdf8c364ccbe46d446229c49eb27a8984e311adaa3f063b",
+  "queue_commit": "1f7e1316103ddd6078abd4e7403378f70695ca0b"
+}
