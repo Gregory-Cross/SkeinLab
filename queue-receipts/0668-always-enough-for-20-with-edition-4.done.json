@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0668-always-enough-for-20-with-edition-4",
+  "head": "ca475bb6abeba64757579c895fddc3c8eccc2eb1",
+  "status": "PARTIAL",
+  "summary": "Whole typed E4 Ramsey graph allowance kernel proved; 855 model and 12 actual logical controls; program11 still open",
+  "done_at": "2026-12-24T23:52:33.870Z",
+  "queue_commit": "4caaacc779249db80aea866f569260f2466997ec",
+  "pointer_sha256": "dbd2f81814d5198ad101211adb26b18b8f32d224903f39da8909b79e7718571b",
+  "card_sha256": "79aa7e3d4f76b959754c2368823a69b753bba382a90b147b7fdf5d12c6a872a4"
+}
