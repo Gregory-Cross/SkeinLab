@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0525-shorter-proofs-about-programs",
+  "head": "06eb7f95dce9b571e02a5829c4c34ecadc4490d0",
+  "status": "SEALED",
+  "summary": "75-line checked proof library; Search 41 to 22 lines, Increasing 39 to 18, exact prices",
+  "done_at": "2026-12-24T01:33:06.195Z",
+  "queue_commit": "0fb17cb6cc3de92c68e08f9ada9ffdc3c9b10510",
+  "pointer_sha256": "65d4b5c5a8a778900c52ae959df8a1f98be62a1d6152a205ad26f5993ca108fa",
+  "card_sha256": "dc6713917acd6f64f37b0ed240fcf122fe9164dc9693bac44eef8fe1d22974ca"
+}
