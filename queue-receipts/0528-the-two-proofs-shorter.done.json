@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0528-the-two-proofs-shorter",
+  "head": "fc1f2c27282a4a422c96914d7f14214116ee2fd6",
+  "status": "SEALED",
+  "summary": "Proof source 51.94% shorter, 631 unchanged theorem headers, fresh four-stage builds and independent kernel replay pass",
+  "done_at": "2026-12-24T02:26:17.170Z",
+  "queue_commit": "a0b5993e23a1ae2f848a0c35b1ca5a5004eb4418",
+  "pointer_sha256": "4853c4b5274d7547bbd36293e21b459a40899f88af5d04b28aab2d90d421db5d",
+  "card_sha256": "6456bf0855ea100a6e8058b649f314a0d15f17b9a2c0cfc9ee00e5680c665ad2"
+}
