@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0646-three-more-allowances-proved",
+  "head": "5ee616f40af29084809dce9de38c09f038c7e47d",
+  "status": "PARTIAL",
+  "summary": "Program 13 all rectangular binary evidence allowance kernel-proved; common checker E3/E4",
+  "done_at": "2026-12-24T20:23:22.728Z",
+  "queue_commit": "59c25f7aed37c8b9768ee64f6cbb2691e8f1f446",
+  "pointer_sha256": "e6244ae5b84b62be8c2359c8e78907be015aeb75b351333f621b23241d4f78be",
+  "card_sha256": "437b540b4644efdc6de1d83a488b2b3688f0ffdf4951db239505ddff7e33c88f"
+}
