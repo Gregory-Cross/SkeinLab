@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0669-a-long-refutation-in-parts",
+  "head": "e1a945d5b6b05c84c58e75ed4874f017042247c5",
+  "status": "PARTIAL",
+  "summary": "Mathematical conditional branch-coverage theorem and two independent small checks; historical full run unresolved",
+  "done_at": "2026-12-24T23:42:56.925Z",
+  "queue_commit": "4caaacc779249db80aea866f569260f2466997ec",
+  "pointer_sha256": "e8817452292aa59fb305b6a08ef53da59faa59cc2494b826c12d90694836804f",
+  "card_sha256": "ab10e866c70cf924935ed69db3d563597c737315eb866fc5c6d11f48c3825c02"
+}
