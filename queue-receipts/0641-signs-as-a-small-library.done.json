@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0641-signs-as-a-small-library",
+  "head": "2e760c9b602aa12e284349293a81e62689c3636a",
+  "status": "PARTIAL",
+  "summary": "Canonical signed library: 621 exact runs and pure Int proof; source join open",
+  "done_at": "2026-12-24T19:17:49.966Z",
+  "queue_commit": "6983c5ad10b04c48067bd90b72987cc77dc3a31c",
+  "pointer_sha256": "690dd429e127587492656022f057542acf6dffdadab9037b5e3f2cba18414ed8",
+  "card_sha256": "5546d4e18fe8b7241ae1f161226d0d9417f55bdeb66c860733bc7ae3421cc257"
+}
