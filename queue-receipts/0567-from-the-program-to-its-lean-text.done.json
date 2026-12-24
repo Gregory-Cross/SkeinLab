@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0567-from-the-program-to-its-lean-text",
+  "head": "929e9f0acc4d384496da6049634caf96f587bea4",
+  "status": "PARTIAL",
+  "summary": "13 generated Lean programs, 184 kernel equations, independent byte checks",
+  "done_at": "2026-12-24T08:06:56.918Z",
+  "queue_commit": "68cc11f29460d4da186455429934c68db2d93b11",
+  "pointer_sha256": "71e37e6ec697a9402334d8b21b8d10d4b8df0ceeb86514bdc975c5169e1a1c05",
+  "card_sha256": "30c9e7652497023b8ff83e1d948094298b2d94a0fd99011e5893fbfbc8296965"
+}
