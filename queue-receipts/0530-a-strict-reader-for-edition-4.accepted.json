@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0530-a-strict-reader-for-edition-4",
+  "accepted_at": "2026-12-24T02:07:32.333Z",
+  "pointer_sha256": "75b848a0144370db9819c57e8022e1083621977a0a3d8dc865ac0f40c67f0830",
+  "card_sha256": "6416e3171adc2fde5bcab19a7110eef0780adb6e2cc4addcb47ebaa17929aad3",
+  "queue_commit": "1d7535596bde16b7914c424fbdf96749d0c3bd05"
+}
