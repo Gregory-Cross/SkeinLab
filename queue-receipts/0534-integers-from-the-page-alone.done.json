@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0534-integers-from-the-page-alone",
+  "head": "ddaad1b25d96343bd890631ace13749e9554761a",
+  "status": "PARTIAL",
+  "summary": "Page-derived signed integers: 408066 comparisons match independent math oracle; author's patch prerequisites unbound",
+  "done_at": "2026-12-24T02:51:21.255Z",
+  "queue_commit": "9b0ff90381f5d391a52a5c4b38cd5b2d7cf5b47e",
+  "pointer_sha256": "b703faafb25da10ea6aea69223378bae942d6c9048869e6d4165576d41b0ea4f",
+  "card_sha256": "28ef3de726ddc716637a6ec55b12a388f09d06990a19be62ce1f03945d197072"
+}
