@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0593-a-large-prime",
+  "head": "4a5848f0245a0cfc1e7cd2e6a1c9b8eae1d6aefb",
+  "status": "SEALED",
+  "summary": "100-digit prime certified in 52.8s; 200-digit prefix timeout; ten negative controls and independent reader",
+  "done_at": "2026-12-24T11:30:10.896Z",
+  "queue_commit": "552bdbb6ea0d2d68e2499f9ae14f55d81f184556",
+  "pointer_sha256": "a888b0f73a5adefc9e84eb764dd86f36d9a8004e596ce6407d7f684440037b9f",
+  "card_sha256": "d5da8f4869da285bb4ce36f13454b296780a96c524ed0f18f4f231a7e6f3f3d4"
+}
