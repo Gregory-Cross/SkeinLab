@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0650-allowances-for-09-and-11",
+  "head": "ba453c279f110503584274b9682eb451c7b1b3bb",
+  "status": "PARTIAL",
+  "summary": "All three 09 claim modes universally funded on right-form evidence; refined 13 bound proved",
+  "done_at": "2026-12-24T21:05:04.510Z",
+  "queue_commit": "d9e6e88352af68ee9ee380e7f1bdb0ac11755879",
+  "pointer_sha256": "f8e4833090497885a0fb18ee913272243433476578b6ac0c2d6c6999f0381a9f",
+  "card_sha256": "01cdfb550b1919d89eeacb029d9365e99d2aad6d1ea0123afcaef7231d1a8d71"
+}
