@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0574-the-shelf-through-the-second-check",
+  "head": "a09aeeb5b8fe52bffae6ce87dd82bf797c5efd88",
+  "status": "PARTIAL",
+  "summary": "shelf whole-record check; 96 exact and four no-C offers",
+  "done_at": "2026-12-24T08:59:48.774Z",
+  "queue_commit": "640584f9bdaabe344f6e7d18835d114828fd60d8",
+  "pointer_sha256": "57560594e3cd88df0e58fc76d18499f93609878aeedf2f917e8fc253bf47c6b2",
+  "card_sha256": "2f692328154d226a69f0ba72bb5520bc50ace55ed8a3e8be20639e82e78b5134"
+}
