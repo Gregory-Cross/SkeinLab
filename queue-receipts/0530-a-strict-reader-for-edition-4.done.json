@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0530-a-strict-reader-for-edition-4",
+  "head": "61ffdee9b366ca423d32d246e1ed29f776e54737",
+  "status": "PARTIAL",
+  "summary": "Independent reader: all 1,104 archive yes, 360 frozen faults refused; targeted review finds 297 accepted wrong witnesses",
+  "done_at": "2026-12-24T02:19:20.318Z",
+  "queue_commit": "1d7535596bde16b7914c424fbdf96749d0c3bd05",
+  "pointer_sha256": "75b848a0144370db9819c57e8022e1083621977a0a3d8dc865ac0f40c67f0830",
+  "card_sha256": "6416e3171adc2fde5bcab19a7110eef0780adb6e2cc4addcb47ebaa17929aad3"
+}
