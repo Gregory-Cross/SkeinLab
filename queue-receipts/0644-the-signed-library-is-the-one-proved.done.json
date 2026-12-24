@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0644-the-signed-library-is-the-one-proved",
+  "head": "25171365c7a285ab9e404f20fcc667df24e9f627",
+  "status": "SEALED",
+  "summary": "All ten signed definitions source-proved exact integer results and prices; 39 exact runs",
+  "done_at": "2026-12-24T19:39:35.462Z",
+  "queue_commit": "778a4c4cf0d32ca2f56dfe7283f721673e8041b3",
+  "pointer_sha256": "f675f2597b66d645e795721439bafcd8f15850110b122cdbbe030af8f932fab6",
+  "card_sha256": "98a92929e37c932092d3120c93942bd632f99c625c2fed728166a49eefa5557d"
+}
