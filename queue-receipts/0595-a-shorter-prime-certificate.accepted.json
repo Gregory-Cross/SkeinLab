@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0595-a-shorter-prime-certificate",
+  "accepted_at": "2026-12-24T11:57:39.977Z",
+  "pointer_sha256": "c8298b73f61eccaf2c6f29f3ac5fd29899d79c2089f7ae3c1a34ccd124bc023e",
+  "card_sha256": "6ae1f66c095d8ec0f791b1a2a6f050663f8435aaa1c10b85b728efdbcfdf5f9e",
+  "queue_commit": "581605e97dabc9617b32c398b2af547948cb3e29"
+}
