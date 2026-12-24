@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0559-two-more-programs-proved",
+  "head": "983fa182d7e93349cffbe2b719ce687af8080758",
+  "status": "PARTIAL",
+  "summary": "Kernel proves exact code minimum distance and planar rotation certificate for arbitrary yes; topology/integration open",
+  "done_at": "2026-12-24T07:04:29.479Z",
+  "queue_commit": "0ff0a0b7c5dbac6b900e60b88137e05f72588912",
+  "pointer_sha256": "af2ecc224c1213043076ce090dd596dda712f54f0cb3e3af8c8ac7d4c98c72e7",
+  "card_sha256": "e78c3c32c16d997fcd1f154fd0d026b49ad2bc34255b74a2a19f566e9e6b8272"
+}
