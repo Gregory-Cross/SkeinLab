@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0601-the-largest-flow",
+  "head": "2ed7108aa36882f954e7b0d530a2b1cad64ef275",
+  "status": "PARTIAL",
+  "summary": "Maximum flow arbitrary successful-run theorem; 56 exact observed panel; corrected admission and qualification limit",
+  "done_at": "2026-12-24T13:18:00.661Z",
+  "queue_commit": "41f7b6b34dc837ac883c0fc1f29e9b053888ff4d",
+  "pointer_sha256": "2f462a1a2b505df6a872a7707f363edb69b6ddb460385770c3a1ce8a0b56798d",
+  "card_sha256": "b3b3b952d4bb8e83f4e2a166d2fc05bc58b9cc0ae43a3f7238319e77cc0f6a06"
+}
