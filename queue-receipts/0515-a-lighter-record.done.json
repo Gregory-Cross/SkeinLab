@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0515-a-lighter-record",
+  "head": "4152b7ff57d6a4574ba97ae170439cb35f89eca1",
+  "status": "PARTIAL",
+  "summary": "404 exact reversible records across three designs; two synthetic long streams",
+  "done_at": "2026-12-24T00:11:18.866Z",
+  "queue_commit": "79124346403839764828c4a39c640e28b2ae5bc6",
+  "pointer_sha256": "b65166bf7a38c65a1282b7966deae18ae88f8035a4341e312528d7d6c33e66e8",
+  "card_sha256": "2776c2499880f26b06ade9b6cdf96a809ad632d6f53f5c2d0bdfdd67c72e1996"
+}
