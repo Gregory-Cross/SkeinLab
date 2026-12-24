@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0519-how-to-write-a-long-loop-2",
+  "head": "56301d136d4ed14430ae24079ad42e04de311010",
+  "status": "SEALED",
+  "summary": "48 original/smaller arms, 120 exact historical metrics; two 2000-entry runs and five novice trials",
+  "done_at": "2026-12-24T00:49:19.294Z",
+  "queue_commit": "a98cf2c156535f4ad61a77e6909b2eecde2f5a90",
+  "pointer_sha256": "ca2bfb54199b0b2923cf72da3a402f195d9841a92e25aa3330a5e5366c5951a4",
+  "card_sha256": "4f3f9396c9a5e74864f399d1ef3c97f023cdf298569303176bbd2be1a20ad730"
+}
