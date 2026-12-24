@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0520-the-second-set-as-a-folder",
+  "head": "cddcf5eccc14d3ba4abe94b02d55c82bb89315f1",
+  "status": "SEALED",
+  "summary": "144 portable exact matches; actual F6 rollover detected under 30s; Windows not run",
+  "done_at": "2026-12-24T00:56:15.401Z",
+  "queue_commit": "a98cf2c156535f4ad61a77e6909b2eecde2f5a90",
+  "pointer_sha256": "be707aa0db8a607263733ea56502412071650cf0cd8f49ccaba571b3871cfd4f",
+  "card_sha256": "b41b56286fcd2e9b5db6147a89e22d11eeff5c5501b5801ad9058db295a13e39"
+}
