@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0591-the-largest-matching",
+  "head": "458fe21ae8e06fa8e7ee2e532971606bde79c68d",
+  "status": "PARTIAL",
+  "summary": "Matching maximum certificate arbitrary yes/no and exact logical price proved; matching-only check passes; old adapter blocked",
+  "done_at": "2026-12-24T11:46:04.964Z",
+  "queue_commit": "552bdbb6ea0d2d68e2499f9ae14f55d81f184556",
+  "pointer_sha256": "de92985bdadc9db9a6a1806af8ec0bd8683bb64bd5fde29df3e7db5cebd1df6e",
+  "card_sha256": "d8b84fef081e7fd63803f0e9f9f7503a6352263bbecb5f10e54c74c17f413c8a"
+}
