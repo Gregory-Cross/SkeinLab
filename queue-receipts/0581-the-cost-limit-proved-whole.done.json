@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0581-the-cost-limit-proved-whole",
+  "head": "f16569269d2dbd08b7e0921f78f3268bfa01d5cb",
+  "status": "SEALED",
+  "summary": "Kernel whole admitted-input E4 allowance bound, exact intrinsic price, 06/07 exact formulas and eight reader offers",
+  "done_at": "2026-12-24T10:27:11.425Z",
+  "queue_commit": "89012456e8bc5f8ca7160791bdbbd17349ba923a",
+  "pointer_sha256": "03638c5d187bb3376f7a8626986cd50143fae87f9e391f8efe75c472981f8c49",
+  "card_sha256": "9f7104415dc77d353ace641b592be6c72055544c675c08ba33f6280beb3c4dd7"
+}
