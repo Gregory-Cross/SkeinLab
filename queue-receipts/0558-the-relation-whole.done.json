@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0558-the-relation-whole",
+  "head": "420bd549048c04571d7dac0a21afce09d9d9c2ca",
+  "status": "PARTIAL",
+  "summary": "1192 complete projection lines exact; stronger relation catches 12 text and 12 state faults; active full records open",
+  "done_at": "2026-12-24T06:17:12.625Z",
+  "queue_commit": "a4c9d1f75f99ae8724675f473e355a97bd1bfe63",
+  "pointer_sha256": "601780f77d908811ca5b390963f286f57d306d3b24ae65f0a8fa78cec3b18bb4",
+  "card_sha256": "75bd86d8d565620b98bab437c894345bea7ad42a6863ae98c5d94963cf5261b2"
+}
