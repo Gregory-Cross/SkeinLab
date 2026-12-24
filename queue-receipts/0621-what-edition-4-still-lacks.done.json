@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0621-what-edition-4-still-lacks",
+  "head": "427ad6fb64750adb04c9a0333a46841e9ccb6828",
+  "status": "PARTIAL",
+  "summary": "Next-edition evidence: guard and fold notation first; measure bit count",
+  "done_at": "2026-12-24T15:50:48.317Z",
+  "queue_commit": "5b462111c030df690071dcc523e23ab43296f783",
+  "pointer_sha256": "85edcdf302bbc64261ed5219a3796139924f4807742ea2363e0a9b0d7695df04",
+  "card_sha256": "b3f0ce3e638f6187e18c7f25c13887b9fea40e79bc305294a019b7fca64dbfcd"
+}
