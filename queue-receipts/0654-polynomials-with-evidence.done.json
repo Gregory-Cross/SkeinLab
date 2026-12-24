@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0654-polynomials-with-evidence",
+  "head": "521fe0c33e5021c8a64dc29a6536d7295ff0825a",
+  "status": "PARTIAL",
+  "summary": "177155-polynomial census; 122885 covered; all 50 ordinary mathematical runs exact",
+  "done_at": "2026-12-24T21:03:17.613Z",
+  "queue_commit": "d9e6e88352af68ee9ee380e7f1bdb0ac11755879",
+  "pointer_sha256": "1560d788c6a60321459847ebe53db51299f72ec37a4912731d010792d9535e04",
+  "card_sha256": "d1d1e4f5b19ecd5c2b096a9cc4aa830b8b0c8aa7ccb4ea7df91790f41dcc2bd6"
+}
