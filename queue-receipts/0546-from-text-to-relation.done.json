@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0546-from-text-to-relation",
+  "head": "1db0b8192725ca28cd75ddbd03c00ac779f607f8",
+  "status": "PARTIAL",
+  "summary": "Grammar reader: 117 structural cases, 110 subject digests; token-boundary gap; full simulation open",
+  "done_at": "2026-12-24T04:48:52.850Z",
+  "queue_commit": "ed5295928deb8a297fe84fedb82931804f5cd299",
+  "pointer_sha256": "7cc1a66f2c1433c028e40203cd29f239ae72f3379ffec1e4656d1b14f02cbfab",
+  "card_sha256": "4da7a29e0c734af1b73e7c0eddae3b86ac785fa880cc91d643e28a9afc7263b2"
+}
