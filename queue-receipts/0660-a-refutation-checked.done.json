@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0660-a-refutation-checked",
+  "head": "a6f0b5c639ff8060fba0f8248805da7c91432291",
+  "status": "SEALED",
+  "summary": "Typed E4 clause refutation soundness kernel-checked; 22 author and one independent ordinary runs matched",
+  "done_at": "2026-12-24T22:21:44.533Z",
+  "queue_commit": "6080ece78d789e1f0a3189914a031993d1a0ef2e",
+  "pointer_sha256": "4494429dc33e3588dc97b15d9fc3fea9676d61b02d66e25d1806e8637e63683c",
+  "card_sha256": "da1b222aab567d9bdd00a8db66acf73f691db1d590d49179ebf298a5aa6cc091"
+}
