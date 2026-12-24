@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0609-every-right-certificate-gets-its-yes",
+  "head": "d17f1dc45fb104f47a08cc13b4b196a76d1ebf0f",
+  "status": "SEALED",
+  "summary": "Both certificate converses and corrected allowance proved; 90-module kernel replay",
+  "done_at": "2026-12-24T14:17:05.061Z",
+  "queue_commit": "fd87a1da5ebc40305439c7c72f23535cfbe53262",
+  "pointer_sha256": "7db075734ae501e4768403269ab7aadfe60eef5daa794e5a44cd1afd27271ad5",
+  "card_sha256": "0a33ff2eaa4dae7d778f72f4ce0b65a001a37086878cf8e189488d029d72f936"
+}
