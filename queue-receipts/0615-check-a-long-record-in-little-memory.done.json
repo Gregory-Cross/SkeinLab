@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0615-check-a-long-record-in-little-memory",
+  "head": "b07a101d7f88c891d7722743f8fac4defdc19018",
+  "status": "PARTIAL",
+  "summary": "One-pass accounting only: 983 MB in 34.5s at 11.5 MiB checker RSS",
+  "done_at": "2026-12-24T15:04:26.231Z",
+  "queue_commit": "b03fb1de169d6815d2830aa9a66c1a94ec96671b",
+  "pointer_sha256": "c0fc9a62e1261accb6d6be36bfac3853cb1dad09ddbc6470435ed63b1c79bda0",
+  "card_sha256": "48bb4bbacd1e4c827062dac7e4b2b490162b2e3e836297fad658533f54614ca5"
+}
