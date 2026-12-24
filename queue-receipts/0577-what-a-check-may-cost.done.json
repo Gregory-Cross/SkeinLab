@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0577-what-a-check-may-cost",
+  "head": "a145cf91dc507977d5693045ce5537b061e87c25",
+  "status": "PARTIAL",
+  "summary": "Checker-size cost hand bounds; 604 exact primary offers and kernel price lemmas; full cost theorem unfinished",
+  "done_at": "2026-12-24T09:32:35.298Z",
+  "queue_commit": "5cd98f64b6151b17128251d7919e880aff502168",
+  "pointer_sha256": "7df870b5090859c403befd0dbd477bf1a75319c98d0564cc78db84a2f9de45bd",
+  "card_sha256": "4f8744f54f65f87f3a2e3c33bbef422917945a23ca745309b81055626e7ec9f0"
+}
