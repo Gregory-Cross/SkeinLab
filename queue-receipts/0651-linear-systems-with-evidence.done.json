@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0651-linear-systems-with-evidence",
+  "head": "f9d065394649f4b3cfbd729fcd001383341e7925",
+  "status": "PARTIAL",
+  "summary": "Rational linear-system evidence both sound for typed actual runs; 57/58 completed comparisons",
+  "done_at": "2026-12-24T20:59:48.478Z",
+  "queue_commit": "d9e6e88352af68ee9ee380e7f1bdb0ac11755879",
+  "pointer_sha256": "ee9500e4c2165d9ec36900c5d4977cf9a8ad6a00f963fd470e474ebe49af5a6c",
+  "card_sha256": "bc57555c536c34aa6ef7448ab85f81e700e501d1131f9c381db37e70ee32cede"
+}
