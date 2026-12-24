@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0513-the-second-set-against-real-evaluators",
+  "head": "04e48203110962627cf971c557fdc6574c85458b",
+  "status": "PARTIAL",
+  "summary": "868 frozen and 134 new runs match; 16 of 17 actual faults observed",
+  "done_at": "2026-12-24T00:12:57.007Z",
+  "queue_commit": "79124346403839764828c4a39c640e28b2ae5bc6",
+  "pointer_sha256": "c3fc80d14ab65aa361c9cdd0e221b77f3a379dae617d3c3c56503b72aa88cb7e",
+  "card_sha256": "0605e0ce164a6b02d90bff988dbe0745abc015043806fe98a2897e6857b62b32"
+}
