@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0633-expected-answers-for-the-memory-limit",
+  "head": "36c44313174e7a24b473d15df7cf04bd2786bd4b",
+  "status": "PARTIAL",
+  "summary": "150 frozen ordinary logical forecasts and both models agree; 40 independent page forecasts match; actual rule mutations and evaluator not run",
+  "done_at": "2026-12-24T17:48:13.928Z",
+  "queue_commit": "2751447cf6316c2c8e28d254eb2bf537b66f4702",
+  "pointer_sha256": "0551a00975d6806fc42822cd8e679419222a1ea82cd944e103d3afd251e42a2c",
+  "card_sha256": "a14f898e47a560deb3396d03bed7571891ff49dffe8b458b1744f8d71e35ed5e"
+}
