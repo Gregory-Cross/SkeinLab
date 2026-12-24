@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0664-schur-three-is-thirteen",
+  "head": "e2aa6b905bd9a98f76c798afcb33398b0fbcb177",
+  "status": "PARTIAL",
+  "summary": "Schur13 witness and actual generated-clause conditional theorem proved; 9768-step audit; full 14/3 reference aborted",
+  "done_at": "2026-12-24T23:13:05.303Z",
+  "queue_commit": "8cb116ebc29cf116ffef1bb25e12e22e117b88ee",
+  "pointer_sha256": "f9b31fe73289aaa3f86242e3cb889c8414b463123b80a7a389baba0087c5e360",
+  "card_sha256": "0136c16f0555bdc35c765a729fe320bb680ba27b2f31b2bf5c1b8b1e072dd723"
+}
