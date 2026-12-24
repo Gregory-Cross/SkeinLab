@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0578-rules-and-edition-four-in-one-model",
+  "head": "3cf565b22eda7077c74f944a9b7bb365c8e10351",
+  "status": "PARTIAL",
+  "summary": "Combined E4 rule model: 4044 whole records exact; 20 prior faults and all ten new with retest; own-review not run",
+  "done_at": "2026-12-24T09:35:17.690Z",
+  "queue_commit": "5cd98f64b6151b17128251d7919e880aff502168",
+  "pointer_sha256": "983fa213c35ba38ab87d896986a0842085f5e51e41b580a4032729a635c0df5a",
+  "card_sha256": "94eab1859b261bc1ee5aa85ea20a8ff0c472f42bf7401709f9d10a7ce19d0150"
+}
