@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0585-a-folder-of-proofs-for-edition-four",
+  "head": "d3d4021f6ab5dd1c079b4b1cb0112eaeae6a3187",
+  "status": "SEALED",
+  "summary": "Consolidated E4 proof folder; fresh 66-module build, 610 theorem audit and 33 kernel replays; ten faults",
+  "done_at": "2026-12-24T10:31:59.511Z",
+  "queue_commit": "1f7e1316103ddd6078abd4e7403378f70695ca0b",
+  "pointer_sha256": "7b066d202e403d931c1397f37ddc86e540b53ec11ffc9ea6611a751587e88651",
+  "card_sha256": "8a92163fc728bb0e4e8852c54d0ef5331bce3f764e705af01abb87cb18bc3f22"
+}
