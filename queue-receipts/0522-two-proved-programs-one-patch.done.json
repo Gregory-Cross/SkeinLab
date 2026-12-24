@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0522-two-proved-programs-one-patch",
+  "head": "e0e8b031242ea5c798d90f265a5b9ed23875a27d",
+  "status": "PARTIAL",
+  "summary": "Unified 77-module proof chain, 1615-theorem audit, 75-module kernel replay; stock native blocked",
+  "done_at": "2026-12-24T01:26:45.801Z",
+  "queue_commit": "0fb17cb6cc3de92c68e08f9ada9ffdc3c9b10510",
+  "pointer_sha256": "f415f5f2cfbafbed95b2fd57a1607125c0b4e212d129fd6b42b3ba38420b6ee0",
+  "card_sha256": "7923166a10cc95499f0473d260521fc3987d3b759bfbd751dd2c4806bfd3a22c"
+}
