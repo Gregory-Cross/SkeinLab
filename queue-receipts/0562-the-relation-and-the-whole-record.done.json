@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0562-the-relation-and-the-whole-record",
+  "head": "b04c4c7877c6814c9692ecdc84914e1232a4c59c",
+  "status": "PARTIAL",
+  "summary": "1266 entire reference records byte exact; 100000-paid streamed hashes agree; full C refinement open",
+  "done_at": "2026-12-24T06:48:13.906Z",
+  "queue_commit": "0ff0a0b7c5dbac6b900e60b88137e05f72588912",
+  "pointer_sha256": "3f880d6530a9c9c5ee29659b371967e746abf82a306687a79d2576f58c9b389a",
+  "card_sha256": "c78526886ec8f4381015df2dbbd1651fcb75254d05c1987718f7d8e55ee01499"
+}
