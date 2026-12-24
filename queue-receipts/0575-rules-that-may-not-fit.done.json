@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0575-rules-that-may-not-fit",
+  "head": "382a8debc08ee9f43b454e37ae57f35cb722cfeb",
+  "status": "PARTIAL",
+  "summary": "unmatched rule compiler proposal; 4048 exact Linux comparisons",
+  "done_at": "2026-12-24T08:58:44.948Z",
+  "queue_commit": "640584f9bdaabe344f6e7d18835d114828fd60d8",
+  "pointer_sha256": "d0ef163cc8e7d95ea33ec98053aebd85fc375f15eb7e62ff4636cdde15a3634b",
+  "card_sha256": "6c2a7a3ccde6b711d2176d30be0d91bd90d14dc1a56b520a976e64a429d418a0"
+}
