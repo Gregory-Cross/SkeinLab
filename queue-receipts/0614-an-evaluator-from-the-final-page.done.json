@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0614-an-evaluator-from-the-final-page",
+  "head": "5e288edee7bd8876e8687fd173f3003812d38eba",
+  "status": "PARTIAL",
+  "summary": "Independent Perl: 4,000 fresh public projections exact; full wire not implemented",
+  "done_at": "2026-12-24T15:15:03.924Z",
+  "queue_commit": "b03fb1de169d6815d2830aa9a66c1a94ec96671b",
+  "pointer_sha256": "d03a89b3d79ddc23c9eeab563c4cd27da9c9254dc0475011814051f48f392048",
+  "card_sha256": "b5fa1d28bf3b94fae4ada450ae2e4faaa1c03ede4e055c5f0ca239146a4688e6"
+}
