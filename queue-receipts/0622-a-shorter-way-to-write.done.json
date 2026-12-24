@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0622-a-shorter-way-to-write",
+  "head": "5ff9be8023da33da4a0b173b63b071a282cedc21",
+  "status": "PARTIAL",
+  "summary": "Ten shelf templates exact; 54 paired observer runs agree; no core change",
+  "done_at": "2026-12-24T16:33:50.460Z",
+  "queue_commit": "25bc4e41e5bd7a8824baa5f9c07fede97c06e09e",
+  "pointer_sha256": "3e350624f25c1a74be0e5d54c05959c9f5f28d56024f713c8ce61cdbd2375f23",
+  "card_sha256": "f0c48d6ebb670b25662963c362430b02bad05167aa14ec0a1b013f5458d7dcc2"
+}
