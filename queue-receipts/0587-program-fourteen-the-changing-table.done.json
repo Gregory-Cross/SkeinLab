@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0587-program-fourteen-the-changing-table",
+  "head": "e994270d755ffe7010c6acf495371e19b6cff5c2",
+  "status": "PARTIAL",
+  "summary": "Four-way table update laws, arbitrary Runs and exact logical prices proved; old proof-folder qualification incomplete",
+  "done_at": "2026-12-24T10:46:51.864Z",
+  "queue_commit": "83e5a6aa9a34fefc4545cb4ee0b53066e1d59072",
+  "pointer_sha256": "41f973449f3a12fe0a88c64c1e0f9ec45412859cf93409180acc11f6f7d2da6b",
+  "card_sha256": "8642e8a6c730b8789b836504d3d79bdba4e50095ee4136807e2af43240cc5e3f"
+}
