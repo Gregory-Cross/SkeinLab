@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0667-always-enough-for-20",
+  "head": "75750d29c6f8dfea15fdc705a1e0c0c9e993b932",
+  "status": "PARTIAL",
+  "summary": "Program20 count envelope and 855 controls; exact E4 tariff missing; seven program11 helpers and conditional trace bound proved",
+  "done_at": "2026-12-24T23:07:44.696Z",
+  "queue_commit": "8cb116ebc29cf116ffef1bb25e12e22e117b88ee",
+  "pointer_sha256": "1cfaef093964ebefcbd9cfe903a1bfd97a25d5ebd214dc413e1afba14740d11a",
+  "card_sha256": "a473a3a9a0e591e88732665e571bde5b588228435d59acce3779748fe934e5bd"
+}
