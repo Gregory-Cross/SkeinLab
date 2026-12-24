@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0588-code-distance-on-edition-four",
+  "head": "2741574e556948891e4680cb4f3cd9e5165c06f5",
+  "status": "SEALED",
+  "summary": "E4 least code distance and same_yes arbitrary values proved; exact XOR cost and 30 matched pairs",
+  "done_at": "2026-12-24T10:47:58.866Z",
+  "queue_commit": "83e5a6aa9a34fefc4545cb4ee0b53066e1d59072",
+  "pointer_sha256": "1361dab9bc72b56bb909d7dc09e1e0b6a78d45f5c4271f338b2e22d521196705",
+  "card_sha256": "188599e6a1eee799b47a972ae50fa6f900e6ed41792e60e361b7f96efa0bc0db"
+}
