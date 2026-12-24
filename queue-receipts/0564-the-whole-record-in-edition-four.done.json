@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0564-the-whole-record-in-edition-four",
+  "head": "feba50457ec6becead480f018b83d2c3649dcacc",
+  "status": "PARTIAL",
+  "summary": "E4 record reader; 2000 fresh native matches, 940 archive and E3 regression",
+  "done_at": "2026-12-24T07:33:11.377Z",
+  "queue_commit": "bbd3bbe7424e119268e7e425d223e07d1f6865ea",
+  "pointer_sha256": "ea9957c3e10cc76398ef84a43d48b379e710178ba75db8979131fec61e8720b2",
+  "card_sha256": "fcc6deab17f5f3ee49b91a63029147359f62ce0c2954bc896bd9dab0cd89bcab"
+}
