@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0659-where-the-bare-time-goes",
+  "head": "52135892052ff1ae0936c538927e3c24a8d16ba7",
+  "status": "PARTIAL",
+  "summary": "Historical aggregate timing verified; exact bare-profile build unavailable, no runtime changes",
+  "done_at": "2026-12-24T21:29:00.602Z",
+  "queue_commit": "1788c58171ccee3e512cc3e17c2c02b5b11c9484",
+  "pointer_sha256": "cd2e7f36d4469e23cfee27159def4e3653aea5dccaed883bd6def98577a0f4f1",
+  "card_sha256": "7dbcd5666892d658095f5a321cda68f83b52f59e3c232e45f692e4472e98756f"
+}
