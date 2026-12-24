@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0512-the-shortest-walk-back-from-the-answer",
+  "head": "590cb7cb33c5db617c5534f59f2c7057fa89c802",
+  "status": "SEALED",
+  "summary": "Whole typed shortest-walk reference theorem kernel checked; zero residual premises",
+  "done_at": "2026-12-24T00:07:43.144Z",
+  "queue_commit": "79124346403839764828c4a39c640e28b2ae5bc6",
+  "pointer_sha256": "ffebd94ab1fb672d396bda9a71e484ce3046f28fc52e4451e047161265c832d2",
+  "card_sha256": "f0209732004939bde6e77f923c0cca966b0b710a16ab88bc801fcd5590042bdc"
+}
