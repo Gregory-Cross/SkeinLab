@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0658-ten-problems-for-next-month",
+  "head": "3d4782c394936d02072fc1a19d9fa78119b267df",
+  "status": "PARTIAL",
+  "summary": "30 mathematical certificate proposals, ranked ten, six exact pilot runs",
+  "done_at": "2026-12-24T21:24:54.290Z",
+  "queue_commit": "1788c58171ccee3e512cc3e17c2c02b5b11c9484",
+  "pointer_sha256": "f1d5b38ad39ae0e137ca80647dbe37eb243823cc5db44061f8a8e1219da1ddd2",
+  "card_sha256": "75f239bd10b1b212992440786a1c3a2796d65d13eb458f4456c1f5b70d91c281"
+}
