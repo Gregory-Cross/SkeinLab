@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0560-limits-tested-in-a-second",
+  "head": "ced0902c2bbfdbc518fd721c5e16c8d4e7d5b2c2",
+  "status": "PARTIAL",
+  "summary": "Small-limit evaluator twins detect all 15 actual plants in under 14 seconds; full-scale/Windows not run",
+  "done_at": "2026-12-24T06:50:55.635Z",
+  "queue_commit": "0ff0a0b7c5dbac6b900e60b88137e05f72588912",
+  "pointer_sha256": "a6c81f70505d99859b0f55c8244c3e961f4070596e7f9fd607f19a78821067b4",
+  "card_sha256": "1f00a04ba22c22a8a83396cf4954a2e4600fc655d1f1c803fbe4dd6de8f01f66"
+}
