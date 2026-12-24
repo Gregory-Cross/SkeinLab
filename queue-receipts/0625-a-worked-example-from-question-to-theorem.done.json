@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0625-a-worked-example-from-question-to-theorem",
+  "head": "89f3e7abc07d7aea90836c8ed484518af193f5ec",
+  "status": "PARTIAL",
+  "summary": "Difference-of-squares checker exact correctness and price; 26 observations",
+  "done_at": "2026-12-24T16:37:08.149Z",
+  "queue_commit": "25bc4e41e5bd7a8824baa5f9c07fede97c06e09e",
+  "pointer_sha256": "56756c486655bc38433dccdf342eb0a58b0ea0463e0b128873a55a202bb74824",
+  "card_sha256": "da2c14c93f24afd54dbae37faea94b0abd4459eb3b9fdaaa460027b49758eaf1"
+}
