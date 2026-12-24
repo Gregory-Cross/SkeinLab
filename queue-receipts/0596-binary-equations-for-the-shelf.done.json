@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0596-binary-equations-for-the-shelf",
+  "head": "5a9c6724005062ccba505fc52815804762afc187",
+  "status": "SEALED",
+  "summary": "Folded parity arbitrary-run SAT/UNSAT theorem; width512 completes; SWAR popcount removes measured work inversion",
+  "done_at": "2026-12-24T12:15:52.616Z",
+  "queue_commit": "581605e97dabc9617b32c398b2af547948cb3e29",
+  "pointer_sha256": "c07402ecd67fb54e0bb9b3d0af6c98bab6ff15ab2d6822d4733e97a71fbefceb",
+  "card_sha256": "5fd0768020795b20e7069e36ef435a23bc3d823455f98e8666a903e590b51b98"
+}
