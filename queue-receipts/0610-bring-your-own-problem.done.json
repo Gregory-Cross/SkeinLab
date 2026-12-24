@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0610-bring-your-own-problem",
+  "head": "67cd2d82c84c5e0953ea6384c4e8f239e8912141",
+  "status": "PARTIAL",
+  "summary": "Four input formats and three checkers; 14 exact runs, eight faults detected",
+  "done_at": "2026-12-24T13:54:08.459Z",
+  "queue_commit": "fd87a1da5ebc40305439c7c72f23535cfbe53262",
+  "pointer_sha256": "6d51918f6d7692ff5b2f312de87775eb148c9080f5426d4b54d55c072c271d5e",
+  "card_sha256": "08af162b30a52da13e3df61f3124f0bc94aadbec5541ebacfd0535876b989e06"
+}
