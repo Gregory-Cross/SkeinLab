@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0657-inequalities-with-evidence",
+  "head": "f2f6808661c497c8031e5b0d2f21e33b002c6c47",
+  "status": "SEALED",
+  "summary": "Mixed rational inequalities and optimum certificates: actual source proofs, 45 exact runs",
+  "done_at": "2026-12-24T21:30:39.659Z",
+  "queue_commit": "1788c58171ccee3e512cc3e17c2c02b5b11c9484",
+  "pointer_sha256": "8f0e1d1b8a757f03460b7b3d8e98bf12eb806011d968140258e8753d7063f29d",
+  "card_sha256": "51b6e3ab708ecbedd197bae130cd0591ff985cbb0273ab99f128eef9ac550f26"
+}
