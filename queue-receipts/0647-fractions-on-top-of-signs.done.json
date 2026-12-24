@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0647-fractions-on-top-of-signs",
+  "head": "310fc6abc8f4c8fefdb33191c94b9eedbef46eff",
+  "status": "SEALED",
+  "summary": "Canonical fractions: ten exact source proofs, 249 exact runs; deferred sum cheaper",
+  "done_at": "2026-12-24T20:10:16.645Z",
+  "queue_commit": "59c25f7aed37c8b9768ee64f6cbb2691e8f1f446",
+  "pointer_sha256": "f093802077dafa7cf67352d0e6de5c1f6fc9777707c3fe794c09e366d65e7eab",
+  "card_sha256": "5c1762f85437b6ac3a034f144e8156721a3955e17d7fbe5faef280db34f47dff"
+}
