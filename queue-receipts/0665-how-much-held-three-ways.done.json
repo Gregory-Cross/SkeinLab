@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0665-how-much-held-three-ways",
+  "head": "215a09073678f7f76159cea1a4babf0e3deea9ce",
+  "status": "PARTIAL",
+  "summary": "Eight logical holding measures: 62 ordinary reference matches and 264 bounded prospective peer peak matches",
+  "done_at": "2026-12-24T23:09:25.373Z",
+  "queue_commit": "8cb116ebc29cf116ffef1bb25e12e22e117b88ee",
+  "pointer_sha256": "d738b448009abb517b061993644707e1d774779c64967a6890b8519236144a4b",
+  "card_sha256": "c9d11abafb94fa45b9e2b5c9c11bb27e6b94da274021fcdeae5c17368970223c"
+}
