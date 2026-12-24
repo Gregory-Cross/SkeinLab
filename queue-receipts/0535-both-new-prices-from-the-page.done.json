@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0535-both-new-prices-from-the-page",
+  "head": "50cd43146487f06ee3224af1d5ae906f27394b25",
+  "status": "PARTIAL",
+  "summary": "Revised prices 1104 archive exact and 20000 fresh exact machine runs; one disclosed partial-blind exception",
+  "done_at": "2026-12-24T03:34:03.662Z",
+  "queue_commit": "8296abbcf905334718bcfc6381aabbefe856edb2",
+  "pointer_sha256": "0a4f605b3d89790ab968c5b88882e1ab1547073d5e939169cbf648ecd3310e6d",
+  "card_sha256": "9512b52d334afb65f7df2ce2582edcc10665b6e9bd44d911266fa9734dec7dcf"
+}
