@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0527-the-second-set-for-public-answers",
+  "head": "061c87e6452a005448e239798b3f767c18e884c7",
+  "status": "PARTIAL",
+  "summary": "Public answer runner: 144 sealed reference matches, 140 stand-in matches, twelve fault refusals; archive gaps",
+  "done_at": "2026-12-24T02:08:36.242Z",
+  "queue_commit": "a0b5993e23a1ae2f848a0c35b1ca5a5004eb4418",
+  "pointer_sha256": "fafcbc167b77bedec80cac2c11b565a5e21585f54cce6cfe6de9d8f876c2ac6c",
+  "card_sha256": "35f0edc323736d84968ea434e7d1f38869403bafcae9e434b5677c2279e3497c"
+}
