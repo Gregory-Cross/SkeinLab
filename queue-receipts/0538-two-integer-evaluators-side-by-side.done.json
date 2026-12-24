@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0538-two-integer-evaluators-side-by-side",
+  "head": "78c296fc7e0e6fc3b15e69989416ebda8379e085",
+  "status": "PARTIAL",
+  "summary": "Signed integer evaluators: 40532 complete record comparisons exact; historical compiler and remaining non-ample offers not run",
+  "done_at": "2026-12-24T03:28:46.840Z",
+  "queue_commit": "8296abbcf905334718bcfc6381aabbefe856edb2",
+  "pointer_sha256": "5d00138dc1d5b46b9fcf337e134f6184020eb47e51a05075ddd1244afe49e040",
+  "card_sha256": "262ed932b38387475d3b2e8a130af6af84d0dafca884f3065a8d500d9f726f24"
+}
