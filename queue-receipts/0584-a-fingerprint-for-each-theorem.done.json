@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0584-a-fingerprint-for-each-theorem",
+  "head": "da715ef1a19157ce8fd71216afbfdc990a494e9c",
+  "status": "PARTIAL",
+  "summary": "182 theorem dependency pins reproduce; 20 weak changes detected, 20 harmless stable; external machine not run",
+  "done_at": "2026-12-24T10:20:13.057Z",
+  "queue_commit": "1f7e1316103ddd6078abd4e7403378f70695ca0b",
+  "pointer_sha256": "1e40288b0cd6c59514221153d84aba1c96fdca9f18d097b95dd24b9c88411993",
+  "card_sha256": "e892f78a90944858ccdf8c364ccbe46d446229c49eb27a8984e311adaa3f063b"
+}
