@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0592-rows-as-numbers",
+  "head": "5db7dbea815cce57cbf9af4415016a41da0e1a39",
+  "status": "SEALED",
+  "summary": "Packed binary-system certificate arbitrary-run theorem; 35 primary exact and row/memory tradeoffs",
+  "done_at": "2026-12-24T11:33:30.456Z",
+  "queue_commit": "552bdbb6ea0d2d68e2499f9ae14f55d81f184556",
+  "pointer_sha256": "df359301a48a1eea78e490e946e11edaea1e3bc3e60754ea7952c10689fa3617",
+  "card_sha256": "6bcd9d551e48d87031467b263c173b1ec559f4aecf286f373c637fef41b2399d"
+}
