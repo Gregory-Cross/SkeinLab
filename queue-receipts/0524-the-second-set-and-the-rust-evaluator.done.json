@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0524-the-second-set-and-the-rust-evaluator",
+  "head": "60e16e5a0b51bf90449a7d6ff88488732917939b",
+  "status": "PARTIAL",
+  "summary": "Rust toolchain absent; eight static plants and public-versus-wire protocol mismatch",
+  "done_at": "2026-12-24T01:32:07.710Z",
+  "queue_commit": "0fb17cb6cc3de92c68e08f9ada9ffdc3c9b10510",
+  "pointer_sha256": "90ebc57af21a53fa762d545e8fad8bfa885f1bd6be185e0a2b017025ace060ea",
+  "card_sha256": "99f849855f055af8d4c993f4a2147da053651406793f03fe2b90f9653990d22c"
+}
