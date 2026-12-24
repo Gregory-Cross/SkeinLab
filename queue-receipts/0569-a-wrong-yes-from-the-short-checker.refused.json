@@ -1,0 +1,8 @@
+{
+  "pointer_sha256": "511616adba9cc15a3bdf675257d8e7c2144aadb58312463b22efbd936b13229c",
+  "card_sha256": "a7df229e63fb7d24335da6300df8e3c2378d61e82e3848a9663fc425d1e1c9ac",
+  "queue_commit": "68cc11f29460d4da186455429934c68db2d93b11",
+  "refused_at": "2026-12-24T07:58:24.973Z",
+  "status": "REFUSED",
+  "reason": "R5 independent review restriction: card requests fresh independent adversarial review of Dot's own 0565 checker and its revisions. Assign independent outside reviewer; Dot can author repairs on later card."
+}
