@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0594-one-yes-for-every-start",
+  "head": "93844d785118485ef1c6003c4c4d3bad29da5a04",
+  "status": "PARTIAL",
+  "summary": "870 active texts independently regenerated from verified plans; 142 static controls; full source planner not proved",
+  "done_at": "2026-12-24T11:28:51.018Z",
+  "queue_commit": "552bdbb6ea0d2d68e2499f9ae14f55d81f184556",
+  "pointer_sha256": "48973360fbe10608841ca7c8a6987163d78eb64d514ded4ba7c8f83d2d4923a1",
+  "card_sha256": "5cf8c66f859768b0767cb096eaf7d6f8e8c77f9106e9fcf0d21a0debe8a33ccf"
+}
