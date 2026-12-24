@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0666-definitions-that-choose-and-the-file",
+  "head": "7aab02eb9a8097b3d587eb49a93141ade1118bd2",
+  "status": "PARTIAL",
+  "summary": "Full actual expression and definition-list converses including analysis proved; eight examples match; byte bridge conditional",
+  "done_at": "2026-12-24T23:11:54.799Z",
+  "queue_commit": "8cb116ebc29cf116ffef1bb25e12e22e117b88ee",
+  "pointer_sha256": "f3518cd61da74e6e82c8c893057c3b2870d69601e5312f1649d8709a46f19c98",
+  "card_sha256": "dc966a6fd02919e2cfb89a99aa27aa388f8c0bc5ea809fa2258adbb5f87dca43"
+}
