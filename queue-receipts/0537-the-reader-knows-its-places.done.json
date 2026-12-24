@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0537-the-reader-knows-its-places",
+  "head": "d0bd01c74d0b199a3fd59e987a7ca8868ce45920",
+  "status": "SEALED",
+  "summary": "Bounded strict-reader repair: 1104 archive, 400 equal-name runs, prior panels and 600 blind controls all pass",
+  "done_at": "2026-12-24T03:31:24.185Z",
+  "queue_commit": "8296abbcf905334718bcfc6381aabbefe856edb2",
+  "pointer_sha256": "10319fcad0e53fb63af73379e294ea0c348e8306644e28f3777c46a643d97297",
+  "card_sha256": "80578605c767fa12f08343ccad6ba5f56334da7483b64eb658147ff5ce392fed"
+}
