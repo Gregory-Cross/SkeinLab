@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0638-twelve-programs-as-a-user",
+  "head": "c1623ad93adf728735ed62490febe1372f404afd",
+  "status": "PARTIAL",
+  "summary": "12 first-written programs, three edits, two reader programs and two hand JSON comparisons all match; prior shorthand comparison unbound",
+  "done_at": "2026-12-24T18:26:31.390Z",
+  "queue_commit": "783397c6f21f6f6cbbcf4ef72a8085eb412e3fdd",
+  "pointer_sha256": "99882203276396130a646fa8d80119c18802813710d873f2520fb8e1be2483c3",
+  "card_sha256": "329fdc36b9233af4e66e37f9b622429a3b1d3861b84ccdd98a6a99b26355d81a"
+}
