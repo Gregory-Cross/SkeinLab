@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0635-names-dont-matter-to-a-proof",
+  "head": "04b22b0599762d7104734527f0dad9ccb2d29842",
+  "status": "PARTIAL",
+  "summary": "E3/E4 resolved-name and closed-prefix preservation kernel proved bidirectionally, two shelf transfer examples; choice renaming outside scope",
+  "done_at": "2026-12-24T18:27:37.417Z",
+  "queue_commit": "783397c6f21f6f6cbbcf4ef72a8085eb412e3fdd",
+  "pointer_sha256": "70ce979d148a79e4688f6b27b1dc0c7fed94b77e05942ed0f80feeb01f7ab491",
+  "card_sha256": "9e62d606b066179a510e0ecd1f4af0cbfd7b6f9a69a87d6fcfb74f511dc9865f"
+}
