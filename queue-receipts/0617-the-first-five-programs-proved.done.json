@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0617-the-first-five-programs-proved",
+  "head": "76254c2a5907767a221c0a584b2ce919d8e5f166",
+  "status": "PARTIAL",
+  "summary": "Five beginner programs: both editions exact answer and price theorems",
+  "done_at": "2026-12-24T15:10:53.857Z",
+  "queue_commit": "b03fb1de169d6815d2830aa9a66c1a94ec96671b",
+  "pointer_sha256": "54659f946974a775d2153ccf1de3f31b04b7d7b222e4bf551a811b4dbb6a5ab1",
+  "card_sha256": "9e14684236f0e4c0425fae1be911c72112d20ec304b21626cc495be7c3091990"
+}
