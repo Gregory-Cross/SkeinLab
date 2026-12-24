@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0571-rules-in-the-relation",
+  "head": "a84da7ebec3e8d83c5117bd9dc3a50a0df0d0ec7",
+  "status": "PARTIAL",
+  "summary": "E3 ruled C reader and whole-record model; 2355 exact comparisons",
+  "done_at": "2026-12-24T08:19:50.183Z",
+  "queue_commit": "072c153d86ac80751dd1abb6293134e4205048d7",
+  "pointer_sha256": "9abee1c19eed0f8d698228008415e41bd9d9e04791cb5424a0b6a318deb5ef6b",
+  "card_sha256": "d82ec0925fc00b9e261235897f8886f72843c9e1bc185d02cbe77b90bd761a77"
+}
