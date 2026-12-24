@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0611-compile-on-linux-with-one-command",
+  "head": "8a2765119ea406cf71a1b3b732527ec5639af8fc",
+  "status": "PARTIAL",
+  "summary": "Fresh Linux compiler wrapper; 1,440 whole pairs exact, 10 incomplete launches",
+  "done_at": "2026-12-24T14:39:06.878Z",
+  "queue_commit": "eecd6f1fbb8570acad6ef92d8a2be858ebcd0391",
+  "pointer_sha256": "1c5debb7e6e440c9335fc540262a9f5887858035d6af8812ef72840d76303710",
+  "card_sha256": "7407a731a90e8cc8da8dc7f045996a32758d7415c13b62bd5f2a73b795fcefc7"
+}
