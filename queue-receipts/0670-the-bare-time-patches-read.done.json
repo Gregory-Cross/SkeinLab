@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0670-the-bare-time-patches-read",
+  "head": "fd91a7511e69e83c3a165a766d121ed395921d84",
+  "status": "PARTIAL",
+  "summary": "Bounded independent desk review: leave four bare-time changes pending contract equivalence and missing predecessor",
+  "done_at": "2026-12-24T23:41:26.084Z",
+  "queue_commit": "4caaacc779249db80aea866f569260f2466997ec",
+  "pointer_sha256": "00b0fd11c8bbc652bf901cc6c53d719752a4fe19420db520a675c4e2650c122a",
+  "card_sha256": "1491431e6b3b0f34889e7e70f461ccbaac79d5c9248e119a89bd669cd835eb32"
+}
