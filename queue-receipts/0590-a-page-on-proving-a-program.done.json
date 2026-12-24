@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0590-a-page-on-proving-a-program",
+  "head": "96cf68e2893f7b6feffb1b8a074fdfb243188ea8",
+  "status": "SEALED",
+  "summary": "Proving a program tutorial: arbitrary return theorem, exact price, fresh replay and independent exercise",
+  "done_at": "2026-12-24T11:00:03.289Z",
+  "queue_commit": "9f424d71212fd84a2b55586274e2b32fc4c047df",
+  "pointer_sha256": "152f0dd55adc2e494a7dc3a13c269b4eeeb9955843608828c6fc0ada811c395b",
+  "card_sha256": "59d1be6336b250c2cdb8b1228692c995ed27acee8e3b03aa74860d5268e92246"
+}
