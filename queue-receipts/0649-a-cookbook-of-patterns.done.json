@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0649-a-cookbook-of-patterns",
+  "head": "6dfd3837e818f3369cbec2056f796a5639f1576c",
+  "status": "SEALED",
+  "summary": "Ten-pattern cookbook: 48 exact ordinary runs, both reader programs unchanged",
+  "done_at": "2026-12-24T20:03:54.937Z",
+  "queue_commit": "59c25f7aed37c8b9768ee64f6cbb2691e8f1f446",
+  "pointer_sha256": "ce27df69b328003405b83bdee8fdb3b1de68f22dc242ed613e0604d482f0dfca",
+  "card_sha256": "3828ba19bd920a797e797892b8c7452d788e6cdde9c94a0d2488dcb2cf7b0a53"
+}
