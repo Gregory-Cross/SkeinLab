@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0652-a-reader-that-always-ends",
+  "head": "313cfbccd8fefebfbee9ad287149f7ef8c474529",
+  "status": "PARTIAL",
+  "summary": "Total E4 reader patch; 1469 identical legitimate reads, finite source certificates without opaque premise",
+  "done_at": "2026-12-24T20:51:09.829Z",
+  "queue_commit": "d9e6e88352af68ee9ee380e7f1bdb0ac11755879",
+  "pointer_sha256": "ba85ae66d70d3b9a7e250fe0a281f1c60b8568b7273bac98c9ee3b91d83a8982",
+  "card_sha256": "9ec5b4af49cf79ee089b4f6d4fd9e729b18f641a48451eac9a3e8f905383927b"
+}
