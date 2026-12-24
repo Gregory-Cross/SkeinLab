@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0608-a-kit-for-proofs",
+  "head": "ffcb712fc9048c9a3d074287e4e49e577d203cd8",
+  "status": "SEALED",
+  "summary": "Proof kit preserves 57 theorem statements; GCD and learner proved, size target not met",
+  "done_at": "2026-12-24T13:47:16.452Z",
+  "queue_commit": "177037b5dfd37124bce2aaec5a6350b140592224",
+  "pointer_sha256": "57df15cc7dc60a20b84595939342657e98113036ea641379095cfa134949ddc4",
+  "card_sha256": "005491e52e00cc27f4c57344e1ce089dbc80bde493b477c16019481ac99faeae"
+}
