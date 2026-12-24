@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0604-how-many-primes-below-n",
+  "head": "715372acb45b2cfe9128cc0a180f524fbde919da",
+  "status": "SEALED",
+  "summary": "Packed sieve and trial prime-count arbitrary Runs proved; N10000 packed vs trial1024 observed frontier",
+  "done_at": "2026-12-24T13:13:38.890Z",
+  "queue_commit": "cfc2baac026541bf2ff6407df99215242cab1d7f",
+  "pointer_sha256": "cf65e0884a02107d6f28f5af88c1e5f9d2b2cd5ce3ad4601018e71feab4bc66b",
+  "card_sha256": "07223b4aebd27df4703bd1e335d8f2de196fb02301fdd4b485055bed5cdece76"
+}
