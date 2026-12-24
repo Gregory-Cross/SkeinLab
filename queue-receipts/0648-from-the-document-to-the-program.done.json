@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0648-from-the-document-to-the-program",
+  "head": "1770e45158c54a85182557715de5a3f331e96b34",
+  "status": "PARTIAL",
+  "summary": "Lexical resolution and finite tree certificates proved conditionally; 20 graphs, 40 exact runs",
+  "done_at": "2026-12-24T20:14:35.622Z",
+  "queue_commit": "59c25f7aed37c8b9768ee64f6cbb2691e8f1f446",
+  "pointer_sha256": "11d5a1e8f4344ce76542caa86e8cd28c237a54f2e85ce92d157617d3e17c3015",
+  "card_sha256": "48e593bb9978454154cf931d54def629ef5999199445b474f3ad7a112ea0ad1f"
+}
