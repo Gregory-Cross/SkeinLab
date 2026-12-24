@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0627-two-circuits-one-function",
+  "head": "c59c310273ac9deb0affdc704cadc46eb8d63f6a",
+  "status": "PARTIAL",
+  "summary": "Universal Boolean circuit result, raw handling and exact price kernel proofs; ten actual runs match, 16-input reference timed out",
+  "done_at": "2026-12-24T17:16:09.592Z",
+  "queue_commit": "8b662915f3848b95e058fb9c1150eabe6acb9e20",
+  "pointer_sha256": "1403e536154873c491df90ab7655fa1970cc8afd784db69819500dc5920bd2f1",
+  "card_sha256": "f244db88587cc31d3a87d97256632e6dbfd475e8b72c083732b9bb3a8d8fa7b7"
+}
