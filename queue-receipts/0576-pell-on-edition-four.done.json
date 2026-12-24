@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0576-pell-on-edition-four",
+  "head": "d63ff6739a25305437ca69a125e60448363fe717",
+  "status": "SEALED",
+  "summary": "Arbitrary-run E4 Pell least positive solution and E3/E4 same yes kernel proved; three exact grant boundaries",
+  "done_at": "2026-12-24T09:40:54.449Z",
+  "queue_commit": "5cd98f64b6151b17128251d7919e880aff502168",
+  "pointer_sha256": "0a1340033f37264c5913755c518759418e29fbab263385c71b98b01e0b3afaaa",
+  "card_sha256": "1e003d654e67a83de0084e805b07d2df472f771059b9c655388386646264cd4a"
+}
