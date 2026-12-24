@@ -1,0 +1,7 @@
+{
+  "branch": "dot/0615-check-a-long-record-in-little-memory",
+  "accepted_at": "2026-12-24T14:58:04.861Z",
+  "pointer_sha256": "c0fc9a62e1261accb6d6be36bfac3853cb1dad09ddbc6470435ed63b1c79bda0",
+  "card_sha256": "48bb4bbacd1e4c827062dac7e4b2b490162b2e3e836297fad658533f54614ca5",
+  "queue_commit": "b03fb1de169d6815d2830aa9a66c1a94ec96671b"
+}
