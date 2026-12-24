@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0624-how-much-is-alive-at-once",
+  "head": "36ff9bbdb47ca38361c183d26ec1b65c8e134bb3",
+  "status": "PARTIAL",
+  "summary": "Logical live model: 21 exact forecasts, 36 host comparisons; live edition not implemented",
+  "done_at": "2026-12-24T16:27:54.594Z",
+  "queue_commit": "25bc4e41e5bd7a8824baa5f9c07fede97c06e09e",
+  "pointer_sha256": "a14c30e337242a80a4f925505d86c874f3f0c8550ce69825e1c3a1bf35362d48",
+  "card_sha256": "3fb115b92b31609ef4ab17bc12624f0234fb5bc7bb678f2cae821c936b7ffd65"
+}
