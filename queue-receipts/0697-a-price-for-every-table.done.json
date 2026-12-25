@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0697-a-price-for-every-table",
+  "head": "6ec9a3e2d661384a46eee490c802fad19a0fc49f",
+  "status": "PARTIAL",
+  "summary": "Actual typed modular recursion and unit accounting kernel-proved; whole covering-table grant and arbitrary raw shape remain open; 17-row historical page verified.",
+  "done_at": "2026-12-25T04:35:41.444Z",
+  "queue_commit": "aaf65e46fe3babfc2ec67b696cb557318564c68e",
+  "pointer_sha256": "1fb1d1a547564aea7828353880e7ea34c6e4c16c445214473c660e090c72d530",
+  "card_sha256": "3a9c2ad3d099bdff3750850169a984d873e44987dd695897f7e75f63a71b7d39"
+}
