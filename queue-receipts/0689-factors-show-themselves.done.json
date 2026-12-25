@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0689-factors-show-themselves",
+  "head": "a6e85c68c360168395d9cafe071aa45b6012ffce",
+  "status": "PARTIAL",
+  "summary": "Actual raw polynomial yes soundness reduces to two explicit field and exact height premises; grouping/product/lift/centering/evaluation joins checked",
+  "done_at": "2026-12-25T03:07:32.134Z",
+  "queue_commit": "59d7f385676313bff19f8560674e78f704528520",
+  "pointer_sha256": "34ac8080e3c1bfe1d0806841cb89b362227873509e5bc1f044612fc21848c6e5",
+  "card_sha256": "e446c9ce848182152a1114769cf243cef6c6814e1f28ea7d8b0938184ee8ff18"
+}
