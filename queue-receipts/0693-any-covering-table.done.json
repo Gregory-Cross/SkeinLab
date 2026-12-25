@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0693-any-covering-table",
+  "head": "598e853daf6acfd53ee1b9b7dcefaa13a798031d",
+  "status": "PARTIAL",
+  "summary": "General typed E4 covering-table checker and theorem, both large Linux positives, Vsemirnov 17-row cover verified; arbitrary shapes and numeric source grant join open.",
+  "done_at": "2026-12-25T03:55:20.198Z",
+  "queue_commit": "5ddb1b5eaf11939b63a90ce5acda97dde65dee71",
+  "pointer_sha256": "5951a230467df5d23cdda0be32e9346d315966c8cd07303714705700848f74ea",
+  "card_sha256": "4e290fe91df12e714935946aad43e32abe3833beac3e80897a179d60311ef21c"
+}
