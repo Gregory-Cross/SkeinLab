@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0682-one-check-for-every-polynomial",
+  "head": "adba07604819d6fa3e55d5d787c4a2331be4ff6b",
+  "status": "PARTIAL",
+  "summary": "General prime-power verifier implemented, 10 new document-reader and Linux exact price matches; paper completeness and source helpers checked, main soundness open",
+  "done_at": "2026-12-25T01:53:42.218Z",
+  "queue_commit": "25d8ae9e230ce9488e294e88c86cf561644d4413",
+  "pointer_sha256": "859e320eb9fa0448f4963da4fa6b25ca03f0ac8bb72fa470f74367cbe295a7b8",
+  "card_sha256": "5cab23e3f5b64556fab4729b0ae6fb3e6ac4ff2238adf1c1111d5328e9cdd6db"
+}
