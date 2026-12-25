@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0712-questions-and-answers-read",
+  "head": "0787e18f1eea27e4cd1534536b3b123cc227f162",
+  "status": "PARTIAL",
+  "summary": "Textual RETURN; fourteen answers reviewed, three material unsupported interpretations, proposed Q&A-only patch. Eight healthy observations agree; five other cases and missing historical preimages NOT RUN.",
+  "done_at": "2026-12-25T07:06:01.961Z",
+  "queue_commit": "e553a04e79b57b6bec7b6891c2829fbcf56a181c",
+  "pointer_sha256": "19e1c457d4347ea78c9fe3d37548d3b979cc6624fb3bc608cf3a152a29bcbcce",
+  "card_sha256": "0cbb35af0cc0449089241ff3357a089a1217dcbd12bcd67412a1a67fe7e85527"
+}
