@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0694-the-table-made-whole",
+  "head": "d97df8888a2e5d4650451af46bf30c3a18870c77",
+  "status": "PARTIAL",
+  "summary": "Fresh E3 09/13 allowance proofs and nine-alias index; E4 rewritten XOR not a literal lift, 11 first width theorem; full index missing six modules.",
+  "done_at": "2026-12-25T03:56:19.822Z",
+  "queue_commit": "5ddb1b5eaf11939b63a90ce5acda97dde65dee71",
+  "pointer_sha256": "a00519c2ba0928cf43790bb2d5ea45ec396dbd1c66990d19cc694e971075e772",
+  "card_sha256": "dbf13db03a4bd6e557216401786086bab80f8fdb08a1dca1f201d5e6c3ac3ec6"
+}
