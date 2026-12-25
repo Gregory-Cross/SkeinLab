@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0674-every-true-claim-has-evidence",
+  "head": "be39f6e63b7188ffc0df9a36305a0217a2e72be6",
+  "status": "SEALED",
+  "summary": "Both shortest-walk and code-distance constructive completeness kernel proved for actual E3 Returns at covering grant; all seven paper cases surveyed",
+  "done_at": "2026-12-25T00:35:59.163Z",
+  "queue_commit": "e17b83598e114047d4e5cd596a0ed251aa4ff755",
+  "pointer_sha256": "351431d23375fdb5a2c968e43211fa2e346eeee7bd3b78b1c1044650885fc14c",
+  "card_sha256": "1a1698e031a3a1eef2419bdc71ccc3c432098c8eb924ab96770f79af57d7bd3e"
+}
