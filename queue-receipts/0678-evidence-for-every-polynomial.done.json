@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0678-evidence-for-every-polynomial",
+  "head": "ebb759264fef253245247558d9a7f734253f824a",
+  "status": "PARTIAL",
+  "summary": "General finite irreducibility certificate paper proof, quartic defeats all-prime degree sieve and shifted Eisenstein, quadratic resolved E4 proof passes; native runs incomplete",
+  "done_at": "2026-12-25T01:10:57.632Z",
+  "queue_commit": "33b5696e65f371d07511e9125295a46f8b919b0c",
+  "pointer_sha256": "0468df0bc4a089a4f84e963050e3dc86b18aff48c777384b9ebed03b85d92bbd",
+  "card_sha256": "30598d421f99436b107509673cf28314293349c2ea147956aa27147d205099c4"
+}
