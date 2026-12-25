@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0721-small-groups-with-ai",
+  "head": "32193fa91b72bb8286206875b6cbb3fbcb38628f",
+  "status": "PARTIAL",
+  "summary": "Eighteen AI-assisted mathematics cases, six reported checked, nine scoped, two known, one unresolved claim; independent four-case source review and corrections; no universal one-PC guarantee.",
+  "done_at": "2026-12-25T08:25:51.037Z",
+  "queue_commit": "9fa3a08df00b9ae8193e579a12f040203cad8a28",
+  "pointer_sha256": "49fcbbad58c3746e02b5b426e7f3466f1e22a2d33fe4c62cf134f22bba63840a",
+  "card_sha256": "859f5825885dc8813b8e575c600a6d77b453820a08a5e9b0914bc2120b9f16c7"
+}
