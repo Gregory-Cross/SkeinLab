@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0680-primitive-roots-in-core-lean",
+  "head": "f1670ed70d42cbafb60a56ab9b71137fc635885a",
+  "status": "SEALED",
+  "summary": "Unconditional primitive root theorem in core Lean, actual E3 prime evidence completeness and certificate node/row size bound kernel proved",
+  "done_at": "2026-12-25T01:45:00.534Z",
+  "queue_commit": "25d8ae9e230ce9488e294e88c86cf561644d4413",
+  "pointer_sha256": "5393424f0067ca8f8e0b15720372c435e0bbf1a0c39aa958338eeaa9efb9c5e2",
+  "card_sha256": "93e6dadd5ab2d40c4ad595f121f26cd7c31848adb888c65dc5545bd1608a41cb"
+}
