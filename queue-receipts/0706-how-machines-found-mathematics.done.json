@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0706-how-machines-found-mathematics",
+  "head": "c9f680399409aa9186ed19c255d26ff1e9d6ebc7",
+  "status": "PARTIAL",
+  "summary": "Twenty mathematical discovery cases, 18/20 representation reductions, independent tally reproduced; five special-language roles (mostly later verification); no globally unclosed gap established.",
+  "done_at": "2026-12-25T05:48:09.525Z",
+  "queue_commit": "f1d0e66a8f0ad3408972396dcc9854331eb51114",
+  "pointer_sha256": "711e7f2c756e4fb7d81dc9005efa7cf68f47673cb11075a9463ef74fdb298084",
+  "card_sha256": "5c338c9c06e46280a03d840663b937c7f6c4cf91f00511fd384f5b9cdc4eb640"
+}
