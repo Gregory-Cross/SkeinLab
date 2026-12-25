@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0692-the-last-two-premises",
+  "head": "c06bb55c4d51dfecd3eba62d2fd29a07c374601d",
+  "status": "PARTIAL",
+  "summary": "Actual E4 polynomial theorem now needs only the coefficient-height premise; modular field obligation kernel-proved, coarse alternative proposed, source migration and runs NOT RUN.",
+  "done_at": "2026-12-25T03:50:38.958Z",
+  "queue_commit": "5ddb1b5eaf11939b63a90ce5acda97dde65dee71",
+  "pointer_sha256": "ef890adcdd3b6787f9a91ae9df676866bbd791caf2cc128a0f53e8d82bc3876b",
+  "card_sha256": "565fb970dc7d5977ad7b92bce3af30d41451ad5ee9299c4ed454c4d9b64db109"
+}
