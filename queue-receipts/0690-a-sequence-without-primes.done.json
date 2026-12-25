@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0690-a-sequence-without-primes",
+  "head": "510873e60e18f3b63c57d35321cbc6a7f3322992",
+  "status": "PARTIAL",
+  "summary": "Explicit coprime Fibonacci-type sequence never prime, 25-row covering table and typed E4 source theorem kernel proved; arbitrary input shape open",
+  "done_at": "2026-12-25T03:11:49.008Z",
+  "queue_commit": "59d7f385676313bff19f8560674e78f704528520",
+  "pointer_sha256": "e18a3aabf457781ed39b667434a62f70062f193078b9e88e64b02910a5e8f163",
+  "card_sha256": "a2610d751f9ccdff5a92147f7d61d2f19aff1656628fcaf56514b87c9dc6eeb2"
+}
