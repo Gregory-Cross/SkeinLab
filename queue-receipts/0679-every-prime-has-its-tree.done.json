@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0679-every-prime-has-its-tree",
+  "head": "86bfb19c9416f5acd4679316ea042e753546ee08",
+  "status": "PARTIAL",
+  "summary": "Actual E3 prime certificates and Returns existence proved conditional on primitive roots; classical premise paper-only; abstract size bound kernel proved",
+  "done_at": "2026-12-25T01:03:55.555Z",
+  "queue_commit": "33b5696e65f371d07511e9125295a46f8b919b0c",
+  "pointer_sha256": "4717790441ec5edd14278ed67256883103e0d17f07a3cd0acc9b604ad4cacc71",
+  "card_sha256": "6b01c267608555b350f4dfc10ecae0d8b18bafa8cd4cb02615269637d6668ec0"
+}
