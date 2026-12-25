@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0673-always-enough-for-08-and-10",
+  "head": "8ef0447a0a917487895e861c38837df6d5703c21",
+  "status": "PARTIAL",
+  "summary": "Missing E4 Lean core; exact prime-grant algebra and 199 valid certificate trees; Pell width and cost lemmas, eight models, no E4 run",
+  "done_at": "2026-12-25T00:34:45.980Z",
+  "queue_commit": "e17b83598e114047d4e5cd596a0ed251aa4ff755",
+  "pointer_sha256": "14c3097b697bb9039d96313018d113b360d8f0f90727098d586abc098b12f4d7",
+  "card_sha256": "745b38d233b841186c6888ae5753695884896b5b2f52b3a85f66a1c696fcdd87"
+}
