@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0724-gamma-what-is-known",
+  "head": "372c289dbedcc20ebbf664877890c65b68a472ef",
+  "status": "PARTIAL",
+  "summary": "STOP original Gamma, Alpha first: both original pairs and 28 small attachment pairs separated by hand; 3570 through order8 conditional on source census. Independent proof review PASS WITH NITS + supplement PASS; three residual pairs.",
+  "done_at": "2026-12-25T09:00:14.188Z",
+  "queue_commit": "c24b14353d83d0a905313807d0159012ecdc390a",
+  "pointer_sha256": "b83d6a5ee9ff9ad82e7ee5b736bfa315817e457febf4db270b530b120935ba9f",
+  "card_sha256": "c98ef40a7d5e56a249f9511fe1add9fb15b171045bc3b210f0adfed451b88879"
+}
