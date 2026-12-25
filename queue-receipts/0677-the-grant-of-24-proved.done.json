@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0677-the-grant-of-24-proved",
+  "head": "c518fb1a057c50d8d61ee99d488258cabe1facce",
+  "status": "PARTIAL",
+  "summary": "Actual E4 whole solution and no-solution allowances plus all helper and goal-refutation proofs pass; 40 exact-grant Linux runs match; optimum final join open",
+  "done_at": "2026-12-25T01:24:44.845Z",
+  "queue_commit": "33b5696e65f371d07511e9125295a46f8b919b0c",
+  "pointer_sha256": "f9c21f7dfbe9319fc377359f6f1021a2513ebabdab34afcbf2b1e865d3ae39c7",
+  "card_sha256": "2244ae4642d4e6ef7a708596d0150837e94daddc267a8083d696d7a447e2ff3d"
+}
