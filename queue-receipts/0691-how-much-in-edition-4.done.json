@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0691-how-much-in-edition-4",
+  "head": "3f606efee869d08e9026928ae8fb13866036ca6d",
+  "status": "PARTIAL",
+  "summary": "Normalized E4 allowance table and exact unchanged embedded E3 paid-pair transfer kernel proved; code13 source cap and assembled index open",
+  "done_at": "2026-12-25T03:08:33.591Z",
+  "queue_commit": "59d7f385676313bff19f8560674e78f704528520",
+  "pointer_sha256": "8336928a9fae4f56a5a31dbe58131140d67ece0071d262050d0b8b85fbc2e43d",
+  "card_sha256": "56237d9196b00e0fdc79d2455dbef4f8b4a2726c439bc2504cf7796cb10639d2"
+}
