@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0719-maximal-sum-free-what-is-known",
+  "head": "fc6bb6e76471c4e8b28d982755526df39e18ac9e",
+  "status": "PARTIAL",
+  "summary": "Exact sum-free question traced to 2022; 18 frozen counts and published C7 example verified. Family proofs independently checked; narrow containment-matching experiment GO, larger search NOT RUN.",
+  "done_at": "2026-12-25T08:25:04.751Z",
+  "queue_commit": "9fa3a08df00b9ae8193e579a12f040203cad8a28",
+  "pointer_sha256": "b34c481dffb6cdccd5b1a227b927dcc5270812fd941f095fdfb80b11cc79b17c",
+  "card_sha256": "a670412bb96d93cefbe95651b82d734fb0f274c85b34935a22347bc8d0e41c42"
+}
