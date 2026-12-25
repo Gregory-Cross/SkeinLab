@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0714-what-the-front-pages-promise",
+  "head": "70aee52ee2dd1160a08b2d5b4a9f486f6f6170c7",
+  "status": "PARTIAL",
+  "summary": "Nine-document prose-only proposed patch, promise ledger; all changed-page links/commands unchanged, 104 bound targets verified; 39 unbound/external and live execution NOT RUN; fresh reader understood scope.",
+  "done_at": "2026-12-25T07:01:57.700Z",
+  "queue_commit": "e553a04e79b57b6bec7b6891c2829fbcf56a181c",
+  "pointer_sha256": "f569196722ef0909d4c3d4870e77e1e344b530f6817447b74e1090ee4c04f6d2",
+  "card_sha256": "9b7bf972a2319eb16997ec7c255728f63feaf5ceb44b2d0374557423a1f359c6"
+}
