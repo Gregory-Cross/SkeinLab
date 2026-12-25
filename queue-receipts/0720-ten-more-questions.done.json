@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0720-ten-more-questions",
+  "head": "168a1c10dfbf80938d69dc72e4275f703aaa2142",
+  "status": "PARTIAL",
+  "summary": "Thirty candidates, ten gates; independent reader resolved all three provisional GO by hand. Final zero new GO, two PIVOT, eight STOP; retain Alpha/Gamma, no census or novelty claim.",
+  "done_at": "2026-12-25T08:28:12.090Z",
+  "queue_commit": "9fa3a08df00b9ae8193e579a12f040203cad8a28",
+  "pointer_sha256": "fa5a3247a733504dcd6fddb28b2f2a377af6682158ab80e9432254c45c06a065",
+  "card_sha256": "1f77861b493e61fa81e1ae7ba405b142ffeb31384ad7400fec001809c26d2fdd"
+}
