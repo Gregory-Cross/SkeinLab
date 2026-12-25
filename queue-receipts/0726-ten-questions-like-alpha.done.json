@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0726-ten-questions-like-alpha",
+  "head": "66885ce0cd890d07c46fa12fda5e74a396c27b11",
+  "status": "PARTIAL",
+  "summary": "Thirty printed candidates; one conditional GO CPC, one proof PIVOT palindrome, 28 STOP; new partial hand range checked, no universal result or census; Alpha first.",
+  "done_at": "2026-12-25T09:15:58.034Z",
+  "queue_commit": "3af7c6134bfa0766bd2d2aaa3068ec786e089bda",
+  "pointer_sha256": "10ff67aa4c4bd50b80306b016f991e0f98579ad61bbd2d30607ff3c1f4de9568",
+  "card_sha256": "1eee6d029d3d8a225a518fb3e98d47c03cb3b78369dc03af751686b089a53193"
+}
