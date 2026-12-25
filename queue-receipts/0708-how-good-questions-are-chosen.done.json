@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0708-how-good-questions-are-chosen",
+  "head": "0b73f6d7dfd71c090d6912f97710d53f57a03ccf",
+  "status": "PARTIAL",
+  "summary": "Thirty successes and ten failed/repeated routes; seven prospective signs, only two descriptive differences; independent one-day checklist trial correctly stopped at known Stanley theorem.",
+  "done_at": "2026-12-25T06:26:50.909Z",
+  "queue_commit": "d622e8d0201558100402b270ebb8bf5b13505bf4",
+  "pointer_sha256": "a274903132e66ad4c3db571579821998832d53a7d3b53d0c71af3ad06a5cd57c",
+  "card_sha256": "8ec277531840ecf9dcc3753e0de55dcd3c945ff8903b7eed2699c40af8799845"
+}
