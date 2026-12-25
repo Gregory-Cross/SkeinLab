@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0718-what-others-can-use",
+  "head": "82a0a92a17b9ab002072e6440c8b26f7c8a6f2fe",
+  "status": "PARTIAL",
+  "summary": "Five standalone Lean-core mathematical exports and downstream caller kernel-check PASS; 706 candidates in 19 surveyed families, exhaustive individual prior-art lookup NOT RUN; no novelty claim.",
+  "done_at": "2026-12-25T07:48:20.098Z",
+  "queue_commit": "43281a9722804aa2dca82ac25da8b26984af01b6",
+  "pointer_sha256": "4b07fbfd8809e206a56c3f88038aca3c0038e3e94689eaa871b9fe2551ffd5d7",
+  "card_sha256": "f744e8f91dca17f7b419084f3fbf63f40a01df0ba990a2370f5d86c8bcc0e4ac"
+}
