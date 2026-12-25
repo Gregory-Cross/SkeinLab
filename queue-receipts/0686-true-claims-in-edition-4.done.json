@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0686-true-claims-in-edition-4",
+  "head": "3f4a4d066839a2f3663db25dda3f2df108d46cd5",
+  "status": "SEALED",
+  "summary": "Eight actual E4 logical soundness/completeness statements kernel proved for prime, finite shortest walk, Pell and code distance; extra 06 proved",
+  "done_at": "2026-12-25T02:34:51.653Z",
+  "queue_commit": "dd71f98a0b5a21dc6e0a4a1ab651533c35311b60",
+  "pointer_sha256": "2512b699665448856e0b20ec0bc40444267c094d2ee501cc7ce412e645dc9027",
+  "card_sha256": "688f95a546f4b3e45452aeb7d99d1d3c96688c6e2807fec7d2a7e28d5f888b36"
+}
