@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0711-the-first-page-of-the-article",
+  "head": "3bb7de6ae928ab58dd31e1887ac4dd51fef1c9b2",
+  "status": "SEALED",
+  "summary": "Two first pages with one revision, 328/331 words; fresh readers each 6/6. Thing-first recommended editorially, not statistical win; preserve honest failure-first alternative.",
+  "done_at": "2026-12-25T06:30:53.996Z",
+  "queue_commit": "d622e8d0201558100402b270ebb8bf5b13505bf4",
+  "pointer_sha256": "5dad8c6526082bac5f120287e357c9bc90cf31d671b451bda569329a36f954c1",
+  "card_sha256": "8326d6ac520211059fa9976d29ebd641e82f027904e11efa61a37b15b00244b8"
+}
