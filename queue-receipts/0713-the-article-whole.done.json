@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0713-the-article-whole",
+  "head": "1277682516466f2620fdc7ab9ab1edd794540fe0",
+  "status": "SEALED",
+  "summary": "Complete 1782-word article, unchanged first-page A, two reader rounds, source claim ledger; corrected completion theorem scope, no new execution.",
+  "done_at": "2026-12-25T07:06:48.083Z",
+  "queue_commit": "e553a04e79b57b6bec7b6891c2829fbcf56a181c",
+  "pointer_sha256": "5a01e00efbc2174708ff6ceb8938199822480f3f6657631a526c69401df14d46",
+  "card_sha256": "5cc52c8a565de5e48d570e349e328099e41ea0eaf5c9bd55cf024e430d8e15e9"
+}
