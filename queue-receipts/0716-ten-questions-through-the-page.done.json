@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0716-ten-questions-through-the-page",
+  "head": "be2dd9efd47aba8de70ab5b3d89a0c4208742704",
+  "status": "PARTIAL",
+  "summary": "Thirty initial candidates plus residuals, ten gates: two GO, five PIVOT, three STOP; blind reader rules out finite geometry candidate by existing mathematics instead of search. No census/novelty claim.",
+  "done_at": "2026-12-25T07:50:32.265Z",
+  "queue_commit": "43281a9722804aa2dca82ac25da8b26984af01b6",
+  "pointer_sha256": "ad1d01254f9c4251062f2af41b2578e608ca621ba87ff8dd99020b6badbe5c19",
+  "card_sha256": "f8ba0000ab171fef28ab4af8683bd8d9eb826ddd7cd3218e9e4ec01610c26cd5"
+}
