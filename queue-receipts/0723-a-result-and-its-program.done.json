@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0723-a-result-and-its-program",
+  "head": "253688b19a33ddc502237bfc978a7e9921fc6f1a",
+  "status": "PARTIAL",
+  "summary": "Thirteen primary documentary examples; exact C5 positive witness and exhaustive absence with independent parity proof; lightweight record measured, reader paper PASS WITH NITS. Hostile exercise NOT RUN.",
+  "done_at": "2026-12-25T08:55:02.528Z",
+  "queue_commit": "c24b14353d83d0a905313807d0159012ecdc390a",
+  "pointer_sha256": "696dafab73c4eef1f6008e1f69451a9a4e7b746c5834dcdd0b616c1f0e84b436",
+  "card_sha256": "e378894b070a5fc702f911f36fc0599bf7c45fa0f28ebc337446debf88360e2f"
+}
