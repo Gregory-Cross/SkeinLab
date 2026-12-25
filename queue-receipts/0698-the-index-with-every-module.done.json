@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0698-the-index-with-every-module",
+  "head": "6a9a9f3b47df604b7c06a7f88168f0ef84971d35",
+  "status": "PARTIAL",
+  "summary": "Fresh 261-module 24-alias allowance index PASS; actual rewritten E4 13 and literal old lift both sufficient A13; program20 graph missing, 11 tariff incomplete.",
+  "done_at": "2026-12-25T04:56:57.010Z",
+  "queue_commit": "aaf65e46fe3babfc2ec67b696cb557318564c68e",
+  "pointer_sha256": "ae7d7a024c4a05dca43811230fa2d6cd676dc2070c79376de34d91f01182b326",
+  "card_sha256": "6b53ffcec31dc549508af73ba04420c9f2412f62c614b4351723e758f08a2d5f"
+}
