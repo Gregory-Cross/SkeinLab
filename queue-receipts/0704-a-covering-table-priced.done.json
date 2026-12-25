@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0704-a-covering-table-priced",
+  "head": "ccda1ea2cacc40a1fcf88ea73bdf6f30e51b52d6",
+  "status": "PARTIAL",
+  "summary": "Typed modular loop, conditional actual main price composition and short-envelope inequality kernel-proved; row/coverage joins and new runs unestablished.",
+  "done_at": "2026-12-25T05:20:24.544Z",
+  "queue_commit": "e1a7f63063153fed178c9c32d478d8b84c0a3e4a",
+  "pointer_sha256": "007d6385a359f743674eee17e54f2a910bd57396edc366c83a32751ec603a090",
+  "card_sha256": "39beed8312df4240ced1aa2432b0ed5f72b217a6a01093956dc120958e84909a"
+}
