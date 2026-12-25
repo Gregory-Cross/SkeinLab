@@ -1,0 +1,10 @@
+{
+  "branch": "dot/0676-the-grants-of-08-and-10-proved",
+  "head": "736cd3ce7f7df54357db963026bd91776cb64582",
+  "status": "PARTIAL",
+  "summary": "Actual E4 prime grant theorem and one-count formula kernel proved; 40 prime and 40 Pell healthy Linux runs pass; Pell universal source route open",
+  "done_at": "2026-12-25T01:12:03.373Z",
+  "queue_commit": "33b5696e65f371d07511e9125295a46f8b919b0c",
+  "pointer_sha256": "55368bd4b1865bcc0a0562abe99d270eafd97cf57d617276aaf8c1977975fcbc",
+  "card_sha256": "acf6434dac6e7ac5860e18a53835ae4281440d086c319feb82a9f1769f0c3d2a"
+}
